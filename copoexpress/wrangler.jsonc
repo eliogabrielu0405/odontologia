@@ -1,0 +1,10 @@
+// CopoExpress en Cloudflare Workers: solo archivos estáticos, sin código de servidor.
+// En el panel de Cloudflare, conecta el repositorio y pon "copoexpress" como carpeta raíz del proyecto.
+{
+  "name": "copoexpress",
+  "compatibility_date": "2026-10-01",
+  "workers_dev": true,
+  "assets": {
+    "directory": "./web"
+  }
+}

@@ -1,0 +1,65 @@
+# CopoExpress · Alquiler de lavadoras
+
+Página para clientes con reservas por WhatsApp y panel de administración para el negocio
+**Alquiler de lavadoras CopoExpress** (lavadoras automáticas de doble tina, San Fernando y Biruaca).
+
+## Qué hace
+
+### Página de clientes (`/`)
+- Precios: $1 la hora, mínimo 3 horas, nocturno en San Fernando $1.5 la hora, nocturno en Biruaca a convenir. Con la tasa del día también se muestran en bolívares.
+- Calculadora: zona, día y hora de entrega, horas. Calcula el total (separa horas de día y de noche) y avisa cuando aplica el mínimo o el precio a convenir.
+- **Reservar por WhatsApp**: abre WhatsApp con la reserva escrita y además la deja en el panel como *solicitud*.
+- Lavadoras libres en este momento, aviso del día, pausa de reservas, condiciones, formas de pago con botón de copiar y otros productos a la venta (combos) con botón para pedir.
+
+### Panel (`/admin/`)
+| Sección | Para qué |
+|---------|----------|
+| Inicio | Lavadoras afuera y libres, por cobrar, ganancia del mes, por pagar. Reservas nuevas de la página, alquileres vencidos y en curso. |
+| Alquileres | Quién tiene cuál lavadora (número y marca), desde y hasta cuándo. Al **recibir la lavadora** se anota cómo llegó (“sin la manguera de desagüe”), un cargo extra y lo que pagó. Si se pasó de hora ofrece cobrar las horas extra. Resumen por WhatsApp para el cliente. |
+| Por cobrar | Lo que debe cada cliente (alquileres, cargos y ventas a crédito), abonos parciales y recordatorio por WhatsApp. |
+| Caja | Ingresos y egresos de hoy, del mes o de todo, por categoría. Los cobros entran solos y los pagos a proveedores salen solos; los demás gastos se anotan a mano. Descarga en CSV para Excel. |
+| Más → Lavadoras | Número, marca, estado (operativa o en reparación). |
+| Más → Clientes | Ficha con historial de alquileres, ventas, pagos y saldo. |
+| Más → Ventas | Combos de alimentos, pescado o lo que sea, de contado o a crédito. |
+| Más → Por pagar | Lo que el negocio debe, con abonos y fecha de vencimiento. |
+| Más → Página web | WhatsApp del negocio, tasa Bs, aviso del día, pausar reservas, condiciones, formas de pago y productos. |
+| Más → Tarifas | Precio por hora, nocturno, horario nocturno y mínimo de horas. |
+| Más → Equipo | Códigos de invitación para empleados u otro dueño, quitar personas, avisos de reservas nuevas, cerrar sesión. |
+
+Varios teléfonos ven lo mismo al mismo tiempo (tiempo real). El empleado registra alquileres, cobros y ventas; solo el dueño borra registros y cambia la página, las tarifas y el equipo.
+
+## Cómo está hecho
+
+| Parte | Tecnología | Dónde |
+|-------|-----------|-------|
+| Página y panel | HTML, CSS y JavaScript sin compilación | `web/` |
+| Base de datos y cuentas | Supabase, dentro del proyecto **eudigital** (tablas con prefijo `cx_`) | `supabase/migrations/` |
+| Crear cuentas con código | Edge Function `copoexpress-api` (`verify_jwt = false`) | `supabase/functions/` |
+| Publicación | Cloudflare Workers (solo archivos) | `wrangler.jsonc`, `web/_headers` |
+
+```
+web/index.html          Página de clientes
+web/js/publico.js       Calculadora y reserva por WhatsApp
+web/admin/index.html    Panel
+web/js/admin.js         Todo el panel
+web/js/comun.js         Precio, formato, WhatsApp, logo
+web/js/config.js        URL y clave pública de Supabase
+web/css/base.css        Estilos (claro y oscuro)
+```
+
+### Seguridad
+- Cada tabla tiene reglas por filas: solo los miembros del equipo leen y escriben; solo el dueño borra.
+- El público solo puede leer los ajustes de la página, ver cuántas lavadoras hay libres y dejar solicitudes (`cx_solicitar`, con límite de 3 por teléfono cada hora).
+- Las cuentas solo se crean con un código válido: el código de un solo uso del dueño o una invitación del panel (vale 7 días, una vez).
+- Una misma lavadora no puede estar en dos alquileres activos (lo impide la base de datos).
+
+## Poner en marcha
+
+1. **Base de datos** (ya hecho en eudigital): migración `supabase/migrations/20261129000000_copoexpress.sql` y función `copoexpress-api`.
+2. **Código del dueño**: generar un código largo y guardar solo su hash:
+   ```sql
+   update public.cx_secretos set codigo_dueno_hash = encode(extensions.digest('<CODIGO>', 'sha256'), 'hex') where id = 1;
+   ```
+   Con ese código el dueño entra a `/admin/`, toca **Crear cuenta con código** y queda como dueño. Sirve una sola vez.
+3. **Publicar**: en Cloudflare → Workers → crear desde el repositorio, carpeta raíz `copoexpress`. Toma `wrangler.jsonc` y publica `web/`.
+4. En el panel: agregar las lavadoras, poner el WhatsApp del negocio y las formas de pago en **Más → Página web**.

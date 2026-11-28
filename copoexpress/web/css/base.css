@@ -1,0 +1,59 @@
+/* CopoExpress · estilos comunes (modo claro y oscuro, pensado para celular). */
+:root {
+  --bg: #f2f7fc; --card: #fff; --tx: #10202f; --mu: #5f7185; --line: #dde7f1;
+  --pri: #0b6bcb; --pri2: #0a58a8; --soft: #e6f1fc; --ok: #13803c; --oksoft: #dcf5e5;
+  --bad: #c2410c; --badsoft: #fde9dc; --warn: #a16207; --warnsoft: #fef6d8; --wa: #1fa855;
+  --r: 14px; --sh: 0 1px 2px #0b2a4a14, 0 4px 14px #0b2a4a0d;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0b131c; --card: #131f2b; --tx: #e5eef7; --mu: #93a5b8; --line: #233446;
+    --pri: #4ea4f3; --pri2: #77b9f6; --soft: #17293b; --ok: #4ade80; --oksoft: #12301f;
+    --bad: #fb923c; --badsoft: #3a2010; --warn: #facc15; --warnsoft: #332b0c; --wa: #2fc56a; --sh: none;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0b131c; --card: #131f2b; --tx: #e5eef7; --mu: #93a5b8; --line: #233446;
+  --pri: #4ea4f3; --pri2: #77b9f6; --soft: #17293b; --ok: #4ade80; --oksoft: #12301f;
+  --bad: #fb923c; --badsoft: #3a2010; --warn: #facc15; --warnsoft: #332b0c; --wa: #2fc56a; --sh: none;
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; font: 15px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--tx); }
+a { color: var(--pri); }
+h1, h2, h3 { line-height: 1.2; }
+.wrap { max-width: 760px; margin: 0 auto; padding: 0 16px; }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: var(--r); padding: 14px; margin-bottom: 10px; box-shadow: var(--sh); }
+.row { display: flex; gap: 8px; align-items: center; justify-content: space-between; }
+.grow { flex: 1; min-width: 0; }
+.mu { color: var(--mu); font-size: 13px; }
+.ok { color: var(--ok); } .bad { color: var(--bad); }
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; border: 0; border-radius: 11px; padding: 11px 16px;
+  background: var(--pri); color: #fff; font: 600 15px/1.2 inherit; cursor: pointer; text-decoration: none; }
+.btn:active { transform: translateY(1px); }
+.btn.sec { background: var(--soft); color: var(--pri); }
+.btn.wa { background: var(--wa); }
+.btn.sm { padding: 7px 11px; font-size: 13px; border-radius: 9px; }
+.btn.full { width: 100%; }
+.btn:disabled { opacity: .55; cursor: default; }
+.tag { display: inline-block; padding: 2px 9px; border-radius: 99px; font-size: 12px; font-weight: 600; background: var(--soft); color: var(--pri); white-space: nowrap; }
+.tag.ok { background: var(--oksoft); color: var(--ok); } .tag.bad { background: var(--badsoft); color: var(--bad); } .tag.warn { background: var(--warnsoft); color: var(--warn); }
+label { display: block; font-size: 13px; color: var(--mu); margin: 10px 0 4px; font-weight: 500; }
+input, select, textarea { width: 100%; padding: 10px 11px; border: 1px solid var(--line); border-radius: 10px; font: inherit; background: var(--bg); color: var(--tx); }
+input:focus, select:focus, textarea:focus { outline: 2px solid var(--pri); outline-offset: -1px; }
+textarea { resize: vertical; min-height: 60px; }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.seg { display: flex; gap: 6px; flex-wrap: wrap; }
+.seg button { border: 1px solid var(--line); background: var(--card); color: var(--tx); border-radius: 99px; padding: 7px 13px; font: 500 14px inherit; cursor: pointer; }
+.seg button.on { background: var(--pri); color: #fff; border-color: var(--pri); }
+.hint { background: var(--soft); border-radius: 10px; padding: 9px 11px; font-size: 13px; }
+.hint.warn { background: var(--warnsoft); }
+.empty { text-align: center; color: var(--mu); padding: 22px 8px; }
+.toast { position: fixed; left: 50%; bottom: 90px; transform: translate(-50%, 20px); background: #10202f; color: #fff; padding: 10px 16px; border-radius: 10px;
+  font-size: 14px; opacity: 0; pointer-events: none; transition: .2s; z-index: 50; max-width: calc(100vw - 32px); }
+.toast.show { opacity: 1; transform: translate(-50%, 0); } .toast.err { background: #b42318; }
+dialog { border: 0; border-radius: 16px; padding: 0; width: min(520px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); background: var(--card); color: var(--tx); }
+dialog::backdrop { background: #0009; }
+dialog form { padding: 16px; } dialog h3 { margin: 0 0 6px; font-size: 18px; }
+.acts { display: flex; gap: 8px; justify-content: flex-end; margin-top: 16px; flex-wrap: wrap; }
+.hidden { display: none !important; }
