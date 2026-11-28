@@ -33,7 +33,7 @@ Varios teléfonos ven lo mismo al mismo tiempo (tiempo real). El empleado regist
 | Parte | Tecnología | Dónde |
 |-------|-----------|-------|
 | Página y panel | HTML, CSS y JavaScript sin compilación | `web/` |
-| Base de datos y cuentas | Supabase, dentro del proyecto **eudigital** (tablas con prefijo `cx_`) | `supabase/migrations/` |
+| Base de datos y cuentas | Supabase, en un proyecto propio (tablas con prefijo `cx_`) | `supabase/migrations/` |
 | Crear cuentas con código | Edge Function `copoexpress-api` (`verify_jwt = false`) | `supabase/functions/` |
 | Publicación | Cloudflare Workers (solo archivos) | `wrangler.jsonc`, `web/_headers` |
 
@@ -55,7 +55,9 @@ web/css/base.css        Estilos (claro y oscuro)
 
 ## Poner en marcha
 
-1. **Base de datos** (ya hecho en eudigital): migración `supabase/migrations/20261129000000_copoexpress.sql` y función `copoexpress-api`.
+La app es independiente y **todavía no está conectada a ninguna base de datos**: `web/js/config.js` está vacío. Así, la página de clientes funciona con los precios por defecto y la reserva por WhatsApp, pero no guarda solicitudes, y el panel pide configurar la conexión.
+
+1. **Base de datos**: crear un proyecto de Supabase para CopoExpress, aplicar la migración `supabase/migrations/20261129000000_copoexpress.sql`, desplegar la función `copoexpress-api` con `verify_jwt = false` y poner la URL y la clave pública en `web/js/config.js`.
 2. **Código del dueño**: generar un código largo y guardar solo su hash:
    ```sql
    update public.cx_secretos set codigo_dueno_hash = encode(extensions.digest('<CODIGO>', 'sha256'), 'hex') where id = 1;
