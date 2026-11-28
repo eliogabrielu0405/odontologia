@@ -1,0 +1,301 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b6bcb">
+<title>CopoExpress</title>
+<style>
+:root{--bg:#f3f6fa;--card:#fff;--tx:#14202e;--mu:#64748b;--pri:#0b6bcb;--ok:#15803d;--bad:#c2410c;--line:#e2e8f0;--soft:#e8f1fb}
+@media (prefers-color-scheme:dark){:root{--bg:#0d141c;--card:#16202b;--tx:#e6edf5;--mu:#94a3b8;--pri:#4ea1f0;--ok:#4ade80;--bad:#fb923c;--line:#263445;--soft:#1b2a3a}}
+*{box-sizing:border-box}body{margin:0;font:15px/1.4 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--tx);padding-bottom:76px}
+header{background:var(--pri);color:#fff;padding:14px 16px;position:sticky;top:0;z-index:5}header h1{margin:0;font-size:18px}header small{opacity:.85}
+main{padding:12px 16px;max-width:760px;margin:auto}
+nav{position:fixed;bottom:0;left:0;right:0;background:var(--card);border-top:1px solid var(--line);display:flex;z-index:5;padding-bottom:env(safe-area-inset-bottom)}
+nav button{flex:1;border:0;background:none;color:var(--mu);padding:8px 2px;font-size:12px}nav button b{display:block;font-size:20px}nav button.on{color:var(--pri);font-weight:600}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:10px}
+.row{display:flex;gap:8px;align-items:center;justify-content:space-between}.grow{flex:1;min-width:0}
+.mu{color:var(--mu);font-size:13px}.ok{color:var(--ok)}.bad{color:var(--bad)}
+.kpis{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px}.kpi{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px}.kpi b{font-size:22px;display:block}
+h2{font-size:16px;margin:16px 0 8px}
+.btn{border:0;border-radius:10px;padding:10px 14px;background:var(--pri);color:#fff;font-weight:600;font-size:14px;cursor:pointer}
+.btn.sec{background:var(--soft);color:var(--pri)}.btn.sm{padding:6px 10px;font-size:13px}.btn.full{width:100%}
+.tag{display:inline-block;padding:2px 8px;border-radius:99px;font-size:12px;background:var(--soft);color:var(--pri)}.tag.bad{background:#fde7d9;color:#9a3412}.tag.ok{background:#dcfce7;color:#166534}
+dialog{border:0;border-radius:14px;padding:0;width:min(520px,94vw);background:var(--card);color:var(--tx)}dialog::backdrop{background:#0008}
+dialog form{padding:16px}dialog h3{margin:0 0 12px}
+label{display:block;font-size:13px;color:var(--mu);margin:8px 0 3px}
+input,select,textarea{width:100%;padding:9px 10px;border:1px solid var(--line);border-radius:8px;font:inherit;background:var(--bg);color:var(--tx)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.acts{display:flex;gap:8px;justify-content:flex-end;margin-top:14px;flex-wrap:wrap}
+.seg{display:flex;gap:6px;margin-bottom:10px;flex-wrap:wrap}.seg button{border:1px solid var(--line);background:var(--card);color:var(--tx);border-radius:99px;padding:6px 12px;font-size:13px}.seg button.on{background:var(--pri);color:#fff;border-color:var(--pri)}
+.hint{background:var(--soft);border-radius:8px;padding:8px 10px;font-size:13px;margin-top:8px}
+.empty{text-align:center;color:var(--mu);padding:20px}
+</style>
+</head>
+<body>
+<header><h1>🫧 CopoExpress</h1><small>Alquiler de lavadoras · control del negocio</small></header>
+<main id="app"></main>
+<nav id="nav"></nav>
+<dialog id="dlg"><form id="frm" method="dialog"></form></dialog>
+<script>
+/* ===== Datos ===== */
+const KEY='copoexpress-v1';
+const DEF={lavadoras:[],clientes:[],alquileres:[],ventas:[],cobros:[],cxp:[],pagosCxp:[],movs:[],
+  cfg:{tarifa:1,tarifaNocheSF:1.5,nocheIni:19,nocheFin:7,minHoras:3}};
+let S;try{S=Object.assign(structuredClone(DEF),JSON.parse(localStorage.getItem(KEY))||{})}catch(e){S=structuredClone(DEF)}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){alert('No se pudo guardar')}};
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const money=n=>'$'+(Math.round((+n||0)*100)/100).toFixed(2);
+const nowLocal=()=>{const d=new Date();d.setMinutes(d.getMinutes()-d.getTimezoneOffset());return d.toISOString().slice(0,16)};
+const today=()=>nowLocal().slice(0,10);
+const fdt=s=>s?new Date(s).toLocaleString('es-VE',{day:'2-digit',month:'short',hour:'numeric',minute:'2-digit'}):'—';
+const fd=s=>s?new Date(s+(s.length===10?'T12:00':'')).toLocaleDateString('es-VE',{day:'2-digit',month:'short',year:'numeric'}):'';
+const byId=(arr,id)=>S[arr].find(x=>x.id===id);
+const cli=id=>byId('clientes',id)||{nombre:'(sin cliente)'};
+const lav=id=>byId('lavadoras',id)||{num:'?',marca:''};
+const lavName=l=>`N° ${l.num} ${l.marca}`;
+
+/* ===== Cálculo de precio ===== */
+function calcPrecio(ini,fin,zona){
+  const c=S.cfg;if(!ini||!fin)return null;
+  const ms=new Date(fin)-new Date(ini);if(ms<=0)return null;
+  let horas=Math.ceil(ms/36e5-1e-9);const real=horas;horas=Math.max(horas,c.minHoras);
+  let noche=0;const t=new Date(ini);
+  for(let i=0;i<real;i++){const h=new Date(t.getTime()+i*36e5).getHours();
+    const n=c.nocheIni>c.nocheFin?(h>=c.nocheIni||h<c.nocheFin):(h>=c.nocheIni&&h<c.nocheFin);if(n)noche++}
+  const dia=horas-noche;let total,nota='';
+  if(zona==='San Fernando'){total=dia*c.tarifa+noche*c.tarifaNocheSF}
+  else{total=horas*c.tarifa;if(noche&&zona==='Biruaca')nota='Horario nocturno en Biruaca: el precio se acuerda con el cliente. Ajusta el total.'}
+  if(real<c.minHoras)nota=(nota?nota+' ':'')+`Se cobra el mínimo de ${c.minHoras} horas.`;
+  return{horas,noche,dia,total,nota};
+}
+
+/* ===== Saldos ===== */
+const cobrado=(tipo,id)=>S.cobros.filter(p=>p.tipo===tipo&&p.refId===id).reduce((a,p)=>a+ +p.monto,0);
+const totalAlq=a=>(+a.total||0)+(+a.cargo||0);
+const saldoAlq=a=>totalAlq(a)-cobrado('alquiler',a.id);
+const saldoVen=v=>(+v.monto||0)-cobrado('venta',v.id);
+const saldoCxp=c=>(+c.monto||0)-S.pagosCxp.filter(p=>p.cxpId===c.id).reduce((a,p)=>a+ +p.monto,0);
+const activo=l=>S.alquileres.find(a=>a.lavId===l.id&&!a.devuelto);
+function deudas(){const m={};
+  S.alquileres.forEach(a=>{const s=saldoAlq(a);if(s>0.009)(m[a.clienteId]??=[]).push({tipo:'alquiler',ref:a,saldo:s,desc:`Alquiler ${lavName(lav(a.lavId))}${a.cargo>0?' + cargo: '+(a.cargoDesc||'faltante'):''}`,fecha:a.inicio})});
+  S.ventas.forEach(v=>{const s=saldoVen(v);if(s>0.009)(m[v.clienteId]??=[]).push({tipo:'venta',ref:v,saldo:s,desc:v.desc,fecha:v.fecha})});
+  return m}
+
+/* ===== Movimientos de caja (ingresos / egresos) ===== */
+function caja(){const L=[];
+  S.cobros.forEach(p=>{const r=p.tipo==='alquiler'?byId('alquileres',p.refId):byId('ventas',p.refId);
+    L.push({id:p.id,src:'cobro',tipo:'ingreso',fecha:p.fecha,monto:+p.monto,cat:p.tipo==='alquiler'?'Alquiler':'Venta',
+      desc:(r?cli(r.clienteId).nombre:'')+' · '+(p.metodo||'')})});
+  S.pagosCxp.forEach(p=>{const c=byId('cxp',p.cxpId);L.push({id:p.id,src:'pcxp',tipo:'egreso',fecha:p.fecha,monto:+p.monto,cat:'Pago a proveedor',desc:c?c.proveedor+' · '+c.concepto:''})});
+  S.movs.forEach(m=>L.push({id:m.id,src:'mov',tipo:m.tipo,fecha:m.fecha,monto:+m.monto,cat:m.cat||'Otro',desc:m.desc}));
+  return L.sort((a,b)=>b.fecha.localeCompare(a.fecha))}
+
+/* ===== Navegación ===== */
+const TABS=[['inicio','🏠','Inicio'],['alq','🧺','Alquileres'],['cobrar','💰','Por cobrar'],['caja','📒','Caja'],['mas','☰','Más']];
+let tab='inicio',sub={alq:'activos',caja:'mes',mas:'lavadoras'};
+function go(t){tab=t;render();scrollTo(0,0)}
+function render(){
+  $('#nav').innerHTML=TABS.map(([k,i,t])=>`<button class="${tab===k?'on':''}" onclick="go('${k}')"><b>${i}</b>${t}</button>`).join('');
+  $('#app').innerHTML=V[tab]()}
+
+const V={};
+V.inicio=()=>{
+  const act=S.alquileres.filter(a=>!a.devuelto);const d=deudas();
+  const porCobrar=Object.values(d).flat().reduce((a,x)=>a+x.saldo,0);
+  const porPagar=S.cxp.reduce((a,c)=>a+Math.max(0,saldoCxp(c)),0);
+  const mes=today().slice(0,7);const cj=caja().filter(x=>x.fecha.startsWith(mes));
+  const ing=cj.filter(x=>x.tipo==='ingreso').reduce((a,x)=>a+x.monto,0),eg=cj.filter(x=>x.tipo==='egreso').reduce((a,x)=>a+x.monto,0);
+  const disp=S.lavadoras.filter(l=>!activo(l)&&l.estado!=='taller').length;
+  const venc=act.filter(a=>a.fin&&new Date(a.fin)<new Date());
+  return `<div class="kpis">
+   <div class="kpi"><span class="mu">Lavadoras alquiladas</span><b>${act.length}</b><span class="mu">${disp} disponibles</span></div>
+   <div class="kpi"><span class="mu">Por cobrar</span><b class="bad">${money(porCobrar)}</b><span class="mu">${Object.keys(d).length} clientes</span></div>
+   <div class="kpi"><span class="mu">Ganancia del mes</span><b class="${ing-eg>=0?'ok':'bad'}">${money(ing-eg)}</b><span class="mu">+${money(ing)} / −${money(eg)}</span></div>
+   <div class="kpi"><span class="mu">Por pagar</span><b>${money(porPagar)}</b><span class="mu">a proveedores</span></div></div>
+  <div class="two"><button class="btn" onclick="fAlq()">+ Nuevo alquiler</button><button class="btn sec" onclick="fVenta()">+ Venta / combo</button></div>
+  ${S.lavadoras.length?'':`<div class="hint" style="margin-top:12px">👋 Empieza registrando tus lavadoras en <b>Más → Lavadoras</b> (número y marca).</div>`}
+  ${venc.length?`<h2 class="bad">⏰ Ya debían devolverse (${venc.length})</h2>`+venc.map(cardAlq).join(''):''}
+  <h2>Alquileres en curso</h2>${act.length?act.filter(a=>!venc.includes(a)).map(cardAlq).join('')||'<div class="empty">—</div>':'<div class="empty">No hay lavadoras afuera</div>'}`};
+
+function cardAlq(a){const l=lav(a.lavId),c=cli(a.clienteId),s=saldoAlq(a);
+  return `<div class="card"><div class="row"><div class="grow"><b>${esc(c.nombre)}</b> <span class="tag">${esc(lavName(l))}</span><br>
+  <span class="mu">${esc(a.zona||'')} · ${fdt(a.inicio)} → ${a.devuelto?fdt(a.devueltoEn):fdt(a.fin)}</span>
+  ${a.obs?`<br><span class="bad">⚠ ${esc(a.obs)}</span>`:''}</div>
+  <div style="text-align:right"><b>${money(totalAlq(a))}</b><br>${s>0.009?`<span class="tag bad">debe ${money(s)}</span>`:'<span class="tag ok">pagado</span>'}</div></div>
+  <div class="acts">${!a.devuelto?`<button class="btn sm" onclick="fDevolver('${a.id}')">Recibir lavadora</button>`:''}
+  ${s>0.009?`<button class="btn sm sec" onclick="fCobro('alquiler','${a.id}')">Cobrar</button>`:''}
+  <button class="btn sm sec" onclick="fAlq('${a.id}')">Editar</button></div></div>`}
+
+V.alq=()=>{const f=sub.alq;let L=S.alquileres.filter(a=>f==='activos'?!a.devuelto:a.devuelto).sort((a,b)=>b.inicio.localeCompare(a.inicio));
+  return `<button class="btn full" onclick="fAlq()">+ Nuevo alquiler</button><div class="seg" style="margin-top:10px">
+  ${[['activos','En curso'],['hist','Historial']].map(([k,t])=>`<button class="${f===k?'on':''}" onclick="sub.alq='${k}';render()">${t}</button>`).join('')}</div>
+  ${L.map(cardAlq).join('')||'<div class="empty">Nada por aquí</div>'}`};
+
+V.cobrar=()=>{const d=deudas();const ids=Object.keys(d).sort((a,b)=>d[b].reduce((s,x)=>s+x.saldo,0)-d[a].reduce((s,x)=>s+x.saldo,0));
+  const tot=Object.values(d).flat().reduce((a,x)=>a+x.saldo,0);
+  return `<div class="card row"><span>Total por cobrar</span><b class="bad">${money(tot)}</b></div>
+  ${ids.map(id=>{const c=cli(id),items=d[id],s=items.reduce((a,x)=>a+x.saldo,0);
+   return `<div class="card"><div class="row"><div><b>${esc(c.nombre)}</b>${c.tel?` <a class="mu" href="https://wa.me/${esc(c.tel.replace(/\D/g,''))}?text=${encodeURIComponent('Hola '+c.nombre+', te escribimos de CopoExpress. Tienes un saldo pendiente de '+money(s)+'. ¡Gracias!')}" target="_blank">📲 recordar</a>`:''}</div><b class="bad">${money(s)}</b></div>
+   ${items.map(x=>`<div class="row" style="margin-top:8px;border-top:1px solid var(--line);padding-top:8px"><div class="grow"><span>${esc(x.desc)}</span><br><span class="mu">${fd((x.fecha||'').slice(0,10))}</span></div>
+   <span>${money(x.saldo)}</span><button class="btn sm sec" onclick="fCobro('${x.tipo}','${x.ref.id}')">Cobrar</button></div>`).join('')}</div>`}).join('')||'<div class="empty">🎉 Nadie debe nada</div>'}`};
+
+V.caja=()=>{const f=sub.caja;const mes=today().slice(0,7);let L=caja();
+  if(f==='mes')L=L.filter(x=>x.fecha.startsWith(mes));if(f==='hoy')L=L.filter(x=>x.fecha.startsWith(today()));
+  const ing=L.filter(x=>x.tipo==='ingreso').reduce((a,x)=>a+x.monto,0),eg=L.filter(x=>x.tipo==='egreso').reduce((a,x)=>a+x.monto,0);
+  return `<div class="two"><button class="btn" onclick="fMov('ingreso')">+ Ingreso</button><button class="btn sec" onclick="fMov('egreso')">+ Gasto</button></div>
+  <div class="seg" style="margin-top:10px">${[['hoy','Hoy'],['mes','Este mes'],['todo','Todo']].map(([k,t])=>`<button class="${f===k?'on':''}" onclick="sub.caja='${k}';render()">${t}</button>`).join('')}</div>
+  <div class="kpis"><div class="kpi"><span class="mu">Ingresos</span><b class="ok">${money(ing)}</b></div><div class="kpi"><span class="mu">Egresos</span><b class="bad">${money(eg)}</b></div></div>
+  <div class="card row"><span>Balance</span><b class="${ing-eg>=0?'ok':'bad'}">${money(ing-eg)}</b></div>
+  <p class="mu">Los cobros de alquileres y ventas entran solos como ingreso. Los pagos a proveedores salen solos como egreso.</p>
+  ${L.map(x=>`<div class="card row"><div class="grow"><b>${esc(x.cat)}</b><br><span class="mu">${fd(x.fecha.slice(0,10))} · ${esc(x.desc)}</span></div>
+   <b class="${x.tipo==='ingreso'?'ok':'bad'}">${x.tipo==='ingreso'?'+':'−'}${money(x.monto)}</b>
+   ${x.src==='mov'?`<button class="btn sm sec" onclick="delMov('${x.id}')">✕</button>`:''}</div>`).join('')||'<div class="empty">Sin movimientos</div>'}`};
+
+V.mas=()=>{const f=sub.mas;
+  const segs=[['lavadoras','Lavadoras'],['clientes','Clientes'],['ventas','Ventas'],['cxp','Por pagar'],['ajustes','Ajustes']];
+  return `<div class="seg">${segs.map(([k,t])=>`<button class="${f===k?'on':''}" onclick="sub.mas='${k}';render()">${t}</button>`).join('')}</div>`+M[f]()};
+const M={};
+M.lavadoras=()=>`<button class="btn full" onclick="fLav()">+ Agregar lavadora</button><p></p>`+
+  [...S.lavadoras].sort((a,b)=>(+a.num||0)-(+b.num||0)).map(l=>{const a=activo(l);
+   return `<div class="card row"><div class="grow"><b>${esc(lavName(l))}</b><br><span class="mu">${a?'Con '+esc(cli(a.clienteId).nombre)+' desde '+fdt(a.inicio):l.estado==='taller'?'En reparación':'Disponible'}${l.nota?' · '+esc(l.nota):''}</span></div>
+   <span class="tag ${a?'bad':l.estado==='taller'?'':'ok'}">${a?'alquilada':l.estado==='taller'?'taller':'libre'}</span>
+   <button class="btn sm sec" onclick="fLav('${l.id}')">Editar</button></div>`}).join('');
+M.clientes=()=>`<button class="btn full" onclick="fCli()">+ Agregar cliente</button><p></p>`+
+  [...S.clientes].sort((a,b)=>a.nombre.localeCompare(b.nombre)).map(c=>{const s=(deudas()[c.id]||[]).reduce((a,x)=>a+x.saldo,0);const n=S.alquileres.filter(a=>a.clienteId===c.id).length;
+   return `<div class="card row"><div class="grow"><b>${esc(c.nombre)}</b><br><span class="mu">${esc(c.tel||'')} ${esc(c.zona||'')} ${esc(c.dir||'')} · ${n} alquileres</span></div>
+   ${s>0?`<span class="tag bad">debe ${money(s)}</span>`:''}<button class="btn sm sec" onclick="fCli('${c.id}')">Editar</button></div>`}).join('');
+M.ventas=()=>`<button class="btn full" onclick="fVenta()">+ Nueva venta (combo de alimentos, pescado, etc.)</button><p></p>`+
+  [...S.ventas].sort((a,b)=>b.fecha.localeCompare(a.fecha)).map(v=>{const s=saldoVen(v);
+   return `<div class="card row"><div class="grow"><b>${esc(v.desc)}</b><br><span class="mu">${esc(cli(v.clienteId).nombre)} · ${fd(v.fecha)}</span></div>
+   <div style="text-align:right">${money(v.monto)}<br>${s>0.009?`<span class="tag bad">debe ${money(s)}</span>`:'<span class="tag ok">pagado</span>'}</div>
+   ${s>0.009?`<button class="btn sm" onclick="fCobro('venta','${v.id}')">Cobrar</button>`:''}<button class="btn sm sec" onclick="fVenta('${v.id}')">✎</button></div>`}).join('');
+M.cxp=()=>{const tot=S.cxp.reduce((a,c)=>a+Math.max(0,saldoCxp(c)),0);
+  return `<button class="btn full" onclick="fCxp()">+ Nueva deuda (lo que nosotros debemos)</button>
+  <div class="card row" style="margin-top:10px"><span>Total por pagar</span><b>${money(tot)}</b></div>`+
+  [...S.cxp].sort((a,b)=>saldoCxp(b)-saldoCxp(a)).map(c=>{const s=saldoCxp(c);
+   return `<div class="card row"><div class="grow"><b>${esc(c.proveedor)}</b><br><span class="mu">${esc(c.concepto)} · ${fd(c.fecha)}${c.vence?' · vence '+fd(c.vence):''}</span></div>
+   <div style="text-align:right">${money(c.monto)}<br>${s>0.009?`<span class="tag bad">falta ${money(s)}</span>`:'<span class="tag ok">pagado</span>'}</div>
+   ${s>0.009?`<button class="btn sm" onclick="fPagoCxp('${c.id}')">Pagar</button>`:''}</div>`}).join('')};
+M.ajustes=()=>{const c=S.cfg;return `<div class="card"><b>Tarifas</b>
+  <div class="two"><div><label>Precio por hora ($)</label><input type="number" step="0.01" value="${c.tarifa}" onchange="S.cfg.tarifa=+this.value;save()"></div>
+  <div><label>Nocturno San Fernando ($/h)</label><input type="number" step="0.01" value="${c.tarifaNocheSF}" onchange="S.cfg.tarifaNocheSF=+this.value;save()"></div>
+  <div><label>Noche empieza (hora 0–23)</label><input type="number" min="0" max="23" value="${c.nocheIni}" onchange="S.cfg.nocheIni=+this.value;save()"></div>
+  <div><label>Noche termina (hora 0–23)</label><input type="number" min="0" max="23" value="${c.nocheFin}" onchange="S.cfg.nocheFin=+this.value;save()"></div>
+  <div><label>Mínimo de horas</label><input type="number" min="1" value="${c.minHoras}" onchange="S.cfg.minHoras=+this.value;save()"></div></div></div>
+  <div class="card"><b>Respaldo de datos</b><p class="mu">Los datos se guardan en este teléfono. Descarga un respaldo seguido (por ejemplo, cada semana) y guárdalo en WhatsApp o Drive.</p>
+  <div class="acts" style="justify-content:flex-start"><button class="btn" onclick="exportar()">⬇ Descargar respaldo</button>
+  <label class="btn sec" style="margin:0;color:var(--pri)">⬆ Restaurar<input type="file" accept=".json" hidden onchange="importar(this)"></label></div></div>`};
+
+/* ===== Formularios ===== */
+let onSubmit=null;
+function modal(title,html,fn,extra=''){const f=$('#frm');
+  f.innerHTML=`<h3>${title}</h3>${html}<div class="acts">${extra}<button type="button" class="btn sec" onclick="$('#dlg').close()">Cancelar</button><button class="btn" value="ok">Guardar</button></div>`;
+  onSubmit=fn;$('#dlg').showModal()}
+$('#frm').addEventListener('submit',e=>{if(e.submitter?.value!=='ok')return;const d=Object.fromEntries(new FormData(e.target));
+  if(onSubmit&&onSubmit(d)===false){e.preventDefault();return}save();render()});
+const opt=(v,t,sel)=>`<option value="${esc(v)}" ${v===sel?'selected':''}>${esc(t)}</option>`;
+const ZONAS=['San Fernando','Biruaca','Otra'];
+const cliSelect=sel=>`<select name="clienteId" required><option value="">— Elegir —</option>${[...S.clientes].sort((a,b)=>a.nombre.localeCompare(b.nombre)).map(c=>opt(c.id,c.nombre,sel)).join('')}<option value="__new">+ Cliente nuevo…</option></select>
+  <div id="newCli" hidden><div class="two"><input name="nNombre" placeholder="Nombre"><input name="nTel" placeholder="Teléfono"></div></div>`;
+function hookCli(){const s=$('#frm [name=clienteId]');s.onchange=()=>{$('#newCli').hidden=s.value!=='__new'}}
+function resolveCli(d){if(d.clienteId!=='__new')return d.clienteId;if(!d.nNombre?.trim()){alert('Escribe el nombre del cliente');return null}
+  const c={id:uid(),nombre:d.nNombre.trim(),tel:d.nTel||'',zona:d.zona||''};S.clientes.push(c);return c.id}
+
+function fAlq(id){const a=id?byId('alquileres',id):{inicio:nowLocal(),zona:'San Fernando'};
+  if(!S.lavadoras.length){alert('Primero agrega tus lavadoras en Más → Lavadoras');sub.mas='lavadoras';go('mas');return}
+  const libres=S.lavadoras.filter(l=>l.id===a.lavId||(!activo(l)&&l.estado!=='taller'));
+  if(!id&&!a.fin){const d=new Date(a.inicio);d.setHours(d.getHours()+S.cfg.minHoras);d.setMinutes(d.getMinutes()-d.getTimezoneOffset());a.fin=d.toISOString().slice(0,16)}
+  modal(id?'Editar alquiler':'Nuevo alquiler',`
+   <label>Cliente</label>${cliSelect(a.clienteId)}
+   <div class="two"><div><label>Lavadora</label><select name="lavId" required>${libres.map(l=>opt(l.id,lavName(l),a.lavId)).join('')||'<option value="">No hay lavadoras libres</option>'}</select></div>
+   <div><label>Zona</label><select name="zona">${ZONAS.map(z=>opt(z,z,a.zona)).join('')}</select></div></div>
+   <label>Dirección / referencia</label><input name="dir" value="${esc(a.dir||'')}">
+   <div class="two"><div><label>Desde</label><input type="datetime-local" name="inicio" value="${a.inicio}" required></div>
+   <div><label>Hasta</label><input type="datetime-local" name="fin" value="${a.fin||''}" required></div></div>
+   <div id="calc" class="hint"></div>
+   <div class="two"><div><label>Total a cobrar ($)</label><input type="number" step="0.01" name="total" value="${a.total??''}" required></div>
+   <div><label>Pagó ahora ($)</label><input type="number" step="0.01" name="pago" value="${id?'':''}" placeholder="0"></div></div>
+   <label>Notas</label><input name="notas" value="${esc(a.notas||'')}" placeholder="Ej: se fue la luz, se reprograma">`,
+   d=>{const cid=resolveCli(d);if(!cid)return false;if(!d.lavId){alert('Elige una lavadora');return false}
+     const o=id?a:{id:uid(),devuelto:false,cargo:0};Object.assign(o,{clienteId:cid,lavId:d.lavId,zona:d.zona,dir:d.dir,inicio:d.inicio,fin:d.fin,total:+d.total,notas:d.notas});
+     if(!id)S.alquileres.push(o);if(+d.pago>0)S.cobros.push({id:uid(),tipo:'alquiler',refId:o.id,monto:+d.pago,fecha:today(),metodo:'Efectivo'})},
+   id?`<button type="button" class="btn sec" style="margin-right:auto" onclick="delAlq('${id}')">Eliminar</button>`:'');
+  hookCli();const f=$('#frm'),upd=(force)=>{const r=calcPrecio(f.inicio.value,f.fin.value,f.zona.value);
+    $('#calc').innerHTML=r?`⏱ ${r.horas} h cobradas (${r.dia} diurnas${r.noche?`, ${r.noche} nocturnas`:''}) → sugerido <b>${money(r.total)}</b>${r.nota?'<br>'+r.nota:''}`:'Indica las horas';
+    if(r&&(force||!f.total.value))f.total.value=r.total};
+  ['inicio','fin','zona'].forEach(n=>f[n].addEventListener('change',()=>upd(true)));upd(false)}
+function delAlq(id){if(!confirm('¿Eliminar este alquiler y sus cobros?'))return;S.alquileres=S.alquileres.filter(a=>a.id!==id);S.cobros=S.cobros.filter(p=>p.refId!==id);save();$('#dlg').close();render()}
+
+function fDevolver(id){const a=byId('alquileres',id);const r=calcPrecio(a.inicio,nowLocal(),a.zona);
+  modal(`Recibir ${esc(lavName(lav(a.lavId)))}`,`<p class="mu">${esc(cli(a.clienteId).nombre)} · desde ${fdt(a.inicio)}</p>
+   <label>Devuelta el</label><input type="datetime-local" name="en" value="${nowLocal()}">
+   ${r&&r.total>a.total?`<div class="hint">Se quedó más tiempo: por horas serían <b>${money(r.total)}</b> (se acordó ${money(a.total)}).<label><input type="checkbox" name="ajustar" style="width:auto"> Cobrar las horas extra</label></div>`:''}
+   <label>¿Cómo llegó? ¿Falta algo?</label><input name="obs" placeholder="Ej: sin la manguera de desagüe">
+   <div class="two"><div><label>Cargo extra ($)</label><input type="number" step="0.01" name="cargo" placeholder="0"></div>
+   <div><label>Pagó ahora ($)</label><input type="number" step="0.01" name="pago" placeholder="0"></div></div>
+   <p class="mu">Saldo pendiente actual: ${money(saldoAlq(a))}</p>`,
+   d=>{a.devuelto=true;a.devueltoEn=d.en;a.obs=d.obs;if(d.ajustar&&r)a.total=calcPrecio(a.inicio,d.en,a.zona).total;
+     if(+d.cargo>0){a.cargo=+d.cargo;a.cargoDesc=d.obs||'cargo extra'}
+     if(+d.pago>0)S.cobros.push({id:uid(),tipo:'alquiler',refId:a.id,monto:+d.pago,fecha:today(),metodo:'Efectivo'})})}
+
+function fCobro(tipo,id){const r=tipo==='alquiler'?byId('alquileres',id):byId('ventas',id);const s=tipo==='alquiler'?saldoAlq(r):saldoVen(r);
+  modal('Registrar cobro',`<p>${esc(cli(r.clienteId).nombre)} debe <b>${money(s)}</b></p>
+   <div class="two"><div><label>Monto ($)</label><input type="number" step="0.01" name="monto" value="${s.toFixed(2)}" required></div>
+   <div><label>Fecha</label><input type="date" name="fecha" value="${today()}"></div></div>
+   <label>Forma de pago</label><select name="metodo">${['Efectivo','Pago móvil','Transferencia','Bolívares','Zelle','Otro'].map(m=>opt(m,m)).join('')}</select>`,
+   d=>{if(!(+d.monto>0))return false;S.cobros.push({id:uid(),tipo,refId:id,monto:+d.monto,fecha:d.fecha,metodo:d.metodo})})}
+
+function fLav(id){const l=id?byId('lavadoras',id):{estado:'ok'};
+  modal(id?'Editar lavadora':'Nueva lavadora',`<div class="two"><div><label>Número</label><input name="num" value="${esc(l.num||'')}" required></div>
+   <div><label>Marca</label><input name="marca" value="${esc(l.marca||'')}" list="marcas" required></div></div>
+   <datalist id="marcas">${['Haier','Midea','Samsung','LG','Whirlpool','Premium','Daewoo','Frigilux'].map(m=>`<option value="${m}">`).join('')}</datalist>
+   <label>Estado</label><select name="estado">${opt('ok','Operativa',l.estado)}${opt('taller','En reparación',l.estado)}</select>
+   <label>Nota</label><input name="nota" value="${esc(l.nota||'')}" placeholder="Ej: manguera nueva">`,
+   d=>{if(!id&&S.lavadoras.some(x=>String(x.num)===d.num)){alert('Ya existe la lavadora N° '+d.num);return false}
+     Object.assign(l,d);if(!id){l.id=uid();S.lavadoras.push(l)}},
+   id&&!S.alquileres.some(a=>a.lavId===id)?`<button type="button" class="btn sec" style="margin-right:auto" onclick="S.lavadoras=S.lavadoras.filter(x=>x.id!=='${id}');save();$('#dlg').close();render()">Eliminar</button>`:'')}
+
+function fCli(id){const c=id?byId('clientes',id):{};
+  modal(id?'Editar cliente':'Nuevo cliente',`<label>Nombre</label><input name="nombre" value="${esc(c.nombre||'')}" required>
+   <div class="two"><div><label>Teléfono / WhatsApp</label><input name="tel" type="tel" value="${esc(c.tel||'')}"></div>
+   <div><label>Zona</label><select name="zona">${ZONAS.map(z=>opt(z,z,c.zona)).join('')}</select></div></div>
+   <label>Dirección</label><input name="dir" value="${esc(c.dir||'')}">`,
+   d=>{Object.assign(c,d);if(!id){c.id=uid();S.clientes.push(c)}})}
+
+function fVenta(id){const v=id?byId('ventas',id):{fecha:today()};
+  modal(id?'Editar venta':'Nueva venta',`<label>Cliente</label>${cliSelect(v.clienteId)}
+   <label>¿Qué se vendió?</label><input name="desc" value="${esc(v.desc||'')}" placeholder="Ej: Combo de pescado" required>
+   <div class="two"><div><label>Monto ($)</label><input type="number" step="0.01" name="monto" value="${v.monto??''}" required></div>
+   <div><label>Fecha</label><input type="date" name="fecha" value="${v.fecha}"></div></div>
+   ${id?'':`<label>Pagó ahora ($) — deja 0 si es a crédito</label><input type="number" step="0.01" name="pago" placeholder="0">`}`,
+   d=>{const cid=resolveCli(d);if(!cid)return false;Object.assign(v,{clienteId:cid,desc:d.desc,monto:+d.monto,fecha:d.fecha});
+     if(!id){v.id=uid();S.ventas.push(v)}if(+d.pago>0)S.cobros.push({id:uid(),tipo:'venta',refId:v.id,monto:+d.pago,fecha:d.fecha,metodo:'Efectivo'})},
+   id?`<button type="button" class="btn sec" style="margin-right:auto" onclick="if(confirm('¿Eliminar venta?')){S.ventas=S.ventas.filter(x=>x.id!=='${id}');S.cobros=S.cobros.filter(p=>p.refId!=='${id}');save();$('#dlg').close();render()}">Eliminar</button>`:'');
+  hookCli()}
+
+function fCxp(){modal('Nueva cuenta por pagar',`<label>¿A quién le debemos?</label><input name="proveedor" required>
+   <label>Concepto</label><input name="concepto" placeholder="Ej: repuestos, compra de pescado" required>
+   <div class="two"><div><label>Monto ($)</label><input type="number" step="0.01" name="monto" required></div><div><label>Fecha</label><input type="date" name="fecha" value="${today()}"></div></div>
+   <label>Vence (opcional)</label><input type="date" name="vence">`,d=>{S.cxp.push({id:uid(),...d,monto:+d.monto})})}
+function fPagoCxp(id){const c=byId('cxp',id),s=saldoCxp(c);
+  modal('Pagar a '+esc(c.proveedor),`<p>Falta ${money(s)}</p><div class="two"><div><label>Monto ($)</label><input type="number" step="0.01" name="monto" value="${s.toFixed(2)}"></div>
+   <div><label>Fecha</label><input type="date" name="fecha" value="${today()}"></div></div>`,d=>{if(!(+d.monto>0))return false;S.pagosCxp.push({id:uid(),cxpId:id,monto:+d.monto,fecha:d.fecha})})}
+function fMov(tipo){const cats=tipo==='ingreso'?['Venta de contado','Otro ingreso']:['Transporte / gasolina','Reparación de lavadora','Repuestos','Compra de mercancía','Pago de personal','Otro gasto'];
+  modal(tipo==='ingreso'?'Nuevo ingreso':'Nuevo gasto',`<label>Categoría</label><select name="cat">${cats.map(c=>opt(c,c)).join('')}</select>
+   <label>Detalle</label><input name="desc">
+   <div class="two"><div><label>Monto ($)</label><input type="number" step="0.01" name="monto" required></div><div><label>Fecha</label><input type="date" name="fecha" value="${today()}"></div></div>`,
+   d=>{S.movs.push({id:uid(),tipo,...d,monto:+d.monto})})}
+function delMov(id){if(confirm('¿Eliminar movimiento?')){S.movs=S.movs.filter(m=>m.id!==id);save();render()}}
+
+function exportar(){const b=new Blob([JSON.stringify(S,null,1)],{type:'application/json'});const a=document.createElement('a');
+  a.href=URL.createObjectURL(b);a.download=`copoexpress-respaldo-${today()}.json`;a.click()}
+function importar(inp){const f=inp.files[0];if(!f)return;f.text().then(t=>{try{const d=JSON.parse(t);if(!d.lavadoras)throw 0;
+  if(confirm('Esto reemplaza los datos actuales por los del respaldo. ¿Continuar?')){S=Object.assign(structuredClone(DEF),d);save();render();alert('Respaldo restaurado')}}catch(e){alert('Archivo no válido')}})}
+
+render();
+</script>
+</body>
+</html>
