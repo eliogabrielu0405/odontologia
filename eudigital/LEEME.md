@@ -199,6 +199,17 @@ Página limpia y profesional para consultorios dentales (4 temas: Clínico, Azul
 - En el panel dice «Mis citas», «WhatsApp que recibe las citas» y «Hoy no atendemos», y no salen la mascota ni los cupones. Las citas y presupuestos enviados cuentan en «Mis citas».
 - Ilustraciones propias del consultorio y del equipo en `t/consultorio/img/`. Ver `sql/2026-11-29_plantilla_consultorio.sql`.
 
+## Plantilla Barbería (plan Básico)
+
+Estilo de barbería clásica: oscura y dorada, letras altas y la franja de rayas roja, blanca y azul (se puede quitar). 4 temas: Clásica, Vintage, Urbana y Blanca.
+
+- **Carta de servicios** por categoría (Cortes, Barba y afeitado, Combos, Extras) con puntos guía, precio (o «desde»), duración y «El más pedido».
+- **Reserva:** el cliente toca + en uno o varios servicios (o los marca en la hoja), elige barbero, día y hora, y le llega a tu WhatsApp con los servicios, el total y la duración. Solo se ofrecen las horas en que **cabe todo antes de cerrar** (por ejemplo, un combo de 70 minutos no sale a las 7:00 si cierras a las 8:00), sin pisar el descanso y con la anticipación que elijas.
+- **Barberos** con foto, especialidad, Instagram y **días que trabaja**: si el cliente elige a uno, solo ve esos días. Botón «Reservar con…».
+- **Galería de cortes** (fotos verticales, hasta 24) y **fotos del local**, las dos con visor a pantalla completa. Opiniones y preguntas frecuentes.
+- En el panel: Servicios, Fotos y barberos, Reservas, y Opiniones y preguntas. Dice «Mis citas» y «WhatsApp que recibe las reservas», sin mascota ni cupones.
+- Ilustraciones propias del local, herramientas, cortes y barberos en `t/barberia/img/`. Ver `sql/2026-11-29_plantilla_barberia.sql`.
+
 ## Portada de la plantilla Burgers: nombre en la pared y foto propia
 
 La hamburguesa que se abre al bajar tiene una pared al fondo. Ahí sale escrito el nombre del negocio, detrás de la hamburguesa: las capas pasan por delante de las letras. Las fotos de la animación ya no traen ningún nombre, así que la plantilla sirve para cualquier negocio.

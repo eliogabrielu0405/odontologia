@@ -17,6 +17,7 @@ const PLANTILLAS = {
   sushi: { nombre: "Sushi", texto: "Página de pedidos para sushi, con carrito y pedidos directo a tu WhatsApp." },
   licoreria: { nombre: "Licorería", texto: "Catálogo de licorería con precio por presentación, combos y pedidos directo a tu WhatsApp." },
   consultorio: { nombre: "Consultorio", texto: "Página para consultorios dentales: tratamientos con precios, presupuesto al instante y citas por WhatsApp." },
+  barberia: { nombre: "Barbería", texto: "Página para barberías: carta de servicios, cortes en fotos, barberos y reservas con día y hora por WhatsApp." },
   boutique: { nombre: "Boutique", texto: "Catálogo de ropa con tallas y colores, y pedidos directo a tu WhatsApp." },
 };
 // Respaldo por si no se puede leer core/config.js (son los mismos datos públicos de ese archivo)
