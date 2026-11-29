@@ -2,8 +2,12 @@
 (() => {
   const { sb, esc, money, bs, toInput, fromInput, addHours, fdt, fhora, precio, wa, toast, lsGet, lsSet, copiar, logo } = CX;
   const $ = (s) => document.querySelector(s);
-  let A = { ...CX.AJUSTES };
+  const CFG = window.CX_CONFIG || {};
+  let A = { ...CX.AJUSTES, whatsapp: CFG.whatsapp || '' };
   let zona = lsGet('cx-zona', 'San Fernando');
+  let marca = 'Cualquiera';
+  // Marcas que se ofrecen: de la base de datos (con cuántas hay libres) o, sin conexión, de config.js.
+  let marcas = (CFG.marcas || []).map((m) => ({ marca: m }));
   const yo = lsGet('cx-cliente', {});
 
   $('#logo').innerHTML = logo(38);
@@ -28,6 +32,7 @@
       <div class="precio"><span>Mínimo ${A.min_horas} horas</span><b>${money(A.tarifa * A.min_horas)}</b><span>${bs(A.tarifa * A.min_horas, t)}</span></div>
       <div class="precio"><span>Noche en San Fernando</span><b>${money(A.tarifa_noche_sf)}<small style="font-size:14px">/h</small></b><span>de ${hora(A.noche_ini)} a ${hora(A.noche_fin)}</span></div>
       <div class="precio"><span>Noche en Biruaca</span><b style="font-size:19px;padding:4px 0">A convenir</b><span>lo acordamos contigo</span></div>`;
+    pintarMarcas();
     $('#zonas').innerHTML = CX.ZONAS.map((z) => `<button type="button" class="${z === zona ? 'on' : ''}" data-z="${esc(z)}">${esc(z)}</button>`).join('');
     $('#cond').innerHTML = (A.condiciones || []).map((c) => `<li>${esc(c)}</li>`).join('');
     const pagos = A.pagos || [];
@@ -43,6 +48,13 @@
     $('#horas').min = 1;
     if (+$('#horas').value < A.min_horas && !$('#horas').dataset.tocado) $('#horas').value = A.min_horas;
     calcular();
+  }
+  function pintarMarcas() {
+    $('#marcaBox').classList.toggle('hidden', !marcas.length);
+    if (!marcas.some((m) => m.marca === marca)) marca = 'Cualquiera';
+    const chip = (m, extra = '', lleno = false) => `<button type="button" class="${m === marca ? 'on' : ''} ${lleno ? 'lleno' : ''}" data-m="${esc(m)}">${esc(m)}${extra}</button>`;
+    $('#marcas').innerHTML = chip('Cualquiera') + marcas.map((m) => m.libres === undefined ? chip(m.marca)
+      : chip(m.marca, `<small>${m.libres > 0 ? m.libres + (m.libres === 1 ? ' libre' : ' libres') : 'ocupadas ahora'}</small>`, m.libres === 0)).join('');
   }
   const hora = (h) => (h === 0 ? '12 am' : h < 12 ? h + ' am' : h === 12 ? '12 pm' : h - 12 + ' pm');
 
@@ -66,6 +78,12 @@
   document.addEventListener('click', (e) => {
     const z = e.target.closest('[data-z]');
     if (z) { zona = z.dataset.z; lsSet('cx-zona', zona); document.querySelectorAll('#zonas button').forEach((b) => b.classList.toggle('on', b === z)); calcular(); }
+    const mb = e.target.closest('[data-m]');
+    if (mb) {
+      marca = mb.dataset.m; document.querySelectorAll('#marcas button').forEach((b) => b.classList.toggle('on', b === mb));
+      const info = marcas.find((m) => m.marca === marca);
+      if (info && info.libres === 0) toast(`Las ${marca} están alquiladas ahora; te confirmamos cuándo hay una libre`);
+    }
     const st = e.target.closest('[data-d]');
     if (st) { const i = $('#horas'); i.dataset.tocado = 1; i.value = Math.max(1, Math.min(72, (parseInt(i.value, 10) || 0) + +st.dataset.d)); calcular(); }
     const cp = e.target.closest('[data-copy]');
@@ -89,7 +107,7 @@
     if (sb) {
       try {
         await Promise.race([
-          sb.rpc('cx_solicitar', { p_nombre: nombre, p_telefono: telefono, p_zona: zona, p_direccion: direccion, p_inicio: c.ini, p_horas: c.h, p_total: c.r.total, p_nota: [nota, pago && 'Pago: ' + pago].filter(Boolean).join(' · ') }),
+          sb.rpc('cx_solicitar', { p_nombre: nombre, p_telefono: telefono, p_zona: zona, p_direccion: direccion, p_inicio: c.ini, p_horas: c.h, p_total: c.r.total, p_nota: [nota, pago && 'Pago: ' + pago].filter(Boolean).join(' · '), p_marca: marcas.length ? marca : '' }),
           new Promise((r) => setTimeout(r, 4000)),
         ]);
       } catch { /* sigue con WhatsApp */ }
@@ -100,6 +118,7 @@
       `👤 ${nombre}`,
       `📞 ${telefono}`,
       `📍 ${zona}${direccion ? ' — ' + direccion : ''}`,
+      marcas.length ? `🧺 Lavadora: ${marca === 'Cualquiera' ? 'cualquier marca' : marca}` : '',
       `🕐 Desde: ${fdt(c.ini)}`,
       `🕐 Hasta: ${fdt(c.fin)} (${c.h} h)`,
       `💵 Total estimado: ${c.r.acordar ? 'a convenir (desde ' + money(c.r.total) + ')' : money(c.r.total)}${A.tasa_bs ? ' · ' + bs(c.r.total, A.tasa_bs) : ''}`,
@@ -116,11 +135,14 @@
     if (cache) { A = { ...A, ...cache }; }
     pintarAjustes();
     try {
-      const [{ data: aj }, { data: disp }] = await Promise.all([
+      const [{ data: aj }, { data: disp }, { data: mar }] = await Promise.all([
         sb.from('cx_ajustes').select('*').eq('id', 1).maybeSingle(),
         sb.rpc('cx_disponibles'),
+        sb.rpc('cx_marcas'),
       ]);
-      if (aj) { A = { ...A, ...aj, tarifa: +aj.tarifa, tarifa_noche_sf: +aj.tarifa_noche_sf, tasa_bs: +aj.tasa_bs }; lsSet('cx-ajustes', A); pintarAjustes(); }
+      if (Array.isArray(mar) && mar.length) marcas = mar;
+      if (aj) { A = { ...A, ...aj, whatsapp: aj.whatsapp || A.whatsapp, tarifa: +aj.tarifa, tarifa_noche_sf: +aj.tarifa_noche_sf, tasa_bs: +aj.tasa_bs }; lsSet('cx-ajustes', A); }
+      pintarAjustes();
       if (disp && disp.total > 0) {
         const el = $('#libres'); el.classList.remove('hidden');
         el.textContent = disp.libres > 0 ? `${disp.libres} ${disp.libres === 1 ? 'lavadora libre' : 'lavadoras libres'} ahora` : 'Todas alquiladas ahora · reserva para más tarde';

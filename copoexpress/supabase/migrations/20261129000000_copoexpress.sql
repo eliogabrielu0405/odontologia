@@ -1,5 +1,5 @@
 -- CopoExpress · alquiler de lavadoras
--- Página pública con reservas por WhatsApp y panel de administración:
+-- Página pública con reservas por WhatsApp (por zona, marca y hora) y panel de administración:
 -- lavadoras, clientes, alquileres, ventas, cuentas por cobrar y por pagar, caja.
 -- Todas las tablas llevan el prefijo cx_ para poder convivir con otros sistemas en el mismo proyecto.
 
@@ -102,6 +102,7 @@ create table public.cx_solicitudes (
   nombre text not null check (char_length(nombre) between 2 and 80),
   telefono text not null check (char_length(telefono) between 7 and 30),
   zona text not null check (char_length(zona) <= 40),
+  marca text not null default '' check (char_length(marca) <= 40),
   direccion text not null default '' check (char_length(direccion) <= 200),
   inicio timestamptz not null,
   horas smallint not null check (horas between 1 and 72),
@@ -269,10 +270,24 @@ language sql stable security definer set search_path = '' as $$
   );
 $$;
 
+-- Página pública: marcas de las lavadoras operativas y cuántas de cada una están libres ahora.
+create or replace function public.cx_marcas() returns json
+language sql stable security definer set search_path = '' as $$
+  select coalesce(json_agg(json_build_object('marca', t.marca, 'total', t.total, 'libres', t.libres) order by t.marca), '[]'::json)
+  from (
+    select coalesce(nullif(trim(l.marca), ''), 'Otra') as marca,
+           count(*) as total,
+           count(*) filter (where not exists (select 1 from public.cx_alquileres a where a.lavadora_id = l.id and not a.devuelto)) as libres
+      from public.cx_lavadoras l
+     where l.estado = 'ok'
+     group by 1
+  ) t;
+$$;
+
 -- Página pública: deja la solicitud de reserva para el panel (además del mensaje de WhatsApp).
 create or replace function public.cx_solicitar(
   p_nombre text, p_telefono text, p_zona text, p_direccion text,
-  p_inicio timestamptz, p_horas int, p_total numeric, p_nota text
+  p_inicio timestamptz, p_horas int, p_total numeric, p_nota text, p_marca text default ''
 ) returns uuid
 language plpgsql security definer set search_path = '' as $$
 declare
@@ -290,8 +305,8 @@ begin
      or (select count(*) from public.cx_solicitudes where creado > now() - interval '10 minutes') >= 40 then
     raise exception 'Demasiadas solicitudes, escríbenos por WhatsApp';
   end if;
-  insert into public.cx_solicitudes (nombre, telefono, zona, direccion, inicio, horas, total_estimado, nota)
-  values (left(trim(p_nombre), 80), left(v_tel, 30), left(coalesce(p_zona, ''), 40), left(coalesce(p_direccion, ''), 200),
+  insert into public.cx_solicitudes (nombre, telefono, zona, marca, direccion, inicio, horas, total_estimado, nota)
+  values (left(trim(p_nombre), 80), left(v_tel, 30), left(coalesce(p_zona, ''), 40), left(coalesce(p_marca, ''), 40), left(coalesce(p_direccion, ''), 200),
           p_inicio, p_horas, case when p_total >= 0 and p_total < 10000 then round(p_total, 2) end, left(coalesce(p_nota, ''), 300))
   returning id into v_id;
   return v_id;
@@ -368,13 +383,13 @@ language sql stable security definer set search_path = '' as $$
   select rol from public.cx_miembros where user_id = auth.uid();
 $$;
 
-revoke all on function public.cx_es_miembro(), public.cx_es_dueno(), public.cx_disponibles(),
-  public.cx_solicitar(text, text, text, text, timestamptz, int, numeric, text), public.cx_codigo_valido(text),
+revoke all on function public.cx_es_miembro(), public.cx_es_dueno(), public.cx_disponibles(), public.cx_marcas(),
+  public.cx_solicitar(text, text, text, text, timestamptz, int, numeric, text, text), public.cx_codigo_valido(text),
   public.cx_unirse(text, text), public.cx_invitar(text), public.cx_mi_rol(), public.cx_borrar_cobros() from public, anon, authenticated;
 grant execute on function public.cx_es_miembro(), public.cx_es_dueno(), public.cx_unirse(text, text),
   public.cx_invitar(text), public.cx_mi_rol() to authenticated;
-grant execute on function public.cx_disponibles(),
-  public.cx_solicitar(text, text, text, text, timestamptz, int, numeric, text) to anon, authenticated;
+grant execute on function public.cx_disponibles(), public.cx_marcas(),
+  public.cx_solicitar(text, text, text, text, timestamptz, int, numeric, text, text) to anon, authenticated;
 grant execute on function public.cx_codigo_valido(text) to service_role;
 
 -- =====================================================================

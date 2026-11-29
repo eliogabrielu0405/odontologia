@@ -7,8 +7,9 @@ Página para clientes con reservas por WhatsApp y panel de administración para 
 
 ### Página de clientes (`/`)
 - Precios: $1 la hora, mínimo 3 horas, nocturno en San Fernando $1.5 la hora, nocturno en Biruaca a convenir. Con la tasa del día también se muestran en bolívares.
-- Calculadora: zona, día y hora de entrega, horas. Calcula el total (separa horas de día y de noche) y avisa cuando aplica el mínimo o el precio a convenir.
-- **Reservar por WhatsApp**: abre WhatsApp con la reserva escrita y además la deja en el panel como *solicitud*.
+- El cliente elige **zona, marca de lavadora** (con cuántas hay libres de cada una) **y hora**.
+- Calculadora: día y hora de entrega, horas. Calcula el total (separa horas de día y de noche) y avisa cuando aplica el mínimo o el precio a convenir.
+- **Reservar por WhatsApp**: abre el WhatsApp del dueño con el pedido escrito (nombre, teléfono, zona y dirección, marca, desde y hasta, total y forma de pago) y además lo deja en el panel como *solicitud*. Al aceptarla, el panel propone una lavadora libre de esa marca.
 - Lavadoras libres en este momento, aviso del día, pausa de reservas, condiciones, formas de pago con botón de copiar y otros productos a la venta (combos) con botón para pedir.
 
 ### Panel (`/admin/`)
@@ -35,7 +36,7 @@ Varios teléfonos ven lo mismo al mismo tiempo (tiempo real). El empleado regist
 | Página y panel | HTML, CSS y JavaScript sin compilación | `web/` |
 | Base de datos y cuentas | Supabase, en un proyecto propio (tablas con prefijo `cx_`) | `supabase/migrations/` |
 | Crear cuentas con código | Edge Function `copoexpress-api` (`verify_jwt = false`) | `supabase/functions/` |
-| Publicación | Cloudflare Workers (solo archivos) | `wrangler.jsonc`, `web/_headers` |
+| Publicación | Vercel (sitio estático, carpeta `web`) o Cloudflare Workers | `web/vercel.json`, `wrangler.jsonc`, `web/_headers` |
 
 ```
 web/index.html          Página de clientes
@@ -46,6 +47,8 @@ web/js/comun.js         Precio, formato, WhatsApp, logo
 web/js/config.js        URL y clave pública de Supabase
 web/css/base.css        Estilos (claro y oscuro)
 ```
+
+supabase-js 2.118.0 se carga desde jsDelivr con verificación de integridad (SRI).
 
 ### Seguridad
 - Cada tabla tiene reglas por filas: solo los miembros del equipo leen y escriben; solo el dueño borra.
@@ -58,10 +61,11 @@ web/css/base.css        Estilos (claro y oscuro)
 La app es independiente y **todavía no está conectada a ninguna base de datos**: `web/js/config.js` está vacío. Así, la página de clientes funciona con los precios por defecto y la reserva por WhatsApp, pero no guarda solicitudes, y el panel pide configurar la conexión.
 
 1. **Base de datos**: crear un proyecto de Supabase para CopoExpress, aplicar la migración `supabase/migrations/20261129000000_copoexpress.sql`, desplegar la función `copoexpress-api` con `verify_jwt = false` y poner la URL y la clave pública en `web/js/config.js`.
-2. **Código del dueño**: generar un código largo y guardar solo su hash:
+2. **Mientras no haya base de datos**, en `web/js/config.js` se pueden poner `whatsapp` (a donde llegan los pedidos) y `marcas` (las que se ofrecen) para que la página ya reciba pedidos.
+3. **Código del dueño**: generar un código largo y guardar solo su hash:
    ```sql
    update public.cx_secretos set codigo_dueno_hash = encode(extensions.digest('<CODIGO>', 'sha256'), 'hex') where id = 1;
    ```
    Con ese código el dueño entra a `/admin/`, toca **Crear cuenta con código** y queda como dueño. Sirve una sola vez.
-3. **Publicar**: en Cloudflare → Workers → crear desde el repositorio, carpeta raíz `copoexpress`. Toma `wrangler.jsonc` y publica `web/`.
-4. En el panel: agregar las lavadoras, poner el WhatsApp del negocio y las formas de pago en **Más → Página web**.
+4. **Publicar**: en Vercel, proyecto `copoexpress` con carpeta raíz `copoexpress/web`, sin comando de build (sitio estático). También se puede en Cloudflare con `wrangler.jsonc`.
+5. En el panel: agregar las lavadoras, poner el WhatsApp del negocio y las formas de pago en **Más → Página web**.

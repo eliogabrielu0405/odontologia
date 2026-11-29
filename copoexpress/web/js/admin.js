@@ -272,7 +272,7 @@
 
   function cardSol(s) {
     const fin = addHours(s.inicio, s.horas);
-    return `<div class="card sol"><div class="row"><div class="grow"><b>${esc(s.nombre)}</b> <span class="tag">${esc(s.zona)}</span><br>
+    return `<div class="card sol"><div class="row"><div class="grow"><b>${esc(s.nombre)}</b> <span class="tag">${esc(s.zona)}</span>${s.marca ? ` <span class="tag ok">🧺 ${esc(s.marca)}</span>` : ''}<br>
       <span class="mu">${fdt(s.inicio)} → ${fdt(fin)} · ${s.horas} h</span>${s.direccion ? `<br><span class="mu">📍 ${esc(s.direccion)}</span>` : ''}${s.nota ? `<br><span class="mu">📝 ${esc(s.nota)}</span>` : ''}</div>
       <div class="amount"><b>${s.total_estimado != null ? money(s.total_estimado) : '—'}</b><br><span class="mu">estimado</span></div></div>
       <div class="acts"><a class="btn sm sec" href="${wa(s.telefono)}" target="_blank" rel="noopener">WhatsApp</a>
@@ -282,7 +282,11 @@
   window.aceptarSol = (id) => {
     const s = byId('solicitudes', id);
     const c = S.clientes.find((x) => x.telefono && telIntl(x.telefono) === telIntl(s.telefono));
-    fAlq(null, { solicitud: s, cliente_id: c?.id, nNombre: s.nombre, nTel: s.telefono, zona: s.zona, direccion: s.direccion || c?.direccion || '',
+    // Si pidió una marca, se propone una lavadora libre de esa marca.
+    const quiere = (s.marca || '').toLowerCase();
+    const lavSug = quiere && quiere !== 'cualquiera' ? libres().find((l) => (l.marca || '').toLowerCase() === quiere) : null;
+    if (quiere && quiere !== 'cualquiera' && !lavSug) toast(`No hay ${s.marca} libre ahora: elige otra o avísale al cliente`, 'err');
+    fAlq(null, { solicitud: s, cliente_id: c?.id, lavadora_id: lavSug?.id, nNombre: s.nombre, nTel: s.telefono, zona: s.zona, direccion: s.direccion || c?.direccion || '',
       inicio: s.inicio, fin: addHours(s.inicio, s.horas).toISOString(), notas: s.nota });
   };
 
@@ -412,7 +416,7 @@
   M.solicitudes = () => {
     const L = [...S.solicitudes].sort((a, b) => b.creado.localeCompare(a.creado)).slice(0, 100);
     return `<p class="mu">Reservas que los clientes enviaron desde la página.</p>` + (L.map((s) => s.estado === 'nueva' ? cardSol(s) :
-      `<div class="card row"><div class="grow"><b>${esc(s.nombre)}</b> <span class="mu">${esc(s.telefono)}</span><br><span class="mu">${esc(s.zona)} · ${fdt(s.inicio)} · ${s.horas} h · recibida ${fdt(s.creado)}</span></div>
+      `<div class="card row"><div class="grow"><b>${esc(s.nombre)}</b> <span class="mu">${esc(s.telefono)}</span><br><span class="mu">${esc(s.zona)}${s.marca ? ' · ' + esc(s.marca) : ''} · ${fdt(s.inicio)} · ${s.horas} h · recibida ${fdt(s.creado)}</span></div>
        <span class="tag ${s.estado === 'aceptada' ? 'ok' : ''}">${s.estado}</span></div>`).join('') || '<div class="empty">Todavía no llegan reservas</div>');
   };
   M.pagina = () => {
