@@ -322,7 +322,7 @@
       h("p", { class: "suave chico" }, [p.metodo, p.referencia ? "Ref. " + p.referencia : "Sin referencia", "Reportado el " + EU.fechaHora(p.creado)].join(". ")),
       s ? h("p", { class: "suave chico" }, "Hoy tiene: " + planTxt(s) + ". " + (c.vence ? (actual === "prueba" ? "La prueba termina el " : "Fecha de corte actual: ") + EU.fecha(c.vence, true) + "." : "")) : null,
       p.nota ? h("p", { class: "nota" }, "Nota del cliente: " + p.nota) : null,
-      p.codigo ? h("p", { class: "chico", style: "font-weight:700;color:var(--verde)" }, "Usó el código de creador " + p.codigo + ": descuento de " + EU.usd(p.descuento) + ". Al aprobar se genera la comisión del creador.") : (s && cuentaDe(s).creador_codigo && !D.comisiones.some((x) => x.sitio_id === s.id) ? h("p", { class: "chico", style: "font-weight:700;color:var(--verde)" }, "Llegó con el código " + cuentaDe(s).creador_codigo + ". Al aprobar se genera la comisión del creador.") : null),
+      p.codigo ? h("p", { class: "chico", style: "font-weight:700;color:var(--verde)" }, "Usó el código de creador " + p.codigo + ": descuento de " + EU.usd(p.descuento) + ". Al aprobar se genera la comisión del creador.") : (s && cuentaDe(s).creador_codigo ? h("p", { class: "chico", style: "font-weight:700;color:var(--verde)" }, "Llegó con el código " + cuentaDe(s).creador_codigo + ". Al aprobar se genera la comisión del creador.") : null),
       p.comprobante ? h("button", { class: "btn btn-sec btn-chico", type: "button", onclick: () => verComprobante(p) }, "Ver comprobante") : h("p", { class: "suave chico" }, "Sin comprobante."),
       selMeses, acciones);
     const aprobar = h("button", { class: "btn btn-verde", type: "button" }, "Aprobar");
@@ -795,7 +795,7 @@
           h("div", {}, h("h3", { style: "margin:0" }, c.nombre, " ", h("span", { class: "sello " + (c.activo ? "verde" : "gris") }, c.activo ? "Activo" : "Pausado")),
             h("p", { class: "suave chico" }, "Código ", h("b", {}, c.codigo), c.whatsapp ? " · " + c.whatsapp : "")),
           h("div", { class: "acciones" }, copiar, h("button", { class: "btn btn-sec btn-chico", type: "button", onclick: () => editarCreador(c) }, "Editar"))),
-        h("p", { class: "chico" }, cuentas.length + (cuentas.length === 1 ? " negocio usó su código" : " negocios usaron su código") + " · " + suyas.length + (suyas.length === 1 ? " ya pagó" : " ya pagaron") +
+        h("p", { class: "chico" }, cuentas.length + (cuentas.length === 1 ? " negocio usó su código" : " negocios usaron su código") + " · " + suyas.length + (suyas.length === 1 ? " pago con comisión" : " pagos con comisión") +
           " · Por pagarle: " + EU.usd(debe) + " · Pagado: " + EU.usd(pagado)),
         debe > 0 && wa ? h("a", { class: "btn btn-chico btn-verde", href: "https://wa.me/" + wa + "?text=" + encodeURIComponent("Hola " + c.nombre + ", te escribimos de " + (D.ajustes.marca || C.marca) + ". Tienes " + EU.usd(debe) + " en comisiones por los negocios que se suscribieron con tu código " + c.codigo + ". ¿Cómo prefieres que te paguemos?"), target: "_blank", rel: "noopener" }, "Avisarle por WhatsApp") : null);
     });
@@ -814,9 +814,9 @@
         h("b", {}, EU.usd(x.monto) + " para " + (c ? c.nombre : "creador eliminado")),
         h("p", { class: "suave chico" }, (s ? s.nombre : "Página eliminada") + " pagó el plan " + (EU.planes.nombres[x.plan] || x.plan) + " el " + EU.fecha(String(x.creado).slice(0, 10), true) + ".")), b);
     });
-    return [titulo("Creadores", "Códigos para publicidad: " + ajuste.descuento + "% de descuento en el primer pago del negocio, y " + EU.usd(ajuste.basico) + " (Básico) o " + EU.usd(ajuste.premium) + " (Premium) para el creador cuando ese negocio paga.",
+    return [titulo("Creadores", "Códigos para publicidad: " + ajuste.descuento + "% de descuento en cada pago del negocio, y " + EU.usd(ajuste.basico) + " (Básico) o " + EU.usd(ajuste.premium) + " (Premium) para el creador cada vez que ese negocio paga o renueva.",
         h("button", { class: "btn", type: "button", onclick: () => editarCreador(null) }, "Nuevo creador")),
-      h("section", { class: "hoja" }, h("div", { class: "hoja-cab" }, h("h2", {}, "Comisiones por pagar"), h("p", {}, pend.length ? "Total: " + EU.usd(totalPend) + ". Se generan solas cuando apruebas el primer pago de un negocio que usó un código." : "No hay comisiones pendientes.")),
+      h("section", { class: "hoja" }, h("div", { class: "hoja-cab" }, h("h2", {}, "Comisiones por pagar"), h("p", {}, pend.length ? "Total: " + EU.usd(totalPend) + ". Se generan solas cada vez que apruebas un pago de un negocio que usó un código." : "No hay comisiones pendientes.")),
         pend.length ? h("div", {}, listaPend) : null),
       D.creadores.length ? h("div", { class: "campos" }, filas) : h("p", { class: "vacio-adm" }, "Todavía no tienes creadores. Crea uno, copia su enlace y compártelo: quien se registre con él ya lleva el código puesto.")];
   }
@@ -928,7 +928,7 @@
           ed.campo({ tipo: "numero", ruta: "topeRegistrosConexion", etiqueta: "Registros desde una misma conexión al día", min: 1, max: 50, sufijo: "cuentas", si: { ruta: "registroAbierto" },
             ayuda: "Frena a quien crea cuentas en masa. Si haces una charla o un evento donde varios se registran con el mismo wifi, súbelo ese día. Cuando se pasa un tope, el registro dice «Estamos recibiendo muchos registros» y se puede intentar más tarde." }),
           h("div", { class: "dato" }, h("div", { style: "flex:1;min-width:0" }, h("b", {}, "Enlace de registro"), h("p", { class: "suave chico", style: "overflow-wrap:anywhere" }, enlaceRegistro)), copiarRegistro))),
-      h("section", { class: "hoja" }, h("div", { class: "hoja-cab" }, h("h2", {}, "Creadores"), h("p", {}, "Descuento para quien usa un código de creador (en su primer pago) y comisión para el creador cuando ese cliente paga.")),
+      h("section", { class: "hoja" }, h("div", { class: "hoja-cab" }, h("h2", {}, "Creadores"), h("p", {}, "Descuento para quien usa un código de creador (en cada pago) y comisión para el creador cada vez que ese cliente paga o renueva.")),
         h("div", { class: "campos" },
           ed.campo({ tipo: "numero", ruta: "creadores.descuento", etiqueta: "Descuento con código", min: 0, max: 90, sufijo: "%" }),
           h("div", { class: "dos-col" },

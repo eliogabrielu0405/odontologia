@@ -965,10 +965,10 @@
     const nExtras = () => (d.plan === "premium" ? Math.max(0, Math.min(18, Number(d.extras) || 0)) : 0);
     const bruto = () => (d.ciclo === "anual" ? EU.planes.precio(pl, d.plan, "anual") + nExtras() * EU.planes.precio(pl, "extra", "anual")
       : (EU.planes.precio(pl, d.plan, "mensual") + nExtras() * EU.planes.precio(pl, "extra", "mensual")) * (Number(d.meses) || 1));
-    // Código de creador: descuento solo en el primer pago
+    // Código de creador: descuento en cada pago (primero y renovaciones). Solo se puede poner antes del primer pago.
     const primerPago = !S.pagos.some((x) => x.estado === "aprobado");
     const codigoCuenta = () => (S.cuenta && S.cuenta.creador_id ? S.cuenta.creador_codigo || "" : "");
-    const pctDesc = () => (primerPago && codigoCuenta() ? Math.max(0, Math.min(90, Number(pl.descuentoCreador) || 0)) : 0);
+    const pctDesc = () => (codigoCuenta() ? Math.max(0, Math.min(90, Number(pl.descuentoCreador) || 0)) : 0);
     const descuento = () => Math.round(bruto() * pctDesc()) / 100;
     const total = () => Math.round((bruto() - descuento()) * 100) / 100;
     d.monto = total();
@@ -978,7 +978,7 @@
     const cajaCodigo = h("div", { class: "campo", hidden: !primerPago || !!codigoCuenta() });
     if (!cajaCodigo.hidden) {
       const inp = h("input", { class: "entrada", type: "text", maxlength: 20, placeholder: "Ej: MARIA10", style: "text-transform:uppercase", "aria-label": "Código de creador" });
-      const msg = h("p", { class: "ayuda" }, "¿Te recomendó un creador? Escribe su código y tienes " + (pl.descuentoCreador || 10) + "% de descuento en este primer pago.");
+      const msg = h("p", { class: "ayuda" }, "¿Te recomendó un creador? Escribe su código y tienes " + (pl.descuentoCreador || 10) + "% de descuento en cada pago.");
       const ok = h("button", { class: "btn btn-sec btn-chico", type: "button" }, "Usar código");
       ok.addEventListener("click", async () => {
         const c = inp.value.toUpperCase().replace(/[^A-Z0-9]/g, "");

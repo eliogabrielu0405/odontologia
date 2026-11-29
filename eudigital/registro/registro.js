@@ -110,14 +110,14 @@
     whatsapp.value = d.whatsapp; contacto.value = d.contacto;
     const codigo = h("input", { class: "entrada", type: "text", maxlength: 20, autocomplete: "off", autocapitalize: "characters", spellcheck: false, placeholder: "Ej: MARIA10", style: "text-transform:uppercase" });
     codigo.value = d.codigo;
-    const notaCodigo = h("p", { class: "ayuda", id: "a-codigo" }, "Si un creador te recomendó, escribe su código y tienes descuento en tu primer pago.");
+    const notaCodigo = h("p", { class: "ayuda", id: "a-codigo" }, "Si un creador te recomendó, escribe su código y tienes descuento en tus pagos.");
     let revisarCodT;
     const revisarCodigo = () => {
       const c = d.codigo;
-      if (!c) { notaCodigo.textContent = "Si un creador te recomendó, escribe su código y tienes descuento en tu primer pago."; notaCodigo.style.color = ""; return; }
+      if (!c) { notaCodigo.textContent = "Si un creador te recomendó, escribe su código y tienes descuento en tus pagos."; notaCodigo.style.color = ""; return; }
       api.rpc("eu_codigo_creador", { p_codigo: c }).then((ok) => {
         if (c !== d.codigo) return;
-        notaCodigo.textContent = ok ? "✓ Código válido: tienes " + (planes.descuentoCreador || 10) + "% de descuento en tu primer pago." : "Ese código no existe. Revísalo o déjalo vacío.";
+        notaCodigo.textContent = ok ? "✓ Código válido: tienes " + (planes.descuentoCreador || 10) + "% de descuento en cada pago." : "Ese código no existe. Revísalo o déjalo vacío.";
         notaCodigo.style.color = ok ? "var(--verde)" : "var(--rojo)";
       }, () => {});
     };
