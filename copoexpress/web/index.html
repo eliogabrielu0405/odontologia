@@ -3,110 +3,312 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#0b6bcb">
+<meta name="theme-color" content="#0a5cb8">
 <title>CopoExpress · Alquiler de lavadoras</title>
 <meta name="description" content="Alquiler de lavadoras automáticas de doble tina en San Fernando y Biruaca. $1 la hora, mínimo 3 horas, las 24 horas. Elige marca y hora y reserva por WhatsApp.">
 <meta property="og:title" content="CopoExpress · Alquiler de lavadoras">
 <meta property="og:description" content="Lavadoras de doble tina a domicilio. $1 la hora, 24/7. Reserva por WhatsApp.">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="manifest" href="manifest.webmanifest">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;700;800;900&display=swap">
 <link rel="stylesheet" href="css/base.css">
 <style>
-body { padding-bottom: 90px; }
-.top { background: var(--pri); color: #fff; }
-.top .wrap { display: flex; align-items: center; gap: 10px; padding-top: 12px; padding-bottom: 12px; }
-.top b { font-size: 18px; display: block; } .top small { opacity: .85; font-size: 12px; }
-.top .btn { margin-left: auto; background: #ffffff22; }
-.hero { background: linear-gradient(180deg, var(--pri) 0%, var(--pri2) 100%); color: #fff; padding: 18px 0 40px; }
-.hero h1 { font-size: 27px; margin: 4px 0 8px; letter-spacing: -.3px; }
-.hero p { margin: 0 0 14px; opacity: .92; }
-.chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 16px; }
-.chip { background: #ffffff24; border-radius: 99px; padding: 5px 11px; font-size: 13px; font-weight: 500; }
-.chip.live::before { content: ""; display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #4ade80; margin-right: 6px; box-shadow: 0 0 0 3px #4ade8044; }
-.hero .btn { background: #fff; color: var(--pri2); }
-.lift { margin-top: -26px; }
-.aviso { border-radius: var(--r); padding: 12px 14px; margin: 12px 0; font-weight: 500; background: var(--warnsoft); color: var(--warn); }
-.aviso.cerrado { background: var(--badsoft); color: var(--bad); }
-h2 { font-size: 19px; margin: 22px 0 10px; }
-.precios { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-.precio { background: var(--card); border: 1px solid var(--line); border-radius: var(--r); padding: 12px; box-shadow: var(--sh); }
-.precio b { display: block; font-size: 24px; color: var(--pri); } .precio span { font-size: 13px; color: var(--mu); }
-.cuando { display: grid; grid-template-columns: 1fr 150px; gap: 8px; }
-@media (max-width: 420px) { .cuando { grid-template-columns: 1fr; } .stepper { max-width: 200px; } }
-.stepper input { min-width: 0; }
-.stepper { display: flex; align-items: center; gap: 0; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; background: var(--bg); }
-.stepper button { width: 46px; height: 42px; border: 0; background: var(--soft); color: var(--pri); font-size: 22px; font-weight: 700; cursor: pointer; }
-.stepper input { border: 0; text-align: center; font-weight: 700; font-size: 17px; border-radius: 0; background: transparent; }
-.total { display: flex; justify-content: space-between; align-items: end; padding: 12px 0 4px; border-top: 1px dashed var(--line); margin-top: 12px; }
-.total b { font-size: 28px; color: var(--pri); } .total .mu { text-align: right; }
-ul.cond { margin: 0; padding-left: 20px; } ul.cond li { margin: 6px 0; }
-.pago .dato { display: flex; justify-content: space-between; gap: 8px; padding: 6px 0; border-top: 1px solid var(--line); font-size: 14px; }
-.pago .dato button { border: 0; background: none; color: var(--pri); font-weight: 600; cursor: pointer; }
+:root { --navy: #073b74; --aqua: #29c4ea; --sky: #e9f6ff; --sun: #ffcd3c; --foam: #ffffff; }
+body { font-family: Nunito, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; padding-bottom: 90px; overflow-x: hidden; }
+h1, h2, h3, b, .btn { letter-spacing: -.01em; }
+
+/* ---------- Barra superior ---------- */
+.top { position: absolute; inset: 0 0 auto 0; z-index: 3; color: #fff; }
+.top .wrap { display: flex; align-items: center; gap: 10px; padding-top: 12px; padding-bottom: 12px; max-width: 1080px; }
+.top b { font-size: 19px; font-weight: 900; display: block; line-height: 1.1; } .top small { opacity: .85; font-size: 12px; font-weight: 700; }
+.top .btn { margin-left: auto; background: #ffffff26; backdrop-filter: blur(6px); border: 1px solid #ffffff40; }
+
+/* ---------- Banner ---------- */
+.hero { position: relative; color: #fff; padding: 74px 0 0; overflow: hidden;
+  background: radial-gradient(120% 90% at 85% 10%, #3fd3f3 0%, transparent 55%), linear-gradient(160deg, #0a5cb8 0%, #0b77d6 45%, #19a6e6 100%); }
+.hero .wrap { max-width: 1080px; display: grid; grid-template-columns: 1.05fr .95fr; align-items: center; gap: 12px; position: relative; z-index: 2; }
+.hero .badge { display: inline-flex; align-items: center; gap: 6px; background: #ffffff22; border: 1px solid #ffffff40; padding: 6px 12px; border-radius: 99px; font-weight: 800; font-size: 13px; }
+.hero h1 { font-size: clamp(32px, 6vw, 54px); line-height: 1.02; margin: 14px 0 12px; font-weight: 900; }
+.hero h1 span { color: var(--sun); }
+.hero p.lead { font-size: 18px; margin: 0 0 18px; opacity: .95; font-weight: 600; max-width: 30em; }
+.hero .ctas { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 16px; }
+.btn.big { padding: 15px 22px; font-size: 17px; border-radius: 14px; font-weight: 800; }
+.btn.sun { background: var(--sun); color: #3b2a00; box-shadow: 0 8px 20px #ffcd3c55; }
+.btn.glass { background: #ffffff1f; border: 1.5px solid #ffffffa0; color: #fff; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip { background: #0a3d7a55; border: 1px solid #ffffff30; border-radius: 99px; padding: 6px 12px; font-size: 13px; font-weight: 700; }
+.chip.live::before { content: ""; display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #4ade80; margin-right: 7px; box-shadow: 0 0 0 3px #4ade8055; animation: pulso 2s infinite; }
+.arte { position: relative; display: flex; justify-content: center; }
+.arte svg.lav { width: min(100%, 430px); height: auto; filter: drop-shadow(0 22px 30px #04305f55); animation: flota 5s ease-in-out infinite; }
+.ola { display: block; width: 100%; height: 70px; margin-top: -8px; position: relative; z-index: 2; }
+.burbujas { position: absolute; inset: 0; pointer-events: none; z-index: 1; }
+.burbujas i { position: absolute; bottom: -40px; border-radius: 50%; background: radial-gradient(circle at 30% 30%, #ffffffcc, #ffffff22 60%, #ffffff10); border: 1px solid #ffffff55; animation: sube linear infinite; }
+@keyframes sube { to { transform: translateY(-115vh) translateX(30px); opacity: 0; } }
+@keyframes flota { 50% { transform: translateY(-8px) rotate(-.6deg); } }
+@keyframes pulso { 50% { box-shadow: 0 0 0 6px #4ade8022; } }
+.lav .espuma circle { animation: espuma 3.2s ease-in-out infinite; transform-origin: center; transform-box: fill-box; }
+.lav .espuma circle:nth-child(2n) { animation-delay: -1.1s; } .lav .espuma circle:nth-child(3n) { animation-delay: -2s; }
+@keyframes espuma { 50% { transform: scale(1.08) translateY(-3px); } }
+.lav .gota { animation: gota 2.6s ease-in infinite; } .lav .gota:nth-of-type(2) { animation-delay: -1.3s; }
+@keyframes gota { 0% { transform: translateY(0); opacity: 0; } 20% { opacity: 1; } 100% { transform: translateY(-46px); opacity: 0; } }
+.lav .brillo { animation: brillo 2.4s ease-in-out infinite; transform-origin: center; transform-box: fill-box; } .lav .brillo.b2 { animation-delay: -1.2s; }
+@keyframes brillo { 50% { transform: scale(.4) rotate(45deg); opacity: .3; } }
+.lav .ojo { animation: parpadeo 5s infinite; transform-origin: center; transform-box: fill-box; }
+@keyframes parpadeo { 0%, 92%, 100% { transform: scaleY(1); } 95% { transform: scaleY(.1); } }
+
+/* ---------- Secciones ---------- */
+main.wrap, .ancho { max-width: 1080px; }
+section.blk { margin: 34px 0; }
+.titulo { text-align: center; margin-bottom: 18px; }
+.titulo small { color: var(--pri); font-weight: 900; text-transform: uppercase; letter-spacing: .08em; font-size: 12px; }
+.titulo h2 { font-size: clamp(24px, 4vw, 32px); margin: 4px 0 4px; font-weight: 900; }
+.titulo p { margin: 0; color: var(--mu); font-weight: 600; }
+.ventajas { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-top: -6px; position: relative; z-index: 3; }
+.ventaja { background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 14px; box-shadow: var(--sh); display: flex; gap: 10px; align-items: center; font-weight: 800; font-size: 14px; line-height: 1.2; }
+.ventaja i { flex: none; width: 42px; height: 42px; border-radius: 12px; background: var(--sky); display: grid; place-items: center; }
+.ventaja span { display: block; font-weight: 600; color: var(--mu); font-size: 12.5px; margin-top: 2px; }
+
+.precios { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+.precio { position: relative; background: var(--card); border: 1px solid var(--line); border-radius: 20px; padding: 16px; box-shadow: var(--sh); overflow: hidden; }
+.precio::after { content: ""; position: absolute; right: -28px; top: -28px; width: 90px; height: 90px; border-radius: 50%; background: var(--sky); z-index: 0; }
+.precio > * { position: relative; z-index: 1; }
+.precio .ic { color: var(--pri); width: 38px; height: 38px; border-radius: 12px; display: grid; place-items: center; background: var(--soft); margin-bottom: 8px; }
+.precio b { display: block; font-size: 30px; font-weight: 900; color: var(--pri); line-height: 1.1; }
+.precio b small { font-size: 15px; }
+.precio .t { font-weight: 800; font-size: 14px; } .precio .s { font-size: 12.5px; color: var(--mu); font-weight: 600; }
+.precio.dest { background: linear-gradient(160deg, #0a5cb8, #19a6e6); color: #fff; border: 0; }
+.precio.dest b { color: #fff; } .precio.dest .s { color: #dff3ff; } .precio.dest::after { background: #ffffff1c; } .precio.dest .ic { background: #ffffff26; color: #fff; }
+
+.reserva { max-width: 720px; margin: 0 auto; }
+.reserva form.card { border-radius: 22px; padding: 18px; }
+.paso-t { display: flex; align-items: center; gap: 8px; font-weight: 900; font-size: 15px; margin: 18px 0 8px; }
+form > .paso-t:first-child { margin-top: 0; }
+.paso-t em { font-style: normal; width: 24px; height: 24px; border-radius: 50%; background: var(--pri); color: #fff; display: grid; place-items: center; font-size: 13px; }
+.seg button { font-weight: 800; padding: 9px 15px; }
+.marcas { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 8px; }
+.marcas button { border: 2px solid var(--line); background: var(--card); color: var(--tx); border-radius: 16px; padding: 10px 6px 8px; font: 800 14px inherit; cursor: pointer; display: grid; justify-items: center; gap: 4px; transition: .15s; }
+.marcas button svg { width: 54px; height: 50px; }
+.marcas button small { font-size: 11.5px; font-weight: 700; color: var(--ok); }
+.marcas button.lleno small { color: var(--mu); } .marcas button.lleno svg { opacity: .55; }
+.marcas button.on { border-color: var(--pri); background: var(--soft); box-shadow: 0 0 0 3px #0b6bcb22; transform: translateY(-2px); }
+.cuando { display: grid; grid-template-columns: 1fr 170px; gap: 10px; }
+.stepper { display: flex; align-items: center; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; background: var(--bg); }
+.stepper button { width: 48px; height: 44px; border: 0; background: var(--soft); color: var(--pri); font-size: 22px; font-weight: 900; cursor: pointer; }
+.stepper input { border: 0; text-align: center; font-weight: 900; font-size: 18px; border-radius: 0; background: transparent; min-width: 0; }
+.ticket { background: linear-gradient(160deg, #073b74, #0a5cb8); color: #fff; border-radius: 22px; padding: 18px; position: relative; overflow: hidden; box-shadow: 0 14px 30px #0a5cb833; }
+.ticket::before { content: ""; position: absolute; right: -40px; bottom: -40px; width: 160px; height: 160px; border-radius: 50%; background: #ffffff12; }
+.ticket .mu { color: #cfe6ff; }
+.ticket b#total { display: block; font-size: 44px; font-weight: 900; line-height: 1; margin: 4px 0 6px; color: var(--sun); }
+.ticket #hasta { color: #e6f3ff; font-weight: 700; font-size: 14px; margin-top: 10px; }
+.ticket #detalle { color: #cfe6ff; font-size: 13px; font-weight: 700; }
+.ticket .hint { margin-top: 12px; background: #ffffff1c; color: #fff; }
+.ticket .mini { width: 110px; position: absolute; right: 8px; top: 8px; opacity: .95; }
+.btn.wa { box-shadow: 0 10px 22px #1fa85540; }
+
+.pasos { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+.paso { background: var(--card); border: 1px solid var(--line); border-radius: 22px; padding: 16px; text-align: center; box-shadow: var(--sh); position: relative; }
+.paso svg { width: 100%; max-width: 170px; height: 120px; }
+.paso b { display: block; font-size: 17px; font-weight: 900; margin-top: 4px; }
+.paso p { margin: 4px 0 0; color: var(--mu); font-weight: 600; font-size: 14px; }
+.paso .n { position: absolute; left: 14px; top: 14px; width: 28px; height: 28px; border-radius: 50%; background: var(--sun); color: #3b2a00; display: grid; place-items: center; font-weight: 900; }
+
+.dos { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+ul.cond { list-style: none; margin: 0; padding: 0; } ul.cond li { display: flex; gap: 10px; align-items: flex-start; padding: 8px 0; border-top: 1px dashed var(--line); font-weight: 600; }
+ul.cond li:first-child { border-top: 0; }
+ul.cond li::before { content: "✓"; flex: none; width: 22px; height: 22px; border-radius: 50%; background: var(--oksoft); color: var(--ok); display: grid; place-items: center; font-weight: 900; font-size: 13px; }
+.card { border-radius: 20px; }
+.card h3 { margin: 0 0 8px; font-size: 18px; font-weight: 900; }
+.pago { margin-bottom: 10px; }
+.pago .dato { display: flex; justify-content: space-between; gap: 8px; padding: 7px 0; border-top: 1px solid var(--line); font-size: 14px; font-weight: 600; }
+.pago .dato button { border: 0; background: var(--soft); color: var(--pri); font-weight: 800; cursor: pointer; border-radius: 8px; padding: 2px 8px; margin-left: 4px; }
 .oferta { display: flex; gap: 12px; align-items: center; }
-.fab { position: fixed; right: 16px; bottom: calc(16px + env(safe-area-inset-bottom)); width: 58px; height: 58px; border-radius: 50%; background: var(--wa); display: grid; place-items: center; box-shadow: 0 6px 18px #0004; z-index: 10; }
-footer { text-align: center; color: var(--mu); font-size: 13px; padding: 24px 16px; }
-.pasos { display: grid; gap: 8px; } .paso { display: flex; gap: 10px; align-items: start; }
-.paso i { font-style: normal; flex: none; width: 28px; height: 28px; border-radius: 50%; background: var(--soft); color: var(--pri); display: grid; place-items: center; font-weight: 700; font-size: 14px; }
-.seg button small { opacity: .75; font-size: 12px; margin-left: 3px; }
-.seg button.lleno { border-style: dashed; }
+.aviso { border-radius: 16px; padding: 12px 14px; margin: 14px 0; font-weight: 700; background: var(--warnsoft); color: var(--warn); }
+.aviso.cerrado { background: var(--badsoft); color: var(--bad); }
+
+.cierre { margin: 40px 0 0; background: linear-gradient(160deg, #0a5cb8, #19a6e6); color: #fff; border-radius: 26px; padding: 26px; display: flex; align-items: center; gap: 18px; overflow: hidden; position: relative; }
+.cierre h2 { margin: 0 0 6px; font-size: clamp(22px, 4vw, 30px); font-weight: 900; }
+.cierre p { margin: 0 0 14px; font-weight: 600; opacity: .95; }
+.cierre svg { flex: none; width: 150px; height: auto; }
+footer { text-align: center; color: var(--mu); font-size: 13px; padding: 26px 16px; font-weight: 600; }
+footer b { color: var(--tx); font-size: 16px; font-weight: 900; }
+.fab { position: fixed; right: 16px; bottom: calc(16px + env(safe-area-inset-bottom)); width: 60px; height: 60px; border-radius: 50%; background: var(--wa); display: grid; place-items: center; box-shadow: 0 8px 22px #0005; z-index: 10; animation: pulsoWa 2.6s infinite; }
+@keyframes pulsoWa { 0%, 100% { box-shadow: 0 8px 22px #0005, 0 0 0 0 #1fa85566; } 50% { box-shadow: 0 8px 22px #0005, 0 0 0 12px #1fa85500; } }
+
+@media (max-width: 860px) {
+  .hero .wrap { grid-template-columns: 1fr; text-align: center; }
+  .hero .ctas, .chips { justify-content: center; }
+  .hero p.lead { margin-left: auto; margin-right: auto; }
+  .arte svg.lav { width: min(82%, 340px); margin-top: 4px; }
+  .ventajas, .precios { grid-template-columns: 1fr 1fr; }
+  .pasos { grid-template-columns: 1fr; }
+  .paso { display: grid; grid-template-columns: 120px 1fr; text-align: left; align-items: center; gap: 10px; }
+  .paso svg { height: 90px; }
+  .dos { grid-template-columns: 1fr; }
+  .cierre svg { width: 100px; }
+}
+@media (max-width: 420px) { .cuando { grid-template-columns: 1fr; } .stepper { max-width: 210px; } .cierre { flex-direction: column; text-align: center; } }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --sky: #17293b; } }
 </style>
 </head>
 <body>
 <div class="top"><div class="wrap"><span id="logo"></span><div><b id="nombre">CopoExpress</b><small id="eslogan">Alquiler de lavadoras</small></div>
   <a class="btn sm" id="waTop" href="#" target="_blank" rel="noopener">WhatsApp</a></div></div>
 
-<section class="hero"><div class="wrap">
-  <h1>Lavadoras de doble tina a tu casa</h1>
-  <p id="heroTxt">$1 la hora · mínimo 3 horas · todos los días, las 24 horas.</p>
-  <div class="chips"><span class="chip">📍 San Fernando</span><span class="chip">📍 Biruaca</span><span class="chip">🕐 24/7</span><span class="chip live hidden" id="libres"></span></div>
-  <a class="btn" href="#reservar">Calcular y reservar</a>
-</div></section>
-
-<main class="wrap lift">
-  <div id="avisos"></div>
-  <div class="precios" id="precios"></div>
-
-  <h2 id="reservar">Reserva tu lavadora</h2>
-  <form class="card" id="fRes" novalidate>
-    <label>¿Dónde?</label>
-    <div class="seg" id="zonas"></div>
-    <div id="marcaBox" class="hidden"><label>¿Qué marca prefieres?</label><div class="seg" id="marcas"></div></div>
-    <div class="cuando">
-      <div><label for="inicio">¿Cuándo te la llevamos?</label><input type="datetime-local" id="inicio" required></div>
-      <div><label for="horas">¿Cuántas horas?</label>
-        <div class="stepper"><button type="button" data-d="-1" aria-label="Menos horas">−</button><input id="horas" type="number" inputmode="numeric" min="1" max="72" value="3"><button type="button" data-d="1" aria-label="Más horas">+</button></div></div>
+<header class="hero">
+  <div class="burbujas" aria-hidden="true" id="burbujas"></div>
+  <div class="wrap">
+    <div>
+      <span class="badge">🫧 San Fernando · Biruaca</span>
+      <h1>Tu ropa limpia,<br><span>sin salir de casa</span></h1>
+      <p class="lead" id="heroTxt">Alquila una lavadora automática de doble tina por $1 la hora. Te la llevamos, lavas tranquilo y la buscamos.</p>
+      <div class="ctas"><a class="btn big sun" href="#reservar">Reservar ahora</a><a class="btn big glass" id="waHero" href="#reservar" target="_blank" rel="noopener">Escríbenos</a></div>
+      <div class="chips"><span class="chip">🕐 Abierto 24/7</span><span class="chip" id="desde">💵 Desde $3</span><span class="chip live hidden" id="libres"></span></div>
     </div>
-    <div class="mu" id="hasta" style="margin-top:6px"></div>
-    <div class="total"><div><span class="mu">Total estimado</span><br><b id="total">$3</b></div><div class="mu" id="detalle"></div></div>
-    <div class="hint warn hidden" id="acordar"></div>
-
-    <label for="nom">Tu nombre</label><input id="nom" autocomplete="name" required maxlength="80">
-    <div class="two">
-      <div><label for="tel">Teléfono</label><input id="tel" type="tel" inputmode="tel" autocomplete="tel" placeholder="0414 1234567" required maxlength="30"></div>
-      <div><label for="pago">¿Cómo pagas?</label><select id="pago"></select></div>
+    <div class="arte" aria-hidden="true">
+      <svg class="lav" viewBox="0 0 360 340" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <linearGradient id="gCuerpo" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#dcefff"/></linearGradient>
+          <linearGradient id="gTapa" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c9ecff" stop-opacity=".95"/><stop offset="1" stop-color="#8fd3f7" stop-opacity=".8"/></linearGradient>
+          <linearGradient id="gAgua" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7fe0ff"/><stop offset="1" stop-color="#1f8fe0"/></linearGradient>
+          <linearGradient id="gPanel" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e8f6ff"/><stop offset="1" stop-color="#bfe2fb"/></linearGradient>
+        </defs>
+        <ellipse cx="180" cy="322" rx="132" ry="11" fill="#04305f" opacity=".28"/>
+        <!-- tapa abierta de la tina de lavado -->
+        <path d="M70 128 L86 52 Q88 44 96 44 L176 44 Q184 44 183 52 L176 128 Z" fill="url(#gTapa)" stroke="#0a3d7a" stroke-width="5" stroke-linejoin="round"/>
+        <path d="M100 58 L94 104" stroke="#fff" stroke-width="6" stroke-linecap="round" opacity=".7"/>
+        <!-- panel de control -->
+        <path d="M58 104 Q58 92 70 92 L292 92 Q304 92 304 104 L304 132 L58 132 Z" fill="url(#gPanel)" stroke="#0a3d7a" stroke-width="5" stroke-linejoin="round"/>
+        <circle cx="214" cy="112" r="10" fill="#fff" stroke="#0a3d7a" stroke-width="4"/><path d="M214 112 L214 104" stroke="#0a3d7a" stroke-width="4" stroke-linecap="round"/>
+        <circle cx="246" cy="112" r="10" fill="#fff" stroke="#0a3d7a" stroke-width="4"/><path d="M246 112 L252 106" stroke="#0a3d7a" stroke-width="4" stroke-linecap="round"/>
+        <circle cx="278" cy="112" r="10" fill="#fff" stroke="#0a3d7a" stroke-width="4"/><path d="M278 112 L271 107" stroke="#0a3d7a" stroke-width="4" stroke-linecap="round"/>
+        <rect x="190" y="104" width="10" height="16" rx="3" fill="#ffcd3c" stroke="#0a3d7a" stroke-width="3"/>
+        <!-- cuerpo -->
+        <rect x="46" y="128" width="270" height="182" rx="28" fill="url(#gCuerpo)" stroke="#0a3d7a" stroke-width="5"/>
+        <!-- borde superior con las dos bocas -->
+        <path d="M46 156 L316 156" stroke="#0a3d7a" stroke-width="4" opacity=".25"/>
+        <ellipse cx="128" cy="142" rx="62" ry="10" fill="#0a3d7a" opacity=".85"/>
+        <ellipse cx="128" cy="141" rx="56" ry="7" fill="url(#gAgua)"/>
+        <rect x="214" y="134" width="74" height="14" rx="7" fill="#9fd8f7" stroke="#0a3d7a" stroke-width="4"/>
+        <!-- frente: dos paneles con lavado y centrifugado -->
+        <rect x="70" y="178" width="118" height="96" rx="20" fill="#fff" stroke="#0a3d7a" stroke-width="4"/>
+        <rect x="204" y="178" width="88" height="96" rx="20" fill="#fff" stroke="#0a3d7a" stroke-width="4"/>
+        <!-- remolino de agua en el panel de lavado -->
+        <circle cx="129" cy="226" r="34" fill="#e3f6ff"/>
+        <path d="M95 232 Q112 218 129 232 T163 232 L163 260 L95 260 Z" fill="url(#gAgua)" opacity=".9">
+          <animate attributeName="d" dur="2.4s" repeatCount="indefinite" values="M95 232 Q112 218 129 232 T163 232 L163 260 L95 260 Z;M95 232 Q112 246 129 232 T163 232 L163 260 L95 260 Z;M95 232 Q112 218 129 232 T163 232 L163 260 L95 260 Z"/>
+        </path>
+        <g><animateTransform attributeName="transform" type="rotate" from="0 129 226" to="360 129 226" dur="6s" repeatCount="indefinite"/>
+          <path d="M118 212 l8 -4 l6 6 l-4 8 l-8 0 z" fill="#ff7aa8" stroke="#0a3d7a" stroke-width="2.5" stroke-linejoin="round"/>
+          <rect x="136" y="234" width="12" height="9" rx="3" fill="#ffcd3c" stroke="#0a3d7a" stroke-width="2.5"/>
+        </g>
+        <circle cx="129" cy="226" r="34" fill="none" stroke="#0a3d7a" stroke-width="4"/>
+        <!-- carita en el panel de centrifugado -->
+        <ellipse class="ojo" cx="234" cy="214" rx="5" ry="7" fill="#0a3d7a"/>
+        <ellipse class="ojo" cx="262" cy="214" rx="5" ry="7" fill="#0a3d7a"/>
+        <path d="M232 236 Q248 252 264 236" stroke="#0a3d7a" stroke-width="5" fill="none" stroke-linecap="round"/>
+        <circle cx="224" cy="232" r="6" fill="#ff9fbf" opacity=".7"/><circle cx="272" cy="232" r="6" fill="#ff9fbf" opacity=".7"/>
+        <!-- patas -->
+        <rect x="70" y="306" width="30" height="12" rx="5" fill="#0a3d7a"/><rect x="262" y="306" width="30" height="12" rx="5" fill="#0a3d7a"/>
+        <!-- espuma (el "copo") saliendo de la tina -->
+        <g class="espuma" fill="#fff" stroke="#0a3d7a" stroke-width="4">
+          <circle cx="92" cy="128" r="20"/><circle cx="122" cy="116" r="26"/><circle cx="158" cy="124" r="22"/><circle cx="108" cy="96" r="16"/><circle cx="142" cy="92" r="18"/>
+        </g>
+        <g fill="#fff"><circle cx="92" cy="130" r="17"/><circle cx="122" cy="118" r="23"/><circle cx="158" cy="126" r="19"/><circle cx="108" cy="98" r="13"/><circle cx="142" cy="94" r="15"/><rect x="80" y="112" width="92" height="30" rx="12"/></g>
+        <ellipse class="ojo" cx="114" cy="114" rx="4" ry="5" fill="#0a3d7a"/><ellipse class="ojo" cx="136" cy="114" rx="4" ry="5" fill="#0a3d7a"/>
+        <path d="M117 124 Q125 131 133 124" stroke="#0a3d7a" stroke-width="3.5" fill="none" stroke-linecap="round"/>
+        <!-- burbujas y brillos -->
+        <circle class="gota" cx="70" cy="80" r="7" fill="#fff" opacity=".9"/>
+        <circle class="gota" cx="176" cy="70" r="5" fill="#fff" opacity=".9"/>
+        <circle cx="196" cy="54" r="9" fill="none" stroke="#fff" stroke-width="3" opacity=".8"/>
+        <circle cx="52" cy="58" r="6" fill="none" stroke="#fff" stroke-width="3" opacity=".8"/>
+        <path class="brillo" d="M320 60 l5 13 l13 5 l-13 5 l-5 13 l-5 -13 l-13 -5 l13 -5 z" fill="#ffcd3c"/>
+        <path class="brillo b2" d="M30 190 l3 8 l8 3 l-8 3 l-3 8 l-3 -8 l-8 -3 l8 -3 z" fill="#fff"/>
+      </svg>
     </div>
-    <label for="dir">Dirección y punto de referencia</label><input id="dir" autocomplete="street-address" maxlength="200" placeholder="Sector, calle, casa, referencia">
-    <label for="nota">Nota (opcional)</label><input id="nota" maxlength="300">
-    <button class="btn wa full" style="margin-top:16px" id="btnRes">
-      <svg width="20" height="20" viewBox="0 0 24 24" fill="#fff" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm5.3 14.1c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .2-3.3-.7a11.5 11.5 0 0 1-4.5-4c-.6-.8-1.2-2-1.2-3.1 0-1.2.6-1.8.9-2 .2-.3.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.8 2c.1.2.1.4 0 .6l-.4.6-.4.4c-.1.2-.3.3-.1.6.2.3.8 1.3 1.7 2.1 1.2 1 2.1 1.3 2.4 1.5.3.1.5.1.6-.1l.9-1.1c.2-.3.4-.2.7-.1l1.9.9c.3.1.5.2.5.3.1.2.1.6-.1 1.2Z"/></svg>
-      Reservar por WhatsApp</button>
-    <p class="mu" style="text-align:center;margin:8px 0 0">Te confirmamos por WhatsApp la disponibilidad y la hora de entrega.</p>
-  </form>
-
-  <div id="ofertasBox" class="hidden"><h2>También vendemos</h2><div id="ofertas"></div></div>
-
-  <h2>¿Cómo funciona?</h2>
-  <div class="card pasos">
-    <div class="paso"><i>1</i><div>Elige la marca, el día y las horas, y envía tu reserva por WhatsApp.</div></div>
-    <div class="paso"><i>2</i><div>Te llevamos la lavadora y te explicamos cómo usarla.</div></div>
-    <div class="paso"><i>3</i><div>Lavas tranquilo y la retiramos a la hora acordada.</div></div>
   </div>
+  <svg class="ola" viewBox="0 0 1440 90" preserveAspectRatio="none" aria-hidden="true"><path d="M0 40 C 240 90 480 0 720 34 C 960 68 1200 10 1440 44 L1440 90 L0 90 Z" fill="var(--bg)"/></svg>
+</header>
 
-  <h2>Condiciones</h2>
-  <div class="card"><ul class="cond" id="cond"></ul></div>
+<main class="wrap">
+  <div class="ventajas">
+    <div class="ventaja"><i><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#0b6bcb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></i><div>Abierto 24/7<span>todos los días</span></div></div>
+    <div class="ventaja"><i><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#0b6bcb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h11v9H3zM14 10h4l3 3v3h-7"/><circle cx="7" cy="17.5" r="1.8"/><circle cx="17" cy="17.5" r="1.8"/></svg></i><div>A domicilio<span>te la llevamos</span></div></div>
+    <div class="ventaja"><i><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#0b6bcb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="3"/><circle cx="12" cy="13" r="4"/><path d="M8 6.5h2"/></svg></i><div>Doble tina<span>lava y centrifuga</span></div></div>
+    <div class="ventaja"><i><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#0b6bcb" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6 9v.01M18 15v.01"/></svg></i><div>Pagas fácil<span>en $ o en Bs</span></div></div>
+  </div>
+  <div id="avisos"></div>
 
-  <h2>Formas de pago</h2>
-  <div id="pagos"></div>
+  <section class="blk">
+    <div class="titulo"><small>Precios claros</small><h2>Paga solo por las horas que usas</h2></div>
+    <div class="precios" id="precios"></div>
+  </section>
+
+  <section class="blk" id="reservar">
+    <div class="titulo"><small>Reserva en 1 minuto</small><h2>Pide tu lavadora</h2><p>Elige dónde, la marca y la hora. Te llega todo listo por WhatsApp.</p></div>
+    <div class="reserva">
+      <form class="card" id="fRes" novalidate>
+        <div class="paso-t"><em>1</em>¿Dónde la llevamos?</div>
+        <div class="seg" id="zonas"></div>
+        <div id="marcaBox" class="hidden"><div class="paso-t"><em>2</em>¿Qué marca prefieres?</div><div class="marcas" id="marcas"></div></div>
+        <div class="paso-t"><em id="nCuando">2</em>¿Cuándo y por cuánto tiempo?</div>
+        <div class="cuando">
+          <div><label for="inicio">Día y hora de entrega</label><input type="datetime-local" id="inicio" required></div>
+          <div><label for="horas">Horas</label>
+            <div class="stepper"><button type="button" data-d="-1" aria-label="Menos horas">−</button><input id="horas" type="number" inputmode="numeric" min="1" max="72" value="3"><button type="button" data-d="1" aria-label="Más horas">+</button></div></div>
+        </div>
+        <div class="ticket" style="margin-top:16px">
+          <svg class="mini" viewBox="0 0 120 110" aria-hidden="true"><rect x="14" y="30" width="92" height="70" rx="14" fill="#fff" opacity=".95"/><rect x="14" y="22" width="92" height="20" rx="8" fill="#bfe3ff"/><circle cx="46" cy="66" r="16" fill="#29c4ea"/><circle cx="46" cy="66" r="8" fill="#e3f6ff"/><rect x="72" y="52" width="24" height="28" rx="7" fill="#e3f6ff"/><circle cx="84" cy="32" r="4" fill="#0a3d7a"/><circle cx="96" cy="32" r="4" fill="#0a3d7a"/><circle cx="34" cy="16" r="9" fill="#fff"/><circle cx="48" cy="12" r="7" fill="#fff"/><circle cx="24" cy="20" r="6" fill="#fff"/></svg>
+          <span class="mu" style="font-weight:800">Total estimado</span>
+          <b id="total">$3</b>
+          <div id="detalle"></div>
+          <div id="hasta"></div>
+          <div class="hint warn hidden" id="acordar"></div>
+        </div>
+        <div class="paso-t"><em id="nDatos">3</em>Tus datos</div>
+        <label for="nom">Nombre</label><input id="nom" autocomplete="name" required maxlength="80" placeholder="¿Cómo te llamas?">
+        <div class="two">
+          <div><label for="tel">Teléfono</label><input id="tel" type="tel" inputmode="tel" autocomplete="tel" placeholder="0414 1234567" required maxlength="30"></div>
+          <div><label for="pago">¿Cómo pagas?</label><select id="pago"></select></div>
+        </div>
+        <label for="dir">Dirección y punto de referencia</label><input id="dir" autocomplete="street-address" maxlength="200" placeholder="Sector, calle, casa, referencia">
+        <label for="nota">Nota (opcional)</label><input id="nota" maxlength="300">
+        <button class="btn wa full big" style="margin-top:18px" id="btnRes">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="#fff" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm5.3 14.1c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .2-3.3-.7a11.5 11.5 0 0 1-4.5-4c-.6-.8-1.2-2-1.2-3.1 0-1.2.6-1.8.9-2 .2-.3.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.8 2c.1.2.1.4 0 .6l-.4.6-.4.4c-.1.2-.3.3-.1.6.2.3.8 1.3 1.7 2.1 1.2 1 2.1 1.3 2.4 1.5.3.1.5.1.6-.1l.9-1.1c.2-.3.4-.2.7-.1l1.9.9c.3.1.5.2.5.3.1.2.1.6-.1 1.2Z"/></svg>
+          Reservar por WhatsApp</button>
+        <p class="mu" style="text-align:center;margin:10px 0 0;font-weight:600">Te confirmamos por WhatsApp la disponibilidad y la hora de entrega.</p>
+      </form>
+    </div>
+  </section>
+
+  <div id="ofertasBox" class="hidden"><section class="blk"><div class="titulo"><small>Además</small><h2>También vendemos</h2></div><div id="ofertas"></div></section></div>
+
+  <section class="blk">
+    <div class="titulo"><small>Así de fácil</small><h2>¿Cómo funciona?</h2></div>
+    <div class="pasos">
+      <div class="paso"><span class="n">1</span>
+        <svg viewBox="0 0 170 120" aria-hidden="true"><ellipse cx="85" cy="110" rx="56" ry="6" fill="#0a3d7a" opacity=".12"/><rect x="58" y="10" width="54" height="96" rx="12" fill="#fff" stroke="#0a3d7a" stroke-width="4"/><rect x="64" y="22" width="42" height="70" rx="5" fill="#e9f6ff"/><rect x="68" y="30" width="30" height="12" rx="6" fill="#1fa855"/><rect x="74" y="48" width="28" height="12" rx="6" fill="#bfe3ff"/><rect x="68" y="66" width="24" height="12" rx="6" fill="#1fa855"/><circle cx="85" cy="99" r="3" fill="#0a3d7a"/><g transform="translate(112 18)"><circle r="18" fill="#1fa855"/><path d="M-8 1 l5 5 l11 -11" stroke="#fff" stroke-width="4.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></g><circle cx="40" cy="40" r="6" fill="none" stroke="#29c4ea" stroke-width="3"/><circle cx="132" cy="80" r="4" fill="#29c4ea"/></svg>
+        <div><b>Reserva por WhatsApp</b><p>Elige zona, marca, día y horas, y envíanos tu pedido.</p></div></div>
+      <div class="paso"><span class="n">2</span>
+        <svg viewBox="0 0 170 120" aria-hidden="true"><ellipse cx="85" cy="110" rx="62" ry="6" fill="#0a3d7a" opacity=".12"/><path d="M14 52h22M8 66h22M16 80h18" stroke="#29c4ea" stroke-width="4" stroke-linecap="round"/><rect x="46" y="34" width="62" height="66" rx="12" fill="#fff" stroke="#0a3d7a" stroke-width="4"/><rect x="46" y="34" width="62" height="16" rx="8" fill="#bfe3ff" stroke="#0a3d7a" stroke-width="4"/><circle cx="68" cy="76" r="12" fill="#29c4ea" stroke="#0a3d7a" stroke-width="3"/><rect x="88" y="64" width="12" height="22" rx="4" fill="#e3f6ff" stroke="#0a3d7a" stroke-width="3"/><path d="M114 30 v70 h26" stroke="#0a3d7a" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/><circle cx="140" cy="102" r="8" fill="#ffcd3c" stroke="#0a3d7a" stroke-width="4"/><path d="M128 18 l8 -8 l8 8 v14 h-16 z" fill="#ffcd3c" stroke="#0a3d7a" stroke-width="3" stroke-linejoin="round"/></svg>
+        <div><b>Te la llevamos</b><p>Llega a tu casa a la hora acordada, lista para usar.</p></div></div>
+      <div class="paso"><span class="n">3</span>
+        <svg viewBox="0 0 170 120" aria-hidden="true"><ellipse cx="85" cy="110" rx="56" ry="6" fill="#0a3d7a" opacity=".12"/><path d="M85 14 a8 8 0 1 1 8 8 v6" stroke="#0a3d7a" stroke-width="4" fill="none" stroke-linecap="round"/><path d="M93 28 L140 52 H30 Z" fill="none" stroke="#0a3d7a" stroke-width="4" stroke-linejoin="round"/><path d="M54 44 L40 56 L50 68 L58 62 V100 H112 V62 L120 68 L130 56 L116 44 Q108 52 85 52 Q62 52 54 44 Z" fill="#29c4ea" stroke="#0a3d7a" stroke-width="4" stroke-linejoin="round"/><path d="M72 52 Q85 64 98 52" stroke="#0a3d7a" stroke-width="3.5" fill="none"/><path class="brillo" d="M140 76 l4 10 l10 4 l-10 4 l-4 10 l-4 -10 l-10 -4 l10 -4 z" fill="#ffcd3c"/><path d="M24 70 l3 7 l7 3 l-7 3 l-3 7 l-3 -7 l-7 -3 l7 -3 z" fill="#ffcd3c"/><circle cx="34" cy="38" r="5" fill="none" stroke="#29c4ea" stroke-width="3"/></svg>
+        <div><b>Lavas y la buscamos</b><p>Disfruta tu ropa limpia; al terminar la retiramos.</p></div></div>
+    </div>
+  </section>
+
+  <section class="blk dos">
+    <div class="card"><h3>Condiciones</h3><ul class="cond" id="cond"></ul></div>
+    <div><h3 style="margin:0 0 10px;font-size:18px;font-weight:900">Formas de pago</h3><div id="pagos"></div></div>
+  </section>
+
+  <div class="cierre">
+    <div class="grow"><h2>¿Lista la ropa sucia?</h2><p>Reserva tu lavadora ahora y olvídate de lavar a mano.</p><a class="btn big sun" href="#reservar">Quiero mi lavadora</a></div>
+    <svg viewBox="0 0 150 140" aria-hidden="true"><rect x="22" y="46" width="106" height="84" rx="18" fill="#fff"/><rect x="22" y="38" width="106" height="22" rx="10" fill="#bfe3ff"/><circle cx="60" cy="92" r="20" fill="#29c4ea"/><circle cx="60" cy="92" r="10" fill="#e3f6ff"/><ellipse cx="98" cy="84" rx="4" ry="5" fill="#0a3d7a"/><ellipse cx="114" cy="84" rx="4" ry="5" fill="#0a3d7a"/><path d="M96 98 Q106 108 116 98" stroke="#0a3d7a" stroke-width="4" fill="none" stroke-linecap="round"/><circle cx="44" cy="30" r="14" fill="#fff"/><circle cx="64" cy="22" r="17" fill="#fff"/><circle cx="86" cy="30" r="12" fill="#fff"/><circle cx="110" cy="14" r="6" fill="none" stroke="#fff" stroke-width="3"/></svg>
+  </div>
 </main>
 <footer><b id="nombreF">CopoExpress</b><br>Lavadoras automáticas de doble tina · San Fernando y Biruaca<br>Abierto todos los días, las 24 horas</footer>
 <a class="fab" id="waFab" href="#" target="_blank" rel="noopener" aria-label="Escríbenos por WhatsApp">

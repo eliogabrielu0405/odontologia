@@ -20,18 +20,20 @@
   function pintarAjustes() {
     document.title = `${A.nombre} · ${A.eslogan}`;
     $('#nombre').textContent = A.nombre; $('#nombreF').textContent = A.nombre; $('#eslogan').textContent = A.eslogan;
-    $('#heroTxt').textContent = `${money(A.tarifa)} la hora · mínimo ${A.min_horas} horas · todos los días, las 24 horas.`;
+    $('#heroTxt').textContent = `Alquila una lavadora automática de doble tina por ${money(A.tarifa)} la hora. Te la llevamos, lavas tranquilo y la buscamos.`;
+    $('#desde').textContent = `💵 Desde ${money(A.tarifa * A.min_horas)}`;
     const link = A.whatsapp ? wa(A.whatsapp, `Hola ${A.nombre}, quiero información sobre el alquiler de lavadoras.`) : '#reservar';
-    $('#waTop').href = link; $('#waFab').href = link;
+    $('#waTop').href = link; $('#waFab').href = link; $('#waHero').href = link;
+    $('#waHero').target = A.whatsapp ? '_blank' : '';
     const t = A.tasa_bs;
     $('#avisos').innerHTML =
       (A.cerrado ? `<div class="aviso cerrado">⛔ En este momento no estamos tomando reservas. Escríbenos por WhatsApp para más información.</div>` : '') +
       (A.aviso ? `<div class="aviso">📢 ${esc(A.aviso)}</div>` : '');
     $('#precios').innerHTML = `
-      <div class="precio"><span>Por hora</span><b>${money(A.tarifa)}</b><span>${bs(A.tarifa, t)}</span></div>
-      <div class="precio"><span>Mínimo ${A.min_horas} horas</span><b>${money(A.tarifa * A.min_horas)}</b><span>${bs(A.tarifa * A.min_horas, t)}</span></div>
-      <div class="precio"><span>Noche en San Fernando</span><b>${money(A.tarifa_noche_sf)}<small style="font-size:14px">/h</small></b><span>de ${hora(A.noche_ini)} a ${hora(A.noche_fin)}</span></div>
-      <div class="precio"><span>Noche en Biruaca</span><b style="font-size:19px;padding:4px 0">A convenir</b><span>lo acordamos contigo</span></div>`;
+      <div class="precio dest"><div class="ic">${IC.reloj}</div><div class="t">Por hora</div><b>${money(A.tarifa)}</b><div class="s">${bs(A.tarifa, t) || 'de día, en cualquier zona'}</div></div>
+      <div class="precio"><div class="ic">${IC.check}</div><div class="t">Mínimo ${A.min_horas} horas</div><b>${money(A.tarifa * A.min_horas)}</b><div class="s">${bs(A.tarifa * A.min_horas, t) || 'el alquiler más corto'}</div></div>
+      <div class="precio"><div class="ic">${IC.luna}</div><div class="t">Noche en San Fernando</div><b>${money(A.tarifa_noche_sf)}<small>/h</small></b><div class="s">de ${hora(A.noche_ini)} a ${hora(A.noche_fin)}</div></div>
+      <div class="precio"><div class="ic">${IC.mano}</div><div class="t">Noche en Biruaca</div><b style="font-size:24px;padding:3px 0">A convenir</b><div class="s">lo acordamos contigo</div></div>`;
     pintarMarcas();
     $('#zonas').innerHTML = CX.ZONAS.map((z) => `<button type="button" class="${z === zona ? 'on' : ''}" data-z="${esc(z)}">${esc(z)}</button>`).join('');
     $('#cond').innerHTML = (A.condiciones || []).map((c) => `<li>${esc(c)}</li>`).join('');
@@ -51,11 +53,35 @@
   }
   function pintarMarcas() {
     $('#marcaBox').classList.toggle('hidden', !marcas.length);
+    $('#nCuando').textContent = marcas.length ? 3 : 2; $('#nDatos').textContent = marcas.length ? 4 : 3;
     if (!marcas.some((m) => m.marca === marca)) marca = 'Cualquiera';
-    const chip = (m, extra = '', lleno = false) => `<button type="button" class="${m === marca ? 'on' : ''} ${lleno ? 'lleno' : ''}" data-m="${esc(m)}">${esc(m)}${extra}</button>`;
-    $('#marcas').innerHTML = chip('Cualquiera') + marcas.map((m) => m.libres === undefined ? chip(m.marca)
-      : chip(m.marca, `<small>${m.libres > 0 ? m.libres + (m.libres === 1 ? ' libre' : ' libres') : 'ocupadas ahora'}</small>`, m.libres === 0)).join('');
+    const card = (m, extra = '', lleno = false, color) => `<button type="button" class="${m === marca ? 'on' : ''} ${lleno ? 'lleno' : ''}" data-m="${esc(m)}">${mini(color)}${esc(m)}${extra}</button>`;
+    $('#marcas').innerHTML = card('Cualquiera', '<small>la que esté libre</small>', false, '#29c4ea') + marcas.map((m, i) => m.libres === undefined ? card(m.marca, '', false, COLORES[i % COLORES.length])
+      : card(m.marca, `<small>${m.libres > 0 ? m.libres + (m.libres === 1 ? ' libre' : ' libres') : 'ocupadas ahora'}</small>`, m.libres === 0, COLORES[i % COLORES.length])).join('');
   }
+  // Colores para distinguir las marcas y dibujo pequeño de una lavadora de doble tina.
+  const COLORES = ['#0b6bcb', '#ff7aa8', '#1fa855', '#8b5cf6', '#f59e0b', '#06b6d4'];
+  const mini = (c) => `<svg viewBox="0 0 60 56" aria-hidden="true"><rect x="6" y="14" width="48" height="38" rx="9" fill="#fff" stroke="#0a3d7a" stroke-width="2.5"/>
+    <rect x="6" y="10" width="48" height="10" rx="5" fill="${c}" stroke="#0a3d7a" stroke-width="2.5"/><circle cx="23" cy="35" r="9" fill="${c}" opacity=".85" stroke="#0a3d7a" stroke-width="2.5"/>
+    <circle cx="23" cy="35" r="4" fill="#e3f6ff"/><rect x="36" y="27" width="11" height="16" rx="4" fill="#e3f6ff" stroke="#0a3d7a" stroke-width="2"/><circle cx="42" cy="15" r="2" fill="#0a3d7a"/><circle cx="49" cy="15" r="2" fill="#0a3d7a"/></svg>`;
+  const svgI = (d) => `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
+  const IC = {
+    reloj: svgI('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'),
+    check: svgI('<path d="M5 12l5 5 9-10"/>'),
+    luna: svgI('<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/>'),
+    mano: svgI('<path d="M7 11l3-3 3 2 4-4 3 3-7 7-3-2-3 3z"/><path d="M3 13l4 4"/>'),
+  };
+
+  // Burbujas que suben en el banner.
+  (function burbujas() {
+    const cont = $('#burbujas'); if (!cont) return;
+    let html = '';
+    for (let i = 0; i < 16; i++) {
+      const t = 10 + Math.random() * 34;
+      html += `<i style="left:${Math.random() * 100}%;width:${t}px;height:${t}px;animation-duration:${9 + Math.random() * 12}s;animation-delay:-${Math.random() * 18}s"></i>`;
+    }
+    cont.innerHTML = html;
+  })();
   const hora = (h) => (h === 0 ? '12 am' : h < 12 ? h + ' am' : h === 12 ? '12 pm' : h - 12 + ' pm');
 
   function calcular() {
