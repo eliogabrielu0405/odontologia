@@ -6,7 +6,7 @@
   const h = EU.h;
   const api = EU.crearApi({ llave: "eu:admin", almacen: "sesion" });
   const app = document.getElementById("app");
-  const ORDEN = ["pizzeria", "arepera", "burgers", "delicias", "sushi", "boutique", "licoreria"];
+  const ORDEN = ["pizzeria", "arepera", "burgers", "delicias", "sushi", "boutique", "licoreria", "consultorio"];
   const plantillas = () => ORDEN.map((id) => (window.EU_PLANTILLAS || {})[id]).filter(Boolean);
   const nombrePlantilla = (id) => ((window.EU_PLANTILLAS || {})[id] || { nombre: id }).nombre;
   const D = { sitios: [], cuentas: {}, pagos: [], notas: {}, ajustes: {}, creadores: [], comisiones: [], seccion: "resumen", filtro: "todos", buscar: "" };
@@ -37,7 +37,7 @@
   const montoTxt = (p) => (p.moneda === "VES" ? "Bs " + EU.fmtBs.format(p.monto) : EU.usd(p.monto));
   const pendientes = () => D.pagos.filter((p) => p.estado === "pendiente");
   const RESERVADOS = ["admin", "panel", "registro", "planes", "www", "app", "api", "core", "img", "sql", "tools", "eudigital", "eu-digital",
-    "soporte", "ayuda", "demo", "prueba", "test", "login", "entrar", "pizzeria", "arepera", "burgers", "delicias", "sushi", "boutique", "licoreria", "t"];
+    "soporte", "ayuda", "demo", "prueba", "test", "login", "entrar", "pizzeria", "arepera", "burgers", "delicias", "sushi", "boutique", "licoreria", "consultorio", "t"];
   const sumarDias = (iso, n) => new Date(Date.parse(iso + "T12:00:00Z") + n * 864e5).toISOString().slice(0, 10);
   const OP_PLAN = [{ id: "basico", nombre: "Básico" }, { id: "premium", nombre: "Premium" }];
   const OP_CICLO = [{ id: "mensual", nombre: "Por mes" }, { id: "anual", nombre: "Por año" }];
@@ -928,7 +928,7 @@
           ed.campo({ tipo: "numero", ruta: "topeRegistrosConexion", etiqueta: "Registros desde una misma conexión al día", min: 1, max: 50, sufijo: "cuentas", si: { ruta: "registroAbierto" },
             ayuda: "Frena a quien crea cuentas en masa. Si haces una charla o un evento donde varios se registran con el mismo wifi, súbelo ese día. Cuando se pasa un tope, el registro dice «Estamos recibiendo muchos registros» y se puede intentar más tarde." }),
           h("div", { class: "dato" }, h("div", { style: "flex:1;min-width:0" }, h("b", {}, "Enlace de registro"), h("p", { class: "suave chico", style: "overflow-wrap:anywhere" }, enlaceRegistro)), copiarRegistro))),
-      h("section", { class: "hoja" }, h("div", { class: "hoja-cab" }, h("h2", {}, "Creadores"), h("p", {}, "Descuento para quien usa un código de creador (en cada pago) y comisión para el creador cada vez que ese cliente paga o renueva.")),
+      h("section", { class: "hoja" }, h("div", { class: "hoja-cab" }, h("h2", {}, "Creadores"), h("p", {}, "Descuento para quien usa un código de creador (en cada pago) y comisión para el creador cada vez que ese cliente paga o renueva. La comisión es por mes pagado: 3 meses dan 3 veces la comisión y el plan anual da 10 veces.")),
         h("div", { class: "campos" },
           ed.campo({ tipo: "numero", ruta: "creadores.descuento", etiqueta: "Descuento con código", min: 0, max: 90, sufijo: "%" }),
           h("div", { class: "dos-col" },

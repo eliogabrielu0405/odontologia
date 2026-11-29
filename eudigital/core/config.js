@@ -13,7 +13,7 @@ window.EU_CONFIG = {
 
   // Cuando compres el dominio (por ejemplo "eudigital.com"), ponlo aquí y cada
   // cliente tendrá su dirección: pizzeria-luigi.eudigital.com
-  dominioBase: "",
+  dominioBase: "tiendo.store",
 
   marca: "Tiendo",
   whatsappMarca: "584144741237",

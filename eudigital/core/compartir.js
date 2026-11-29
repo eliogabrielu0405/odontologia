@@ -4,7 +4,7 @@
   "use strict";
   const EU = window.EU;
   const K = window.EU_CATALOGOS;
-  const EMOJI = { pizzeria: "🍕", arepera: "🫓", burgers: "🍔", delicias: "🍔", sushi: "🍣", boutique: "👗", licoreria: "🍾" };
+  const EMOJI = { pizzeria: "🍕", arepera: "🫓", burgers: "🍔", delicias: "🍔", sushi: "🍣", boutique: "👗", licoreria: "🍾", consultorio: "🦷" };
   const TITULOS = '"Bricolage Grotesque", "Trebuchet MS", system-ui, sans-serif';
   const CUERPO = '"Atkinson Hyperlegible", system-ui, sans-serif';
 
@@ -40,7 +40,8 @@
       foto: EU.url(primeraFoto(contenido)) || "",
       principal: c.principal, acento: c.acento,
       emoji: EMOJI[plantilla && plantilla.id] || "🛍️",
-      boton: plantilla && plantilla.sinTipos ? "Pide por WhatsApp" : "Haz tu pedido por WhatsApp",
+      boton: (plantilla && plantilla.textosPanel && plantilla.textosPanel.boton) || (plantilla && plantilla.sinTipos ? "Pide por WhatsApp" : "Haz tu pedido por WhatsApp"),
+      escanea: (plantilla && plantilla.textosPanel && plantilla.textosPanel.escanea) || "Escanea y haz tu pedido",
     };
   };
 
@@ -220,7 +221,7 @@
 
     ctx.fillStyle = "#16181d"; ctx.textBaseline = "alphabetic";
     ctx.font = `800 68px ${TITULOS}`;
-    ctx.fillText("Escanea y haz tu pedido", W / 2, qy + qr.height + 150);
+    ctx.fillText(d.escanea || "Escanea y haz tu pedido", W / 2, qy + qr.height + 150);
     ctx.font = `400 34px ${CUERPO}`; ctx.fillStyle = "#4b5160";
     ctx.fillText("Abre la cámara del teléfono y apunta al código", W / 2, qy + qr.height + 210);
     ctx.font = `700 30px ${CUERPO}`; ctx.fillStyle = "#16181d";

@@ -18,7 +18,7 @@
     editor: null, vistaPendiente: false, guardando: false,
     resumen: null, resumenT: 0, resumenError: "", pago: null,
   };
-  const ORDEN = ["pizzeria", "arepera", "burgers", "delicias", "sushi", "boutique", "licoreria"];
+  const ORDEN = ["pizzeria", "arepera", "burgers", "delicias", "sushi", "boutique", "licoreria", "consultorio"];
   const PLANTILLAS = () => ORDEN.map((id) => (window.EU_PLANTILLAS || {})[id]).filter(Boolean);
   const LLAVE_PAGINA = "eu:panel:pagina";
 
@@ -223,12 +223,13 @@
   /* ---------- Secciones ---------- */
   function secciones() {
     const P = S.P;
+    const TX = P.textosPanel || {}; // textos propios de la plantilla (un consultorio recibe citas, no pedidos)
     const hoy = {
       id: "hoy", titulo: "Hoy", intro: "Lo que cambias casi todos los días.",
       hojas: [
         { titulo: "Tasa del día", campos: [{ tipo: "tasa", ruta: "tasa", etiqueta: "Bolívares por dólar", ayuda: "Con la tasa, tus clientes ven los precios también en bolívares." }] },
         { titulo: "Avisos", campos: [
-          { tipo: "interruptor", ruta: "hoy.cerrado", etiqueta: "Hoy no abrimos", peligro: true, ayuda: "Mientras esté encendido, la página avisa que hoy no hay servicio. Apágalo cuando vuelvas a abrir." },
+          { tipo: "interruptor", ruta: "hoy.cerrado", etiqueta: TX.cerrado || "Hoy no abrimos", peligro: true, ayuda: "Mientras esté encendido, la página avisa que hoy no hay servicio. Apágalo cuando vuelvas a abrir." },
           { tipo: "area", ruta: "hoy.aviso", etiqueta: "Aviso del día", max: 160, filas: 2, placeholder: "Ej: Hoy tenemos 2x1 en perros calientes", ayuda: "Sale en una franja amarilla arriba de tu página. Déjalo vacío para quitarlo." },
         ] },
         ...(P.agotados || []).map((a) => ({ titulo: null, campos: [{ tipo: "agotados", ruta: a.ruta, titulo: a.titulo + " agotados hoy", ayuda: a.ayuda }] })),
@@ -268,7 +269,7 @@
           { tipo: "foto", ruta: "negocio.logo", etiqueta: "Logo", forma: "redonda", cubre: true, max: 600, ayuda: "Mejor cuadrado. Sale arriba en tu página." },
         ] },
         { titulo: "Contacto", campos: [
-          { tipo: "telefono", ruta: "negocio.whatsapp", etiqueta: "WhatsApp que recibe los pedidos", ayuda: "Con el código del país y sin el 0. Ej: 584141234567." },
+          { tipo: "telefono", ruta: "negocio.whatsapp", etiqueta: TX.whatsapp || "WhatsApp que recibe los pedidos", ayuda: "Con el código del país y sin el 0. Ej: 584141234567." },
           { tipo: "texto", ruta: "negocio.telefono", etiqueta: "Teléfono que se muestra (opcional)", max: 30, placeholder: "Ej: 0414-123-4567" },
         ] },
         { titulo: "Redes sociales", campos: [
@@ -368,11 +369,11 @@
           { tipo: "selector", ruta: "animaciones.boton", etiqueta: "Animación del botón principal", opciones: K.boton, lista: true },
           { tipo: "selector", ruta: "animaciones.temporada", etiqueta: "Decoración de temporada", opciones: K.temporada, lista: true, ayuda: "Agrega nieve, confeti o corazones y un saludo arriba de la página." },
         ] },
-        { titulo: "Mascota bailarina", campos: [
+        ...(P.sinMascota ? [] : [{ titulo: "Mascota bailarina", campos: [
           { tipo: "nota", texto: "Un personaje que baila en tu página y salta cuando tus clientes agregan algo al pedido." },
           { tipo: "mascotas", ruta: "animaciones.personaje", rutaBaile: "animaciones.baile", etiqueta: "Personaje" },
           { tipo: "selector", ruta: "animaciones.baile", etiqueta: "Baile", opciones: window.EU_MASCOTAS.bailes, lista: true, si: { ruta: "animaciones.personaje", distinto: "ninguna" } },
-        ] },
+        ] }]),
         { titulo: "Cinta de promoción", campos: [
           { tipo: "texto", ruta: "banner.texto", etiqueta: "Texto", max: 90, placeholder: "Ej: Martes de 2x1 en hamburguesas", ayuda: "Sale en una cinta de color arriba de tu página. Déjalo vacío para quitarla." },
           { tipo: "selector", ruta: "banner.estilo", etiqueta: "Movimiento", opciones: K.banner },
@@ -386,8 +387,8 @@
     };
     return [
       hoy,
-      { id: "pedidos-recibidos", titulo: "Mis pedidos", intro: "Los pedidos que te mandan desde tu página.", especial: "pedidos" },
-      ...propias, negocio, pedidos, promos, apariencia,
+      { id: "pedidos-recibidos", titulo: TX.pedidos || "Mis pedidos", intro: TX.pedidosIntro || "Los pedidos que te mandan desde tu página.", especial: "pedidos" },
+      ...propias, negocio, pedidos, ...(P.sinPromos ? [] : [promos]), apariencia,
       { id: "compartir", titulo: "Compartir", intro: "Tu enlace, cómo se ve en WhatsApp y tu código QR.", especial: "compartir" },
       { id: "paginas", titulo: "Mis páginas", intro: plan() === "premium" ? "Las páginas de tu cuenta, cada una con su enlace y su plantilla." : "Tu página y tu plantilla.", especial: "paginas" },
       { id: "suscripcion", titulo: "Mi suscripción", intro: "Tu plan, cómo pagar y tu contraseña.", especial: "suscripcion" },
@@ -794,7 +795,7 @@
     const copiar = h("button", { class: "btn btn-sec", type: "button" }, "Copiar enlace");
     copiar.addEventListener("click", () => EU.copiar(enlace, copiar));
     const compartir = navigator.share ? h("button", { class: "btn", type: "button" }, "Compartir") : null;
-    if (compartir) compartir.addEventListener("click", () => navigator.share({ title: S.nombre, text: (d.frase ? d.frase + " " : "") + "Haz tu pedido aquí:", url: enlace }).catch(() => { /* lo cerró */ }));
+    if (compartir) compartir.addEventListener("click", () => navigator.share({ title: S.nombre, text: (d.frase ? d.frase + " " : "") + ((S.P.textosPanel && S.P.textosPanel.compartir) || "Haz tu pedido aquí:"), url: enlace }).catch(() => { /* lo cerró */ }));
     out.push(h("section", { class: "hoja" },
       h("div", { class: "hoja-cab" }, h("h2", {}, "Tu enlace"), h("p", {}, "Ponlo en la biografía de tu Instagram, en tus estados de WhatsApp y en tus publicaciones.")),
       h("p", { class: "enlace-caja" }, enlace.replace(/^https?:\/\//, "")),
@@ -806,7 +807,7 @@
       h("div", { class: "hoja-cab" }, h("h2", {}, "Así se ve en WhatsApp"), h("p", {}, "Cuando mandas tu enlace, sale esta tarjeta con tu nombre, tu logo, una foto y tus colores. Se actualiza cada vez que guardas.")),
       h("div", { class: "wa-chat" }, h("div", { class: "wa-burbuja" },
         imagen,
-        h("div", { class: "wa-texto" }, h("b", {}, d.nombre || "Tu negocio"), h("span", {}, d.frase || "Haz tu pedido en línea y envíalo por WhatsApp."), h("small", {}, location.host)),
+        h("div", { class: "wa-texto" }, h("b", {}, d.nombre || "Tu negocio"), h("span", {}, d.frase || (S.P.textosPanel && S.P.textosPanel.frase) || "Haz tu pedido en línea y envíalo por WhatsApp."), h("small", {}, location.host)),
         h("p", { class: "wa-enlace" }, enlace))),
       sucio() ? h("p", { class: "banda ambar" }, "Tienes cambios sin guardar. Tus clientes ven la tarjeta nueva cuando guardas.") : null));
 

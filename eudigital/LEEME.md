@@ -72,7 +72,7 @@ Las cuentas se crean desde tu panel o desde el registro. El registro libre de Su
 
 - En tu panel, **Creadores**: creas a cada creador con su nombre, código (por ejemplo MARIA10) y WhatsApp, y copias su enlace (`/registro/?codigo=MARIA10`). Quien entra por ese enlace, o escribe el código al registrarse, queda con el código puesto. También lo puede poner en **Mi suscripción** si todavía no ha pagado nunca (después ya no se puede agregar ni cambiar). Ver también `sql/2026-11-29_comision_renovaciones.sql`.
 - El negocio tiene **10% de descuento en cada pago**, el primero y las renovaciones (el reporte de pago ya sale con el descuento y dice el código).
-- **Cada vez que apruebas un pago** de ese negocio (primer pago o renovación) se genera sola la **comisión del creador: $2 si pagó Básico y $2,50 si pagó Premium**, una por pago, sin importar si pagó un mes o un año. En **Creadores** ves las comisiones por pagar, cuántos negocios usaron cada código y cuántos pagaron; las marcas como pagadas y puedes avisarle por WhatsApp.
+- **Cada vez que apruebas un pago** de ese negocio (primer pago o renovación) se genera sola la **comisión del creador: $2 si pagó Básico y $2,50 si pagó Premium**, por cada mes pagado: si paga 3 meses son 3 comisiones, y el **plan anual da 10 veces la comisión** ($20 Básico, $25 Premium). En **Creadores** ves las comisiones por pagar, cuántos negocios usaron cada código y cuántos pagaron; las marcas como pagadas y puedes avisarle por WhatsApp.
 - El descuento y las comisiones se cambian en **Ajustes > Creadores**. Si pausas un código, nadie nuevo lo puede usar. Ver `sql/2026-11-28_creadores.sql`.
 
 ## Pedidos y estadísticas
@@ -186,6 +186,18 @@ Catálogo nocturno y elegante (negro y dorado, con 4 temas: Reserva, Clásico, N
 - **Aviso de mayoría de edad** al entrar, una vez por teléfono (se apaga o se cambia la edad en Apariencia). No sale en la vista previa del panel.
 - **Combos** como categoría, **«No te olvides»** con hielo, refrescos y snacks en el pedido, y una pastilla dorada en la portada («Delivery hasta medianoche»).
 - Ilustraciones propias de botellas, latas, hielo y combos (sin marcas) en `t/licoreria/img/`. Ver `sql/2026-11-28_plantilla_licoreria.sql`.
+
+## Plantilla Consultorio (odontólogos, plan Básico)
+
+Página limpia y profesional para consultorios dentales (4 temas: Clínico, Azul confianza, Estética y Noche).
+
+- **Banner con fotos** que cambian solas (hasta 6; en el teléfono la foto va arriba, completa) con el estado (abierto o cerrado), un aviso en pastilla y los **datos de confianza** (+12 años, +4.000 pacientes…).
+- **Tratamientos** por categoría con ícono o foto, duración, precio (o «desde») y «se cobra por pieza, mensual…».
+- **Presupuesto al instante:** el paciente toca + en los tratamientos, cambia cantidades, ve el total en $ y Bs con tu aviso y tus planes de pago, y lo envía por WhatsApp o pide una evaluación.
+- **Agenda de citas:** elige el motivo, el doctor (si hay más de uno), el día y la hora. Las horas salen del horario de atención (Mi negocio → Horario), cada cuánto hay una hora, la anticipación, los días hacia adelante y el descanso del mediodía (Citas y presupuestos). Llega por WhatsApp como **solicitud** con nombre, cédula, si es primera vez y una nota; el consultorio la confirma. No reserva la hora sola: dos pacientes podrían pedir la misma y tú decides.
+- **Fotos del consultorio** con visor a pantalla completa, **equipo** (foto, especialidad, estudios o registro), **opiniones** y **preguntas frecuentes**.
+- En el panel dice «Mis citas», «WhatsApp que recibe las citas» y «Hoy no atendemos», y no salen la mascota ni los cupones. Las citas y presupuestos enviados cuentan en «Mis citas».
+- Ilustraciones propias del consultorio y del equipo en `t/consultorio/img/`. Ver `sql/2026-11-29_plantilla_consultorio.sql`.
 
 ## Portada de la plantilla Burgers: nombre en la pared y foto propia
 
