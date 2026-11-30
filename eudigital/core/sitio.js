@@ -75,6 +75,8 @@
     const ap = a >= 12 ? "pm" : "am", hh = a % 12 || 12;
     return hh + (b ? ":" + String(b).padStart(2, "0") : "") + " " + ap;
   };
+  // Abre y cierra a la misma hora (00:00 a 00:00, o hasta las 24:00): abierto todo el día
+  const todoElDia = (v) => aMin(v[0]) % 1440 === aMin(v[1]) % 1440;
   EU.estado = function () {
     const c = EU.sitio.c;
     if (c.hoy.cerrado) return { abierto: false, texto: "Cerrado por hoy" };
@@ -84,6 +86,7 @@
     const ayer = dia((d + 6) % 7);
     if (ayer && aMin(ayer[1]) <= aMin(ayer[0]) && m < aMin(ayer[1])) return { abierto: true, texto: "Abierto hasta las " + EU.hora(ayer[1]) };
     const hoy = dia(d);
+    if (hoy && todoElDia(hoy)) return { abierto: true, texto: "Abierto las 24 horas" };
     if (hoy) {
       const a = aMin(hoy[0]), z = aMin(hoy[1]);
       const abierto = z > a ? m >= a && m < z : m >= a || m < z;
@@ -567,7 +570,7 @@
     const H = n.horario || {};
     const filasHorario = [1, 2, 3, 4, 5, 6, 0].map((d) => {
       const v = H[d] || H[String(d)];
-      const txt = Array.isArray(v) && v[0] ? EU.hora(v[0]) + " a " + EU.hora(v[1]) : "Cerrado";
+      const txt = Array.isArray(v) && v[0] ? (todoElDia(v) ? "24 horas" : EU.hora(v[0]) + " a " + EU.hora(v[1])) : "Cerrado";
       return `<div class="${d === hoy ? "eu-hoy" : ""}"><span>${K.dias[d]}</span><span>${txt}</span></div>`;
     }).join("");
     const dir = [n.direccion, n.ciudad].filter(Boolean).join(", ");

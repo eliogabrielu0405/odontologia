@@ -210,6 +210,19 @@ Estilo de barbería clásica: oscura y dorada, letras altas y la franja de rayas
 - En el panel: Servicios, Fotos y barberos, Reservas, y Opiniones y preguntas. Dice «Mis citas» y «WhatsApp que recibe las reservas», sin mascota ni cupones.
 - Ilustraciones propias del local, herramientas, cortes y barberos en `t/barberia/img/`. Ver `sql/2026-11-29_plantilla_barberia.sql`.
 
+## Plantilla Lavadoras (alquiler por horas, plan Básico)
+
+Hecha a partir de la página de clientes de CopoExpress (sin su panel ni su base de datos propia): todo lo que allá estaba fijo en el código ahora se edita en el panel de Tiendo. 4 temas: Agua, Menta, Lila y Noche.
+
+- **Banner** azul con burbujas, fila de lavadoras dibujadas y una **perilla** para elegir las horas con el precio al instante (las tres cosas se pueden apagar en Apariencia).
+- **Precios como recibo**: precio por hora, mínimo de horas, hora de noche por zona y «Otros precios» que el dueño agregue.
+- **Zonas** (Precios y zonas): cada una con su regla de noche: mismo precio, otro precio por hora o **a convenir**. Se define a qué hora empieza y termina la noche. Se cobra por hora empezada, con el mínimo.
+- **Marcas** con su color y detalle; en **Hoy → Marcas ocupadas ahora** se marcan las que están todas alquiladas («ocupadas ahora»).
+- **Reserva por WhatsApp**: zona, marca, día y hora de entrega, horas, nombre, teléfono, dirección, forma de pago y nota. El ticket muestra el total, las horas nocturnas, la hora de retiro y los avisos (mínimo o a convenir).
+- **Cómo funciona** (3 pasos con dibujo), **condiciones**, formas de pago con botón de copiar, **También vendemos** (productos con botón «Pedir») y horario y contacto.
+- Horario de 24 horas: la página dice «Abierto las 24 horas» (sirve para cualquier plantilla con un día de 00:00 a 00:00).
+- Ver `sql/2026-11-30_plantilla_lavadoras.sql`. La app original de CopoExpress (con su panel) sigue aparte en `copoexpress/` de la rama donde está.
+
 ## Portada de la plantilla Burgers: nombre en la pared y foto propia
 
 La hamburguesa que se abre al bajar tiene una pared al fondo. Ahí sale escrito el nombre del negocio, detrás de la hamburguesa: las capas pasan por delante de las letras. Las fotos de la animación ya no traen ningún nombre, así que la plantilla sirve para cualquier negocio.
