@@ -621,7 +621,7 @@
   const patientMatches = (p, query) => {
     const q = String(query || '').trim().toLowerCase();
     if (!q) return true;
-    if (`${p.firstName} ${p.lastName} ${p.lastName} ${p.firstName} ${p.dni} ${p.phone} ${p.email} ${p.record}`.toLowerCase().includes(q)) return true;
+    if (`${p.firstName} ${p.lastName} ${p.lastName} ${p.firstName} ${p.dni} ${p.phone} ${p.email} ${p.record} ${p.repFirstName || ''} ${p.repLastName || ''} ${p.repDni || ''} ${p.repPhone || ''}`.toLowerCase().includes(q)) return true;
     const asRecord = q.replace(/^(h\.?\s*c\.?|historia( cl[ií]nica)?|n[.ºo°]*|#)\s*[-:#]?\s*/i, '').trim();
     const digits = recordDigits(asRecord);
     return !!digits && digits === asRecord.replace(/[\s-]/g, '') && Number(digits) === Number(recordDigits(p.record)) && !!recordDigits(p.record);
