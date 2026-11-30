@@ -793,6 +793,13 @@ select.badge-select { width: auto; padding: 4px 8px; border-radius: 999px; font-
 .tooth .face { stroke: var(--tooth-line); stroke-width: 1.2; transition: fill 0.15s; }
 .tooth:not(.ro) .face:hover { fill: var(--tooth-hover) !important; }
 .tooth .root { fill: var(--root); stroke: var(--root-line); stroke-width: 1; }
+.odo-half.temp { width: 396px; } /* 8 dientes de 46 px + 7 espacios: los temporales quedan bajo sus permanentes */
+.odo-half.temp.left { justify-content: flex-end; }
+.odo-half.temp.right { justify-content: flex-start; }
+.odo-temp { margin: 4px 0; }
+.odo-temp .tooth svg { width: 40px; height: 56px; margin: 0 3px; }
+.odo-temp-label { color: var(--accent-text); opacity: .75; margin: 10px 0 4px; }
+.odo-temp-toggle { margin-top: 10px; }
 .odo-sep { height: 1px; background: var(--border); margin: 14px 0; position: relative; min-width: 820px; }
 .odo-sep span { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); background: var(--surface); border: 1px solid var(--border); border-radius: 999px; padding: 2px 9px; font-size: 10px; font-weight: 800; letter-spacing: 0.08em; color: var(--muted); white-space: nowrap; }
 .odo-notes { margin-top: 12px; font-size: 12.5px; color: var(--muted); background: var(--surface-2); border-radius: 10px; padding: 10px 12px; }
@@ -1171,3 +1178,36 @@ tr.clickable { cursor: pointer; }
   .odo-findings tfoot td { padding: 0; background: none; }
   .odo-actions .btn { flex: 1 1 auto; justify-content: center; }
 }
+
+/* ---------- Menores: representante ---------- */
+.rep-box { border: 1px solid var(--primary-border); background: var(--primary-soft); border-radius: 14px; padding: 12px 14px 14px; margin: 0; }
+.rep-box legend { display: inline-flex; align-items: center; gap: 6px; padding: 0 6px; font-weight: 800; color: var(--accent-text); font-size: 13.5px; }
+.rep-box legend svg { width: 16px; height: 16px; }
+.rep-box legend small { font-weight: 600; color: var(--muted); }
+.rep-line { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-top: 4px; font-size: 13px; color: var(--text-2); }
+.rep-line svg { width: 15px; height: 15px; color: var(--accent-text); }
+/* ---------- Anamnesis ---------- */
+.anam { display: grid; gap: 14px; }
+.anam-sec h4 { margin: 0 0 6px; font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.anam-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.anam-chip { padding: 4px 10px; border-radius: 999px; background: var(--surface-2); border: 1px solid var(--border); font-size: 12.5px; font-weight: 600; }
+.anam-chip.warn { background: var(--warn-soft, #fff4e5); border-color: var(--warn-border); color: var(--warn-text, #9a5b00); }
+.anam-edit { border: 1px solid var(--border); border-radius: 12px; padding: 10px 12px 12px; margin: 0; display: grid; gap: 10px; }
+.anam-edit legend { font-weight: 800; padding: 0 6px; }
+.anam-checks { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 6px 12px; }
+.anam-check { display: flex; align-items: center; gap: 8px; font-size: 13.5px; min-height: 32px; cursor: pointer; }
+/* ---------- Consentimiento con firma ---------- */
+.consent-text { max-height: 280px; overflow-y: auto; padding: 14px 16px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface-2); font-size: 13.5px; line-height: 1.55; }
+.consent-text p { margin: 0 0 10px; text-align: justify; }
+.sign-box { position: relative; height: 190px; border: 2px dashed var(--border-strong); border-radius: 14px; background: #fff; touch-action: none; }
+.sign-box canvas { position: absolute; inset: 0; width: 100%; height: 100%; cursor: crosshair; touch-action: none; border-radius: 12px; }
+.sign-hint { position: absolute; left: 16px; bottom: 10px; font-size: 12px; color: #8a97a8; pointer-events: none; }
+.sign-box::after { content: ''; position: absolute; left: 16px; right: 16px; bottom: 34px; border-bottom: 1px solid #c9d3df; pointer-events: none; }
+.sign-actions { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; }
+.doc-text p { margin: 0 0 10px; line-height: 1.55; text-align: justify; }
+.doc-sign { margin-top: 24px; display: grid; justify-items: center; gap: 4px; text-align: center; }
+.doc-sign img { max-width: 300px; width: 100%; border-bottom: 1px solid var(--text); background: #fff; }
+.doc-sign small { color: var(--muted); }
+/* En pantallas angostas el odontograma se desliza de lado: se avisa. */
+.odo-swipe { display: none; margin: 0 0 8px; font-size: 12.5px; font-weight: 700; color: var(--accent-text); text-align: center; }
+@media (max-width: 900px) { .odo-swipe { display: block; } }

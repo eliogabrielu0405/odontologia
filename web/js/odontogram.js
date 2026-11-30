@@ -19,12 +19,19 @@
 
   const UPPER = [18, 17, 16, 15, 14, 13, 12, 11, 21, 22, 23, 24, 25, 26, 27, 28];
   const LOWER = [48, 47, 46, 45, 44, 43, 42, 41, 31, 32, 33, 34, 35, 36, 37, 38];
+  // Dentición temporal (cuadrantes 5 a 8), entre las dos arcadas permanentes.
+  const TEMP_UPPER = [55, 54, 53, 52, 51, 61, 62, 63, 64, 65];
+  const TEMP_LOWER = [85, 84, 83, 82, 81, 71, 72, 73, 74, 75];
+  const isTemporal = (num) => Math.floor(num / 10) >= 5;
+  const hasTemporal = (data) => Object.keys(data || {}).some((n) => isTemporal(Number(n)));
+  /** Molares: en permanentes 6, 7 y 8; en temporales 4 y 5 (llevan raíz doble y endodoncia multirradicular). */
+  const isMolar = (num) => (isTemporal(num) ? num % 10 >= 4 : num % 10 >= 6);
 
   /** Nombre clínico de cada cara según la posición en pantalla y el cuadrante. */
   const faceName = (tooth, face) => {
     const quadrant = Math.floor(tooth / 10);
-    const upper = quadrant === 1 || quadrant === 2;
-    const leftSideOfScreen = quadrant === 1 || quadrant === 4;
+    const upper = [1, 2, 5, 6].includes(quadrant);
+    const leftSideOfScreen = [1, 4, 5, 8].includes(quadrant);
     const pos = tooth % 10;
     const posterior = pos >= 4;
     if (face === 'c') return posterior ? 'Oclusal' : 'Incisal';
@@ -50,7 +57,7 @@
     const rootPath = upper
       ? 'M10,17 L14,2 L18,15 L22,15 L26,2 L30,17 Z'
       : 'M10,39 L14,54 L18,41 L22,41 L26,54 L30,39 Z';
-    const posterior = num % 10 >= 4;
+    const posterior = isTemporal(num) ? num % 10 >= 4 : num % 10 >= 4;
     const singleRoot = upper ? 'M13,17 L20,1 L27,17 Z' : 'M13,39 L20,55 L27,39 Z';
 
     const faceFill = (f) => {
@@ -105,8 +112,10 @@
   const MATCH = {
     caries: () => [/resina.*1\s*cara/i, /resina/i, /restauraci/i, /obturaci/i],
     fractura: () => [/resina.*(2|dos|m[aá]s)/i, /reconstrucci/i, /resina/i, /restauraci/i],
-    endodoncia: (num) => (num % 10 >= 6 ? [/endodoncia.*multi/i, /endodoncia/i] : [/endodoncia.*uni/i, /endodoncia/i]),
-    extraccion: (num) => (num % 10 === 8 ? [/cordal|tercer molar/i, /exodoncia|extracci/i] : [/exodoncia simple|extracci[oó]n simple/i, /exodoncia|extracci/i]),
+    // Temporales: primero pulpotomía/pulpectomía y exodoncia de temporal si el catálogo las tiene.
+    endodoncia: (num) => [...(isTemporal(num) ? [/pulpectom|pulpotom/i] : []), ...(isMolar(num) ? [/endodoncia.*multi/i, /endodoncia/i] : [/endodoncia.*uni/i, /endodoncia/i])],
+    extraccion: (num) => (isTemporal(num) ? [/temporal|deciduo|primari/i, /exodoncia simple|extracci[oó]n simple/i, /exodoncia|extracci/i]
+      : num % 10 === 8 ? [/cordal|tercer molar/i, /exodoncia|extracci/i] : [/exodoncia simple|extracci[oó]n simple/i, /exodoncia|extracci/i]),
     corona: () => [/corona/i],
     implante: () => [/implante/i],
     protesis: () => [/pr[oó]tesis/i],
@@ -165,6 +174,8 @@
     let data = JSON.parse(JSON.stringify(initial || {}));
     let mode = 'cara';
     let current = 'caries';
+    // La dentición temporal se ve si el paciente es niño, si ya tiene dientes temporales marcados o si se pide.
+    let showTemporal = !!opts.temporal || hasTemporal(data);
     const money = opts.money || ((n) => String(n));
     const treatments = opts.treatments || [];
 
@@ -172,6 +183,11 @@
       const row = (list, upper) => {
         const half = (nums) => `<div class="odo-half">${nums.map((n) => `<div class="tooth${readOnly ? ' ro' : ''}" data-tooth="${n}">${upper ? toothSVG(n, data[n], true) + `<span class="num">${n}</span>` : `<span class="num">${n}</span>` + toothSVG(n, data[n], false)}</div>`).join('')}</div>`;
         return `<div class="odo-row">${half(list.slice(0, 8))}<div class="odo-mid"></div>${half(list.slice(8))}</div>`;
+      };
+      // Temporales: 5 por cuadrante, pegados a la línea media para que queden bajo sus permanentes.
+      const tempRow = (list, upper) => {
+        const tooth = (n) => `<div class="tooth${readOnly ? ' ro' : ''}" data-tooth="${n}">${upper ? toothSVG(n, data[n], true) + `<span class="num">${n}</span>` : `<span class="num">${n}</span>` + toothSVG(n, data[n], false)}</div>`;
+        return `<div class="odo-row odo-temp">${`<div class="odo-half temp left">${list.slice(0, 5).map(tooth).join('')}</div>`}<div class="odo-mid"></div><div class="odo-half temp right">${list.slice(5).map(tooth).join('')}</div></div>`;
       };
       const findings = summarize(data);
       const priced = findings.map((f) => ({ ...f, plan: planFor(data, f, opts) }));
@@ -190,13 +206,17 @@
         <div class="odo-legend">
           ${STATES.map((s) => `<button type="button" data-state="${s.key}" class="${current === s.key ? 'active' : ''}" style="${current === s.key ? `color:${s.color};background:${s.color}14` : ''}"><i style="background:${s.color}"></i>${s.label}</button>`).join('')}
         </div>`}
+        <p class="odo-swipe">Desliza de lado para ver toda la boca ↔</p>
         <div class="odo-board">
           <div class="odo-arch-label">ARCADA SUPERIOR</div>
           ${row(UPPER, true)}
+          ${showTemporal ? `<div class="odo-arch-label odo-temp-label">DENTICIÓN TEMPORAL</div>${tempRow(TEMP_UPPER, true)}` : ''}
           <div class="odo-sep"><span>LÍNEA MEDIA</span></div>
+          ${showTemporal ? `${tempRow(TEMP_LOWER, false)}<div class="odo-arch-label odo-temp-label">DENTICIÓN TEMPORAL</div>` : ''}
           ${row(LOWER, false)}
           <div class="odo-arch-label" style="margin-top:8px">ARCADA INFERIOR</div>
         </div>
+        ${hasTemporal(data) ? '' : `<div class="odo-temp-toggle"><button type="button" class="btn btn-sm" data-odo-temp>${showTemporal ? 'Ocultar dentición temporal' : 'Mostrar dentición temporal (5 · 6 · 7 · 8)'}</button></div>`}
         <div class="odo-notes"><strong>Caras:</strong> Superior/Inferior = Vestibular · Palatina/Lingual &nbsp;|&nbsp; Laterales = Mesial · Distal &nbsp;|&nbsp; Centro = Oclusal/Incisal</div>
         <div class="odo-findings">
           <div class="odo-findings-head">
@@ -330,6 +350,7 @@
       if (e.target.closest('[data-odo-budget]') && opts.onCreateBudget) { opts.onCreateBudget(budgetItems(data, opts)); return; }
       if (e.target.closest('[data-odo-prices]') && opts.onEditPrices) { opts.onEditPrices(); return; }
       if (e.target.closest('[data-odo-catalog]') && opts.onCatalogPrices) { opts.onCatalogPrices(); return; }
+      if (e.target.closest('[data-odo-temp]')) { showTemporal = !showTemporal; render(); return; }
       if (readOnly) return;
       const modeBtn = e.target.closest('[data-mode]');
       if (modeBtn) { mode = modeBtn.dataset.mode; render(); return; }
@@ -350,5 +371,5 @@
     render();
   };
 
-  window.Odontogram = { mount, STATES, summarize, planFor, budgetItems, autoLabel, autoTreatment };
+  window.Odontogram = { mount, STATES, summarize, planFor, budgetItems, autoLabel, autoTreatment, isTemporal };
 })();

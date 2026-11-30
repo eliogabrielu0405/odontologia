@@ -30,6 +30,63 @@
   /** "HC 0012": número de historia clínica (expediente) del paciente, para mostrar junto a la cédula. */
   const recordLabel = (p) => (p && p.record ? `HC ${p.record}` : '');
   const idLine = (p) => [recordLabel(p), p && p.dni ? `C.I. ${p.dni}` : ''].filter(Boolean).join(' · ');
+  /* ---------- Menores de edad: los datos del representante ---------- */
+  const MINOR_AGE = 18;
+  const ID_OPTIONAL_AGE = 9; // en Venezuela la cédula se saca a partir de los 9 años
+  const ageOf = (p) => (p && p.birthDate ? ageFrom(p.birthDate) : null);
+  const isMinor = (p) => { const a = ageOf(p); return a !== null && a < MINOR_AGE; };
+  const repName = (p) => (p && (p.repFirstName || p.repLastName) ? `${p.repFirstName || ''} ${p.repLastName || ''}`.trim() : '');
+  /** Teléfono para escribirle: el del representante si es menor y lo tiene cargado. */
+  const contactPhone = (p) => (p ? (isMinor(p) && p.repPhone ? p.repPhone : p.phone || p.repPhone || '') : '');
+  const REP_RELATIONS = ['Madre', 'Padre', 'Abuela', 'Abuelo', 'Tía', 'Tío', 'Hermana', 'Hermano', 'Tutor legal', 'Otro'];
+
+  /* ---------- Anamnesis: antecedentes personales, familiares y hábitos ---------- */
+  const ANAMNESIS = [
+    ['personal', 'Antecedentes personales', ['Hipertensión', 'Diabetes', 'Cardiopatía', 'Asma', 'Problemas de coagulación', 'Anemia', 'Epilepsia', 'Hepatitis', 'VIH', 'Enfermedad renal', 'Enfermedad tiroidea', 'Fiebre reumática', 'Gastritis o reflujo', 'Cáncer o radioterapia', 'Embarazo', 'Lactancia', 'Cirugías previas', 'Hospitalizaciones']],
+    ['family', 'Antecedentes familiares', ['Hipertensión', 'Diabetes', 'Cardiopatía', 'Cáncer', 'Asma', 'Problemas de coagulación', 'Enfermedad periodontal', 'Maloclusión o apiñamiento', 'Labio o paladar hendido']],
+    ['habits', 'Hábitos', ['Bruxismo (aprieta o rechina)', 'Onicofagia (se muerde las uñas)', 'Succión digital', 'Uso de chupón o tetero', 'Respiración bucal', 'Interposición lingual', 'Muerde objetos (lápices, hielo)', 'Tabaquismo', 'Consumo de alcohol', 'Bebidas o dulces frecuentes', 'Se cepilla menos de 2 veces al día', 'No usa hilo dental']],
+  ];
+  // Antecedentes que conviene ver antes de atender: van a la franja de alertas de la ficha.
+  const ALERT_HISTORY = ['Hipertensión', 'Diabetes', 'Cardiopatía', 'Asma', 'Problemas de coagulación', 'Epilepsia', 'Fiebre reumática', 'Embarazo', 'Cáncer o radioterapia'];
+  const anamnesisOf = (p) => (p && p.anamnesis && typeof p.anamnesis === 'object' ? p.anamnesis : {});
+  const anamnesisAlerts = (p) => (anamnesisOf(p).personal || []).filter((x) => ALERT_HISTORY.includes(x));
+  const anamnesisCard = (p) => {
+    const a = anamnesisOf(p);
+    const section = ([key, title]) => {
+      const items = [...(a[key] || []), ...(a[`${key}Other`] ? [a[`${key}Other`]] : [])];
+      return `<div class="anam-sec"><h4>${title}</h4>${items.length ? `<div class="anam-chips">${items.map((x) => `<span class="anam-chip ${key === 'personal' && ALERT_HISTORY.includes(x) ? 'warn' : ''}">${esc(x)}</span>`).join('')}</div>` : '<p class="muted small no-margin">Sin datos registrados.</p>'}</div>`;
+    };
+    return `<div class="card mb"><div class="card-head"><h3>Anamnesis</h3>${can('clinical') ? `<button class="btn btn-sm" data-edit-anam>${icon('edit')}Editar</button>` : ''}</div>
+      <div class="card-body anam">
+        <div class="anam-sec"><h4>Motivo de consulta</h4><p class="no-margin">${esc(p.reason) || '<span class="muted">Sin registrar.</span>'}</p></div>
+        ${ANAMNESIS.map(section).join('')}
+        ${p.conditions || p.allergies || p.medications ? `<div class="anam-sec"><h4>Información médica</h4><p class="no-margin small">${[p.allergies && `Alergias: ${esc(p.allergies)}`, p.medications && `Medicación: ${esc(p.medications)}`, p.conditions && `Otros: ${esc(p.conditions)}`].filter(Boolean).join(' · ')}</p></div>` : ''}
+      </div></div>`;
+  };
+  const anamnesisModal = (p, after) => {
+    const a = anamnesisOf(p);
+    openModal({
+      title: `Anamnesis · ${fullName(p)}`, size: 'lg', submitLabel: 'Guardar anamnesis',
+      body: `<div class="stack">
+        <label class="field">Motivo de consulta<textarea name="reason" rows="2">${esc(p.reason)}</textarea></label>
+        ${ANAMNESIS.map(([key, title, items]) => `<fieldset class="anam-edit"><legend>${title}</legend>
+          <div class="anam-checks">${items.map((x, i) => `<label class="anam-check"><input type="checkbox" name="${key}_${i}" ${(a[key] || []).includes(x) ? 'checked' : ''}> ${esc(x)}</label>`).join('')}</div>
+          <label class="field">Otros<input name="${key}Other" maxlength="300" value="${esc(a[`${key}Other`])}" placeholder="Escribe otro ${key === 'habits' ? 'hábito' : 'antecedente'} o detalles"></label>
+        </fieldset>`).join('')}
+      </div>`,
+      onSubmit: (d) => {
+        const next = {};
+        ANAMNESIS.forEach(([key, , items]) => {
+          next[key] = items.filter((x, i) => d[`${key}_${i}`] === 'on');
+          next[`${key}Other`] = String(d[`${key}Other`] || '').trim().slice(0, 300);
+        });
+        DB.update('patients', p.id, { anamnesis: next, reason: String(d.reason || '').trim() }, `Anamnesis de ${fullName(p)} actualizada`);
+        toast('Anamnesis guardada');
+        if (after) after();
+        return undefined;
+      },
+    });
+  };
   const patientCell = (p) => (p
     ? `<a href="${patientHref(p.id)}" class="cell-user">${avatarFor(p)}<div><strong>${esc(fullName(p))}</strong><small>${esc(idLine(p))}</small></div></a>`
     : '<span class="muted">Paciente eliminado</span>');
@@ -63,11 +120,22 @@
     <div class="form-grid">
       <label class="field"><span>Nombre <span class="req">*</span></span><input name="firstName" required value="${esc(p.firstName)}" autocomplete="off"></label>
       <label class="field"><span>Apellido <span class="req">*</span></span><input name="lastName" required value="${esc(p.lastName)}" autocomplete="off"></label>
-      <label class="field"><span>Cédula <span class="req">*</span></span><input name="dni" required value="${esc(p.dni)}" placeholder="V-12345678"></label>
+      <label class="field"><span>Cédula <span class="req" data-dni-req>*</span></span><input name="dni" required value="${esc(p.dni)}" placeholder="V-12345678"><small class="hint" data-dni-hint hidden>Opcional: menor de 9 años.</small></label>
       <label class="field">N.º de historia clínica<input name="record" maxlength="20" value="${esc(p.id ? p.record : DB.nextRecordNumber())}" placeholder="${esc(DB.nextRecordNumber())}" autocomplete="off"><small class="hint">Se asigna solo. Cámbialo si ya usas tus propios números de carpeta.</small></label>
       <label class="field">Fecha de nacimiento<input type="date" name="birthDate" value="${esc(p.birthDate)}"></label>
       <label class="field">Sexo<select name="sex"><option value="">—</option>${options([{ id: 'F', n: 'Femenino' }, { id: 'M', n: 'Masculino' }], p.sex, (x) => x.n)}</select></label>
-      <label class="field"><span>Teléfono <span class="req">*</span></span><input name="phone" required inputmode="tel" value="${esc(p.phone)}" placeholder="0414-1234567"></label>
+      <label class="field"><span>Teléfono <span class="req" data-phone-req>*</span></span><input name="phone" required inputmode="tel" value="${esc(p.phone)}" placeholder="0414-1234567"></label>
+      <fieldset class="rep-box full" data-rep hidden>
+        <legend>${icon('users')}Representante <small>(paciente menor de edad)</small></legend>
+        <div class="form-grid">
+          <label class="field"><span>Nombre <span class="req">*</span></span><input name="repFirstName" value="${esc(p.repFirstName)}" autocomplete="off"></label>
+          <label class="field"><span>Apellido <span class="req">*</span></span><input name="repLastName" value="${esc(p.repLastName)}" autocomplete="off"></label>
+          <label class="field"><span>Cédula <span class="req">*</span></span><input name="repDni" value="${esc(p.repDni)}" placeholder="V-12345678"></label>
+          <label class="field"><span>Teléfono <span class="req">*</span></span><input name="repPhone" inputmode="tel" value="${esc(p.repPhone)}" placeholder="0414-1234567"></label>
+          <label class="field full">Parentesco<select name="repRelation"><option value="">—</option>${REP_RELATIONS.map((r) => `<option ${p.repRelation === r ? 'selected' : ''}>${r}</option>`).join('')}</select></label>
+        </div>
+      </fieldset>
+      <label class="field full">Motivo de consulta<textarea name="reason" rows="2" placeholder="Ej: dolor en una muela, control, limpieza, sangrado de encías…">${esc(p.reason)}</textarea></label>
       <label class="field full">Correo<input type="email" name="email" value="${esc(p.email)}"></label>
       <label class="field full">Dirección<input name="address" value="${esc(p.address)}"></label>
       <label class="field">Seguro médico<input name="insurance" value="${esc(p.insurance)}" placeholder="Particular"></label>
@@ -81,9 +149,33 @@
   const openPatientModal = (p, after) => openModal({
     title: p ? 'Editar paciente' : 'Nuevo paciente', size: 'lg', body: patientForm(p || {}),
     submitLabel: p ? 'Guardar cambios' : 'Registrar paciente',
+    // Con la fecha de nacimiento se sabe si es menor: aparece el representante y, si tiene menos de 9 años, la cédula es opcional.
+    onMount: (form) => {
+      const adapt = () => {
+        const age = form.birthDate.value ? ageFrom(form.birthDate.value) : null;
+        const minor = age !== null && age < MINOR_AGE;
+        const noId = age !== null && age < ID_OPTIONAL_AGE;
+        form.querySelector('[data-rep]').hidden = !minor;
+        ['repFirstName', 'repLastName', 'repDni', 'repPhone'].forEach((n) => { form[n].required = minor; });
+        form.dni.required = !noId;
+        form.querySelector('[data-dni-req]').hidden = noId;
+        form.querySelector('[data-dni-hint]').hidden = !noId;
+        form.phone.required = !minor;
+        form.querySelector('[data-phone-req]').hidden = minor;
+      };
+      form.birthDate.addEventListener('change', adapt);
+      form.birthDate.addEventListener('input', adapt);
+      adapt();
+    },
     onSubmit: async (data, form) => {
       const dni = data.dni.trim().toUpperCase();
-      const dup = DB.all('patients').find((x) => String(x.dni).toUpperCase() === dni && (!p || x.id !== p.id));
+      const age = data.birthDate ? ageFrom(data.birthDate) : null;
+      const minor = age !== null && age < MINOR_AGE;
+      if (!dni && !(age !== null && age < ID_OPTIONAL_AGE)) { toast('Escribe la cédula. Solo es opcional para menores de 9 años.', 'err'); form.dni.focus(); return false; }
+      if (minor && !data.phone.trim()) data.phone = data.repPhone.trim();
+      if (!minor) ['repFirstName', 'repLastName', 'repDni', 'repPhone', 'repRelation'].forEach((n) => { data[n] = ''; });
+      else data.repDni = data.repDni.trim().toUpperCase();
+      const dup = dni && DB.all('patients').find((x) => String(x.dni || '').toUpperCase() === dni && (!p || x.id !== p.id));
       if (dup) { toast(`Ya existe un paciente con la cédula ${dni}: ${fullName(dup)}.`, 'err'); return false; }
       let number = String(data.record || '').trim().slice(0, 20) || (p && p.record) || '';
       // Paciente nuevo con el número sugerido (o vacío): el servidor da el siguiente, sin repetir entre equipos.
@@ -256,6 +348,7 @@
 
   /* ---------- Documentos: presupuesto y recibo ---------- */
   const DOC_CSS = 'body{font-family:Figtree,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#10201e;background:#ffffff;margin:0;padding:32px}'
+    + '.doc-text p{margin:0 0 10px;line-height:1.55;text-align:justify}.doc-sign{margin-top:24px;display:grid;justify-items:center;gap:4px;text-align:center}.doc-sign img{max-width:300px;width:100%;border-bottom:1px solid #10201e}.doc-sign small{color:#5d7370}'
     + '.doc{max-width:760px;margin:0 auto;display:grid;gap:16px}.doc-head{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;padding-bottom:14px;border-bottom:3px solid #0d9488}'
     + '.doc-brand{font-size:20px;font-weight:800;display:block;color:#0f766e}small{color:#5d7370;display:block}.doc-num{text-align:right}'
     + '.doc-num span{display:block;font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:#5d7370;font-weight:700}.doc-num strong{font-size:18px;display:block}'
@@ -286,10 +379,133 @@
     return `
       <header class="doc-head"><div><strong class="doc-brand">${esc(s.clinicName)}</strong><small>${clinicLine(s)}</small></div>
         <div class="doc-num"><span>Recibo</span><strong>${esc(pay.receipt)}</strong><small>${fmtDate(pay.date)}</small></div></header>
-      <p>Recibimos de <strong>${esc(fullName(p))}</strong>${p ? ` (${esc(idLine(p))})` : ''} la cantidad de:</p>
+      <p>${p && isMinor(p) && repName(p)
+        ? `Recibimos de <strong>${esc(repName(p))}</strong>${p.repDni ? ` (C.I. ${esc(p.repDni)})` : ''}, en representación de <strong>${esc(fullName(p))}</strong> (${esc(idLine(p))}), la cantidad de:`
+        : `Recibimos de <strong>${esc(fullName(p))}</strong>${p ? ` (${esc(idLine(p))})` : ''} la cantidad de:`}</p>
       <div class="doc-amount">${money(pay.amount)}</div>
       <dl class="doc-meta"><dt>Concepto</dt><dd>${esc(pay.concept)}</dd><dt>Método</dt><dd>${esc(pay.method)}${pay.reference ? ` · ref. ${esc(pay.reference)}` : ''}</dd></dl>
       <p class="doc-foot">${esc(s.receiptFooter)}</p>`;
+  };
+
+  /* ---------- Consentimiento informado con firma digitalizada ---------- */
+  // Texto por defecto (cada consultorio lo puede cambiar en Configuración). {declarante} se arma solo:
+  // el paciente si es mayor de edad, o su representante si es menor.
+  const DEFAULT_CONSENT = [
+    '{declarante}, declaro que el equipo de {clinica} me explicó de forma clara y comprensible el diagnóstico, el tratamiento odontológico propuesto, sus alternativas, beneficios, riesgos y posibles complicaciones.',
+    'Autorizo al odontólogo tratante a realizar los exámenes necesarios para el diagnóstico, incluidas radiografías, y los tratamientos indicados, con aplicación de anestesia local cuando haga falta. Entiendo que la odontología no es una ciencia exacta y que no se pueden garantizar resultados, porque cada organismo responde de forma distinta.',
+    'Sé que pueden presentarse molestias o efectos adversos como dolor, inflamación, sangrado, sensibilidad, infección, limitación temporal para abrir la boca, reacciones a medicamentos o fracturas. También sé que no realizar el tratamiento puede traer complicaciones como dolor, infecciones o la pérdida de piezas dentales.',
+    'Me comprometo a seguir las indicaciones del profesional, mantener una buena higiene bucal y asistir a los controles. Si durante el tratamiento surge una situación imprevista, autorizo al profesional a tomar las medidas necesarias para resolverla.',
+    'Autorizo la toma de fotografías y registros clínicos, que se guardan en privado en la historia clínica. Solo podrán usarse con fines académicos o de difusión con mi autorización expresa y sin revelar la identidad del paciente.',
+    'Tuve la oportunidad de hacer preguntas y todas fueron respondidas. Firmo este consentimiento de manera libre y voluntaria el {fecha}.',
+  ].join('\n\n');
+  const consentTemplate = () => String(DB.settings().consentText || '').trim() || DEFAULT_CONSENT;
+  /** Texto final del consentimiento con los datos del paciente y de quien firma. */
+  const fillConsent = (template, p, signer) => {
+    const s = DB.settings();
+    const declarante = signer.role === 'representante'
+      ? `Yo, ${signer.name || '____________'}, titular de la cédula de identidad ${signer.dni || '____________'}, en mi carácter de representante${signer.relation ? ` (${signer.relation.toLowerCase()})` : ''} de ${p.firstName} ${p.lastName}${p.dni ? `, C.I. ${p.dni}` : ''}`
+      : `Yo, ${signer.name || `${p.firstName} ${p.lastName}`}, titular de la cédula de identidad ${signer.dni || p.dni || '____________'}`;
+    return template
+      .replace(/\{declarante\}/g, declarante)
+      .replace(/\{paciente\}/g, `${p.firstName} ${p.lastName}`)
+      .replace(/\{cedula\}/g, p.dni || '')
+      .replace(/\{clinica\}/g, s.clinicName || 'el consultorio')
+      .replace(/\{fecha\}/g, (() => { const t = fmtDateLong(new Date()); return t.charAt(0).toLowerCase() + t.slice(1); })());
+  };
+  const paragraphs = (text) => String(text || '').split(/\n\s*\n/).map((x) => x.trim()).filter(Boolean).map((x) => `<p>${esc(x)}</p>`).join('');
+  const consentDoc = (c) => {
+    const s = DB.settings(); const p = patientById(c.patientId);
+    return `
+      <header class="doc-head"><div><strong class="doc-brand">${esc(s.clinicName)}</strong><small>${clinicLine(s)}</small></div>
+        <div class="doc-num"><span>Consentimiento</span><strong>${esc(c.type || 'Consentimiento informado')}</strong><small>${fmtDate(c.date)}</small></div></header>
+      <dl class="doc-meta"><dt>Paciente</dt><dd>${esc(fullName(p))}${p ? ` · ${esc(idLine(p))}` : ''}</dd>
+        ${c.signerName ? `<dt>Firma</dt><dd>${esc(c.signerName)}${c.signerDni ? ` · C.I. ${esc(c.signerDni)}` : ''}${c.signerRole === 'representante' ? ` · Representante${c.signerRelation ? ` (${esc(c.signerRelation.toLowerCase())})` : ''}` : ''}</dd>` : ''}</dl>
+      <div class="doc-text">${paragraphs(c.text) || `<p>${esc(c.notes || '')}</p>`}</div>
+      ${c.signature ? `<div class="doc-sign"><img src="${esc(c.signature)}" alt="Firma"><div>${esc(c.signerName || '')}${c.signerDni ? `<br>C.I. ${esc(c.signerDni)}` : ''}</div><small>Firma digitalizada el ${fmtDateTime(c.signedAt || c.date)}</small></div>`
+        : `<p class="doc-foot">${c.signed ? 'Firmado en papel.' : 'Pendiente de firma.'}</p>`}`;
+  };
+  const showConsent = (c) => c && showDocument(`Consentimiento · ${fullName(patientById(c.patientId))}`, `consentimiento-${c.id}.html`, consentDoc(c));
+
+  /** Recuadro para firmar con el dedo, el lápiz o el mouse. Devuelve funciones para saber si hay firma y obtenerla. */
+  const signaturePad = (canvas) => {
+    const ctx2 = canvas.getContext('2d');
+    let drawing = false; let ink = false; let last = null;
+    const fit = () => {
+      const r = canvas.getBoundingClientRect(); const dpr = window.devicePixelRatio || 1;
+      canvas.width = Math.round(r.width * dpr); canvas.height = Math.round(r.height * dpr);
+      ctx2.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx2.lineWidth = 2.4; ctx2.lineCap = 'round'; ctx2.lineJoin = 'round'; ctx2.strokeStyle = '#0b1f3a';
+      ink = false;
+    };
+    const pos = (e) => { const r = canvas.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
+    canvas.addEventListener('pointerdown', (e) => { e.preventDefault(); canvas.setPointerCapture(e.pointerId); drawing = true; last = pos(e); ctx2.beginPath(); ctx2.arc(last.x, last.y, 1.1, 0, Math.PI * 2); ctx2.fillStyle = '#0b1f3a'; ctx2.fill(); ink = true; });
+    canvas.addEventListener('pointermove', (e) => {
+      if (!drawing) return;
+      const pt = pos(e); ctx2.beginPath(); ctx2.moveTo(last.x, last.y); ctx2.lineTo(pt.x, pt.y); ctx2.stroke(); last = pt; ink = true;
+    });
+    const stop = () => { drawing = false; };
+    canvas.addEventListener('pointerup', stop); canvas.addEventListener('pointercancel', stop); canvas.addEventListener('pointerleave', stop);
+    requestAnimationFrame(fit);
+    return {
+      clear: fit,
+      hasInk: () => ink,
+      // PNG de 600 px de ancho como máximo: pesa pocos KB y se guarda con el consentimiento.
+      image: () => {
+        const scale = Math.min(1, 600 / canvas.width);
+        const out = document.createElement('canvas'); out.width = Math.round(canvas.width * scale); out.height = Math.round(canvas.height * scale);
+        const o = out.getContext('2d'); o.fillStyle = '#ffffff'; o.fillRect(0, 0, out.width, out.height); o.drawImage(canvas, 0, 0, out.width, out.height);
+        return out.toDataURL('image/png');
+      },
+    };
+  };
+
+  const CONSENT_TYPES = ['Consentimiento informado general', 'Extracción dental', 'Endodoncia', 'Implante dental', 'Tratamiento de ortodoncia', 'Blanqueamiento', 'Odontopediatría', 'Uso de datos personales'];
+  const consentModal = (p, after) => {
+    const minor = isMinor(p);
+    const signer = minor
+      ? { role: 'representante', name: repName(p), dni: p.repDni || '', relation: p.repRelation || '' }
+      : { role: 'paciente', name: `${p.firstName} ${p.lastName}`, dni: p.dni || '', relation: '' };
+    let pad = null;
+    openModal({
+      title: 'Consentimiento informado', size: 'lg', submitLabel: 'Guardar consentimiento firmado',
+      body: `<div class="stack">
+        <div class="form-grid">
+          <label class="field">Tipo<select name="type">${CONSENT_TYPES.map((t) => `<option>${t}</option>`).join('')}</select></label>
+          <label class="field">Fecha<input type="date" name="date" value="${isoDate()}"></label>
+        </div>
+        <div class="consent-text" data-text>${paragraphs(fillConsent(consentTemplate(), p, signer))}</div>
+        <div class="form-grid">
+          <label class="field"><span>${minor ? 'Firma el representante' : 'Firma el paciente'} <span class="req">*</span></span><input name="signerName" required value="${esc(signer.name)}"></label>
+          <label class="field"><span>Cédula de quien firma${minor ? ' <span class="req">*</span>' : ''}</span><input name="signerDni" ${minor ? 'required' : ''} value="${esc(signer.dni)}" placeholder="V-12345678"></label>
+        </div>
+        <div class="sign-box"><canvas data-pad aria-label="Recuadro para firmar"></canvas><span class="sign-hint">Firma aquí con el dedo</span></div>
+        <div class="sign-actions"><button type="button" class="btn btn-sm" data-clear-sign>${icon('x')}Borrar firma</button>
+          <label class="field inline"><input type="checkbox" name="paper"> Lo firmó en papel (sin firma digital)</label></div>
+        <label class="field">Notas<textarea name="notes" rows="2"></textarea></label>
+      </div>`,
+      onMount: (form) => {
+        pad = signaturePad(form.querySelector('[data-pad]'));
+        form.querySelector('[data-clear-sign]').addEventListener('click', () => pad.clear());
+        const refresh = () => {
+          const who = { ...signer, name: form.signerName.value.trim(), dni: form.signerDni.value.trim().toUpperCase() };
+          form.querySelector('[data-text]').innerHTML = paragraphs(fillConsent(consentTemplate(), p, who));
+        };
+        form.signerName.addEventListener('input', refresh); form.signerDni.addEventListener('input', refresh);
+      },
+      onSubmit: (d) => {
+        const paper = d.paper === 'on';
+        if (!paper && !pad.hasInk()) { toast('Falta la firma: pide que firme en el recuadro.', 'err'); return false; }
+        const who = { ...signer, name: d.signerName.trim(), dni: String(d.signerDni || '').trim().toUpperCase() };
+        DB.insert('consents', {
+          patientId: p.id, type: d.type, date: d.date || isoDate(), notes: String(d.notes || '').trim(),
+          text: fillConsent(consentTemplate(), p, who), signerName: who.name, signerDni: who.dni, signerRole: who.role, signerRelation: who.relation,
+          signature: paper ? '' : pad.image(), signed: true, signedAt: new Date().toISOString(), paper,
+        }, `Consentimiento "${d.type}" firmado por ${who.name}${who.role === 'representante' ? ` (representante de ${fullName(p)})` : ''}`);
+        toast('Consentimiento guardado con la firma');
+        if (after) after();
+        return undefined;
+      },
+    });
   };
 
   const showDocument = (title, filename, inner) => {
@@ -417,7 +633,7 @@
         const last = DB.all('appointments').filter((a) => a.patientId === p.id && a.status === 'atendida').sort((a, b) => b.date.localeCompare(a.date))[0];
         return `<tr>
           <td>${patientCell(p)}</td>
-          <td>${esc(p.phone)}${p.phone ? ` <a class="wa-mini" href="${esc(U.waLink(p.phone))}" target="_blank" rel="noopener" title="Escribir por WhatsApp" aria-label="Escribir por WhatsApp">${icon('whatsapp')}</a>` : ''}<br><small class="muted">${esc(p.email)}</small></td>
+          <td>${esc(contactPhone(p))}${contactPhone(p) ? ` <a class="wa-mini" href="${esc(U.waLink(contactPhone(p)))}" target="_blank" rel="noopener" title="Escribir por WhatsApp" aria-label="Escribir por WhatsApp">${icon('whatsapp')}</a>` : ''}<br><small class="muted">${esc(p.email)}</small></td>
           <td>${esc(p.insurance || 'Particular')}</td>
           <td class="num">${p.birthDate ? `${ageFrom(p.birthDate)} años` : '—'}</td>
           <td>${last ? fmtDate(last.date) : '<span class="muted">—</span>'}</td>
@@ -535,11 +751,12 @@
 
     const renderHeader = () => {
       const { balance } = DB.patientBalance(p.id);
-      const alerts = [p.allergies && `Alergia: ${esc(p.allergies)}`, p.conditions && esc(p.conditions), p.medications && `Medicación: ${esc(p.medications)}`].filter(Boolean);
+      const alerts = [p.allergies && `Alergia: ${esc(p.allergies)}`, ...anamnesisAlerts(p).map(esc), p.conditions && esc(p.conditions), p.medications && `Medicación: ${esc(p.medications)}`].filter(Boolean);
       return `<div class="patient-head">
         <a href="#pacientes" class="icon-btn" title="Volver a pacientes" aria-label="Volver a pacientes">${icon('back')}</a>
         <button type="button" class="avatar lg avatar-edit" data-avatar${photoAttr(p.photo)} title="${p.photo ? 'Cambiar foto de perfil' : 'Agregar foto de perfil'}" aria-label="${p.photo ? 'Cambiar foto de perfil' : 'Agregar foto de perfil'}"><span>${esc(initials(p.firstName, p.lastName))}</span><i class="avatar-cam" aria-hidden="true">${icon('camera')}</i></button>
-        <div class="grow"><h1>${esc(fullName(p))}</h1><div class="muted">${p.record ? `<span class="record-tag">${esc(recordLabel(p))}</span> ` : ''}C.I. ${esc(p.dni)}${p.birthDate ? ` · ${ageFrom(p.birthDate)} años` : ''} · ${esc(p.insurance || 'Particular')}${p.phone ? ` · <a href="${esc(U.waLink(p.phone))}" target="_blank" rel="noopener">${esc(p.phone)}</a>` : ''}</div></div>
+        <div class="grow"><h1>${esc(fullName(p))}</h1><div class="muted">${p.record ? `<span class="record-tag">${esc(recordLabel(p))}</span> ` : ''}${p.dni ? `C.I. ${esc(p.dni)}` : 'Sin cédula'}${p.birthDate ? ` · ${ageFrom(p.birthDate)} años` : ''} · ${esc(p.insurance || 'Particular')}${contactPhone(p) ? ` · <a href="${esc(U.waLink(contactPhone(p)))}" target="_blank" rel="noopener">${esc(contactPhone(p))}</a>` : ''}</div>
+          ${isMinor(p) && repName(p) ? `<div class="rep-line">${icon('users')}Representante: <strong>${esc(repName(p))}</strong>${p.repRelation ? ` (${esc(p.repRelation.toLowerCase())})` : ''}${p.repDni ? ` · C.I. ${esc(p.repDni)}` : ''}</div>` : ''}</div>
         <div class="balance-box ${balance > 0 ? 'balance-debt' : 'balance-ok'}"><small>Saldo</small><strong>${balance > 0 ? money(balance) : 'Al día'}</strong></div>
       </div>
       ${alerts.length ? `<div class="banner banner-warn">${icon('alert')}<div class="grow"><strong>Alertas médicas:</strong> ${alerts.join(' · ')}</div></div>` : ''}
@@ -552,7 +769,7 @@
           return '<div class="card card-pad"><h3 class="section-title">Odontograma digital</h3><div data-odo></div></div>';
         case 'historia': {
           const list = DB.all('history').filter((h) => h.patientId === p.id).sort((a, b) => b.date.localeCompare(a.date));
-          return `<div class="card"><div class="card-head"><h3>Historia clínica${p.record ? ` <span class="record-tag">N.º ${esc(p.record)}</span>` : ''}</h3>${can('clinical') ? `<button class="btn btn-primary btn-sm" data-new-h>${icon('plus')}Nueva evolución</button>` : ''}</div>
+          return `${anamnesisCard(p)}<div class="card"><div class="card-head"><h3>Historia clínica${p.record ? ` <span class="record-tag">N.º ${esc(p.record)}</span>` : ''}</h3>${can('clinical') ? `<button class="btn btn-primary btn-sm" data-new-h>${icon('plus')}Nueva evolución</button>` : ''}</div>
             <div class="card-body">${list.length ? `<div class="timeline">${list.map((h) => `<div class="tl-item"><div class="date">${fmtDate(h.date)} · ${esc(userName(h.dentistId))}</div><h4>${esc(h.title)}</h4><p>${esc(h.notes)}</p>
               ${can('clinical') ? `<div class="act"><button data-edit-h="${h.id}" title="Editar" aria-label="Editar">${icon('edit')}</button>${can('delete') ? `<button class="del" data-del-h="${h.id}" title="Eliminar" aria-label="Eliminar">${icon('trash')}</button>` : ''}</div>` : ''}</div>`).join('')}</div>` : `<div class="empty">Todavía no hay evoluciones en la historia clínica.${can('clinical') ? '' : ' Solo los odontólogos pueden agregarlas.'}</div>`}</div></div>`;
         }
@@ -578,8 +795,8 @@
           const list = DB.all('consents').filter((c) => c.patientId === p.id).sort((a, b) => b.date.localeCompare(a.date));
           return `<div class="card"><div class="card-head"><h3>Consentimientos informados</h3><button class="btn btn-primary btn-sm" data-new-c>${icon('plus')}Nuevo consentimiento</button></div>
             <div class="table-wrap"><table><thead><tr><th>Tipo</th><th>Fecha</th><th>Estado</th><th>Notas</th><th><span class="sr-only">Acciones</span></th></tr></thead><tbody>
-            ${list.map((c) => `<tr><td><strong>${esc(c.type)}</strong></td><td>${fmtDate(c.date)}</td><td>${c.signed ? '<span class="badge b-ok">Firmado</span>' : '<span class="badge b-warn">Falta firmar</span>'}</td><td class="muted">${esc(c.notes)}</td>
-              <td><div class="act">${c.signed ? '' : `<button title="Marcar como firmado" aria-label="Marcar como firmado" data-sign="${c.id}">${icon('check')}</button>`}${can('delete') ? `<button class="del" data-del-c="${c.id}" aria-label="Eliminar">${icon('trash')}</button>` : ''}</div></td></tr>`).join('') || '<tr><td colspan="5" class="empty">Sin consentimientos registrados.</td></tr>'}
+            ${list.map((c) => `<tr><td><strong>${esc(c.type)}</strong>${c.signerName ? `<br><small class="muted">Firmó ${esc(c.signerName)}${c.signerRole === 'representante' ? ' (representante)' : ''}</small>` : ''}</td><td>${fmtDate(c.date)}</td><td>${c.signature ? '<span class="badge b-ok">Firma digital</span>' : c.signed ? '<span class="badge b-ok">Firmado</span>' : '<span class="badge b-warn">Falta firmar</span>'}</td><td class="muted">${esc(c.notes)}</td>
+              <td><div class="act"><button title="Ver e imprimir" aria-label="Ver e imprimir" data-show-c="${c.id}">${icon('eye')}</button>${c.signed ? '' : `<button title="Marcar como firmado" aria-label="Marcar como firmado" data-sign="${c.id}">${icon('check')}</button>`}${can('delete') ? `<button class="del" data-del-c="${c.id}" aria-label="Eliminar">${icon('trash')}</button>` : ''}</div></td></tr>`).join('') || '<tr><td colspan="5" class="empty">Sin consentimientos registrados.</td></tr>'}
             </tbody></table></div></div>`;
         }
         case 'cuenta': {
@@ -626,7 +843,9 @@
               <div class="card-body"><dl class="kv">
                 <dt>Nombre completo</dt><dd>${esc(p.firstName)} ${esc(p.lastName)}</dd>
                 <dt>N.º de historia clínica</dt><dd>${esc(p.record) || '—'}</dd>
-                <dt>Cédula</dt><dd>${esc(p.dni)}</dd>
+                <dt>Cédula</dt><dd>${esc(p.dni) || 'Sin cédula (menor de 9 años)'}</dd>
+                ${isMinor(p) ? `<dt>Representante</dt><dd>${esc(repName(p)) || '—'}${p.repRelation ? ` · ${esc(p.repRelation)}` : ''}${p.repDni ? `<br><small class="muted">C.I. ${esc(p.repDni)}${p.repPhone ? ` · ${esc(p.repPhone)}` : ''}</small>` : ''}</dd>` : ''}
+                <dt>Motivo de consulta</dt><dd>${esc(p.reason) || '—'}</dd>
                 <dt>Fecha de nacimiento</dt><dd>${fmtDate(p.birthDate)}${p.birthDate ? ` (${ageFrom(p.birthDate)} años)` : ''}</dd>
                 <dt>Sexo</dt><dd>${{ F: 'Femenino', M: 'Masculino' }[p.sex] || '—'}</dd>
                 <dt>Teléfono</dt><dd>${esc(p.phone) || '—'}</dd>
@@ -658,6 +877,7 @@
         Odontogram.mount(el.querySelector('[data-odo]'), DB.getOdontogram(p.id), (data, detail) => DB.setOdontogram(p.id, data, `${fullName(p)} · ${detail}`), !can('clinical'), {
           treatments: [...DB.all('treatments')].sort((a, b) => a.name.localeCompare(b.name)),
           mapping: DB.settings().findingTreatments || {},
+          temporal: ageOf(p) !== null && ageOf(p) < 14, // niños: se ve también la dentición temporal
           money,
           onCreateBudget: (items) => openBudgetModal(null, {
             patientId: p.id, items, dentistId: me && isDentist(me) ? me.id : '',
@@ -830,17 +1050,11 @@
       if ('photoFilter' in d) { photoFilter = d.photoFilter; render(); return; }
       if ('editP' in d) openPatientModal(p, render);
       if ('newH' in d) historyModal(null);
+      if ('editAnam' in d) anamnesisModal(p, render);
       if (d.editH) historyModal(DB.get('history', d.editH));
       if (d.delH) confirmDialog('¿Eliminar esta evolución de la historia clínica?', () => { DB.remove('history', d.delH, `Evolución de ${fullName(p)} eliminada`); toast('Evolución eliminada'); render(); });
-      if ('newC' in d) openModal({
-        title: 'Nuevo consentimiento',
-        body: `<div class="stack"><label class="field"><span>Tipo <span class="req">*</span></span><select name="type" required>${['Tratamiento general', 'Extracción dental', 'Endodoncia', 'Implante dental', 'Tratamiento de ortodoncia', 'Blanqueamiento', 'Anestesia local', 'Uso de datos personales'].map((t) => `<option>${t}</option>`).join('')}</select></label>
-          <label class="field">Fecha<input type="date" name="date" value="${isoDate()}"></label>
-          <label class="field inline"><input type="checkbox" name="signed"> Firmado por el paciente</label>
-          <label class="field">Notas<textarea name="notes"></textarea></label></div>`,
-        submitLabel: 'Registrar consentimiento',
-        onSubmit: (data) => { DB.insert('consents', { ...data, signed: !!data.signed, patientId: p.id }, `Consentimiento "${data.type}" para ${fullName(p)}`); toast('Consentimiento registrado'); render(); return undefined; },
-      });
+      if ('newC' in d) consentModal(p, render);
+      if (d.showC) showConsent(DB.get('consents', d.showC));
       if (d.sign) { DB.update('consents', d.sign, { signed: true }, `Consentimiento firmado por ${fullName(p)}`); toast('Consentimiento marcado como firmado'); render(); }
       if (d.delC) confirmDialog('¿Eliminar este consentimiento?', () => { DB.remove('consents', d.delC, `Consentimiento de ${fullName(p)} eliminado`); render(); });
       if ('newPay' in d) openPaymentModal({ patientId: p.id }, render);
@@ -899,7 +1113,7 @@
       const list = DB.all('appointments').filter((a) => listDates.includes(a.date) && (!agendaState.dentist || a.dentistId === agendaState.dentist)).sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time));
       el.querySelector('[data-list]').innerHTML = list.map((a) => {
         const p = patientById(a.patientId);
-        const reminder = p && p.phone ? `<a class="icon-btn sm" href="${esc(U.waLink(p.phone, `Hola ${p.firstName}, te recordamos tu cita en ${s.clinicName} el ${fmtDate(a.date)} a las ${a.time}. ¿Nos confirmas tu asistencia?`))}" target="_blank" rel="noopener" title="Recordar por WhatsApp" aria-label="Recordar cita por WhatsApp">${icon('whatsapp')}</a>` : '';
+        const reminder = p && contactPhone(p) ? `<a class="icon-btn sm" href="${esc(U.waLink(contactPhone(p), `Hola ${isMinor(p) && p.repFirstName ? `${p.repFirstName}, te recordamos la cita de ${p.firstName}` : `${p.firstName}, te recordamos tu cita`} en ${s.clinicName} el ${fmtDate(a.date)} a las ${a.time}. ¿Nos confirmas tu asistencia?`))}" target="_blank" rel="noopener" title="Recordar por WhatsApp" aria-label="Recordar cita por WhatsApp">${icon('whatsapp')}</a>` : '';
         return `<tr><td>${fmtDate(a.date)}</td><td class="num">${esc(a.time)}</td><td>${patientCell(p)}</td><td>${esc(userName(a.dentistId))}</td>
         <td><select class="badge-select" data-status="${a.id}" aria-label="Estado de la cita">${options(Object.keys(DB.APPT_STATUS).map((k) => ({ id: k })), a.status, (x) => DB.APPT_STATUS[x.id])}</select></td>
         <td><div class="act">${reminder}<button data-appt="${a.id}" aria-label="Editar cita">${icon('edit')}</button>${can('delete') ? `<button class="del" data-del-appt="${a.id}" aria-label="Eliminar cita">${icon('trash')}</button>` : ''}</div></td></tr>`;
@@ -1309,6 +1523,11 @@
           <label class="field">Moneda de tus precios<select name="currency"><option value="USD" ${s.currency === 'USD' ? 'selected' : ''}>Dólares ($)</option><option value="VES" ${s.currency === 'VES' ? 'selected' : ''}>Bolívares (Bs.)</option></select></label>
           <label class="field">Pie de recibos y presupuestos<input name="receiptFooter" value="${esc(s.receiptFooter)}"></label>
         </div>
+        <div class="card-head bordered"><h3>Consentimiento informado</h3><button type="button" class="btn btn-sm" data-consent-default>Usar el texto sugerido</button></div>
+        <div class="card-body">
+          <label class="field">Texto que firma el paciente o su representante<textarea name="consentText" rows="12" data-consent-text>${esc(s.consentText || DEFAULT_CONSENT)}</textarea>
+            <small class="hint">Separa los párrafos con una línea en blanco. Se reemplazan solos: {declarante} (quién firma, o su representante si es menor), {paciente}, {cedula}, {clinica} y {fecha}.</small></label>
+        </div>
         <div class="form-actions"><button class="btn btn-primary" type="submit">${icon('check')}Guardar configuración</button></div>
       </form>
 
@@ -1317,6 +1536,8 @@
         <div class="zone zone-warn">${icon('upload')}<div class="grow"><h4>Restaurar desde un respaldo</h4><p>Reemplaza los datos actuales de la clínica por los del archivo.</p></div><label class="btn">${icon('upload')}Elegir archivo<input type="file" accept="application/json,.json" data-restore hidden></label></div>
       </div>`;
 
+    const consentDefault = el.querySelector('[data-consent-default]');
+    if (consentDefault) consentDefault.addEventListener('click', () => { el.querySelector('[data-consent-text]').value = DEFAULT_CONSENT; });
     el.querySelector('[data-form]').addEventListener('submit', async (e) => {
       e.preventDefault();
       const data = Object.fromEntries(new FormData(e.target).entries());
@@ -1324,7 +1545,7 @@
       if (data.openTime >= data.closeTime) { toast('La hora de cierre tiene que ser después de la apertura.', 'err'); return; }
       try {
         await Session.updateClinic({ clinicName: data.clinicName, rif: data.rif, phone: data.phone, address: data.address });
-        DB.saveConfig({ email: data.email.trim(), openTime: data.openTime, closeTime: data.closeTime, workDays: data.workDays, slotMinutes: Number(data.slotMinutes) || 30, currency: data.currency, receiptFooter: data.receiptFooter });
+        DB.saveConfig({ email: data.email.trim(), openTime: data.openTime, closeTime: data.closeTime, workDays: data.workDays, slotMinutes: Number(data.slotMinutes) || 30, currency: data.currency, receiptFooter: data.receiptFooter, consentText: String(data.consentText || '').trim() === DEFAULT_CONSENT ? '' : String(data.consentText || '').trim() });
         toast('Configuración guardada');
         App.render({ keepScroll: true });
       } catch (err) { toast(err.message, 'err'); }
