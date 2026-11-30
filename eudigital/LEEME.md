@@ -75,6 +75,10 @@ Las cuentas se crean desde tu panel o desde el registro. El registro libre de Su
 - **Cada vez que apruebas un pago** de ese negocio (primer pago o renovación) se genera sola la **comisión del creador: $2 si pagó Básico y $2,50 si pagó Premium**, por cada mes pagado: si paga 3 meses son 3 comisiones, y el **plan anual da 10 veces la comisión** ($20 Básico, $25 Premium). En **Creadores** ves las comisiones por pagar, cuántos negocios usaron cada código y cuántos pagaron; las marcas como pagadas y puedes avisarle por WhatsApp.
 - El descuento y las comisiones se cambian en **Ajustes > Creadores**. Si pausas un código, nadie nuevo lo puede usar. Ver `sql/2026-11-28_creadores.sql`.
 
+## Fallas y sugerencias (panel del cliente)
+
+En el panel de cada negocio hay una sección **Fallas y sugerencias** (la última pestaña, y también con dos botones al pie de **Hoy**): **Reportar una falla** o **Enviar una recomendación**. El cliente elige el tipo, la parte de la app y escribe qué pasó; al tocar **Escribir el correo** se abre su correo con todo listo para **eudigitalsolutions@gmail.com**, con el asunto `[Falla] Tiendo — Negocio` o `[Recomendación] Tiendo — Negocio`, y al final los datos que ayudan a encontrar la falla (página, enlace, plantilla, plan, teléfono o computadora, navegador y fecha). Si su teléfono no tiene correo configurado, puede copiar el mensaje y el correo. El correo se cambia en `core/config.js` (`correoSoporte`).
+
 ## Pedidos y estadísticas
 
 Cuando un cliente final toca **Enviar por WhatsApp** en una página, el pedido queda guardado: productos, total, tipo de entrega y forma de pago. No se guardan nombres, teléfonos ni direcciones.

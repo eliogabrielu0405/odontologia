@@ -392,6 +392,7 @@
       { id: "compartir", titulo: "Compartir", intro: "Tu enlace, cómo se ve en WhatsApp y tu código QR.", especial: "compartir" },
       { id: "paginas", titulo: "Mis páginas", intro: plan() === "premium" ? "Las páginas de tu cuenta, cada una con su enlace y su plantilla." : "Tu página y tu plantilla.", especial: "paginas" },
       { id: "suscripcion", titulo: "Mi suscripción", intro: "Tu plan, cómo pagar y tu contraseña.", especial: "suscripcion" },
+      { id: "ayuda", titulo: "Fallas y sugerencias", intro: "Avísanos si algo no funciona o cuéntanos cómo mejorar la app.", especial: "ayuda" },
     ];
   }
   // El personaje guardado manda. Las páginas de antes solo tenían un interruptor: se traduce a la lista nueva.
@@ -490,9 +491,14 @@
     else if (s.especial === "paginas") cont.push(...pintarPaginas());
     else if (s.especial === "pedidos") cont.push(...pintarPedidos());
     else if (s.especial === "compartir") cont.push(...pintarCompartir());
+    else if (s.especial === "ayuda") cont.push(...pintarAyuda());
     else s.hojas.forEach((hj) => cont.push(h("section", { class: "hoja" },
       hj.titulo ? h("div", { class: "hoja-cab" }, h("h2", {}, hj.titulo), hj.ayuda ? h("p", {}, hj.ayuda) : null) : null,
       S.editor.campos(hj.campos))));
+    // Acceso rápido a «Fallas y sugerencias» al pie de Hoy (en el teléfono la pestaña queda al final)
+    if (s.id === "hoy") cont.push(h("p", { class: "ayuda pie-ayuda" }, "¿Algo no funciona o tienes una idea para mejorar la app? ",
+      h("button", { class: "btn btn-plano btn-chico", type: "button", onclick: () => { S.ayudaTipo = "falla"; irA("ayuda"); } }, "Reportar una falla"), " ",
+      h("button", { class: "btn btn-plano btn-chico", type: "button", onclick: () => { S.ayudaTipo = "recomendacion"; irA("ayuda"); } }, "Enviar una recomendación")));
     refs.editor.replaceChildren(...cont.filter(Boolean));
   }
 
@@ -787,6 +793,86 @@
   }
 
   /* ---------- Compartir ---------- */
+  /* ---------- Fallas y sugerencias ----------
+     Arma un correo para Tiendo con el tipo (falla o recomendación) en el asunto, lo que escribió el
+     dueño y datos que ayudan a encontrar la falla (página, plantilla, plan, teléfono o computadora). */
+  function pintarAyuda() {
+    const correo = String((window.EU_CONFIG && window.EU_CONFIG.correoSoporte) || "eudigitalsolutions@gmail.com").trim();
+    const TIPOS = { falla: { nombre: "Falla", asunto: "Falla", titulo: "Reportar una falla" }, recomendacion: { nombre: "Recomendación", asunto: "Recomendación", titulo: "Enviar una recomendación" } };
+    const PARTES = ["Mi página (lo que ven mis clientes)", "El panel (donde edito)", "Pedidos, citas o reservas", "Fotos", "Pagos y suscripción", "Otra cosa"];
+    const out = [];
+    const tarjeta = (tipo, icono, titulo, texto, boton) => h("section", { class: "hoja ayuda-op" + (S.ayudaTipo === tipo ? " activa" : "") },
+      h("div", { class: "ayuda-ico", "aria-hidden": "true" }, icono),
+      h("div", { class: "hoja-cab" }, h("h2", {}, titulo), h("p", {}, texto)),
+      h("div", { class: "acciones" }, h("button", { class: "btn" + (S.ayudaTipo === tipo ? "" : " btn-sec"), type: "button", onclick: () => { S.ayudaTipo = tipo; pintarSeccion(); setTimeout(() => { const t = document.getElementById("ayuda-texto"); if (t) t.focus(); }, 30); } }, boton)));
+    out.push(h("div", { class: "dos-col" },
+      tarjeta("falla", "🐞", "Reportar una falla", "¿Algo no funciona o se ve mal? Cuéntanos qué pasó y lo revisamos.", "Reportar una falla"),
+      tarjeta("recomendacion", "💡", "Enviar una recomendación", "¿Se te ocurre algo para mejorar la app o tu plantilla? Nos encanta escucharte.", "Enviar una recomendación")));
+
+    if (S.ayudaTipo) {
+      const tipo = TIPOS[S.ayudaTipo] ? S.ayudaTipo : "falla";
+      S.ayudaDatos = S.ayudaDatos || { parte: PARTES[0], texto: "", pasos: "" };
+      const dd = S.ayudaDatos;
+      const seg = h("div", { class: "segmento", role: "group", "aria-label": "Tipo de mensaje" },
+        Object.keys(TIPOS).map((k) => h("button", { type: "button", "aria-pressed": String(k === tipo), onclick: () => { S.ayudaTipo = k; pintarSeccion(); } }, TIPOS[k].nombre)));
+      const parte = h("select", { class: "entrada", id: "ayuda-parte" }, PARTES.map((p) => h("option", { value: p, selected: p === dd.parte }, p)));
+      const texto = h("textarea", { class: "entrada", id: "ayuda-texto", rows: 5, maxlength: 1500,
+        placeholder: tipo === "falla" ? "Ej: Cuando subo una foto de un producto se queda cargando y no aparece." : "Ej: Me gustaría poder poner horarios distintos para el delivery." });
+      texto.value = dd.texto;
+      const pasos = tipo === "falla" ? h("textarea", { class: "entrada", id: "ayuda-pasos", rows: 3, maxlength: 600, placeholder: "Ej: Entré a Menú, abrí la hamburguesa clásica y toqué «Subir foto»." }) : null;
+      if (pasos) pasos.value = dd.pasos;
+      const error = h("p", { class: "banda rojo", role: "alert", hidden: true });
+      const asunto = () => "[" + TIPOS[tipo].asunto + "] " + ((window.EU_CONFIG && window.EU_CONFIG.marca) || "Tiendo") + " — " + (S.nombre || S.sitio.slug);
+      const cuerpo = () => {
+        const ua = navigator.userAgent || "";
+        const disp = /iPhone|iPad/.test(ua) ? "iPhone o iPad" : /Android/.test(ua) ? "Android" : /Windows/.test(ua) ? "Computadora Windows" : /Mac/.test(ua) ? "Mac" : "Otro";
+        const nav = /Edg\//.test(ua) ? "Edge" : /CriOS|Chrome\//.test(ua) ? "Chrome" : /FxiOS|Firefox\//.test(ua) ? "Firefox" : /Safari\//.test(ua) ? "Safari" : "Otro";
+        return [
+          "Tipo: " + TIPOS[tipo].nombre,
+          "Parte de la app: " + parte.value,
+          "",
+          tipo === "falla" ? "Qué pasó:" : "Mi recomendación:",
+          texto.value.trim(),
+          ...(pasos && pasos.value.trim() ? ["", "Qué estaba haciendo:", pasos.value.trim()] : []),
+          "",
+          "— Datos para ayudarnos (no los borres) —",
+          "Página: " + (S.nombre || "") + " (" + S.sitio.slug + ")",
+          "Enlace: " + enlacePagina(),
+          "Plantilla: " + ((S.P && S.P.nombre) || S.sitio.plantilla),
+          "Plan: " + ({ basico: "Básico", premium: "Premium", prueba: "Prueba gratis" }[plan()] || plan()),
+          "Equipo: " + disp + ", " + nav + ", pantalla " + screen.width + "×" + screen.height,
+          "Fecha: " + new Date().toLocaleString("es-VE"),
+        ].join("\n");
+      };
+      const enlace = () => "mailto:" + correo + "?subject=" + encodeURIComponent(asunto()) + "&body=" + encodeURIComponent(cuerpo());
+      const enviar = h("a", { class: "btn", href: enlace() }, "Escribir el correo");
+      const guardar = () => { dd.parte = parte.value; dd.texto = texto.value; dd.pasos = pasos ? pasos.value : ""; enviar.href = enlace(); error.hidden = true; };
+      [parte, texto, pasos].forEach((el) => el && el.addEventListener("input", guardar));
+      parte.addEventListener("change", guardar);
+      enviar.addEventListener("click", (e) => {
+        if (texto.value.trim().length < 8) { e.preventDefault(); error.textContent = tipo === "falla" ? "Cuéntanos qué pasó (unas palabras bastan)." : "Escribe tu recomendación (unas palabras bastan)."; error.hidden = false; texto.focus(); return; }
+        enviar.href = enlace();
+        setTimeout(() => EU.aviso("Se abrió tu correo con el mensaje listo. Solo toca Enviar."), 300);
+      });
+      const copiarCorreo = h("button", { class: "btn btn-sec", type: "button" }, "Copiar el correo");
+      copiarCorreo.addEventListener("click", () => EU.copiar(correo, copiarCorreo));
+      const copiarMsj = h("button", { class: "btn btn-sec", type: "button" }, "Copiar el mensaje");
+      copiarMsj.addEventListener("click", () => EU.copiar(asunto() + "\n\n" + cuerpo(), copiarMsj));
+      out.push(h("section", { class: "hoja" },
+        h("div", { class: "hoja-cab" }, h("h2", {}, TIPOS[tipo].titulo), h("p", {}, "Se abre tu correo con todo escrito, para " + correo + ". Solo tienes que tocar Enviar.")),
+        h("div", { class: "campos" },
+          h("div", { class: "campo" }, h("span", { class: "etq" }, "¿Qué nos quieres contar?"), seg),
+          h("div", { class: "campo" }, h("label", { class: "etq", for: "ayuda-parte" }, tipo === "falla" ? "¿Dónde pasó?" : "¿Sobre qué parte?"), parte),
+          h("div", { class: "campo" }, h("label", { class: "etq", for: "ayuda-texto" }, tipo === "falla" ? "¿Qué pasó?" : "Tu recomendación"), texto),
+          pasos ? h("div", { class: "campo" }, h("label", { class: "etq", for: "ayuda-pasos" }, "¿Qué estabas haciendo cuando pasó? (opcional)"), pasos) : null,
+          tipo === "falla" ? h("p", { class: "ayuda" }, "Si puedes, toma una captura de pantalla y agrégala al correo antes de enviarlo.") : null,
+          error,
+          h("div", { class: "acciones" }, enviar, copiarMsj),
+          h("p", { class: "ayuda" }, "¿No se abre tu correo? Copia el mensaje y envíalo desde tu correo a ", h("b", {}, correo), ". ", copiarCorreo))));
+    }
+    return out;
+  }
+
   function pintarCompartir() {
     const enlace = enlacePagina();
     const d = EU.datosTarjeta({ nombre: S.nombre, plantilla: S.P, contenido: S.borrador });

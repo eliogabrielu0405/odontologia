@@ -17,6 +17,8 @@ window.EU_CONFIG = {
 
   marca: "Tiendo",
   whatsappMarca: "584144741237",
+  // Correo que recibe los reportes de fallas y las recomendaciones del panel de los clientes
+  correoSoporte: "eudigitalsolutions@gmail.com",
 
   // Avisos al teléfono de Tiendo cuando un cliente reporta un pago o alguien se registra.
   // Usan la tabla eu_avisos y la función eu-avisos (ver sql/2026-11-13_avisos.sql y supabase/functions/).
