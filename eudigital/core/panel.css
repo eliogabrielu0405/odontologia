@@ -68,6 +68,12 @@ a { color: var(--carbon); }
 .ayuda-op.activa { box-shadow: 0 0 0 2px var(--carbon); }
 .ayuda-ico { font-size: 30px; line-height: 1; }
 .pie-ayuda { text-align: center; padding: 8px 0 4px; }
+/* Código de recuperación */
+.codigo-caja { font: 800 28px/1.2 ui-monospace, "SF Mono", Menlo, Consolas, monospace; letter-spacing: .08em; text-align: center; padding: 16px; border-radius: 14px; background: var(--papel-2); border: 2px dashed var(--linea-2); user-select: all; word-break: break-all; }
+.codigo-entrada { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; letter-spacing: .06em; text-transform: uppercase; }
+.legales { text-align: center; margin: 4px 0 0; }
+.enlace-btn { padding: 0; min-height: 0; text-decoration: underline; vertical-align: baseline; }
+.bienvenida-codigo { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; font-weight: 600; }
 /* Primeros pasos */
 .pasos { display: flex; flex-direction: column; gap: 12px; }
 .pasos-barra { height: 10px; border-radius: 99px; background: var(--papel-2); overflow: hidden; }

@@ -41,6 +41,56 @@
   function cargando(texto) { app.replaceChildren(h("div", { class: "cargando-pantalla" }, h("p", {}, h("span", { class: "punto-carga" }), texto || "Cargando"))); }
 
   /* ---------- Entrada ---------- */
+  const enlacesLegales = () => h("p", { class: "chico suave legales" },
+    h("a", { href: "/terminos/", target: "_blank", rel: "noopener" }, "Términos y condiciones"), " · ",
+    h("a", { href: "/privacidad/", target: "_blank", rel: "noopener" }, "Política de privacidad"));
+  /* Recuperar la contraseña con el código de recuperación (sin escribirle a Tiendo) */
+  function pantallaRecuperar(usuarioPrevio) {
+    document.title = "Cambia tu contraseña";
+    const usuario = h("input", { class: "entrada", id: "r-usuario", type: "text", autocomplete: "username", autocapitalize: "none", spellcheck: false, value: String(usuarioPrevio || params.get("u") || "").trim(), required: true });
+    const codigo = h("input", { class: "entrada codigo-entrada", id: "r-codigo", type: "text", autocomplete: "one-time-code", autocapitalize: "characters", spellcheck: false, maxlength: 20, placeholder: "XXXX-XXXX-XXXX", required: true });
+    const a = h("input", { class: "entrada", id: "r-clave", type: "password", autocomplete: "new-password", minlength: 8, required: true });
+    const b = h("input", { class: "entrada", id: "r-repite", type: "password", autocomplete: "new-password", minlength: 8, required: true });
+    const error = h("p", { class: "banda rojo", role: "alert", hidden: true });
+    const boton = h("button", { class: "btn btn-ancho", type: "submit" }, "Cambiar y entrar");
+    const form = h("form", { class: "hoja entrada-hoja", novalidate: true },
+      h("div", { class: "hoja-fila" }, h("div", { class: "marca-eu" }, h("img", { src: "/img/favicon.svg", alt: "" }), C.marca || "Tiendo"),
+        EU.selectorIdiomas ? EU.selectorIdiomas() : null),
+      h("div", { class: "hoja-cab" }, h("h1", {}, "Cambia tu contraseña"), h("p", {}, "Con tu usuario y tu código de recuperación (el que guardaste, como K7QM-3XHP-9TAD).")),
+      h("div", { class: "campos" },
+        h("div", { class: "campo" }, h("label", { for: "r-usuario" }, "Usuario"), usuario),
+        h("div", { class: "campo" }, h("label", { for: "r-codigo" }, "Código de recuperación"), codigo),
+        h("div", { class: "dos-col" },
+          h("div", { class: "campo" }, h("label", { for: "r-clave" }, "Contraseña nueva"), a),
+          h("div", { class: "campo" }, h("label", { for: "r-repite" }, "Repítela"), b)),
+        h("p", { class: "ayuda" }, "Al menos 8 letras o números. El código sirve una sola vez: después de entrar, crea uno nuevo.")),
+      error, boton,
+      h("p", { class: "chico suave" }, "¿No tienes tu código? ", h("a", { href: waEU("Hola, olvidé la contraseña del panel de mi página y no tengo mi código de recuperación."), target: "_blank", rel: "noopener" }, "Escríbenos por WhatsApp"), "."),
+      h("hr", { class: "separa" }),
+      h("button", { class: "btn btn-sec btn-chico", type: "button", onclick: () => pantallaEntrada() }, "Volver a entrar con mi contraseña"),
+      enlacesLegales());
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      error.hidden = true;
+      const u = usuario.value.trim().toLowerCase(), cod = codigo.value.trim();
+      const falta = !u ? "Escribe tu usuario." : cod.replace(/[^A-Za-z0-9]/g, "").length !== 12 ? "El código tiene 12 letras y números, como K7QM-3XHP-9TAD." :
+        a.value.length < 8 ? "La contraseña debe tener al menos 8 caracteres." : a.value !== b.value ? "Las dos contraseñas no son iguales." : "";
+      if (falta) { error.textContent = falta; error.hidden = false; return; }
+      boton.disabled = true; boton.textContent = "Cambiando";
+      try {
+        const ok = await api.rpc("eu_recuperar_clave", { p_usuario: u, p_codigo: cod, p_clave: a.value });
+        if (!ok) throw new Error("El usuario o el código no son correctos.");
+        await api.entrar(u, a.value);
+        await cargar();
+        EU.aviso("Listo, tu contraseña nueva ya funciona. Crea un código nuevo en Primeros pasos.");
+      } catch (err) {
+        error.textContent = err.message; error.hidden = false; boton.disabled = false; boton.textContent = "Cambiar y entrar";
+      }
+    });
+    app.replaceChildren(h("main", { class: "entrada-pantalla" }, form));
+    (usuario.value ? codigo : usuario).focus();
+  }
+
   function pantallaEntrada(mensaje) {
     document.title = "Entra a tu página";
     const usuario = h("input", { class: "entrada", id: "usuario", type: "text", autocomplete: "username", autocapitalize: "none", spellcheck: false, value: params.get("u") || "", required: true });
@@ -56,11 +106,12 @@
         h("div", { class: "campo" }, h("label", { for: "usuario" }, "Usuario"), usuario),
         h("div", { class: "campo" }, h("div", { class: "hoja-fila" }, h("label", { for: "clave", style: "font-weight:700" }, "Contraseña"), ver), clave)),
       error, boton,
-      h("p", { class: "chico suave" }, "¿Se te olvidó la contraseña? ", h("a", { href: waEU("Hola, olvidé la contraseña del panel de mi página."), target: "_blank", rel: "noopener" }, "Escríbenos por WhatsApp"), "."),
+      h("p", { class: "chico suave" }, "¿Se te olvidó la contraseña? ", h("button", { class: "btn btn-plano btn-chico enlace-btn", type: "button", onclick: () => pantallaRecuperar(usuario.value) }, "Cámbiala con tu código"), "."),
       h("hr", { class: "separa" }),
       h("div", { class: "acciones", style: "justify-content:space-between" },
         h("a", { class: "btn btn-sec btn-chico", href: "/registro/" }, "Crear mi página gratis"),
-        EU.app && !EU.app.instalada ? h("button", { class: "btn btn-plano btn-chico", type: "button", onclick: () => EU.app.abrir() }, "Instalar la app") : null));
+        EU.app && !EU.app.instalada ? h("button", { class: "btn btn-plano btn-chico", type: "button", onclick: () => EU.app.abrir() }, "Instalar la app") : null),
+      enlacesLegales());
     form.addEventListener("submit", async (e) => {
       e.preventDefault();
       error.hidden = true;
@@ -114,6 +165,7 @@
       if (params.get("bienvenida")) { if (EU.idioma && EU.idioma !== idiomaCuenta) guardarIdioma(EU.idioma); }
       else if (EU.idiomaCambiar && !params.get("lang") && EU.idioma && idiomaCuenta !== EU.idioma) { EU.idiomaCambiar(idiomaCuenta); return; }
       pintarPanel();
+      revisarCodigo();
       avisarRegistro();
       if (params.get("bienvenida")) { quitarParametro("bienvenida"); bienvenida(); }
     } catch (err) {
@@ -846,6 +898,8 @@
         texto: "Tus datos de Pago Móvil, Zelle o lo que aceptes, para que tus clientes te paguen sin preguntarte.", boton: "Ponerlas", ir: () => irA("pedidos") },
       { id: "horario", hecho: JSON.stringify(n.horario || {}) !== JSON.stringify(dn.horario || {}) || (String(n.direccion || "").trim() && n.direccion !== dn.direccion) || vistos.includes("horario"), manual: true,
         titulo: "Revisa tu horario y dirección", texto: "Así tus clientes saben cuándo atiendes y cómo llegar.", boton: "Revisarlos", ir: () => irAlCampo("negocio", "Días y horas de atención") },
+      { id: "codigo", hecho: S.codigoCreado !== null, titulo: "Guarda tu código para recuperar la contraseña",
+        texto: "Si algún día olvidas tu contraseña, con este código la cambias tú mismo.", boton: "Crear mi código", ir: crearCodigo },
       { id: "compartir", hecho: !!v.compartido, titulo: "Comparte tu enlace",
         texto: "Ponlo en la biografía de tu Instagram y en tus estados de WhatsApp. Ahí empiezan a llegar los pedidos.", boton: "Compartirlo", ir: () => irA("compartir") },
     ];
@@ -1110,6 +1164,8 @@
 
     out.push(hojaIdioma());
     out.push(formularioClave());
+    out.push(hojaCodigo());
+    out.push(enlacesLegales());
     out.push(hojaApp());
     return out;
   }
@@ -1479,7 +1535,9 @@
             h("li", {}, "Pon la tasa del día para que tus clientes vean los precios en bolívares."),
             h("li", {}, "Comparte tu enlace y tu código QR desde la sección Compartir.")),
           h("p", { class: "enlace-caja" }, enlace.replace(/^https?:\/\//, "")),
-          h("p", { class: "suave" }, estadoCuenta().texto + " No te pedimos tarjeta: al final eliges un plan o tu página se pausa."));
+          h("p", { class: "suave" }, estadoCuenta().texto + " No te pedimos tarjeta: al final eliges un plan o tu página se pausa."),
+          h("div", { class: "banda azul bienvenida-codigo" }, "🔑 Crea tu código para recuperar la contraseña si algún día la olvidas. ",
+            h("button", { class: "btn btn-chico", type: "button", onclick: () => { m.cerrar(); crearCodigo(); } }, "Crear mi código")));
         m.pie.append(
           h("a", { class: "btn btn-sec", href: enlace, target: "_blank", rel: "noopener" }, "Ver mi página"),
           h("button", { class: "btn", type: "button", onclick: m.cerrar }, "Empezar a editar"));
@@ -1504,6 +1562,52 @@
       h("div", { class: "hoja-cab" }, h("h2", {}, "La app de tu panel"),
         h("p", {}, EU.app.instalada ? "Ya la estás usando." : "Instala tu panel en el teléfono o en la computadora para entrar con un toque.")),
       EU.app.instalada ? null : h("div", {}, h("button", { class: "btn btn-sec", type: "button", onclick: () => EU.app.abrir() }, "Instalar la app")));
+  }
+
+  /* ---------- Código de recuperación ---------- */
+  // S.codigoCreado: fecha si tiene código, null si no tiene, undefined mientras no se sabe
+  function revisarCodigo() {
+    api.rpc("eu_tengo_codigo").then((v) => {
+      const antes = S.codigoCreado;
+      S.codigoCreado = v || null;
+      if (antes === undefined && !v && ["hoy", "suscripcion"].includes(S.seccion)) pintarSeccion();
+    }, () => { /* sin conexión: no se muestra el paso */ });
+  }
+  async function crearCodigo() {
+    if (S.codigoCreado && !confirm(EU.t ? EU.t("Vas a crear un código nuevo. El que tienes ahora deja de servir. ¿Seguir?") : "Vas a crear un código nuevo. El que tienes ahora deja de servir. ¿Seguir?")) return;
+    let cod;
+    try { cod = await api.rpc("eu_codigo_recuperacion"); }
+    catch (err) { EU.aviso(err.message || "No se pudo crear el código.", true); return; }
+    S.codigoCreado = new Date().toISOString();
+    mostrarCodigo(String(cod || ""));
+    pintarSeccion();
+  }
+  function mostrarCodigo(cod) {
+    const tel = EU.soloNumeros((S.cuenta && S.cuenta.telefono) || (S.borrador && S.borrador.negocio && S.borrador.negocio.whatsapp));
+    const texto = "Mi código para recuperar la contraseña de " + (C.marca || "Tiendo") + " (usuario " + S.principal.slug + "): " + cod;
+    EU.modal({
+      titulo: "Tu código de recuperación",
+      construir(m) {
+        const copiar = h("button", { class: "btn btn-sec", type: "button" }, "Copiar");
+        copiar.addEventListener("click", () => EU.copiar(cod, copiar));
+        m.cuerpo.append(
+          h("p", {}, "Si algún día olvidas tu contraseña, con tu usuario y este código la cambias tú mismo en la pantalla de entrada."),
+          h("p", { class: "codigo-caja", "data-no-traducir": "" }, cod),
+          h("div", { class: "acciones" }, copiar,
+            tel.length >= 10 ? h("a", { class: "btn btn-sec", href: "https://wa.me/" + tel + "?text=" + encodeURIComponent(texto), target: "_blank", rel: "noopener" }, "Enviármelo por WhatsApp") : null),
+          h("p", { class: "banda ambar" }, "Guárdalo en un lugar seguro (una foto, una nota o tu WhatsApp). No lo volvemos a mostrar y sirve una sola vez. Si lo pierdes, crea otro en Mi suscripción."));
+        m.pie.append(h("button", { class: "btn", type: "button", onclick: m.cerrar }, "Ya lo guardé"));
+      },
+    });
+  }
+  function hojaCodigo() {
+    const tiene = !!S.codigoCreado;
+    return h("section", { class: "hoja" },
+      h("div", { class: "hoja-cab" }, h("h2", {}, "Código para recuperar tu contraseña"),
+        h("p", {}, tiene ? "Lo creaste el " + new Date(S.codigoCreado).toLocaleDateString("es-VE", { day: "numeric", month: "long", year: "numeric" }) + ". Si lo perdiste, crea uno nuevo: el anterior deja de servir."
+          : "Con este código cambias tu contraseña tú mismo si la olvidas, sin esperar a que te respondamos.")),
+      !tiene && S.codigoCreado === null ? h("p", { class: "banda ambar" }, "Todavía no tienes tu código.") : null,
+      h("div", {}, h("button", { class: tiene ? "btn btn-sec" : "btn", type: "button", onclick: crearCodigo }, tiene ? "Crear un código nuevo" : "Crear mi código")));
   }
 
   function formularioClave() {

@@ -196,7 +196,9 @@
           campo("clave", "Contraseña", clave, "Al menos 8 letras o números.", h("div", { class: "rg-clave" }, clave, ver)),
           campo("contacto", "Tu nombre (opcional)", contacto),
           campo("codigo", "Código de creador (opcional)", codigo, notaCodigo)),
-        error, boton, letra));
+        error, boton, letra,
+        h("p", { class: "rg-letra rg-legal" }, "Al crear tu página aceptas los ", h("a", { href: "/terminos/", target: "_blank", rel: "noopener" }, "Términos y condiciones"),
+          " y la ", h("a", { href: "/privacidad/", target: "_blank", rel: "noopener" }, "Política de privacidad"), ".")));
     function marcar(id, texto) {
       const r = refs[id];
       if (!r) return;
