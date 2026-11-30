@@ -58,7 +58,7 @@ supabase-js 2.118.0 se carga desde jsDelivr con verificación de integridad (SRI
 
 ## Poner en marcha
 
-La app es independiente y **todavía no está conectada a ninguna base de datos**: `web/js/config.js` está vacío. Así, la página de clientes funciona con los precios por defecto y la reserva por WhatsApp, pero no guarda solicitudes, y el panel pide configurar la conexión.
+La app está conectada al proyecto de Supabase `rsgdnxlthplpefycgrue` (tablas con prefijo `cx_`, junto a otra app que usa el mismo proyecto).
 
 1. **Base de datos**: crear un proyecto de Supabase para CopoExpress, aplicar la migración `supabase/migrations/20261129000000_copoexpress.sql`, desplegar la función `copoexpress-api` con `verify_jwt = false` y poner la URL y la clave pública en `web/js/config.js`.
 2. **Mientras no haya base de datos**, en `web/js/config.js` se pueden poner `whatsapp` (a donde llegan los pedidos) y `marcas` (las que se ofrecen) para que la página ya reciba pedidos.
