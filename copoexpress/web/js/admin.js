@@ -168,7 +168,7 @@
     try { await cargarTodo(); } catch (e) { toast(mensajeError(e), 'err'); }
     $('#hdr').classList.remove('hidden'); $('#nav').classList.remove('hidden');
     suscribir();
-    render();
+    render(true);
   }
 
   function pantallaLogin(modo = 'entrar') {
@@ -223,9 +223,18 @@
   }
 
   /* ================= Navegación ================= */
-  const TABS = [['inicio', '🏠', 'Inicio'], ['alq', '🧺', 'Alquileres'], ['cobrar', '💰', 'Por cobrar'], ['caja', '📒', 'Caja'], ['mas', '☰', 'Más']];
+  const ico = (d) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
+  const ICON = {
+    inicio: ico('<rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/>'),
+    alq: ico('<path d="M8 3h8l1 4H7z"/><rect x="4" y="7" width="16" height="14" rx="3"/><circle cx="12" cy="14" r="3.5"/>'),
+    lav: ico('<rect x="4" y="3" width="16" height="18" rx="3"/><path d="M4 8h16"/><circle cx="12" cy="14.5" r="3.5"/><path d="M8 5.5h.01M11 5.5h.01"/>'),
+    cobrar: ico('<circle cx="12" cy="12" r="9"/><path d="M15 9.5c-.5-1-1.6-1.5-3-1.5-1.8 0-3 .9-3 2.2 0 3 6 1.6 6 4.6 0 1.3-1.3 2.2-3 2.2-1.5 0-2.7-.6-3.2-1.7M12 6.5v11"/>'),
+    caja: ico('<path d="M4 19V9M10 19V5M16 19v-7M22 19H2"/>'),
+    mas: ico('<circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/>'),
+  };
+  const TABS = [['inicio', 'Inicio'], ['alq', 'Alquileres'], ['lav', 'Lavadoras'], ['cobrar', 'Por cobrar'], ['caja', 'Caja'], ['mas', 'Más']];
   let tab = 'inicio';
-  const sub = { alq: 'activos', caja: 'mes', mes: today().slice(0, 7), mas: 'lavadoras', buscar: '' };
+  const sub = { alq: 'activos', caja: 'mes', mes: today().slice(0, 7), mas: 'clientes', buscar: '', dia: today(), marca: 'todas', act: 'todo' };
   window.go = (t) => { tab = t; render(true); scrollTo(0, 0); };
   window.subTab = (k, v) => { sub[k] = v; render(true); };
 
@@ -239,35 +248,152 @@
     $('#hNombre').textContent = S.ajustes.nombre || 'CopoExpress';
     const yo = S.miembros.find((m) => m.user_id === USER.id);
     $('#hSub').textContent = `${yo?.nombre || USER.email} · ${esDueno() ? 'Dueño' : 'Empleado'}`;
-    $('#nav').innerHTML = TABS.map(([k, i, t]) => `<button class="${tab === k ? 'on' : ''}" onclick="go('${k}')"><b>${i}</b>${t}${k === 'inicio' && n ? `<span class="badge">${n}</span>` : ''}</button>`).join('');
+    const venc = S.alquileres.filter((a) => !a.devuelto && new Date(a.fin) < new Date()).length;
+    $('#nav').innerHTML = `<div class="logo">${logo(40)}</div>` + TABS.map(([k, t]) => `<button class="${tab === k ? 'on' : ''}" onclick="go('${k}')" aria-label="${t}" title="${t}">${ICON[k]}<span class="tip">${t}</span>${k === 'inicio' && n ? `<span class="badge">${n}</span>` : ''}${k === 'alq' && venc ? `<span class="badge">${venc}</span>` : ''}</button>`).join('');
     $('#app').innerHTML = V[tab]();
+    if (forzar) contar();
+  }
+  // Los números grandes suben desde 0 al entrar a una pantalla.
+  function contar() {
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    document.querySelectorAll('[data-count]').forEach((el) => {
+      const fin = +el.dataset.count, din = el.hasAttribute('data-money'), t0 = performance.now();
+      const paso = (t) => { const p = Math.min(1, (t - t0) / 700), v = fin * (1 - Math.pow(1 - p, 3)); el.textContent = din ? money(v) : Math.round(v); if (p < 1) requestAnimationFrame(paso); };
+      requestAnimationFrame(paso);
+    });
   }
 
   const V = {};
+  // Dibujo de una lavadora de doble tina con el color de su marca.
+  const PALETA = ['#6d5df5', '#f472b6', '#22c55e', '#f59e0b', '#06b6d4', '#ef4444', '#8b5cf6', '#14b8a6'];
+  const colorMarca = (m) => { let h = 0; for (const c of String(m || '').toLowerCase()) h = (h * 31 + c.charCodeAt(0)) >>> 0; return PALETA[h % PALETA.length]; };
+  const lavArt = (c, cara = true) => `<svg viewBox="0 0 120 112" aria-hidden="true"><rect x="10" y="26" width="100" height="78" rx="16" fill="#fff" stroke="#1b1a4b" stroke-width="3.5"/>
+    <rect x="10" y="18" width="100" height="20" rx="9" fill="${c}" stroke="#1b1a4b" stroke-width="3.5"/><circle cx="84" cy="28" r="4" fill="#fff" stroke="#1b1a4b" stroke-width="2.5"/><circle cx="98" cy="28" r="4" fill="#fff" stroke="#1b1a4b" stroke-width="2.5"/>
+    <rect x="20" y="48" width="48" height="46" rx="12" fill="${c}22" stroke="#1b1a4b" stroke-width="3"/><circle cx="44" cy="71" r="14" fill="${c}" opacity=".85"/><circle cx="44" cy="71" r="6" fill="#fff"/>
+    <rect x="76" y="48" width="26" height="46" rx="10" fill="#f4f3ff" stroke="#1b1a4b" stroke-width="3"/>${cara ? '<circle cx="85" cy="64" r="2.6" fill="#1b1a4b"/><circle cx="94" cy="64" r="2.6" fill="#1b1a4b"/><path d="M84 73 Q89.5 79 95 73" stroke="#1b1a4b" stroke-width="2.6" fill="none" stroke-linecap="round"/>' : ''}
+    <circle cx="30" cy="12" r="7" fill="#fff" stroke="#1b1a4b" stroke-width="2.5"/><circle cx="42" cy="8" r="5" fill="#fff" stroke="#1b1a4b" stroke-width="2.5"/></svg>`;
+  const iniciales = (n) => String(n || '?').trim().split(/\s+/).slice(0, 2).map((x) => x[0]).join('').toUpperCase();
+  const DIAS = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'];
+  const fechaLocal = (v) => toInput(v).slice(0, 10);
+  window.verDia = (d) => { sub.dia = d; render(true); };
+  window.verAct = (k) => { sub.act = k; render(true); };
+
   V.inicio = () => {
     const act = S.alquileres.filter((a) => !a.devuelto);
     const d = deudas();
     const porCobrar = Object.values(d).flat().reduce((a, x) => a + x.saldo, 0);
     const porPagar = S.cxp.reduce((a, c) => a + Math.max(0, saldoCxp(c)), 0);
-    const mes = today().slice(0, 7);
-    const cj = caja().filter((x) => (x.fecha || '').startsWith(mes));
-    const ing = cj.filter((x) => x.tipo === 'ingreso').reduce((a, x) => a + x.monto, 0);
-    const eg = cj.filter((x) => x.tipo === 'egreso').reduce((a, x) => a + x.monto, 0);
+    const cj = caja();
+    const hoy = today(), mes = hoy.slice(0, 7);
+    const ingHoy = cj.filter((x) => x.fecha === hoy && x.tipo === 'ingreso').reduce((a, x) => a + x.monto, 0);
+    const delMes = cj.filter((x) => (x.fecha || '').startsWith(mes));
+    const ing = delMes.filter((x) => x.tipo === 'ingreso').reduce((a, x) => a + x.monto, 0);
+    const eg = delMes.filter((x) => x.tipo === 'egreso').reduce((a, x) => a + x.monto, 0);
     const venc = act.filter((a) => new Date(a.fin) < new Date());
     const sol = nuevas().sort((a, b) => a.inicio.localeCompare(b.inicio));
-    return `<div class="kpis">
-      <div class="kpi"><span class="mu">Lavadoras afuera</span><b>${act.length}</b><span class="mu">${libres().length} libres de ${S.lavadoras.length}</span></div>
-      <div class="kpi"><span class="mu">Por cobrar</span><b class="bad">${money(porCobrar)}</b><span class="mu">${Object.keys(d).length} clientes</span></div>
-      <div class="kpi"><span class="mu">Ganancia del mes</span><b class="${ing - eg >= 0 ? 'ok' : 'bad'}">${money(ing - eg)}</b><span class="mu">+${money(ing)} / −${money(eg)}</span></div>
-      <div class="kpi"><span class="mu">Por pagar</span><b>${money(porPagar)}</b><span class="mu">a proveedores</span></div></div>
-    <div class="two"><button class="btn" onclick="fAlq()">+ Alquiler</button><button class="btn sec" onclick="fVenta()">+ Venta / combo</button></div>
-    ${!S.lavadoras.length ? `<div class="hint" style="margin-top:12px">👋 Empieza registrando tus lavadoras en <b>Más → Lavadoras</b> (número y marca)${esDueno() ? ' y tu WhatsApp en <b>Más → Página web</b>' : ''}.</div>` : ''}
-    ${esDueno() && !S.ajustes.whatsapp ? `<div class="hint warn" style="margin-top:10px">⚠ La página de clientes no tiene número de WhatsApp. Ponlo en <b>Más → Página web</b>.</div>` : ''}
-    ${sol.length ? `<h2>📲 Reservas desde la página (${sol.length})</h2>` + sol.map(cardSol).join('') : ''}
-    ${venc.length ? `<h2 class="bad">⏰ Ya debían devolverse (${venc.length})</h2>` + venc.map(cardAlq).join('') : ''}
-    <h2>Alquileres en curso</h2>${act.filter((a) => !venc.includes(a)).sort((a, b) => a.fin.localeCompare(b.fin)).map(cardAlq).join('') || '<div class="empty">No hay más lavadoras afuera</div>'}
-    <p class="mu" style="text-align:center;margin-top:18px">Página de clientes: <a href="../" target="_blank">abrir</a> · <a href="#" onclick="copiarLink();return false">copiar enlace</a></p>`;
+    const tot = S.lavadoras.length, afuera = act.length;
+    const semana = afuera >= Math.max(1, tot * 0.6) ? 'gran' : afuera ? 'buena' : 'tranquila';
+    // Semana: hoy en el centro
+    const dias = [...Array(7)].map((_, i) => { const x = new Date(); x.setDate(x.getDate() + i - 3); return x; });
+    const delDia = (f) => S.alquileres.filter((a) => fechaLocal(a.inicio) === f);
+    const listaDia = delDia(sub.dia);
+    // Últimos 6 meses
+    const meses = [...Array(6)].map((_, i) => { const x = new Date(); x.setDate(1); x.setMonth(x.getMonth() - 5 + i); return toInput(x).slice(0, 7); });
+    const sumMes = (m, t) => cj.filter((x) => (x.fecha || '').startsWith(m) && x.tipo === t).reduce((a, x) => a + x.monto, 0);
+    const maxM = Math.max(1, ...meses.map((m) => Math.max(sumMes(m, 'ingreso'), sumMes(m, 'egreso'))));
+    const NOMMES = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'];
+    // Actividad reciente
+    const evs = [];
+    S.alquileres.forEach((a) => evs.push({ k: 'alq', f: a.creado, i: '🧺', c: '#efedff', t: `${cli(a.cliente_id).nombre} alquiló la ${lavName(lav(a.lavadora_id))}`, m: `${a.zona} · ${money(totalAlq(a))}` }));
+    S.alquileres.filter((a) => a.devuelto).forEach((a) => evs.push({ k: 'alq', f: a.devuelto_en, i: a.obs ? '⚠️' : '✅', c: a.obs ? '#fde9dc' : '#dcf5e5', t: `Devolvió la ${lavName(lav(a.lavadora_id))}`, m: a.obs || cli(a.cliente_id).nombre }));
+    S.cobros.forEach((p) => { const r = byId(p.tipo === 'alquiler' ? 'alquileres' : 'ventas', p.ref_id); evs.push({ k: 'cob', f: p.creado, i: '💵', c: '#e9f9c8', t: `Cobro de ${money(p.monto)}`, m: `${r ? cli(r.cliente_id).nombre : ''} · ${p.metodo}` }); });
+    S.solicitudes.forEach((s) => evs.push({ k: 'res', f: s.creado, i: '📲', c: '#e0f2fe', t: `Reserva de ${s.nombre}`, m: `${s.zona}${s.marca ? ' · ' + s.marca : ''} · ${s.estado}` }));
+    S.ventas.forEach((v) => evs.push({ k: 'cob', f: v.creado, i: '🛍️', c: '#fef3c7', t: `Venta: ${v.descripcion}`, m: `${cli(v.cliente_id).nombre} · ${money(v.monto)}` }));
+    const evf = evs.filter((e) => e.f && (sub.act === 'todo' || e.k === sub.act)).sort((a, b) => b.f.localeCompare(a.f)).slice(0, 7);
+    const deudores = Object.keys(d).map((id) => ({ id, s: d[id].reduce((a, x) => a + x.saldo, 0) })).sort((a, b) => b.s - a.s).slice(0, 5);
+    const libresAhora = libres();
+
+    return `<div class="bento">
+    <div class="hero c8">
+      <h1>Tu negocio está teniendo una <span class="serif">${semana}</span> semana</h1>
+      <p><b>${afuera}</b> ${afuera === 1 ? 'lavadora afuera' : 'lavadoras afuera'} y <b>${libresAhora.length}</b> ${libresAhora.length === 1 ? 'libre' : 'libres'}${sol.length ? ` · <b>${sol.length}</b> ${sol.length === 1 ? 'reserva nueva' : 'reservas nuevas'}` : ''}${venc.length ? ` · <b>${venc.length}</b> por recoger` : ''}.</p>
+      <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn lime" onclick="fAlq()">+ Nuevo alquiler</button><button class="btn" style="background:#ffffff1f;color:#fff" onclick="fVenta()">+ Venta / combo</button></div>
+      <div class="art">${lavArt('#d4f25a')}</div>
+    </div>
+    <div class="card c4">
+      <div class="row"><b>${new Date(sub.dia + 'T12:00').toLocaleDateString('es-VE', { month: 'long', year: 'numeric' }).replace(/^./, (x) => x.toUpperCase())}</b><span class="pill">${listaDia.length} ${listaDia.length === 1 ? 'alquiler' : 'alquileres'}</span></div>
+      <div class="cal" style="margin-top:10px">${dias.map((x) => { const f = fechaLocal(x); return `<button class="${f === hoy ? 'hoy' : ''} ${f === sub.dia ? 'sel' : ''}" onclick="verDia('${f}')"><small>${DIAS[x.getDay()]}</small><b>${x.getDate()}</b><i class="${delDia(f).length ? 'si' : ''}"></i></button>`; }).join('')}</div>
+      <div style="margin-top:8px">${listaDia.slice(0, 3).map((a) => `<div class="act"><i style="background:${colorMarca(lav(a.lavadora_id).marca)}22">🧺</i><div class="grow"><div class="t">${esc(cli(a.cliente_id).nombre)}</div><div class="m">${esc(lavName(lav(a.lavadora_id)))} · ${fdt(a.inicio).split(', ').pop()}</div></div></div>`).join('') || '<p class="mu" style="margin:6px 0 0">Sin alquileres ese día.</p>'}</div>
+    </div>
+
+    ${venc.length ? `<div class="alerta c12"><i>⏰</i><div class="grow"><b>${venc.length} ${venc.length === 1 ? 'lavadora ya debía devolverse' : 'lavadoras ya debían devolverse'}</b><small>${venc.slice(0, 3).map((a) => `${esc(lavName(lav(a.lavadora_id)))} · ${esc(cli(a.cliente_id).nombre)}`).join(' · ')}</small></div><button class="btn lime sm" onclick="go('alq')">Ver</button></div>` : ''}
+    ${esDueno() && !S.ajustes.whatsapp ? `<div class="alerta c12"><i>!</i><div class="grow"><b>La página de clientes no tiene WhatsApp</b><small>Sin el número, los clientes no pueden reservar.</small></div><button class="btn lime sm" onclick="sub.mas='pagina';go('mas')">Configurar</button></div>` : ''}
+    ${!tot ? `<div class="alerta c12"><i>👋</i><div class="grow"><b>Empieza registrando tus lavadoras</b><small>Número y marca de cada una.</small></div><button class="btn lime sm" onclick="go('lav')">Agregar</button></div>` : ''}
+
+    <div class="kpi c3"><div class="lbl"><i>${ICON.caja}</i>Ingresos de hoy</div><b class="n" data-count="${ingHoy}" data-money>${money(ingHoy)}</b><div class="barra"><div style="width:${Math.min(100, ing ? (ingHoy / ing) * 100 * 4 : 0)}%"></div></div></div>
+    <div class="kpi c3"><div class="lbl"><i>${ICON.cobrar}</i>Por cobrar</div><b class="n bad" data-count="${porCobrar}" data-money>${money(porCobrar)}</b><span class="pill bad">${Object.keys(d).length} clientes</span></div>
+    <div class="kpi c3"><div class="lbl"><i>${ICON.lav}</i>Lavadoras afuera</div><b class="n" data-count="${afuera}">${afuera}</b><div class="barra"><div style="width:${tot ? (afuera / tot) * 100 : 0}%"></div></div></div>
+    <div class="kpi c3"><div class="lbl"><i>${ICON.alq}</i>Por pagar</div><b class="n" data-count="${porPagar}" data-money>${money(porPagar)}</b><span class="pill">a proveedores</span></div>
+
+    <div class="card c5">
+      <div class="row"><b>Ganancia del mes</b><span class="pill ${ing - eg >= 0 ? 'ok' : 'bad'}">${money(ing - eg)}</span></div>
+      <div class="barras">${meses.map((m) => `<div><span style="height:${(sumMes(m, 'ingreso') / maxM) * 100}%" title="Ingresos ${money(sumMes(m, 'ingreso'))}"></span><small>${NOMMES[+m.slice(5) - 1]}</small></div>`).join('')}</div>
+      <p class="mu" style="margin:8px 0 0">Ingresos de los últimos 6 meses · este mes +${money(ing)} / −${money(eg)}</p>
+    </div>
+    <div class="card c7">
+      <div class="row"><b>Lavadoras</b><button class="btn sm sec" onclick="go('lav')">Ver todas</button></div>
+      <div style="display:flex;gap:10px;overflow-x:auto;padding:10px 2px 2px">${[...S.lavadoras].sort((a, b) => a.numero.localeCompare(b.numero, 'es', { numeric: true })).slice(0, 8).map((l) => { const a = activo(l); return `<div style="flex:none;width:118px;text-align:center"><div style="background:${colorMarca(l.marca)}1f;border-radius:16px;padding:8px">${lavArt(colorMarca(l.marca), !a)}</div><b style="font-size:13px">N° ${esc(l.numero)} ${esc(l.marca)}</b><br><span class="pill ${a ? 'bad' : l.estado === 'taller' ? '' : 'ok'}">${a ? 'afuera' : l.estado === 'taller' ? 'taller' : 'libre'}</span></div>`; }).join('') || '<p class="mu">Todavía no hay lavadoras.</p>'}</div>
+    </div>
+
+    ${sol.length ? `<div class="c12"><h2 style="margin-top:4px">📲 Reservas desde la página (${sol.length})</h2>${sol.map(cardSol).join('')}</div>` : ''}
+
+    <div class="card c5">
+      <div class="row"><b>Quién debe</b><button class="btn sm sec" onclick="go('cobrar')">Ver</button></div>
+      <div class="avatars" style="margin-top:12px">${deudores.map((x) => `<div class="av" onclick="verCliente('${x.id}')"><em style="background:${colorMarca(cli(x.id).nombre)}">${esc(iniciales(cli(x.id).nombre))}</em>${esc(cli(x.id).nombre.split(' ')[0])}<small>${money(x.s)}</small></div>`).join('') || '<p class="mu">🎉 Nadie debe nada.</p>'}</div>
+    </div>
+    <div class="card c7">
+      <div class="row"><b>Actividad</b></div>
+      <div class="seg" style="margin:10px 0 4px">${[['todo', 'Todo'], ['alq', 'Alquileres'], ['cob', 'Cobros'], ['res', 'Reservas']].map(([k, t]) => `<button class="${sub.act === k ? 'on' : ''}" onclick="verAct('${k}')">${t}</button>`).join('')}</div>
+      ${evf.map((e) => `<div class="act"><i style="background:${e.c}">${e.i}</i><div class="grow"><div class="t">${esc(e.t)}</div><div class="m">${esc(e.m)}</div></div><span class="mu" style="font-size:11px;white-space:nowrap">${fdt(e.f).split(', ').slice(-1)[0]}</span></div>`).join('') || '<p class="mu">Sin actividad todavía.</p>'}
+    </div>
+
+    <div class="c12"><h2>Alquileres en curso</h2>${act.sort((a, b) => a.fin.localeCompare(b.fin)).map(cardAlq).join('') || '<div class="empty">No hay lavadoras afuera</div>'}
+    <p class="mu" style="text-align:center;margin-top:18px">Página de clientes: <a href="../" target="_blank">abrir</a> · <a href="#" onclick="copiarLink();return false">copiar enlace</a></p></div>
+    </div>`;
   };
+
+  // Lavadoras: cuadrícula con dibujo, estado e interruptor (operativa / en taller).
+  V.lav = () => {
+    const marcasL = [...new Set(S.lavadoras.map((l) => l.marca || 'Otra'))].sort();
+    const q = (sub.buscarLav || '').toLowerCase();
+    const L = [...S.lavadoras].filter((l) => (sub.marca === 'todas' || (l.marca || 'Otra') === sub.marca) && (!q || `${l.numero} ${l.marca}`.toLowerCase().includes(q)))
+      .sort((a, b) => a.numero.localeCompare(b.numero, 'es', { numeric: true }));
+    const venc = S.alquileres.filter((a) => !a.devuelto && new Date(a.fin) < new Date());
+    const mes = today().slice(0, 7);
+    const usos = (id) => S.alquileres.filter((a) => a.lavadora_id === id && (a.inicio || '').startsWith(mes)).length;
+    const maxU = Math.max(1, ...S.lavadoras.map((l) => usos(l.id)));
+    return `<div class="row" style="align-items:flex-end;flex-wrap:wrap"><div><h1 class="tt">Lavadoras</h1><p class="sub">${S.lavadoras.length} lavadoras · ${libres().length} libres · ${S.alquileres.filter((a) => !a.devuelto).length} afuera</p></div><button class="btn ink" onclick="fLav()">+ Agregar lavadora</button></div>
+    ${venc.length ? `<div class="alerta" style="margin-bottom:12px"><i>⏰</i><div class="grow"><b>${venc.length} ${venc.length === 1 ? 'lavadora debe' : 'lavadoras deben'} recogerse</b><small>${venc.map((a) => `${esc(lavName(lav(a.lavadora_id)))} (${esc(cli(a.cliente_id).nombre)})`).join(' · ')}</small></div><button class="btn lime sm" onclick="go('alq')">Recoger</button></div>` : ''}
+    <div class="row" style="flex-wrap:wrap;margin-bottom:12px"><div class="seg" style="margin:0">${['todas', ...marcasL].map((m) => `<button class="${sub.marca === m ? 'on' : ''}" onclick="subTab('marca','${esc(m)}')">${m === 'todas' ? 'Todas' : esc(m)}</button>`).join('')}</div>
+      <input class="search" style="max-width:240px;margin:0" placeholder="Buscar número o marca…" value="${esc(sub.buscarLav || '')}" oninput="sub.buscarLav=this.value;document.querySelectorAll('[data-lav]').forEach(e=>e.classList.toggle('hidden',!e.dataset.lav.includes(this.value.toLowerCase())))"></div>
+    <div class="lavs">${L.map((l) => {
+      const a = activo(l), c = colorMarca(l.marca), u = usos(l.id);
+      const estado = a ? `<span class="pill bad">Afuera</span>` : l.estado === 'taller' ? `<span class="pill">En taller</span>` : `<span class="pill lime">Libre</span>`;
+      return `<div class="lavc" data-lav="${esc(`${l.numero} ${l.marca}`.toLowerCase())}">
+        <div class="img" style="background:radial-gradient(circle at 50% 60%, ${c}33, ${c}12)">${estado}<span class="num">N° ${esc(l.numero)}</span>${lavArt(c, !a)}</div>
+        <div class="body"><div class="row"><div class="grow"><b>${esc(l.marca || 'Sin marca')}</b><div class="m">${a ? `Con ${esc(cli(a.cliente_id).nombre)} · hasta ${fdt(a.fin).split(', ').pop()}` : l.nota ? esc(l.nota) : 'Lista para alquilar'}</div></div>
+          <button class="sw ${l.estado !== 'taller' ? 'on' : ''}" title="${l.estado !== 'taller' ? 'Operativa' : 'En taller'}" aria-label="Operativa" onclick="toggleTaller('${l.id}')"></button></div>
+          <div class="row" style="margin-top:10px"><span class="m">${u} ${u === 1 ? 'alquiler' : 'alquileres'} este mes</span></div>
+          <div class="barra" style="margin-top:6px;height:7px"><div style="width:${(u / maxU) * 100}%;background:${c}"></div></div>
+          <div class="mini-acts">${a ? `<button class="btn sm lime" onclick="fDevolver('${a.id}')">Recibir</button>` : l.estado !== 'taller' ? `<button class="btn sm ink" onclick="fAlq(null,{lavadora_id:'${l.id}'})">Alquilar</button>` : ''}<button class="btn sm sec" onclick="fLav('${l.id}')">Editar</button></div></div></div>`;
+    }).join('') || '<div class="empty">No hay lavadoras con ese filtro</div>'}</div>`;
+  };
+  window.toggleTaller = (id) => {
+    const l = byId('lavadoras', id);
+    if (activo(l)) return toast('Está alquilada: recíbela antes de mandarla al taller', 'err');
+    intentar(() => guardar('lavadoras', { id, estado: l.estado === 'taller' ? 'ok' : 'taller' }), l.estado === 'taller' ? 'Lavadora operativa ✓' : 'Lavadora en taller');
+  };
+
   window.copiarLink = () => copiar(new URL('../', location.href).href);
 
   function cardSol(s) {
@@ -318,7 +444,7 @@
     if (q) L = L.filter((a) => `${cli(a.cliente_id).nombre} ${lavName(lav(a.lavadora_id))} ${a.zona}`.toLowerCase().includes(q));
     L.sort((a, b) => (f === 'activos' ? a.fin.localeCompare(b.fin) : b.inicio.localeCompare(a.inicio)));
     const mas = L.length > 80;
-    return `<button class="btn full" onclick="fAlq()">+ Nuevo alquiler</button>
+    return `<div class="row" style="align-items:flex-end"><div><h1 class="tt">Alquileres</h1><p class="sub">Quién tiene cada lavadora y hasta cuándo</p></div><button class="btn ink" onclick="fAlq()">+ Nuevo</button></div>
     <div class="seg" style="margin-top:10px">${[['activos', `En curso (${S.alquileres.filter((a) => !a.devuelto).length})`], ['hist', 'Historial']].map(([k, t]) => `<button class="${f === k ? 'on' : ''}" onclick="subTab('alq','${k}')">${t}</button>`).join('')}</div>
     <input class="search" placeholder="Buscar por cliente o lavadora…" value="${esc(sub.buscar)}" oninput="sub_buscar(this.value)">
     <div id="lista">${L.slice(0, 80).map(cardAlq).join('') || '<div class="empty">Nada por aquí</div>'}${mas ? `<p class="mu" style="text-align:center">Mostrando 80 de ${L.length}. Usa el buscador.</p>` : ''}</div>`;
@@ -329,7 +455,7 @@
     const d = deudas();
     const ids = Object.keys(d).sort((a, b) => d[b].reduce((s, x) => s + x.saldo, 0) - d[a].reduce((s, x) => s + x.saldo, 0));
     const tot = Object.values(d).flat().reduce((a, x) => a + x.saldo, 0);
-    return `<div class="card row"><span>Total por cobrar</span><b class="bad">${money(tot)}</b></div>
+    return `<h1 class="tt">Por cobrar</h1><p class="sub">Alquileres, cargos y ventas pendientes de pago</p><div class="kpi row" style="margin-bottom:12px"><span class="lbl"><i>${ICON.cobrar}</i>Total por cobrar</span><b class="n bad" style="margin:0">${money(tot)}</b></div>
     ${ids.map((id) => {
       const c = cli(id), items = d[id], s = items.reduce((a, x) => a + x.saldo, 0);
       const txt = `Hola ${c.nombre}, te escribimos de ${S.ajustes.nombre} 🫧. Te recordamos tu saldo pendiente:\n\n${items.map((x) => `• ${x.desc}: ${money(x.saldo)}`).join('\n')}\n\nTotal: ${money(s)}${S.ajustes.tasa_bs ? ' (' + bs(s, S.ajustes.tasa_bs) + ')' : ''}\n\n¡Gracias!`;
@@ -348,11 +474,24 @@
     const eg = L.filter((x) => x.tipo === 'egreso').reduce((a, x) => a + x.monto, 0);
     const cats = {};
     L.forEach((x) => { const k = (x.tipo === 'ingreso' ? '+ ' : '− ') + x.cat; cats[k] = (cats[k] || 0) + x.monto; });
-    return `<div class="two"><button class="btn" onclick="fMov('ingreso')">+ Ingreso</button><button class="btn sec" onclick="fMov('egreso')">+ Gasto</button></div>
+    // Gráfico por día del mes elegido
+    const [yy, mm] = sub.mes.split('-').map(Number), nd = new Date(yy, mm, 0).getDate();
+    const porDia = [...Array(nd)].map((_, i) => { const f = `${sub.mes}-${String(i + 1).padStart(2, '0')}`; const xs = caja().filter((x) => x.fecha === f);
+      return { i: xs.filter((x) => x.tipo === 'ingreso').reduce((a, x) => a + x.monto, 0), e: xs.filter((x) => x.tipo === 'egreso').reduce((a, x) => a + x.monto, 0) }; });
+    const mx = Math.max(1, ...porDia.map((x) => Math.max(x.i, x.e)));
+    const W = 600, H = 170, bw = W / nd;
+    const grafico = `<svg class="chart" viewBox="0 0 ${W} ${H + 18}">${porDia.map((x, k) => `<rect x="${k * bw + bw * .12}" y="${H - (x.i / mx) * H}" width="${bw * .38}" height="${(x.i / mx) * H}" rx="3" fill="#6d5df5"><title>Día ${k + 1}: +${money(x.i)}</title></rect><rect x="${k * bw + bw * .52}" y="${H - (x.e / mx) * H}" width="${bw * .38}" height="${(x.e / mx) * H}" rx="3" fill="#f87171"><title>Día ${k + 1}: −${money(x.e)}</title></rect>${(k + 1) % 5 === 0 || k === 0 ? `<text x="${k * bw + bw / 2}" y="${H + 14}" font-size="11" text-anchor="middle" fill="#8a88a8">${k + 1}</text>` : ''}`).join('')}</svg>`;
+    const nCobros = L.filter((x) => x.src === 'cobros').length;
+    return `<h1 class="tt">Caja</h1><p class="sub">Ingresos, gastos y balance del negocio</p>
+    <div class="kpis"><div class="kpi"><div class="lbl"><i>＋</i>Ingresos</div><b class="n ok">${money(ing)}</b><span class="pill ok">${nCobros} cobros</span></div>
+      <div class="kpi"><div class="lbl"><i>−</i>Egresos</div><b class="n bad">${money(eg)}</b><span class="pill bad">${L.filter((x) => x.tipo === 'egreso').length} gastos</span></div>
+      <div class="kpi"><div class="lbl"><i>=</i>Balance</div><b class="n ${ing - eg >= 0 ? 'ok' : 'bad'}">${money(ing - eg)}</b><span class="pill">${f === 'mes' ? 'del mes' : f === 'hoy' ? 'de hoy' : 'total'}</span></div>
+      <div class="kpi"><div class="lbl"><i>%</i>Margen</div><b class="n">${ing ? Math.round(((ing - eg) / ing) * 100) : 0}%</b><span class="pill">de cada $ que entra</span></div></div>
+    ${f === 'mes' ? `<div class="card" style="margin-bottom:12px"><div class="row"><b>Por día</b><span class="mu"><span style="color:#6d5df5">■</span> ingresos <span style="color:#f87171">■</span> egresos</span></div>${grafico}</div>` : ''}
+    <div class="two"><button class="btn ink" onclick="fMov('ingreso')">+ Ingreso</button><button class="btn sec" onclick="fMov('egreso')">+ Gasto</button></div>
     <div class="seg" style="margin-top:10px">${[['hoy', 'Hoy'], ['mes', 'Mes'], ['todo', 'Todo']].map(([k, t]) => `<button class="${f === k ? 'on' : ''}" onclick="subTab('caja','${k}')">${t}</button>`).join('')}
       ${f === 'mes' ? `<input type="month" value="${sub.mes}" style="width:auto;padding:5px 8px" onchange="subTab('mes',this.value)">` : ''}</div>
-    <div class="kpis"><div class="kpi"><span class="mu">Ingresos</span><b class="ok">${money(ing)}</b></div><div class="kpi"><span class="mu">Egresos</span><b class="bad">${money(eg)}</b></div></div>
-    <div class="card"><div class="row"><b>Balance</b><b class="${ing - eg >= 0 ? 'ok' : 'bad'}">${money(ing - eg)}</b></div>
+    <div class="card"><div class="row"><b>Por categoría</b><b class="${ing - eg >= 0 ? 'ok' : 'bad'}">${money(ing - eg)}</b></div>
       ${Object.entries(cats).sort((a, b) => b[1] - a[1]).map(([k, v]) => `<div class="row line"><span class="mu">${esc(k)}</span><span>${money(v)}</span></div>`).join('')}</div>
     <p class="mu">Los cobros de alquileres y ventas entran solos como ingreso; los pagos a proveedores salen solos como egreso. <a href="#" onclick="csvCaja();return false">Descargar en Excel (CSV)</a></p>
     ${L.slice(0, 150).map((x) => `<div class="card row"><div class="grow"><b>${esc(x.cat)}</b><br><span class="mu">${fd(x.fecha)} · ${esc(x.desc)}</span></div>
@@ -373,11 +512,12 @@
   };
 
   V.mas = () => {
-    const segs = [['lavadoras', 'Lavadoras'], ['clientes', 'Clientes'], ['ventas', 'Ventas'], ['cxp', 'Por pagar'], ['solicitudes', 'Reservas'], ['pagina', 'Página web'], ['tarifas', 'Tarifas'], ['equipo', 'Equipo']];
-    return `<div class="seg">${segs.map(([k, t]) => `<button class="${sub.mas === k ? 'on' : ''}" onclick="subTab('mas','${k}')">${t}</button>`).join('')}</div>` + M[sub.mas]();
+    const segs = [['clientes', 'Clientes'], ['ventas', 'Ventas'], ['cxp', 'Por pagar'], ['solicitudes', 'Reservas'], ['pagina', 'Página web'], ['tarifas', 'Tarifas'], ['equipo', 'Equipo']];
+    return `<h1 class="tt">Más</h1><p class="sub">Clientes, ventas, cuentas por pagar, página y equipo</p><div class="seg">${segs.map(([k, t]) => `<button class="${sub.mas === k ? 'on' : ''}" onclick="subTab('mas','${k}')">${t}</button>`).join('')}</div>` + M[sub.mas]();
   };
   const M = {};
-  M.lavadoras = () => `<button class="btn full" onclick="fLav()">+ Agregar lavadora</button><p></p>` +
+  M.lavadoras = () => V.lav();
+  M.lavadorasViejo = () => `<button class="btn full" onclick="fLav()">+ Agregar lavadora</button><p></p>` +
     [...S.lavadoras].sort((a, b) => a.numero.localeCompare(b.numero, 'es', { numeric: true })).map((l) => {
       const a = activo(l);
       return `<div class="card row"><div class="grow"><b>${esc(lavName(l))}</b><br><span class="mu">${a ? `Con ${esc(cli(a.cliente_id).nombre)} hasta ${fdt(a.fin)}` : l.estado === 'taller' ? 'En reparación' : 'Disponible'}${l.nota ? ' · ' + esc(l.nota) : ''}</span></div>
@@ -543,7 +683,7 @@
 
   window.fAlq = (id, pre = {}) => {
     const a = id ? byId('alquileres', id) : { inicio: new Date().toISOString(), zona: 'San Fernando', ...pre };
-    if (!S.lavadoras.length) { toast('Primero agrega tus lavadoras', 'err'); sub.mas = 'lavadoras'; go('mas'); return; }
+    if (!S.lavadoras.length) { toast('Primero agrega tus lavadoras', 'err'); go('lav'); return; }
     const opciones = S.lavadoras.filter((l) => l.id === a.lavadora_id || (l.estado !== 'taller' && !activo(l)))
       .sort((x, y) => x.numero.localeCompare(y.numero, 'es', { numeric: true }));
     if (!a.fin) a.fin = addHours(a.inicio, S.ajustes.min_horas).toISOString();
