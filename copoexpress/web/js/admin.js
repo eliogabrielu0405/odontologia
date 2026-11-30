@@ -498,23 +498,85 @@
       ${f === 'mes' ? `<input type="month" value="${sub.mes}" style="width:auto;padding:5px 8px" onchange="subTab('mes',this.value)">` : ''}</div>
     <div class="card"><div class="row"><b>Por categoría</b><b class="${ing - eg >= 0 ? 'ok' : 'bad'}">${money(ing - eg)}</b></div>
       ${Object.entries(cats).sort((a, b) => b[1] - a[1]).map(([k, v]) => `<div class="row line"><span class="mu">${esc(k)}</span><span>${money(v)}</span></div>`).join('')}</div>
-    <p class="mu">Los cobros de alquileres y ventas entran solos como ingreso; los pagos a proveedores salen solos como egreso. <a href="#" onclick="csvCaja();return false">Descargar en Excel (CSV)</a></p>
+    <p class="mu">Los cobros de alquileres y ventas entran solos como ingreso; los pagos a proveedores salen solos como egreso. </p>
+    <button class="btn lime full" style="margin-bottom:12px" onclick="fReporte()">⬇ Descargar reporte (diario, mensual o anual)</button>
     ${L.slice(0, 150).map((x) => `<div class="card row"><div class="grow"><b>${esc(x.cat)}</b><br><span class="mu">${fd(x.fecha)} · ${esc(x.desc)}</span></div>
       <b class="${x.tipo === 'ingreso' ? 'ok' : 'bad'}">${x.tipo === 'ingreso' ? '+' : '−'}${money(x.monto)}</b>
       ${esDueno() ? `<button class="btn sm sec" aria-label="Eliminar" onclick="borrarMov('${x.src}','${x.id}')">✕</button>` : ''}</div>`).join('') || '<div class="empty">Sin movimientos</div>'}`;
   };
   window.borrarMov = (k, id) => { if (confirm('¿Eliminar este movimiento?')) intentar(() => borrar(k, id), 'Eliminado'); };
-  window.csvCaja = () => {
-    let L = caja();
-    if (sub.caja === 'mes') L = L.filter((x) => (x.fecha || '').startsWith(sub.mes));
-    if (sub.caja === 'hoy') L = L.filter((x) => x.fecha === today());
+  // Reporte de caja: solo ingresos, solo egresos o ambos; de un día, un mes o un año; en Excel (CSV) o PDF.
+  window.fReporte = () => {
+    const anio = today().slice(0, 4);
+    modal('Descargar reporte', `
+      <label>¿Qué quieres ver?</label>
+      <div class="seg" id="rTipo">${[['todo', 'Ingresos y egresos'], ['ingreso', 'Solo ingresos'], ['egreso', 'Solo egresos']].map(([k, t], i) => `<button type="button" class="${i ? '' : 'on'}" data-v="${k}">${t}</button>`).join('')}</div>
+      <label>Período</label>
+      <div class="seg" id="rPer">${[['dia', 'Diario'], ['mes', 'Mensual'], ['anio', 'Anual']].map(([k, t]) => `<button type="button" class="${k === 'mes' ? 'on' : ''}" data-v="${k}">${t}</button>`).join('')}</div>
+      <div id="rDia" hidden><label>Día</label><input type="date" name="dia" value="${today()}"></div>
+      <div id="rMes"><label>Mes</label><input type="month" name="mes" value="${sub.mes}"></div>
+      <div id="rAnio" hidden><label>Año</label><input type="number" name="anio" min="2020" max="2100" value="${anio}"></div>
+      <label>Formato</label>
+      <div class="seg" id="rFmt"><button type="button" class="on" data-v="csv">Excel (CSV)</button><button type="button" data-v="pdf">PDF / imprimir</button></div>
+      <div class="hint" id="rRes" style="margin-top:10px"></div>`,
+    (d) => {
+      const r = leerReporte(d);
+      if (!r.L.length) { toast('No hay movimientos en ese período', 'err'); return false; }
+      (r.fmt === 'pdf' ? pdfReporte : csvReporte)(r);
+    }, '', 'Descargar');
+    const f = $('#frm');
+    ['rTipo', 'rPer', 'rFmt'].forEach((id) => $('#' + id).addEventListener('click', (e) => {
+      const b = e.target.closest('button'); if (!b) return;
+      $('#' + id).querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b));
+      if (id === 'rPer') { $('#rDia').hidden = b.dataset.v !== 'dia'; $('#rMes').hidden = b.dataset.v !== 'mes'; $('#rAnio').hidden = b.dataset.v !== 'anio'; }
+      resumen();
+    }));
+    f.addEventListener('input', resumen);
+    function resumen() { const r = leerReporte(Object.fromEntries(new FormData(f))); $('#rRes').innerHTML = `${r.L.length} movimientos · ingresos <b>${money(r.ing)}</b> · egresos <b>${money(r.eg)}</b> · balance <b>${money(r.ing - r.eg)}</b>`; }
+    resumen();
+  };
+  function leerReporte(d) {
+    const v = (id) => $('#' + id + ' button.on').dataset.v;
+    const tipo = v('rTipo'), per = v('rPer'), fmt = v('rFmt');
+    const clave = per === 'dia' ? d.dia : per === 'mes' ? d.mes : String(d.anio || '');
+    let L = caja().filter((x) => (x.fecha || '').startsWith(clave || '~'));
+    if (tipo !== 'todo') L = L.filter((x) => x.tipo === tipo);
+    L.sort((a, b) => (a.fecha || '').localeCompare(b.fecha || ''));
+    const ing = L.filter((x) => x.tipo === 'ingreso').reduce((a, x) => a + x.monto, 0);
+    const eg = L.filter((x) => x.tipo === 'egreso').reduce((a, x) => a + x.monto, 0);
+    const nombreTipo = { todo: 'ingresos-y-egresos', ingreso: 'ingresos', egreso: 'egresos' }[tipo];
+    const titulo = `${{ todo: 'Ingresos y egresos', ingreso: 'Ingresos', egreso: 'Egresos' }[tipo]} · ${per === 'dia' ? fd(clave) : per === 'mes' ? new Date(clave + '-15').toLocaleDateString('es-VE', { month: 'long', year: 'numeric' }) : 'Año ' + clave}`;
+    return { L, ing, eg, tipo, per, fmt, clave, titulo, archivo: `copoexpress-${nombreTipo}-${clave}` };
+  }
+  function csvReporte(r) {
     const q = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
-    const csv = '﻿Fecha;Tipo;Categoría;Detalle;Monto\n' + L.map((x) => [x.fecha, x.tipo, x.cat, x.desc, String(x.monto).replace('.', ',')].map(q).join(';')).join('\n');
+    const n = (x) => String(num(x)).replace('.', ',');
+    const filas = r.L.map((x) => [x.fecha, x.tipo === 'ingreso' ? 'Ingreso' : 'Egreso', x.cat, x.desc, n(x.monto)].map(q).join(';'));
+    const tot = [['', '', '', 'Total ingresos', n(r.ing)], ['', '', '', 'Total egresos', n(r.eg)], ['', '', '', 'Balance', n(r.ing - r.eg)]].filter((_, i) => r.tipo === 'todo' || (r.tipo === 'ingreso' ? i === 0 : i === 1)).map((f) => f.map(q).join(';'));
+    const csv = '﻿' + [q(`${S.ajustes.nombre} · ${r.titulo}`), 'Fecha;Tipo;Categoría;Detalle;Monto ($)', ...filas, '', ...tot].join('\n');
     const a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
-    a.download = `copoexpress-caja-${sub.caja === 'mes' ? sub.mes : sub.caja === 'hoy' ? today() : 'todo'}.csv`;
-    a.click();
-  };
+    a.download = r.archivo + '.csv'; a.click();
+    toast('Reporte descargado ✓');
+  }
+  function pdfReporte(r) {
+    const cats = {}; r.L.forEach((x) => { const k = (x.tipo === 'ingreso' ? '+ ' : '− ') + x.cat; cats[k] = (cats[k] || 0) + x.monto; });
+    const w = window.open('', '_blank');
+    if (!w) return toast('Permite las ventanas emergentes para ver el PDF', 'err');
+    w.document.write(`<!doctype html><html lang="es"><head><meta charset="utf-8"><title>${esc(r.archivo)}</title><style>
+      body{font:13px system-ui,sans-serif;color:#1b1a33;margin:28px} h1{font-size:20px;margin:0} .mu{color:#6b6a85}
+      .k{display:flex;gap:10px;margin:16px 0} .k div{flex:1;border:1px solid #e6e4f3;border-radius:12px;padding:10px} .k b{display:block;font-size:18px}
+      table{width:100%;border-collapse:collapse;margin-top:10px} th,td{padding:6px 8px;border-bottom:1px solid #eee;text-align:left} th{background:#f1f0fb} td.n{text-align:right;white-space:nowrap}
+      .i{color:#13803c} .e{color:#c2410c} @media print{button{display:none}}</style></head><body>
+      <button onclick="print()" style="float:right;padding:8px 14px;border-radius:10px;border:0;background:#1b1a4b;color:#fff;font-weight:700">Imprimir / Guardar PDF</button>
+      <h1>${esc(S.ajustes.nombre)} · Reporte de caja</h1><div class="mu">${esc(r.titulo)} · generado ${new Date().toLocaleString('es-VE')}</div>
+      <div class="k">${r.tipo !== 'egreso' ? `<div>Ingresos<b class="i">${money(r.ing)}</b></div>` : ''}${r.tipo !== 'ingreso' ? `<div>Egresos<b class="e">${money(r.eg)}</b></div>` : ''}${r.tipo === 'todo' ? `<div>Balance<b>${money(r.ing - r.eg)}</b></div>` : ''}<div>Movimientos<b>${r.L.length}</b></div></div>
+      <h3>Por categoría</h3><table>${Object.entries(cats).sort((a, b) => b[1] - a[1]).map(([k, v]) => `<tr><td>${esc(k)}</td><td class="n">${money(v)}</td></tr>`).join('')}</table>
+      <h3>Detalle</h3><table><tr><th>Fecha</th><th>Tipo</th><th>Categoría</th><th>Detalle</th><th style="text-align:right">Monto</th></tr>
+      ${r.L.map((x) => `<tr><td>${fd(x.fecha)}</td><td>${x.tipo === 'ingreso' ? 'Ingreso' : 'Egreso'}</td><td>${esc(x.cat)}</td><td>${esc(x.desc)}</td><td class="n ${x.tipo === 'ingreso' ? 'i' : 'e'}">${x.tipo === 'ingreso' ? '+' : '−'}${money(x.monto)}</td></tr>`).join('')}</table>
+      <script>setTimeout(()=>print(),400)<\/script></body></html>`);
+    w.document.close();
+  }
 
   V.mas = () => {
     const segs = [['clientes', 'Clientes'], ['ventas', 'Ventas'], ['cxp', 'Por pagar'], ['solicitudes', 'Reservas'], ['pagina', 'Página web'], ['tarifas', 'Tarifas'], ['equipo', 'Acceso']];
