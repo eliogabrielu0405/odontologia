@@ -66,6 +66,6 @@ La app está conectada al proyecto de Supabase `rsgdnxlthplpefycgrue` (tablas co
    ```sql
    update public.cx_secretos set codigo_dueno_hash = encode(extensions.digest('<CODIGO>', 'sha256'), 'hex') where id = 1;
    ```
-   Con ese código el dueño entra a `/admin/`, toca **Crear cuenta con código** y queda como dueño. Sirve una sola vez.
+   Con ese código, en `/admin/` se toca **Primera vez: crear la contraseña con el código** y se elige la contraseña del panel. Desde entonces se entra solo con esa contraseña (por dentro es la cuenta fija `panel@copoexpress.app`). Se cambia en **Más → Acceso**.
 4. **Publicar**: en Vercel, proyecto `copoexpress` con carpeta raíz `copoexpress/web`, sin comando de build (sitio estático). También se puede en Cloudflare con `wrangler.jsonc`.
 5. En el panel: agregar las lavadoras, poner el WhatsApp del negocio y las formas de pago en **Más → Página web**.

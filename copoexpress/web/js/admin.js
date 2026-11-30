@@ -171,35 +171,40 @@
     render(true);
   }
 
+  // Acceso solo con contraseña: por dentro se usa una cuenta fija del panel (Supabase pide un correo).
+  const CORREO_PANEL = 'panel@copoexpress.app';
   function pantallaLogin(modo = 'entrar') {
     $('#hdr').classList.add('hidden'); $('#nav').classList.add('hidden');
     const crear = modo === 'crear';
-    $('#app').innerHTML = `<div class="auth"><div class="brand">${logo(60)}<b>CopoExpress</b><span class="mu">Panel de administración</span></div>
+    $('#app').innerHTML = `<div class="auth"><div class="brand">${logo(64)}<b>CopoExpress</b><span class="mu">Panel de administración</span></div>
       <form class="card" id="fAuth">
-        <div class="seg"><button type="button" class="${crear ? '' : 'on'}" data-modo="entrar">Entrar</button><button type="button" class="${crear ? 'on' : ''}" data-modo="crear">Crear cuenta con código</button></div>
-        ${crear ? `<label>Tu nombre</label><input name="nombre" required autocomplete="name">` : ''}
-        <label>Correo</label><input name="email" type="email" required autocomplete="email">
-        <label>Contraseña</label><input name="password" type="password" required minlength="8" autocomplete="${crear ? 'new-password' : 'current-password'}">
-        ${crear ? `<label>Código</label><input name="codigo" required autocomplete="off" placeholder="El que te dio el dueño">` : ''}
-        <button class="btn full" style="margin-top:16px">${crear ? 'Crear cuenta' : 'Entrar'}</button>
+        ${crear ? `<p style="margin-top:0"><b>Primera vez</b><br><span class="mu">Escribe el código de dueño y elige la contraseña del panel.</span></p>
+          <label>Código de dueño</label><input name="codigo" required autocomplete="off" placeholder="COPO-…">` : ''}
+        <label>${crear ? 'Nueva contraseña' : 'Contraseña'}</label><input name="password" type="password" required minlength="8" autocomplete="${crear ? 'new-password' : 'current-password'}" ${crear ? '' : 'autofocus'}>
+        ${crear ? `<label>Repite la contraseña</label><input name="password2" type="password" required minlength="8" autocomplete="new-password">` : ''}
+        <button class="btn ink full" style="margin-top:16px">${crear ? 'Crear contraseña y entrar' : 'Entrar'}</button>
+        <p class="mu" style="text-align:center;margin:12px 0 0"><a href="#" data-modo="${crear ? 'entrar' : 'crear'}">${crear ? 'Ya tengo contraseña' : 'Primera vez: crear la contraseña con el código'}</a></p>
       </form><p class="mu" style="text-align:center"><a href="../">Ver la página de clientes</a></p></div>`;
-    document.querySelectorAll('[data-modo]').forEach((b) => (b.onclick = () => pantallaLogin(b.dataset.modo)));
+    document.querySelectorAll('[data-modo]').forEach((b) => (b.onclick = (ev) => { ev.preventDefault(); pantallaLogin(b.dataset.modo); }));
     $('#fAuth').onsubmit = async (e) => {
       e.preventDefault();
       const d = Object.fromEntries(new FormData(e.target));
+      if (d.password.length < 8) return toast('La contraseña debe tener al menos 8 caracteres', 'err');
+      if (crear && d.password !== d.password2) return toast('Las contraseñas no coinciden', 'err');
       const btn = e.target.querySelector('.btn'); btn.disabled = true;
       try {
         if (crear) {
-          const { error } = await sb.functions.invoke('copoexpress-api', { body: { accion: 'registrar', ...d } });
+          const { error } = await sb.functions.invoke('copoexpress-api', { body: { accion: 'registrar', email: CORREO_PANEL, password: d.password, nombre: 'Dueño', codigo: d.codigo } });
           if (error) {
             let info = {};
             try { info = await error.context.json(); } catch { /* sin detalle */ }
-            if (info.codigo !== 'existe') throw new Error(info.error || 'No se pudo crear la cuenta');
+            if (info.codigo === 'existe') throw new Error('El panel ya tiene contraseña. Entra con ella.');
+            throw new Error(info.error || 'No se pudo crear la contraseña');
           }
         }
-        const { error: e2 } = await sb.auth.signInWithPassword({ email: d.email.trim(), password: d.password });
-        if (e2) throw new Error(/invalid/i.test(e2.message) ? 'Correo o contraseña incorrectos' : e2.message);
-        if (crear) { const { error: e3 } = await sb.rpc('cx_unirse', { p_codigo: d.codigo, p_nombre: d.nombre }); if (e3) throw e3; }
+        const { error: e2 } = await sb.auth.signInWithPassword({ email: CORREO_PANEL, password: d.password });
+        if (e2) throw new Error(/invalid/i.test(e2.message) ? 'Contraseña incorrecta' : e2.message);
+        if (crear) { const { error: e3 } = await sb.rpc('cx_unirse', { p_codigo: d.codigo, p_nombre: 'Dueño' }); if (e3) throw e3; }
         iniciar();
       } catch (err) { toast(mensajeError(err), 'err'); btn.disabled = false; }
     };
@@ -247,7 +252,7 @@
     const n = nuevas().length;
     $('#hNombre').textContent = S.ajustes.nombre || 'CopoExpress';
     const yo = S.miembros.find((m) => m.user_id === USER.id);
-    $('#hSub').textContent = `${yo?.nombre || USER.email} · ${esDueno() ? 'Dueño' : 'Empleado'}`;
+    $('#hSub').textContent = esDueno() ? 'Panel del dueño' : 'Panel';
     const venc = S.alquileres.filter((a) => !a.devuelto && new Date(a.fin) < new Date()).length;
     $('#nav').innerHTML = `<div class="logo">${logo(40)}</div>` + TABS.map(([k, t]) => `<button class="${tab === k ? 'on' : ''}" onclick="go('${k}')" aria-label="${t}" title="${t}">${ICON[k]}<span class="tip">${t}</span>${k === 'inicio' && n ? `<span class="badge">${n}</span>` : ''}${k === 'alq' && venc ? `<span class="badge">${venc}</span>` : ''}</button>`).join('');
     $('#app').innerHTML = V[tab]();
@@ -512,7 +517,7 @@
   };
 
   V.mas = () => {
-    const segs = [['clientes', 'Clientes'], ['ventas', 'Ventas'], ['cxp', 'Por pagar'], ['solicitudes', 'Reservas'], ['pagina', 'Página web'], ['tarifas', 'Tarifas'], ['equipo', 'Equipo']];
+    const segs = [['clientes', 'Clientes'], ['ventas', 'Ventas'], ['cxp', 'Por pagar'], ['solicitudes', 'Reservas'], ['pagina', 'Página web'], ['tarifas', 'Tarifas'], ['equipo', 'Acceso']];
     return `<h1 class="tt">Más</h1><p class="sub">Clientes, ventas, cuentas por pagar, página y equipo</p><div class="seg">${segs.map(([k, t]) => `<button class="${sub.mas === k ? 'on' : ''}" onclick="subTab('mas','${k}')">${t}</button>`).join('')}</div>` + M[sub.mas]();
   };
   const M = {};
@@ -587,14 +592,12 @@
       <p class="mu">Noche en Biruaca: la app avisa que el precio se acuerda con el cliente y deja cambiar el total.</p>
       ${esDueno() ? '<button class="btn full">Guardar tarifas</button>' : ''}</form>`;
   };
-  M.equipo = () => `${S.miembros.map((m) => `<div class="card row"><div class="grow"><b>${esc(m.nombre || m.email)}</b><br><span class="mu">${esc(m.email)}</span></div>
-      <span class="tag">${m.rol === 'dueno' ? 'Dueño' : 'Empleado'}</span>
-      ${esDueno() && m.user_id !== USER.id ? `<button class="btn sm sec" onclick="quitarMiembro('${m.user_id}')">Quitar</button>` : ''}</div>`).join('')}
-    ${esDueno() ? `<div class="card"><b>Invitar a alguien</b><p class="mu">Genera un código y envíaselo. Con él crea su cuenta en este panel. Vale 7 días y sirve una sola vez.</p>
-      <div class="two"><button class="btn" onclick="invitar('empleado')">Código de empleado</button><button class="btn sec" onclick="invitar('dueno')">Código de dueño</button></div>
-      <p class="mu" style="margin-bottom:0">El empleado registra alquileres, cobros y ventas. Solo el dueño borra registros y cambia la página, las tarifas y el equipo.</p></div>` : ''}
+  M.equipo = () => `
+    ${esDueno() ? `<form class="card" id="fClave"><b>Cambiar la contraseña del panel</b><p class="mu" style="margin:4px 0 0">Es la única contraseña para entrar. Si la cambias, los demás teléfonos tendrán que entrar con la nueva.</p>
+      <div class="two"><div><label>Nueva contraseña</label><input name="p1" type="password" minlength="8" required autocomplete="new-password"></div><div><label>Repítela</label><input name="p2" type="password" minlength="8" required autocomplete="new-password"></div></div>
+      <button class="btn ink" style="margin-top:12px">Guardar contraseña</button></form>` : ''}
     <div class="card row"><div class="grow"><b>Avisos de reservas nuevas</b><br><span class="mu">Recibe una notificación en este teléfono mientras el panel esté abierto.</span></div><button class="btn sm sec" onclick="pedirAvisos()">Activar</button></div>
-    <button class="btn sec full" onclick="salir()">Cerrar sesión (${esc(USER.email)})</button>`;
+    <button class="btn sec full" onclick="salir()">Cerrar sesión en este teléfono</button>`;
   window.salir = () => { if (confirm('¿Cerrar sesión?')) sb.auth.signOut().then(() => location.reload()); };
   window.pedirAvisos = async () => {
     if (!('Notification' in window)) return toast('Este navegador no permite avisos', 'err');
@@ -615,6 +618,17 @@
       <div class="two"><button type="button" class="btn sec" onclick="CX.copiar(${esc(JSON.stringify(txt))})">Copiar mensaje</button>
       <a class="btn wa" href="https://wa.me/?text=${encodeURIComponent(txt)}" target="_blank" rel="noopener">Enviar por WhatsApp</a></div>`, null, '', 'Listo');
   };
+
+  document.addEventListener('submit', async (e) => {
+    if (e.target.id !== 'fClave') return;
+    e.preventDefault();
+    const d = Object.fromEntries(new FormData(e.target));
+    if (d.p1.length < 8) return toast('Mínimo 8 caracteres', 'err');
+    if (d.p1 !== d.p2) return toast('Las contraseñas no coinciden', 'err');
+    const { error } = await sb.auth.updateUser({ password: d.p1 });
+    if (error) return toast(mensajeError(error), 'err');
+    e.target.reset(); document.activeElement?.blur(); toast('Contraseña cambiada ✓');
+  });
 
   // Formularios de Página web y Tarifas (se guardan en cx_ajustes).
   document.addEventListener('submit', (e) => {
