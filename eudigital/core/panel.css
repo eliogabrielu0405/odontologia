@@ -68,6 +68,26 @@ a { color: var(--carbon); }
 .ayuda-op.activa { box-shadow: 0 0 0 2px var(--carbon); }
 .ayuda-ico { font-size: 30px; line-height: 1; }
 .pie-ayuda { text-align: center; padding: 8px 0 4px; }
+/* Primeros pasos */
+.pasos { display: flex; flex-direction: column; gap: 12px; }
+.pasos-barra { height: 10px; border-radius: 99px; background: var(--papel-2); overflow: hidden; }
+.pasos-barra span { display: block; height: 100%; border-radius: 99px; background: var(--verde, #1F8A55); transition: width .4s ease; }
+.pasos-lista { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.paso { display: grid; grid-template-columns: 32px minmax(0, 1fr); gap: 12px; padding: 12px 0; border-top: 1px solid var(--linea-2); }
+.paso-marca { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; font-weight: 800; font-size: 14px; background: var(--papel-2); color: var(--suave); border: 1.5px solid var(--linea-2); }
+.paso.siguiente .paso-marca { background: var(--carbon); color: #fff; border-color: var(--carbon); }
+.paso.importante .paso-marca { background: var(--rojo); color: #fff; border-color: var(--rojo); }
+.paso.hecho .paso-marca { background: var(--verde, #1F8A55); color: #fff; border-color: var(--verde, #1F8A55); }
+.paso-txt { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.paso-txt > span { color: var(--suave); font-size: 14px; line-height: 1.4; }
+.paso.hecho .paso-txt b { color: var(--suave); text-decoration: line-through; text-decoration-color: var(--linea-2); font-weight: 600; }
+.paso-txt .acciones { margin-top: 4px; }
+.pasos-cab { display: flex; gap: 14px; align-items: center; }
+.pasos-fiesta { font-size: 34px; line-height: 1; }
+.pasos-listo { box-shadow: 0 0 0 2px var(--verde, #1F8A55); }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.campo.resaltado { animation: resaltar 2.4s ease; border-radius: 12px; }
+@keyframes resaltar { 0%, 60% { box-shadow: 0 0 0 4px var(--carbon-suave), 0 0 0 6px var(--carbon); } 100% { box-shadow: none; } }
 
 /* ---------- Hojas ---------- */
 .hoja { background: var(--papel); border: 1px solid var(--linea-2); border-radius: var(--radio); box-shadow: var(--sombra); padding: 18px; display: flex; flex-direction: column; gap: 16px; min-width: 0; }

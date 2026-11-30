@@ -486,7 +486,7 @@
           h("button", { class: "btn btn-plano btn-chico", type: "button", onclick: () => irA("suscripcion") }, "Ver los planes")));
       }
     }
-    if (s.id === "hoy") cont.push(invitarApp(), resumenHoy());
+    if (s.id === "hoy") cont.push(...primerosPasos(), invitarApp(), resumenHoy());
     if (s.especial === "suscripcion") cont.push(...pintarSuscripcion());
     else if (s.especial === "paginas") cont.push(...pintarPaginas());
     else if (s.especial === "pedidos") cont.push(...pintarPedidos());
@@ -793,6 +793,99 @@
   }
 
   /* ---------- Compartir ---------- */
+  /* ---------- Primeros pasos ----------
+     Lista arriba de Hoy con lo que necesita una página para empezar a recibir pedidos. Cada paso se
+     marca solo al completarlo (con lo que el dueño tiene en el panel, guardado o no) y lleva directo al
+     campo. Los que no se pueden saber solos (horario, logo…) tienen «Lo dejo así». Lo que ya revisó,
+     si compartió su enlace y si ocultó la lista se recuerda en este teléfono. */
+  const clavePasos = () => "eu:pasos:" + S.sitio.id;
+  const leerPasos = () => { try { return JSON.parse(localStorage.getItem(clavePasos()) || "{}") || {}; } catch (_) { return {}; } };
+  const ponerPasos = (cambio) => { try { localStorage.setItem(clavePasos(), JSON.stringify(Object.assign(leerPasos(), cambio))); } catch (_) { /* sin almacenamiento */ } };
+  function marcarCompartido() { if (S.sitio) ponerPasos({ compartido: true }); }
+  // Lleva a una sección y deja a la vista el campo con esa etiqueta
+  function irAlCampo(seccion, etiqueta) {
+    irA(seccion);
+    if (!etiqueta) return;
+    setTimeout(() => {
+      const buscado = (EU.t ? EU.t(etiqueta) : etiqueta).toLowerCase();
+      const campo = [...document.querySelectorAll(".pnl-editor .campo")].find((c) => {
+        const e = c.querySelector(":scope > label, :scope > .etq, legend, .hoja-fila .etq");
+        return e && e.textContent.toLowerCase().includes(buscado);
+      });
+      if (!campo) return;
+      campo.scrollIntoView({ block: "center", behavior: EU.reducido ? "auto" : "smooth" });
+      campo.classList.add("resaltado");
+      setTimeout(() => campo.classList.remove("resaltado"), 2400);
+      const control = campo.querySelector("input:not([type=file]):not([type=checkbox]), select, textarea, .acciones button, button");
+      if (control) control.focus({ preventScroll: true });
+    }, 120);
+  }
+  function pasosPagina() {
+    const P = S.P, b = S.borrador, d = P.defaults || {}, TX = P.textosPanel || {};
+    const ob = (o, r) => EU.obtener(o, r);
+    const n = b.negocio || {}, dn = d.negocio || {};
+    // Lo esencial de una lista (nombres y precios), para saber si cambió los ejemplos de la plantilla
+    const listas = [];
+    const primera = (P.secciones || []).find((s) => (s.campos || []).some((c) => c.tipo === "lista" && c.ruta));
+    (primera ? primera.campos : []).forEach((c) => { if (c.tipo === "lista" && c.ruta) listas.push(c.ruta); });
+    const firma = (o) => JSON.stringify(listas.map((r) => (ob(o, r) || []).map((x) => [String((x && x.nombre) || "").trim(), Number(x && x.precio) || 0])));
+    const pagosLlenos = (b.pagos || []).some((m) => (m.datos || []).some((x) => Array.isArray(x) && String(x[1] || "").trim()));
+    const nombresPagos = (o) => JSON.stringify((o.pagos || []).map((m) => String(m.nombre || "").trim()));
+    const v = leerPasos(), vistos = v.vistos || [];
+    const wa = EU.soloNumeros(n.whatsapp);
+    return [
+      { id: "whatsapp", importante: true, hecho: wa.length >= 10, titulo: "Pon tu WhatsApp",
+        texto: "Ahí te llegan " + (TX.pedidos ? "las solicitudes" : "los pedidos") + " de tu página. Sin tu número, no te llega nada.",
+        boton: "Ponerlo", ir: () => irAlCampo("negocio", TX.whatsapp || "WhatsApp que recibe los pedidos") },
+      { id: "catalogo", hecho: !listas.length || firma(b) !== firma(d) || vistos.includes("catalogo"), manual: true,
+        titulo: TX.pasoCatalogo || "Pon tus productos y precios", texto: "Cambia los ejemplos de la plantilla por lo tuyo.",
+        boton: "Ir a " + (primera ? primera.titulo : "mi menú"), ir: () => irA(primera ? primera.id : "hoy") },
+      { id: "logo", hecho: !!EU.url(n.logo) || vistos.includes("logo"), manual: true, titulo: "Sube tu logo",
+        texto: "Sale arriba en tu página y cuando compartes tu enlace por WhatsApp.", boton: "Subirlo", ir: () => irAlCampo("negocio", "Logo") },
+      { id: "pagos", hecho: pagosLlenos || nombresPagos(b) !== nombresPagos(d) || vistos.includes("pagos"), manual: true, titulo: "Pon tus formas de pago",
+        texto: "Tus datos de Pago Móvil, Zelle o lo que aceptes, para que tus clientes te paguen sin preguntarte.", boton: "Ponerlas", ir: () => irA("pedidos") },
+      { id: "horario", hecho: JSON.stringify(n.horario || {}) !== JSON.stringify(dn.horario || {}) || (String(n.direccion || "").trim() && n.direccion !== dn.direccion) || vistos.includes("horario"), manual: true,
+        titulo: "Revisa tu horario y dirección", texto: "Así tus clientes saben cuándo atiendes y cómo llegar.", boton: "Revisarlos", ir: () => irAlCampo("negocio", "Días y horas de atención") },
+      { id: "compartir", hecho: !!v.compartido, titulo: "Comparte tu enlace",
+        texto: "Ponlo en la biografía de tu Instagram y en tus estados de WhatsApp. Ahí empiezan a llegar los pedidos.", boton: "Compartirlo", ir: () => irA("compartir") },
+    ];
+  }
+  function primerosPasos() {
+    const pasos = pasosPagina(), v = leerPasos();
+    const hechos = pasos.filter((p) => p.hecho).length, total = pasos.length;
+    const out = [];
+    const sinWa = pasos.find((p) => p.id === "whatsapp" && !p.hecho);
+    // Sin WhatsApp no llega nada: este aviso sale aunque haya ocultado la lista
+    if (sinWa && v.oculto) out.push(h("p", { class: "banda rojo" }, "Tu página no tiene WhatsApp: los pedidos no te llegan. ",
+      h("button", { class: "btn btn-plano btn-chico", type: "button", onclick: sinWa.ir }, "Ponerlo ahora")));
+    if (v.oculto) return out;
+    const ocultar = () => { ponerPasos({ oculto: true }); pintarSeccion(); };
+    if (hechos === total) {
+      out.push(h("section", { class: "hoja pasos pasos-listo" },
+        h("div", { class: "pasos-cab" }, h("span", { class: "pasos-fiesta", "aria-hidden": "true" }, "🎉"),
+          h("div", { class: "hoja-cab" }, h("h2", {}, "¡Tu página está lista!"), h("p", {}, "Ya tienes todo para recibir " + ((S.P.textosPanel || {}).pedidos ? "solicitudes" : "pedidos") + ". Sigue compartiendo tu enlace para que te encuentren."))),
+        h("div", { class: "acciones" }, h("button", { class: "btn btn-sec btn-chico", type: "button", onclick: ocultar }, "Ocultar"))));
+      return out;
+    }
+    const barra = h("div", { class: "pasos-barra", role: "progressbar", "aria-valuemin": "0", "aria-valuemax": String(total), "aria-valuenow": String(hechos), "aria-label": "Primeros pasos" },
+      h("span", { style: "width:" + Math.round((hechos / total) * 100) + "%" }));
+    const siguiente = pasos.find((p) => !p.hecho);
+    out.push(h("section", { class: "hoja pasos" },
+      h("div", { class: "hoja-fila" }, h("div", { class: "hoja-cab" }, h("h2", {}, "Primeros pasos"), h("p", {}, hechos + " de " + total + " listos")),
+        h("button", { class: "btn btn-plano btn-chico", type: "button", onclick: ocultar }, "Ocultar")),
+      barra,
+      h("ol", { class: "pasos-lista" }, pasos.map((p, i) => h("li", { class: "paso" + (p.hecho ? " hecho" : "") + (p === siguiente ? " siguiente" : "") + (p.importante && !p.hecho ? " importante" : "") },
+        h("span", { class: "paso-marca", "aria-hidden": "true" }, p.hecho ? "✓" : String(i + 1)),
+        h("div", { class: "paso-txt" },
+          h("b", {}, p.titulo, p.hecho ? h("span", { class: "sr" }, " (listo)") : null),
+          !p.hecho ? h("span", {}, p.texto) : null,
+          !p.hecho ? h("div", { class: "acciones" },
+            h("button", { class: "btn btn-chico" + (p === siguiente ? "" : " btn-sec"), type: "button", onclick: p.ir }, p.boton),
+            p.manual ? h("button", { class: "btn btn-plano btn-chico", type: "button", onclick: () => { ponerPasos({ vistos: (leerPasos().vistos || []).concat(p.id) }); pintarSeccion(); } }, "Lo dejo así") : null) : null)))),
+      sucio() ? h("p", { class: "ayuda" }, "Tienes cambios sin guardar: toca «Guardar» para que tus clientes los vean.") : null));
+    return out;
+  }
+
   /* ---------- Fallas y sugerencias ----------
      Arma un correo para Tiendo con el tipo (falla o recomendación) en el asunto, lo que escribió el
      dueño y datos que ayudan a encontrar la falla (página, plantilla, plan, teléfono o computadora). */
@@ -879,13 +972,14 @@
     const out = [];
 
     const copiar = h("button", { class: "btn btn-sec", type: "button" }, "Copiar enlace");
-    copiar.addEventListener("click", () => EU.copiar(enlace, copiar));
+    copiar.addEventListener("click", () => { EU.copiar(enlace, copiar); marcarCompartido(); });
     const compartir = navigator.share ? h("button", { class: "btn", type: "button" }, "Compartir") : null;
+    if (compartir) compartir.addEventListener("click", () => marcarCompartido());
     if (compartir) compartir.addEventListener("click", () => navigator.share({ title: S.nombre, text: (d.frase ? d.frase + " " : "") + ((S.P.textosPanel && S.P.textosPanel.compartir) || "Haz tu pedido aquí:"), url: enlace }).catch(() => { /* lo cerró */ }));
     out.push(h("section", { class: "hoja" },
       h("div", { class: "hoja-cab" }, h("h2", {}, "Tu enlace"), h("p", {}, "Ponlo en la biografía de tu Instagram, en tus estados de WhatsApp y en tus publicaciones.")),
       h("p", { class: "enlace-caja" }, enlace.replace(/^https?:\/\//, "")),
-      h("div", { class: "acciones" }, compartir, copiar, h("a", { class: "btn btn-sec", href: enlace, target: "_blank", rel: "noopener" }, "Abrir mi página"))));
+      h("div", { class: "acciones" }, compartir, copiar, h("a", { class: "btn btn-sec", href: enlace, target: "_blank", rel: "noopener", onclick: marcarCompartido }, "Abrir mi página"))));
 
     const imagen = h("div", { class: "wa-imagen" }, h("span", { class: "suave chico" }, "Preparando la vista"));
     EU.dibujarTarjeta(d).then((cv) => { cv.setAttribute("aria-hidden", "true"); imagen.replaceChildren(cv); }).catch(() => { imagen.hidden = true; });

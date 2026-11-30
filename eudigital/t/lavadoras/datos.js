@@ -27,7 +27,7 @@
     sinTipos: true,
     textosPanel: {
       pedidos: "Mis reservas", pedidosIntro: "Las reservas de alquiler que te mandan desde tu página.",
-      whatsapp: "WhatsApp que recibe las reservas", cerrado: "Hoy no estamos tomando reservas",
+      whatsapp: "WhatsApp que recibe las reservas", cerrado: "Hoy no estamos tomando reservas", pasoCatalogo: "Pon tus precios y zonas",
       avisoCerrado: "Puedes dejar tu reserva y te respondemos apenas podamos.",
       boton: "Reserva tu lavadora por WhatsApp", escanea: "Escanea y reserva tu lavadora", compartir: "Reserva tu lavadora aquí:", frase: "Alquila tu lavadora por horas y reserva por WhatsApp.",
     },

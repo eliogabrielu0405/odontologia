@@ -36,7 +36,7 @@
     sinTipos: true,
     textosPanel: {
       pedidos: "Mis citas", pedidosIntro: "Las citas y los presupuestos que te piden desde tu página.",
-      whatsapp: "WhatsApp que recibe las citas", cerrado: "Hoy no atendemos",
+      whatsapp: "WhatsApp que recibe las citas", cerrado: "Hoy no atendemos", pasoCatalogo: "Pon tus tratamientos y precios",
       avisoCerrado: "Puedes pedir tu cita y te respondemos apenas abramos.",
       boton: "Agenda tu cita por WhatsApp", escanea: "Escanea y agenda tu cita", compartir: "Agenda tu cita aquí:", frase: "Agenda tu cita en línea y te confirmamos por WhatsApp.",
     },
