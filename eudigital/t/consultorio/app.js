@@ -352,6 +352,10 @@ EU.alListo(function (sitio) {
     const v = H[dia] || H[String(dia)];
     return Array.isArray(v) && v[0] && v[1] ? v : null;
   }
+  const CUPO = Math.max(1, DOCS.length); // un turno por doctor a la vez
+  const pasoCitas = () => Math.max(10, Math.min(240, Number(CITA.intervalo) || 30));
+  // Cuánto ocupa la cita: la duración del tratamiento elegido o, si no tiene, un turno
+  const duracionCita = () => { const t = buscar(cita.trat); const d = t ? Math.round(Number(t.duracion) || 0) : 0; return Math.max(pasoCitas(), Math.min(480, d || 0)); };
   function horasDe(fecha) {
     const v = horarioDe(fecha.getDay());
     if (!v) return [];
@@ -361,16 +365,16 @@ EU.alListo(function (sitio) {
     let z = aMin(v[1]);
     if (a == null || z == null) return [];
     if (z <= a) z = 24 * 60; // si cierra después de medianoche, las citas llegan hasta las 12
-    const paso = Math.max(10, Math.min(240, Number(CITA.intervalo) || 30));
+    const paso = pasoCitas(), dur = duracionCita();
     const dd = aMin(CITA.descansoDesde), dh = aMin(CITA.descansoHasta);
     const conDescanso = dd != null && dh != null && dh > dd;
     const limite = Date.now() + Math.max(0, Number(CITA.anticipacion) || 0) * 3600000;
     const out = [];
-    for (let m = a; m + paso <= z; m += paso) {
-      if (conDescanso && m < dh && m + paso > dd) continue;
-      const t = new Date(fecha.getFullYear(), fecha.getMonth(), fecha.getDate(), Math.floor(m / 60), m % 60);
-      if (t.getTime() < limite) continue;
-      out.push(m);
+    for (let m = a; m + dur <= z; m += paso) {
+      if (conDescanso && m < dh && m + dur > dd) continue;
+      const t = new Date(fecha.getFullYear(), fecha.getMonth(), fecha.getDate(), Math.floor(m / 60), m % 60).getTime();
+      if (t < limite) continue;
+      out.push({ m, libre: !EU.agenda || EU.agenda.libre(t, t + dur * 60000, cita.doc, CUPO) });
     }
     return out;
   }
@@ -379,7 +383,8 @@ EU.alListo(function (sitio) {
     const hoy = new Date();
     return Array.from({ length: n }, (_, i) => {
       const d = new Date(hoy.getFullYear(), hoy.getMonth(), hoy.getDate() + i);
-      return { fecha: d, clave: claveDia(d), horas: horasDe(d) };
+      const horas = horasDe(d);
+      return { fecha: d, clave: claveDia(d), horas, libres: horas.filter((x) => x.libre).length };
     });
   }
 
@@ -403,15 +408,16 @@ EU.alListo(function (sitio) {
     if (opc.nota != null) cita.notaExtra = opc.nota; else delete cita.notaExtra;
     pintarCita();
     abrirHoja("hoja-cita");
+    if (EU.agenda && EU.agenda.activa) EU.agenda.cargar(CITA.dias).then(() => pintarDias());
   }
 
   function pintarCita() {
     const dias = diasDisponibles();
-    if (!dias.some((d) => d.clave === cita.dia && d.horas.length)) { const p = dias.find((d) => d.horas.length); cita.dia = p ? p.clave : ""; cita.hora = null; }
+    if (!dias.some((d) => d.clave === cita.dia && d.libres)) { const p = dias.find((d) => d.libres); cita.dia = p ? p.clave : ""; cita.hora = null; }
     const g = guardado(), recordado = memoria.datos ? memoria.datos() : {};
 
     // 1. Motivo
-    const sel = h("select", { class: "entrada", id: "c-trat", onchange: () => { cita.trat = sel.value; sel.classList.remove("error"); pintarResumen(); } },
+    const sel = h("select", { class: "entrada", id: "c-trat", onchange: () => { cita.trat = sel.value; sel.classList.remove("error"); pintarDias(); } },
       h("option", { value: "" }, tr("Elige el motivo de tu cita")),
       presupuesto.size ? h("option", { value: "presupuesto" }, tr("Evaluación para mi presupuesto")) : null,
       conTrats.map((k) => h("optgroup", { label: k.nombre }, TRATS.filter((t) => t.cat === k.id).map((t) => h("option", { value: t.id }, t.nombre)))),
@@ -423,7 +429,7 @@ EU.alListo(function (sitio) {
     const docs = DOCS.length > 1 ? h("div", { class: "paso" }, h("p", { class: "paso-t" }, h("span", { class: "n" }, "2"), tr("¿Con quién?")),
       h("div", { class: "segmento", id: "c-docs", role: "group", "aria-label": tr("¿Con quién?") },
         [{ id: "", nombre: tr("Con quien esté disponible") }].concat(DOCS).map((d) => h("button", { class: "opcion", type: "button", "aria-pressed": String(cita.doc === d.id),
-          onclick: (e) => { cita.doc = d.id; e.currentTarget.parentNode.querySelectorAll(".opcion").forEach((b) => b.setAttribute("aria-pressed", String(b === e.currentTarget))); pintarResumen(); } },
+          onclick: (e) => { cita.doc = d.id; e.currentTarget.parentNode.querySelectorAll(".opcion").forEach((b) => b.setAttribute("aria-pressed", String(b === e.currentTarget))); pintarDias(); } },
           d.foto && EU.url(d.foto) ? h("img", { src: (EU.miniatura || EU.url)(d.foto), alt: "" }) : null, d.nombre)))) : null;
     if (!DOCS.some((d) => d.id === cita.doc)) cita.doc = "";
     let n = DOCS.length > 1 ? 3 : 2;
@@ -437,13 +443,14 @@ EU.alListo(function (sitio) {
 
     // 5. Datos del paciente
     refsCita.nombre = h("input", { class: "entrada", id: "c-nombre", type: "text", autocomplete: "name", maxlength: 80, placeholder: tr("Nombre y apellido"), value: g.nombre || recordado.nombre || "" });
+    refsCita.telefono = h("input", { class: "entrada", id: "c-telefono", type: "tel", inputmode: "tel", autocomplete: "tel", maxlength: 20, placeholder: tr("Ej: 0414 123 4567"), value: g.telefono || "" });
     refsCita.cedula = CITA.cedula !== false ? h("input", { class: "entrada", id: "c-cedula", type: "text", inputmode: "numeric", autocomplete: "off", maxlength: 12, placeholder: tr("Ej: 12345678"), value: g.cedula || "" }) : null;
     refsCita.nota = h("textarea", { class: "entrada", id: "c-nota", maxlength: 300, placeholder: tr("Ej: me duele una muela del lado derecho") });
     if (cita.notaExtra) refsCita.nota.value = cita.notaExtra;
     const primera = h("div", { class: "segmento", role: "group", "aria-label": tr("¿Es tu primera vez con nosotros?") },
       [["si", "Sí"], ["no", "No"]].map(([v, t]) => h("button", { class: "opcion", type: "button", "aria-pressed": String(cita.primera === v),
         onclick: (e) => { cita.primera = v; e.currentTarget.parentNode.querySelectorAll(".opcion").forEach((b) => b.setAttribute("aria-pressed", String(b === e.currentTarget))); } }, tr(t))));
-    [refsCita.nombre, refsCita.cedula].forEach((el) => el && el.addEventListener("input", () => { el.classList.remove("error"); ocultarError(); }));
+    [refsCita.nombre, refsCita.telefono, refsCita.cedula].forEach((el) => el && el.addEventListener("input", () => { el.classList.remove("error"); ocultarError(); }));
 
     refsCita.resumen = h("div", null);
     reemplazar($("cita-cuerpo"),
@@ -451,6 +458,7 @@ EU.alListo(function (sitio) {
       docs, pasoDia, pasoHora,
       h("div", { class: "paso" }, h("p", { class: "paso-t" }, h("span", { class: "n" }, String(n++)), tr("Tus datos")),
         h("div", { class: "campo" }, h("label", { for: "c-nombre" }, tr("Nombre del paciente")), refsCita.nombre),
+        h("div", { class: "campo" }, h("label", { for: "c-telefono" }, tr("Teléfono (WhatsApp)")), refsCita.telefono),
         refsCita.cedula ? h("div", { class: "campo" }, h("label", { for: "c-cedula" }, tr("Cédula")), refsCita.cedula) : null,
         h("div", { class: "campo" }, h("span", { class: "lb" }, tr("¿Es tu primera vez con nosotros?")), primera),
         h("div", { class: "campo" }, h("label", { for: "c-nota" }, tr("Nota para el doctor"), " ", h("span", { class: "opc" }, tr("(opcional)"))), refsCita.nota)),
@@ -458,30 +466,36 @@ EU.alListo(function (sitio) {
     refsCita.error = h("p", { class: "error-hoja", role: "alert", hidden: true });
     refsCita.enviar = h("a", { class: "boton wa ancho", href: "https://wa.me/" + EU.whatsapp(), target: "_blank", rel: "noopener", "data-eu-boton": "", onclick: enviarCita },
       icono("calendario"), tr("Solicitar cita por WhatsApp"));
-    reemplazar($("cita-pie"), refsCita.error, refsCita.enviar);
+    refsCita.apartar = h("button", { class: "boton ancho", type: "button", "data-eu-boton": "", onclick: apartarCita }, icono("calendario"), tr("Apartar mi hora"));
+    reemplazar($("cita-pie"), refsCita.error, EU.agenda && EU.agenda.activa ? refsCita.apartar : refsCita.enviar);
     pintarDias(dias);
     pintarResumen();
   }
   function pintarDias(dias) {
+    if (!refsCita.dias || !refsCita.dias.isConnected) return;
     dias = dias || diasDisponibles();
+    if (!dias.some((d) => d.clave === cita.dia && d.libres)) { const p = dias.find((d) => d.libres); cita.dia = p ? p.clave : ""; }
     const dsem = fmt({ weekday: "short" }), dmes = fmt({ month: "short" });
     reemplazar(refsCita.dias, dias.map((d) => h("button", {
-      class: "dia", type: "button", disabled: !d.horas.length, "aria-pressed": String(d.clave === cita.dia),
-      "aria-label": fmt({ weekday: "long", day: "numeric", month: "long" }).format(d.fecha) + (d.horas.length ? "" : ". " + tr("Sin horas disponibles")),
+      class: "dia", type: "button", disabled: !d.libres, "aria-pressed": String(d.clave === cita.dia),
+      "aria-label": fmt({ weekday: "long", day: "numeric", month: "long" }).format(d.fecha) + (d.libres ? "" : ". " + tr("Sin horas disponibles")),
       onclick: () => { cita.dia = d.clave; cita.hora = null; pintarDias(dias); pintarResumen(); },
     }, h("small", null, dsem.format(d.fecha).replace(".", "")), h("b", null, String(d.fecha.getDate())), h("i", null, dmes.format(d.fecha).replace(".", "")))));
     const elegido = dias.find((d) => d.clave === cita.dia);
     refsCita.mes.textContent = elegido ? fmt({ weekday: "long", day: "numeric", month: "long" }).format(elegido.fecha) : "";
     const btn = refsCita.dias.querySelector('[aria-pressed="true"]');
     if (btn) requestAnimationFrame(() => { refsCita.dias.scrollLeft = Math.max(0, btn.offsetLeft - refsCita.dias.offsetLeft - 18); });
+    if (elegido && cita.hora != null && !elegido.horas.some((x) => x.m === cita.hora && x.libre)) cita.hora = null;
     pintarHoras(elegido);
+    pintarResumen();
   }
   function pintarHoras(d) {
     if (!d) { reemplazar(refsCita.horas, h("p", { class: "sin-horas" }, tr("No hay horas disponibles en los próximos días. Escríbenos por WhatsApp y te buscamos un espacio."))); return; }
-    const manana = d.horas.filter((m) => m < 12 * 60), tarde = d.horas.filter((m) => m >= 12 * 60);
+    const manana = d.horas.filter((x) => x.m < 12 * 60), tarde = d.horas.filter((x) => x.m >= 12 * 60);
     const grupo = (titulo, lista) => lista.length ? [h("p", { class: "franja-t" }, icono("reloj"), tr(titulo)),
-      h("div", { class: "horas", role: "group", "aria-label": tr(titulo) }, lista.map((m) => h("button", { class: "hora", type: "button", "aria-pressed": String(cita.hora === m),
-        onclick: (e) => { cita.hora = m; refsCita.horas.querySelectorAll(".hora").forEach((b) => b.setAttribute("aria-pressed", String(b === e.currentTarget))); ocultarError(); pintarResumen(); } }, textoHora(m))))] : null;
+      h("div", { class: "horas", role: "group", "aria-label": tr(titulo) }, lista.map((x) => h("button", { class: "hora" + (x.libre ? "" : " ocupada"), type: "button", disabled: !x.libre,
+        "aria-pressed": String(cita.hora === x.m), "aria-label": textoHora(x.m) + (x.libre ? "" : ". " + tr("Ocupada")),
+        onclick: (e) => { cita.hora = x.m; refsCita.horas.querySelectorAll(".hora").forEach((b) => b.setAttribute("aria-pressed", String(b === e.currentTarget))); ocultarError(); pintarResumen(); } }, textoHora(x.m))))] : null;
     reemplazar(refsCita.horas, grupo("Mañana", manana), grupo("Tarde", tarde));
   }
   function pintarResumen() {
@@ -504,19 +518,21 @@ EU.alListo(function (sitio) {
     const t = buscar(cita.trat);
     const doc = DOCS.find((d) => d.id === cita.doc);
     let m = "🦷 *Solicitud de cita — " + sitio.nombre + "*\n\n";
+    if (cita.apartada) m += "✅ *Ya aparté esta hora en la agenda de la página.*\n\n";
     m += "*Paciente:* " + limpiar(refsCita.nombre.value, 80) + "\n";
+    if (limpiar(refsCita.telefono && refsCita.telefono.value, 20)) m += "*Teléfono:* " + limpiar(refsCita.telefono.value, 20) + "\n";
     if (refsCita.cedula && limpiar(refsCita.cedula.value, 14)) m += "*Cédula:* " + limpiar(refsCita.cedula.value, 14) + "\n";
     if (cita.primera) m += "*Primera vez:* " + (cita.primera === "si" ? "Sí" : "No") + "\n";
     m += "*Motivo:* " + nombreTrat(cita.trat) + (t ? " (" + (t.desde ? "desde " : "") + usd(precio(t)) + ")" : "") + "\n";
     if (DOCS.length > 1) m += "*Con:* " + (doc ? doc.nombre : "Quien esté disponible") + "\n";
     if (f) m += "*Día:* " + fmt({ weekday: "long", day: "numeric", month: "long", year: "numeric" }, "es-VE").format(f) + "\n";
-    if (cita.hora != null) m += "*Hora:* " + textoHora(cita.hora) + "\n";
+    if (cita.hora != null) m += "*Hora:* " + textoHora(cita.hora) + (cita.apartada ? " a " + textoHora(cita.hora + duracionCita()) : "") + "\n";
     if (cita.trat === "presupuesto" && presupuesto.size) {
       m += "\n*Mi presupuesto:*\n" + lineasPresu().join("\n") + "\n";
     }
     const nota = limpiar(refsCita.nota.value, 300);
     if (nota) m += "\n*Nota:* " + nota + "\n";
-    m += "\n_Solicitud enviada desde la página. Quedo atento(a) a la confirmación._";
+    m += cita.apartada ? "\n_Quedo atento(a) a la confirmación._" : "\n_Solicitud enviada desde la página. Quedo atento(a) a la confirmación._";
     return m;
   }
   function armarEnlaceCita() { if (refsCita.enviar) refsCita.enviar.href = EU.wa(mensajeCita()); }
@@ -525,22 +541,78 @@ EU.alListo(function (sitio) {
     refsCita.error.hidden = false;
     if (el) { el.classList.add("error"); el.scrollIntoView({ block: "center", behavior: sinMovimiento() ? "auto" : "smooth" }); if (el.focus) el.focus({ preventScroll: true }); }
   }
-  function enviarCita(e) {
-    if (!cita.trat) { e.preventDefault(); errorCita("Elige el motivo de tu cita.", $("c-trat")); return; }
-    if (!cita.dia) { e.preventDefault(); errorCita("No hay horas disponibles en los próximos días. Escríbenos por WhatsApp y te buscamos un espacio."); return; }
-    if (cita.hora == null) { e.preventDefault(); errorCita("Elige la hora de tu cita."); refsCita.horas.scrollIntoView({ block: "center", behavior: sinMovimiento() ? "auto" : "smooth" }); return; }
-    if (limpiar(refsCita.nombre.value, 80).length < 3) { e.preventDefault(); errorCita("Escribe el nombre del paciente.", refsCita.nombre); return; }
+  // Devuelve true si falta algo (y lo muestra)
+  function faltaAlgo() {
+    if (!cita.trat) { errorCita("Elige el motivo de tu cita.", $("c-trat")); return true; }
+    if (!cita.dia) { errorCita("No hay horas disponibles en los próximos días. Escríbenos por WhatsApp y te buscamos un espacio."); return true; }
+    if (cita.hora == null) { errorCita("Elige la hora de tu cita."); refsCita.horas.scrollIntoView({ block: "center", behavior: sinMovimiento() ? "auto" : "smooth" }); return true; }
+    if (limpiar(refsCita.nombre.value, 80).length < 3) { errorCita("Escribe el nombre del paciente.", refsCita.nombre); return true; }
+    if (refsCita.telefono.value.replace(/\D/g, "").length < 10) { errorCita("Escribe tu teléfono completo, por ejemplo 0414 123 4567.", refsCita.telefono); return true; }
     if (refsCita.cedula) {
       const ced = limpiar(refsCita.cedula.value, 14).replace(/^[VEJvej][-\s.]*/, "").replace(/\./g, "");
-      if (!/^\d{5,10}$/.test(ced)) { e.preventDefault(); errorCita(ced ? "Revisa la cédula: escribe solo los números." : "Escribe la cédula del paciente.", refsCita.cedula); return; }
+      if (!/^\d{5,10}$/.test(ced)) { errorCita(ced ? "Revisa la cédula: escribe solo los números." : "Escribe la cédula del paciente.", refsCita.cedula); return true; }
     }
-    if (EU.enPanel) { e.preventDefault(); avisar("En la vista previa no se envían mensajes."); return; }
-    armarEnlaceCita();
+    return false;
+  }
+  function recordarPaciente() {
     const t = buscar(cita.trat);
     EU.registrarPedido({ items: [{ nombre: "Cita: " + nombreTrat(cita.trat), cantidad: 1, precio: t ? precio(t) : 0 }], total: t ? precio(t) : 0, tipo: "Cita" });
     memoria.recordar({ nombre: refsCita.nombre.value });
-    guardar({ nombre: limpiar(refsCita.nombre.value, 80), cedula: refsCita.cedula ? limpiar(refsCita.cedula.value, 14) : "" });
+    guardar({ nombre: limpiar(refsCita.nombre.value, 80), telefono: limpiar(refsCita.telefono.value, 20), cedula: refsCita.cedula ? limpiar(refsCita.cedula.value, 14) : "" });
+  }
+  function enviarCita(e) {
+    if (faltaAlgo()) { e.preventDefault(); return; }
+    if (EU.enPanel) { e.preventDefault(); avisar("En la vista previa no se envían mensajes."); return; }
+    armarEnlaceCita();
+    recordarPaciente();
     setTimeout(mostrarCitaEnviada, 400);
+  }
+  // Con agenda: primero se aparta la hora en la base de datos, después se avisa por WhatsApp
+  async function apartarCita() {
+    if (faltaAlgo()) return;
+    const f = desdeClave(cita.dia);
+    const ini = new Date(f.getFullYear(), f.getMonth(), f.getDate(), Math.floor(cita.hora / 60), cita.hora % 60);
+    const fin = new Date(ini.getTime() + duracionCita() * 60000);
+    const t = buscar(cita.trat), doc = DOCS.find((d) => d.id === cita.doc);
+    const boton = refsCita.apartar;
+    boton.disabled = true; boton.lastChild.textContent = tr("Apartando tu hora…");
+    try {
+      await EU.agenda.reservar({
+        p_sitio: sitio.id, p_inicio: ini.toISOString(), p_fin: fin.toISOString(), p_recurso: cita.doc || "", p_recurso_nombre: doc ? doc.nombre : "",
+        p_servicio: nombreTrat(cita.trat), p_cliente: limpiar(refsCita.nombre.value, 80), p_telefono: limpiar(refsCita.telefono.value, 20),
+        p_nota: limpiar(refsCita.nota.value, 300), p_capacidad: CUPO,
+        p_datos: { cedula: refsCita.cedula ? limpiar(refsCita.cedula.value, 14) : "", primera: cita.primera, precio: t ? precio(t) : null, desde: !!(t && t.desde), minutos: duracionCita() },
+      });
+      cita.apartada = true;
+      recordarPaciente();
+      mostrarCitaApartada();
+    } catch (err) {
+      boton.disabled = false; boton.lastChild.textContent = tr("Apartar mi hora");
+      if (EU.agenda.esOcupada(err)) {
+        await EU.agenda.cargar(CITA.dias, true);
+        cita.hora = null; pintarDias();
+        errorCita("Esa hora ya se ocupó. Elige otra, por favor.");
+      } else if (err.red) {
+        // Sin conexión con la agenda: que igual pueda pedir la cita por WhatsApp
+        errorCita("No pudimos apartar la hora en línea. Envía tu solicitud por WhatsApp y te confirmamos.");
+        reemplazar($("cita-pie"), refsCita.error, refsCita.enviar);
+        armarEnlaceCita();
+      } else errorCita(err.message);
+    }
+  }
+  function mostrarCitaApartada() {
+    const f = desdeClave(cita.dia);
+    armarEnlaceCita();
+    const href = refsCita.enviar.href;
+    reemplazar($("cita-cuerpo"), h("div", { class: "listo" }, h("div", { class: "ok" }, icono("check")),
+      h("h3", null, tr("¡Tu hora quedó apartada!")),
+      h("p", null, tr("Ya está en la agenda del consultorio. Envíanos el aviso por WhatsApp y te confirmamos.")),
+      h("div", { class: "resumen-cita", style: "text-align:left;margin-top:18px" }, icono("calendario"),
+        h("div", null, h("b", null, fmt({ weekday: "long", day: "numeric", month: "long" }).format(f) + " · " + textoHora(cita.hora)), h("span", null, tr(nombreTrat(cita.trat)))))));
+    reemplazar($("cita-pie"),
+      h("a", { class: "boton wa ancho", href, target: "_blank", rel: "noopener" }, tr("Enviar aviso por WhatsApp")),
+      h("button", { class: "boton sec ancho", type: "button", "data-cerrar": "" }, tr("Listo")));
+    cita.hora = null; cita.apartada = false;
   }
   function mostrarCitaEnviada() {
     const f = desdeClave(cita.dia);
@@ -701,6 +773,14 @@ EU.alListo(function (sitio) {
       "Con quien esté disponible": ["Whoever is available", "Com quem estiver disponível", "Con chi è disponibile"],
       "Elige el día": ["Choose the day", "Escolha o dia", "Scegli il giorno"],
       "Elige la hora": ["Choose the time", "Escolha a hora", "Scegli l'ora"],
+      "Teléfono (WhatsApp)": ["Phone (WhatsApp)", "Telefone (WhatsApp)", "Telefono (WhatsApp)"], "Ej: 0414 123 4567": ["E.g. 0414 123 4567", "Ex: 0414 123 4567", "Es: 0414 123 4567"],
+      "Apartar mi hora": ["Book my time", "Reservar meu horário", "Prenota il mio orario"], "Apartando tu hora…": ["Booking your time…", "Reservando seu horário…", "Prenotazione in corso…"],
+      "Ocupada": ["Taken", "Ocupado", "Occupato"], "Esa hora ya se ocupó. Elige otra, por favor.": ["That time was just taken. Please choose another.", "Esse horário acabou de ser ocupado. Escolha outro, por favor.", "Quell'orario è stato appena preso. Scegline un altro, per favore."],
+      "Escribe tu teléfono completo, por ejemplo 0414 123 4567.": ["Enter your full phone number, e.g. 0414 123 4567.", "Escreva seu telefone completo, por exemplo 0414 123 4567.", "Scrivi il numero completo, ad esempio 0414 123 4567."],
+      "No pudimos apartar la hora en línea. Envía tu solicitud por WhatsApp y te confirmamos.": ["We couldn't book the time online. Send your request on WhatsApp and we'll confirm.", "Não conseguimos reservar o horário online. Envie sua solicitação pelo WhatsApp e confirmamos.", "Non siamo riusciti a prenotare online. Invia la richiesta su WhatsApp e ti confermiamo."],
+      "¡Tu hora quedó apartada!": ["Your time is booked!", "Seu horário está reservado!", "Il tuo orario è prenotato!"],
+      "Ya está en la agenda del consultorio. Envíanos el aviso por WhatsApp y te confirmamos.": ["It's in the clinic's schedule. Send us the notice on WhatsApp and we'll confirm.", "Já está na agenda do consultório. Envie o aviso pelo WhatsApp e confirmamos.", "È nell'agenda dello studio. Inviaci l'avviso su WhatsApp e ti confermiamo."],
+      "Enviar aviso por WhatsApp": ["Send notice on WhatsApp", "Enviar aviso pelo WhatsApp", "Invia avviso su WhatsApp"],
       "Nombre y apellido": ["First and last name", "Nome e sobrenome", "Nome e cognome"],
       "Ej: 12345678": ["E.g. 12345678", "Ex: 12345678", "Es: 12345678"],
       "Ej: me duele una muela del lado derecho": ["E.g. a molar on the right side hurts", "Ex: dói um dente do lado direito", "Es: mi fa male un molare a destra"],

@@ -166,6 +166,7 @@
       else if (EU.idiomaCambiar && !params.get("lang") && EU.idioma && idiomaCuenta !== EU.idioma) { EU.idiomaCambiar(idiomaCuenta); return; }
       pintarPanel();
       revisarCodigo();
+      cargarCitas(true);
       avisarRegistro();
       if (params.get("bienvenida")) { quitarParametro("bienvenida"); bienvenida(); }
     } catch (err) {
@@ -193,6 +194,7 @@
     if (sucio() && !confirm("Tienes cambios sin guardar en " + S.nombre + ". ¿Cambiar de página de todas formas?")) return;
     try { localStorage.removeItem(llaveBorrador()); } catch (_) { /* nada */ }
     S.borrador = null; S.seccion = "hoy";
+    S.citas = undefined; S.citasT = 0; S.citasPasadas = null; S.citasError = "";
     cargar(slug);
   }
 
@@ -439,6 +441,7 @@
     };
     return [
       hoy,
+      ...(P.agenda ? [{ id: "agenda", titulo: "Agenda", intro: "Las citas que te apartan desde tu página y las que agregas tú.", especial: "agenda" }] : []),
       { id: "pedidos-recibidos", titulo: TX.pedidos || "Mis pedidos", intro: TX.pedidosIntro || "Los pedidos que te mandan desde tu página.", especial: "pedidos" },
       ...propias, negocio, pedidos, ...(P.sinPromos ? [] : [promos]), apariencia,
       { id: "compartir", titulo: "Compartir", intro: "Tu enlace, cómo se ve en WhatsApp y tu código QR.", especial: "compartir" },
@@ -513,7 +516,8 @@
     refs.nav.replaceChildren(...secciones().map((s) => h("button", {
       type: "button", "aria-current": s.id === S.seccion ? "page" : null,
       onclick: () => { S.seccion = s.id; pintarNav(); pintarSeccion(); scrollTo({ top: 0, behavior: EU.reducido ? "auto" : "smooth" }); },
-    }, s.titulo, s.especial === "suscripcion" && est.id !== "activa" ? h("span", { class: "punto", "aria-label": "Revisa" }) : null)));
+    }, s.titulo, s.especial === "suscripcion" && est.id !== "activa" ? h("span", { class: "punto", "aria-label": "Revisa" }) : null,
+      s.especial === "agenda" && citasPorConfirmar() ? h("span", { class: "nav-cuenta", "aria-label": citasPorConfirmar() + " por confirmar" }, String(citasPorConfirmar())) : null)));
     const act = refs.nav.querySelector('[aria-current="page"]');
     if (act) act.scrollIntoView({ block: "nearest", inline: "center" });
   }
@@ -538,12 +542,15 @@
           h("button", { class: "btn btn-plano btn-chico", type: "button", onclick: () => irA("suscripcion") }, "Ver los planes")));
       }
     }
-    if (s.id === "hoy") cont.push(...primerosPasos(), invitarApp(), resumenHoy());
+    if (s.id === "hoy") cont.push(...primerosPasos(), resumenAgendaHoy(), invitarApp(), resumenHoy());
+    // Al entrar a la agenda (o a Hoy) se traen las citas nuevas si lo cargado tiene más de 30 segundos
+    if (S.P.agenda && (s.id === "hoy" || s.especial === "agenda")) setTimeout(() => cargarCitas(false), 0);
     if (s.especial === "suscripcion") cont.push(...pintarSuscripcion());
     else if (s.especial === "paginas") cont.push(...pintarPaginas());
     else if (s.especial === "pedidos") cont.push(...pintarPedidos());
     else if (s.especial === "compartir") cont.push(...pintarCompartir());
     else if (s.especial === "ayuda") cont.push(...pintarAyuda());
+    else if (s.especial === "agenda") cont.push(...pintarAgenda());
     else s.hojas.forEach((hj) => cont.push(h("section", { class: "hoja" },
       hj.titulo ? h("div", { class: "hoja-cab" }, h("h2", {}, hj.titulo), hj.ayuda ? h("p", {}, hj.ayuda) : null) : null,
       S.editor.campos(hj.campos))));
@@ -845,6 +852,224 @@
   }
 
   /* ---------- Compartir ---------- */
+  /* ---------- Agenda (plantillas con citas: Consultorio y Barbería) ----------
+     Las citas que la página aparta (eu_reservar_cita) y las que agrega el dueño, por día. Confirmar abre
+     WhatsApp con el mensaje para el cliente; cancelar libera la hora en la página. «Bloquear horas»
+     aparta ratos sin citas (almuerzo, vacaciones), para un profesional o para todo el negocio. */
+  const ESTADOS_CITA = { pendiente: ["Por confirmar", "ambar"], confirmada: ["Confirmada", "verde"], atendida: ["Atendida", "gris"], cancelada: ["Cancelada", "rojo"], bloqueo: ["Horas bloqueadas", "gris"] };
+  const pad2 = (n) => String(n).padStart(2, "0");
+  const horaDe = (d) => EU.hora(pad2(d.getHours()) + ":" + pad2(d.getMinutes()));
+  const claveDe = (d) => d.getFullYear() + "-" + pad2(d.getMonth() + 1) + "-" + pad2(d.getDate());
+  // La fecha en el idioma del panel; «es» la deja en español (para los mensajes al cliente)
+  const diaLargo = (d, es) => d.toLocaleDateString(!es && EU.idioma && EU.idioma !== "es" && EU.idiomaInfo ? EU.idiomaInfo.locale : "es-VE", { weekday: "long", day: "numeric", month: "long" });
+  const telWa = (t) => { let d = EU.soloNumeros(t); if (d.startsWith("0")) d = "58" + d.slice(1); return d; };
+  const equipoAgenda = () => ((S.borrador && S.borrador.equipo && (S.borrador.equipo.doctores || S.borrador.equipo.barberos)) || []).filter((x) => x && x.id && String(x.nombre || "").trim());
+  const citasPorConfirmar = () => (S.citas || []).filter((c) => c.estado === "pendiente" && new Date(c.fin) > new Date()).length;
+  let agendaReloj = null, citasEnCamino = null;
+  function cargarCitas(forzar) {
+    if (!S.P || !S.P.agenda) return Promise.resolve();
+    if (citasEnCamino) return citasEnCamino;
+    if (!forzar && S.citasT && Date.now() - S.citasT < 30000) return Promise.resolve();
+    citasEnCamino = traerCitas().finally(() => { citasEnCamino = null; });
+    return citasEnCamino;
+  }
+  async function traerCitas() {
+    const hoy = new Date(); hoy.setHours(0, 0, 0, 0);
+    try {
+      S.citas = (await api.select("eu_citas", "select=*&sitio_id=eq." + S.sitio.id + "&fin=gte." + encodeURIComponent(hoy.toISOString()) + "&order=inicio.asc&limit=600")) || [];
+      S.citasT = Date.now(); S.citasError = "";
+    } catch (err) { S.citasError = err.message; S.citasT = Date.now(); if (!S.citas) S.citas = []; }
+    pintarNav();
+    // No se vuelve a pintar mientras escribe en un campo
+    const escribiendo = document.activeElement && refs.editor && refs.editor.contains(document.activeElement) && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName);
+    if ((S.seccion === "agenda" || S.seccion === "hoy") && !escribiendo) pintarSeccion();
+    // Mientras está en la agenda, se actualiza sola cada minuto
+    clearTimeout(agendaReloj);
+    agendaReloj = setTimeout(() => { if (S.seccion === "agenda" && !document.hidden) cargarCitas(true); }, 60000);
+  }
+  async function cargarPasadas() {
+    const hoy = new Date(); hoy.setHours(0, 0, 0, 0);
+    const desde = new Date(hoy.getTime() - 60 * 86400000);
+    try { S.citasPasadas = ((await api.select("eu_citas", "select=*&sitio_id=eq." + S.sitio.id + "&inicio=gte." + encodeURIComponent(desde.toISOString()) + "&fin=lt." + encodeURIComponent(hoy.toISOString()) + "&order=inicio.desc&limit=400")) || []); }
+    catch (err) { S.citasPasadas = []; EU.aviso(err.message, true); }
+    if (S.seccion === "agenda") pintarSeccion();
+  }
+  function tarjetaCita(ci) {
+    const ini = new Date(ci.inicio), fin = new Date(ci.fin);
+    const [txt, tono] = ESTADOS_CITA[ci.estado] || ESTADOS_CITA.pendiente;
+    const tel = telWa(ci.telefono), cuando = diaLargo(ini, true) + " a las " + horaDe(ini);
+    const wa = (t) => (tel.length >= 10 ? "https://wa.me/" + tel + "?text=" + encodeURIComponent(t) : null);
+    const msj = {
+      confirmar: "Hola " + ci.cliente + ", te confirmamos tu cita en " + S.nombre + " el " + cuando + (ci.servicio ? " (" + ci.servicio + ")" : "") + (ci.recurso_nombre ? " con " + ci.recurso_nombre : "") + ". ¡Te esperamos!",
+      recordar: "Hola " + ci.cliente + ", te recordamos tu cita en " + S.nombre + " el " + cuando + ". Si no puedes venir, avísanos por aquí, por favor.",
+      cancelar: "Hola " + ci.cliente + ", te escribimos de " + S.nombre + ": lamentablemente tu cita del " + cuando + " no se podrá realizar. Escríbenos y te buscamos otra hora.",
+    };
+    const cambiar = async (estado) => {
+      try { await api.actualizar("eu_citas", "id=eq." + ci.id, { estado, actualizado: new Date().toISOString() }); ci.estado = estado; pintarNav(); pintarSeccion(); }
+      catch (err) { EU.aviso(err.message, true); }
+    };
+    const boton = (texto, accion, clase) => h("button", { class: "btn btn-chico " + (clase || "btn-sec"), type: "button", onclick: accion }, texto);
+    const enlace = (texto, href, clase, alTocar) => href ? h("a", { class: "btn btn-chico " + (clase || "btn-sec"), href, target: "_blank", rel: "noopener", onclick: alTocar }, texto) : null;
+    const cancelar = () => { if (confirm(EU.t ? EU.t("¿Cancelar esta cita? La hora vuelve a quedar libre en tu página.") : "¿Cancelar esta cita? La hora vuelve a quedar libre en tu página.")) cambiar("cancelada"); };
+    const pasada = fin < new Date();
+    let acciones = [];
+    if (ci.estado === "bloqueo") acciones = [boton("Quitar el bloqueo", async () => { try { await api.borrar("eu_citas", "id=eq." + ci.id); S.citas = S.citas.filter((x) => x.id !== ci.id); pintarNav(); pintarSeccion(); } catch (err) { EU.aviso(err.message, true); } })];
+    else if (ci.estado === "pendiente") acciones = [tel.length >= 10 ? enlace("Confirmar por WhatsApp", wa(msj.confirmar), "btn-verde", () => cambiar("confirmada")) : boton("Confirmar", () => cambiar("confirmada"), ""), boton("Cancelar", cancelar, "btn-plano")];
+    else if (ci.estado === "confirmada") acciones = [pasada ? boton("Ya vino", () => cambiar("atendida"), "") : enlace("Recordarle por WhatsApp", wa(msj.recordar)), !pasada ? boton("Ya vino", () => cambiar("atendida")) : null, boton("Cancelar", cancelar, "btn-plano")];
+    else if (ci.estado === "cancelada") acciones = [enlace("Avisarle por WhatsApp", wa(msj.cancelar))];
+    const d = ci.datos || {};
+    const extras = [d.cedula ? "Cédula " + d.cedula : "", d.primera === "si" ? "Primera vez" : d.primera === "no" ? "Ya es paciente" : "", d.precio != null && d.precio !== "" ? (d.desde ? "desde " : "") + EU.usd(d.precio) : d.total ? (d.desde ? "desde " : "") + EU.usd(d.total) : ""].filter(Boolean);
+    return h("article", { class: "cita-fila estado-" + ci.estado },
+      h("div", { class: "cita-hora" }, h("b", {}, horaDe(ini)), h("span", {}, horaDe(fin))),
+      h("div", { class: "cita-txt" },
+        h("div", { class: "cita-cab" }, h("b", ci.cliente ? { "data-no-traducir": "" } : {}, ci.estado === "bloqueo" ? (ci.cliente || "Horas bloqueadas") : ci.cliente || "Sin nombre"), h("span", { class: "chip-estado " + tono }, txt)),
+        ci.servicio ? h("span", {}, ci.servicio) : null,
+        ci.recurso_nombre ? h("span", {}, "Con", " ", h("span", { "data-no-traducir": "" }, ci.recurso_nombre)) : ci.estado === "bloqueo" ? h("span", {}, "Todo el negocio") : null,
+        ci.telefono ? h("span", {}, h("a", { href: "https://wa.me/" + tel, target: "_blank", rel: "noopener" }, EU.telefonoVisible(tel))) : null,
+        extras.length ? h("span", { class: "suave chico" }, extras.join(" · ")) : null,
+        ci.nota ? h("span", { class: "cita-nota", "data-no-traducir": "" }, "“" + ci.nota + "”") : null,
+        ci.origen === "panel" && ci.estado !== "bloqueo" ? h("span", { class: "suave chico" }, "La agregaste tú") : null,
+        acciones.filter(Boolean).length ? h("div", { class: "acciones" }, acciones) : null));
+  }
+  function pintarAgenda() {
+    const out = [];
+    const filtro = S.agendaFiltro || "proximas";
+    const pend = citasPorConfirmar();
+    const seg = h("div", { class: "segmento", role: "group", "aria-label": "Qué citas ver" },
+      [["proximas", "Próximas"], ["pendientes", "Por confirmar"], ["pasadas", "Pasadas"]].map(([id, t]) =>
+        h("button", { type: "button", "aria-pressed": String(filtro === id), onclick: () => { S.agendaFiltro = id; if (id === "pasadas" && !S.citasPasadas) cargarPasadas(); pintarSeccion(); } }, t,
+          id === "pendientes" && pend ? h("span", { class: "nav-cuenta" }, String(pend)) : null)));
+    out.push(h("section", { class: "hoja agenda-cab" },
+      h("div", { class: "acciones" },
+        h("button", { class: "btn btn-chico", type: "button", onclick: () => formularioCita("cita") }, "Agregar una cita"),
+        h("button", { class: "btn btn-sec btn-chico", type: "button", onclick: () => formularioCita("bloqueo") }, "Bloquear horas"),
+        h("button", { class: "btn btn-plano btn-chico", type: "button", onclick: () => cargarCitas(true) }, "Actualizar")),
+      seg,
+      h("p", { class: "ayuda" }, "Las citas que piden en tu página se apartan solas y esa hora ya no le sale a nadie más. Confírmalas para avisarle al cliente por WhatsApp.")));
+    if (S.citasError) out.push(h("p", { class: "banda rojo" }, "No pudimos cargar tu agenda. " + S.citasError));
+    if (S.citas === undefined || (filtro === "pasadas" && !S.citasPasadas)) { out.push(h("section", { class: "hoja" }, h("p", { class: "suave" }, h("span", { class: "punto-carga" }), "Cargando tu agenda"))); return out; }
+    let lista = filtro === "pasadas" ? S.citasPasadas : S.citas;
+    if (filtro === "pendientes") lista = lista.filter((c) => c.estado === "pendiente" && new Date(c.fin) > new Date());
+    if (!lista.length) {
+      out.push(h("section", { class: "hoja vacio-pedidos" }, h("h2", {}, filtro === "pendientes" ? "No tienes citas por confirmar" : filtro === "pasadas" ? "No hay citas en los últimos 60 días" : "Todavía no tienes citas"),
+        filtro === "proximas" ? h("p", { class: "suave" }, "Comparte tu enlace para que te pidan citas, o agrega tú las que te piden por teléfono.") : null));
+      return out;
+    }
+    const hoyK = claveDe(new Date()), mananaK = claveDe(new Date(Date.now() + 86400000));
+    const dias = [];
+    lista.forEach((c) => { const k = claveDe(new Date(c.inicio)); let g = dias.find((x) => x.k === k); if (!g) { g = { k, fecha: new Date(c.inicio), citas: [] }; dias.push(g); } g.citas.push(c); });
+    dias.forEach((g) => {
+      const n = g.citas.filter((c) => !["cancelada", "bloqueo"].includes(c.estado)).length;
+      const titulo = (g.k === hoyK ? "Hoy · " : g.k === mananaK ? "Mañana · " : "") + diaLargo(g.fecha);
+      out.push(h("section", { class: "hoja agenda-dia" },
+        h("div", { class: "hoja-fila" }, h("h2", { class: "primera-mayus" }, titulo), h("span", { class: "suave chico" }, n === 1 ? "1 cita" : n + " citas")),
+        h("div", { class: "agenda-lista" }, g.citas.map(tarjetaCita))));
+    });
+    return out;
+  }
+  function resumenAgendaHoy() {
+    if (!S.P || !S.P.agenda || !S.citas) return null;
+    const hoyK = claveDe(new Date()), ahora = new Date();
+    const deHoy = S.citas.filter((c) => !["cancelada", "bloqueo"].includes(c.estado) && claveDe(new Date(c.inicio)) === hoyK);
+    const pend = citasPorConfirmar();
+    const proximas = deHoy.filter((c) => new Date(c.fin) > ahora).slice(0, 4);
+    return h("section", { class: "hoja" },
+      h("div", { class: "hoja-fila" }, h("h2", {}, "Agenda de hoy"), h("button", { class: "btn btn-sec btn-chico", type: "button", onclick: () => irA("agenda") }, "Ver la agenda")),
+      h("p", { class: pend ? "banda ambar" : "suave" }, (deHoy.length === 1 ? "1 cita hoy" : deHoy.length + " citas hoy") + (pend ? " · " + (pend === 1 ? "1 por confirmar" : pend + " por confirmar") : "")),
+      proximas.length ? h("ul", { class: "agenda-mini" }, proximas.map((c) => h("li", {}, h("b", {}, horaDe(new Date(c.inicio))),
+        h("span", { class: "agenda-mini-txt" }, h("span", { "data-no-traducir": "" }, c.cliente || ""), c.servicio ? h("span", { class: "suave" }, c.servicio) : null),
+        h("span", { class: "chip-estado " + (ESTADOS_CITA[c.estado] || ESTADOS_CITA.pendiente)[1] }, (ESTADOS_CITA[c.estado] || ESTADOS_CITA.pendiente)[0])))) : null);
+  }
+  function formularioCita(tipo) {
+    const bloqueo = tipo === "bloqueo";
+    const equipo = equipoAgenda();
+    const servicios = ((S.borrador.catalogo && S.borrador.catalogo.productos) || []).filter((x) => x && x.nombre);
+    const citasCfg = S.borrador.citas || {};
+    const paso = Math.max(10, Number(citasCfg.intervalo) || 30);
+    const hoyK = claveDe(new Date());
+    const ahora = new Date(); const sugerida = new Date(Math.ceil(ahora.getTime() / (paso * 60000)) * paso * 60000);
+    EU.modal({
+      titulo: bloqueo ? "Bloquear horas" : "Agregar una cita",
+      construir(m) {
+        const cliente = h("input", { class: "entrada", id: "ag-cliente", maxlength: 80, placeholder: bloqueo ? "Ej: Almuerzo, vacaciones, curso" : "Nombre y apellido" });
+        const telefono = bloqueo ? null : h("input", { class: "entrada", id: "ag-tel", type: "tel", inputmode: "tel", maxlength: 20, placeholder: "Ej: 0414 123 4567" });
+        const servicio = bloqueo ? null : h("select", { class: "entrada", id: "ag-serv" }, h("option", { value: "" }, "Elige el servicio (opcional)"), servicios.map((x) => h("option", { value: x.id }, x.nombre)));
+        const quien = equipo.length > 1 || (bloqueo && equipo.length) ? h("select", { class: "entrada", id: "ag-quien" },
+          h("option", { value: "" }, bloqueo ? "Todo el negocio" : "El que esté libre"), equipo.map((x) => h("option", { value: x.id }, x.nombre))) : null;
+        const dia = h("input", { class: "entrada", id: "ag-dia", type: "date", min: hoyK, value: claveDe(sugerida) });
+        const hastaDia = bloqueo ? h("input", { class: "entrada", id: "ag-hasta-dia", type: "date", min: hoyK, value: claveDe(sugerida) }) : null;
+        const todoDia = bloqueo ? h("input", { type: "checkbox", id: "ag-todo", role: "switch" }) : null;
+        const hora = h("input", { class: "entrada", id: "ag-hora", type: "time", step: 300, value: pad2(sugerida.getHours()) + ":" + pad2(sugerida.getMinutes()) });
+        const horaFin = bloqueo ? h("input", { class: "entrada", id: "ag-fin", type: "time", step: 300, value: pad2((sugerida.getHours() + 1) % 24) + ":" + pad2(sugerida.getMinutes()) }) : null;
+        const minutos = bloqueo ? null : h("input", { class: "entrada", id: "ag-min", type: "number", min: 5, max: 480, step: 5, value: paso });
+        const nota = bloqueo ? null : h("textarea", { class: "entrada", id: "ag-nota", rows: 2, maxlength: 300 });
+        if (servicio) servicio.addEventListener("change", () => { const s = servicios.find((x) => x.id === servicio.value); if (s && Number(s.duracion) > 0) minutos.value = Math.round(Number(s.duracion)); });
+        let filaHoras = null;
+        if (todoDia) todoDia.addEventListener("change", () => { filaHoras.hidden = todoDia.checked; });
+        const error = h("p", { class: "banda rojo", role: "alert", hidden: true });
+        const campo = (id, etq, el, ayuda) => h("div", { class: "campo" }, h("label", { for: id }, etq), el, ayuda ? h("p", { class: "ayuda" }, ayuda) : null);
+        m.cuerpo.append(h("div", { class: "campos" },
+          bloqueo ? h("p", { class: "ayuda" }, "En esas horas tu página no ofrece citas. Sirve para el almuerzo, una diligencia o tus vacaciones.") : null,
+          campo("ag-cliente", bloqueo ? "Motivo (opcional)" : "Cliente", cliente),
+          telefono ? campo("ag-tel", "Teléfono (opcional)", telefono, "Para avisarle por WhatsApp.") : null,
+          servicio ? campo("ag-serv", "Servicio", servicio) : null,
+          quien ? campo("ag-quien", bloqueo ? "¿Para quién?" : "¿Con quién?", quien) : null,
+          h("div", { class: "dos-col" }, campo("ag-dia", bloqueo ? "Desde el día" : "Día", dia), bloqueo ? campo("ag-hasta-dia", "Hasta el día", hastaDia) : campo("ag-hora", "Hora", hora)),
+          bloqueo ? h("label", { class: "interruptor" }, h("span", { class: "txt" }, h("b", {}, "Todo el día"), h("span", { class: "ayuda" }, "Según tu horario de atención")), todoDia) : null,
+          bloqueo ? (filaHoras = h("div", { class: "dos-col" }, campo("ag-hora", "Desde las", hora), campo("ag-fin", "Hasta las", horaFin))) : campo("ag-min", "Duración (minutos)", minutos),
+          nota ? campo("ag-nota", "Nota (opcional)", nota) : null,
+          error));
+        const guardarBtn = h("button", { class: "btn", type: "button" }, bloqueo ? "Bloquear" : "Agregar a la agenda");
+        m.pie.append(h("button", { class: "btn btn-sec", type: "button", onclick: m.cerrar }, "Cancelar"), guardarBtn);
+        const fecha = (k, hhmm) => { const [a, mm, d] = k.split("-").map(Number); const [hh, mi] = String(hhmm || "00:00").split(":").map(Number); return new Date(a, mm - 1, d, hh || 0, mi || 0); };
+        guardarBtn.addEventListener("click", async () => {
+          error.hidden = true;
+          const falla = (t) => { error.textContent = EU.t ? EU.t(t) : t; error.hidden = false; };
+          const quienId = quien ? quien.value : "", quienNom = quienId ? (equipo.find((x) => x.id === quienId) || {}).nombre || "" : "";
+          if (!dia.value) return falla("Elige el día.");
+          const filas = [];
+          if (bloqueo) {
+            const desdeD = fecha(dia.value), hastaD = fecha(hastaDia.value || dia.value);
+            if (hastaD < desdeD) return falla("El último día no puede ser antes del primero.");
+            if ((hastaD - desdeD) / 86400000 > 31) return falla("Bloquea como máximo 31 días a la vez.");
+            for (let d = new Date(desdeD); d <= hastaD; d.setDate(d.getDate() + 1)) {
+              let a, z;
+              if (todoDia.checked) {
+                const hor = (S.borrador.negocio && S.borrador.negocio.horario || {})[d.getDay()];
+                if (!Array.isArray(hor) || !hor[0]) continue; // ese día no abre
+                a = fecha(claveDe(d), hor[0]); z = fecha(claveDe(d), hor[1]); if (z <= a) z = new Date(z.getTime() + 86400000);
+              } else { a = fecha(claveDe(d), hora.value); z = fecha(claveDe(d), horaFin.value); if (z <= a) return falla("La hora final tiene que ser después de la inicial."); }
+              for (let t = a; t < z; t = new Date(Math.min(z, t.getTime() + 12 * 3600000))) {
+                filas.push({ sitio_id: S.sitio.id, inicio: t.toISOString(), fin: new Date(Math.min(z, t.getTime() + 12 * 3600000)).toISOString(), estado: "bloqueo", origen: "panel", recurso: quienId, recurso_nombre: quienNom, cliente: cliente.value.trim().slice(0, 80) || "Horas bloqueadas" });
+              }
+            }
+            if (!filas.length) return falla("Esos días no abres: no hay nada que bloquear.");
+          } else {
+            if (cliente.value.trim().length < 2) return falla("Escribe el nombre del cliente.");
+            if (!hora.value) return falla("Elige la hora.");
+            const ini = fecha(dia.value, hora.value), fin = new Date(ini.getTime() + Math.max(5, Math.min(480, Number(minutos.value) || paso)) * 60000);
+            const s = servicios.find((x) => x.id === (servicio && servicio.value));
+            // Aviso si ya hay citas a esa hora (el dueño puede agregarla igual)
+            const encima = (S.citas || []).filter((c) => c.estado !== "cancelada" && new Date(c.inicio) < fin && new Date(c.fin) > ini);
+            if ((encima.length >= Math.max(1, equipo.length) || (quienId && encima.some((c) => c.recurso === quienId))) &&
+              !confirm(EU.t ? EU.t("Ya hay citas o un bloqueo a esa hora. ¿Agregarla igual?") : "Ya hay citas o un bloqueo a esa hora. ¿Agregarla igual?")) return;
+            filas.push({ sitio_id: S.sitio.id, inicio: ini.toISOString(), fin: fin.toISOString(), estado: "confirmada", origen: "panel", recurso: quienId, recurso_nombre: quienNom,
+              cliente: cliente.value.trim().slice(0, 80), telefono: telefono.value.trim() ? telWa(telefono.value) : "", servicio: s ? s.nombre : "", nota: nota.value.trim().slice(0, 300) });
+          }
+          guardarBtn.disabled = true;
+          try {
+            await api.insertar("eu_citas", filas);
+            m.cerrar();
+            EU.aviso(bloqueo ? "Listo: esas horas ya no salen en tu página." : "Cita agregada a tu agenda.");
+            S.agendaFiltro = "proximas";
+            cargarCitas(true);
+          } catch (err) { falla(err.message); guardarBtn.disabled = false; }
+        });
+        setTimeout(() => cliente.focus(), 50);
+      },
+    });
+  }
+
   /* ---------- Primeros pasos ----------
      Lista arriba de Hoy con lo que necesita una página para empezar a recibir pedidos. Cada paso se
      marca solo al completarlo (con lo que el dueño tiene en el panel, guardado o no) y lleva directo al

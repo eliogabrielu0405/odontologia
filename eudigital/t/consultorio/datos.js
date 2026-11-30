@@ -34,8 +34,9 @@
     sinMascota: true,
     sinPromos: true,
     sinTipos: true,
+    agenda: true, // la página aparta las horas y el dueño las ve en «Agenda»
     textosPanel: {
-      pedidos: "Mis citas", pedidosIntro: "Las citas y los presupuestos que te piden desde tu página.",
+      pedidos: "Estadísticas", pedidosIntro: "Cuántas citas y presupuestos te piden desde tu página y lo más pedido.",
       whatsapp: "WhatsApp que recibe las citas", cerrado: "Hoy no atendemos", pasoCatalogo: "Pon tus tratamientos y precios",
       avisoCerrado: "Puedes pedir tu cita y te respondemos apenas abramos.",
       boton: "Agenda tu cita por WhatsApp", escanea: "Escanea y agenda tu cita", compartir: "Agenda tu cita aquí:", frase: "Agenda tu cita en línea y te confirmamos por WhatsApp.",

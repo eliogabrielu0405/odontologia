@@ -282,6 +282,7 @@ section.bloque{padding-top:60px;padding-bottom:8px}
 .horas{display:grid;grid-template-columns:repeat(auto-fill,minmax(86px,1fr));gap:8px;margin-bottom:10px}
 .hora{border:0;min-height:44px;border-radius:10px;background:var(--tarjeta);box-shadow:inset 0 0 0 1.5px var(--linea);font-weight:700;font-size:14px}
 .hora[aria-pressed="true"]{background:var(--oro);color:#161210;box-shadow:none}
+.hora.ocupada{opacity:.35;text-decoration:line-through;cursor:not-allowed;background:transparent}
 .sin-horas{padding:16px;border-radius:12px;background:var(--suave);color:var(--gris);font-size:14px;margin:0}
 .campo{display:grid;gap:6px;margin-bottom:12px}
 .campo label{font-size:13.5px;font-weight:700}
@@ -420,6 +421,7 @@ textarea.entrada{min-height:80px;resize:vertical}
 <script src="/core/idiomas.js"></script>
 <script src="/core/mapa.js"></script>
 <script src="/core/sitio.js"></script>
+<script src="/core/agenda.js"></script>
 <script src="/t/barberia/app.js"></script>
 </body>
 </html>

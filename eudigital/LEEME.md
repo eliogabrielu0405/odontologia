@@ -210,9 +210,9 @@ Página limpia y profesional para consultorios dentales (4 temas: Clínico, Azul
 - **Banner con fotos** que cambian solas (hasta 6; en el teléfono la foto va arriba, completa) con el estado (abierto o cerrado), un aviso en pastilla y los **datos de confianza** (+12 años, +4.000 pacientes…).
 - **Tratamientos** por categoría con ícono o foto, duración, precio (o «desde») y «se cobra por pieza, mensual…».
 - **Presupuesto al instante:** el paciente toca + en los tratamientos, cambia cantidades, ve el total en $ y Bs con tu aviso y tus planes de pago, y lo envía por WhatsApp o pide una evaluación.
-- **Agenda de citas:** elige el motivo, el doctor (si hay más de uno), el día y la hora. Las horas salen del horario de atención (Mi negocio → Horario), cada cuánto hay una hora, la anticipación, los días hacia adelante y el descanso del mediodía (Citas y presupuestos). Llega por WhatsApp como **solicitud** con nombre, cédula, si es primera vez y una nota; el consultorio la confirma. No reserva la hora sola: dos pacientes podrían pedir la misma y tú decides.
+- **Agenda de citas:** elige el motivo, el doctor (si hay más de uno), el día y la hora. Las horas salen del horario de atención (Mi negocio → Horario), cada cuánto hay una hora, la anticipación, los días hacia adelante y el descanso del mediodía (Citas y presupuestos). Al tocar «Apartar mi hora» la hora queda **apartada** y ya no le sale a nadie más (ver «Agenda de horas» más abajo); luego el paciente puede avisar por WhatsApp con nombre, cédula, si es primera vez y una nota.
 - **Fotos del consultorio** con visor a pantalla completa, **equipo** (foto, especialidad, estudios o registro), **opiniones** y **preguntas frecuentes**.
-- En el panel dice «Mis citas», «WhatsApp que recibe las citas» y «Hoy no atendemos», y no salen la mascota ni los cupones. Las citas y presupuestos enviados cuentan en «Mis citas».
+- En el panel tiene la pestaña **Agenda**, dice «WhatsApp que recibe las citas» y «Hoy no atendemos», y no salen la mascota ni los cupones. Las citas y presupuestos enviados cuentan en «Estadísticas».
 - Ilustraciones propias del consultorio y del equipo en `t/consultorio/img/`. Ver `sql/2026-11-29_plantilla_consultorio.sql`.
 
 ## Plantilla Barbería (plan Básico)
@@ -220,11 +220,23 @@ Página limpia y profesional para consultorios dentales (4 temas: Clínico, Azul
 Estilo de barbería clásica: oscura y dorada, letras altas y la franja de rayas roja, blanca y azul (se puede quitar). 4 temas: Clásica, Vintage, Urbana y Blanca.
 
 - **Carta de servicios** por categoría (Cortes, Barba y afeitado, Combos, Extras) con puntos guía, precio (o «desde»), duración y «El más pedido».
-- **Reserva:** el cliente toca + en uno o varios servicios (o los marca en la hoja), elige barbero, día y hora, y le llega a tu WhatsApp con los servicios, el total y la duración. Solo se ofrecen las horas en que **cabe todo antes de cerrar** (por ejemplo, un combo de 70 minutos no sale a las 7:00 si cierras a las 8:00), sin pisar el descanso y con la anticipación que elijas.
+- **Reserva:** el cliente toca + en uno o varios servicios (o los marca en la hoja), elige barbero, día y hora, y la **aparta** (ver «Agenda de horas»); luego puede avisarte por WhatsApp con los servicios, el total y la duración. Solo se ofrecen las horas libres en que **cabe todo antes de cerrar** (por ejemplo, un combo de 70 minutos no sale a las 7:00 si cierras a las 8:00), sin pisar el descanso y con la anticipación que elijas.
 - **Barberos** con foto, especialidad, Instagram y **días que trabaja**: si el cliente elige a uno, solo ve esos días. Botón «Reservar con…».
 - **Galería de cortes** (fotos verticales, hasta 24) y **fotos del local**, las dos con visor a pantalla completa. Opiniones y preguntas frecuentes.
-- En el panel: Servicios, Fotos y barberos, Reservas, y Opiniones y preguntas. Dice «Mis citas» y «WhatsApp que recibe las reservas», sin mascota ni cupones.
+- En el panel: Agenda, Estadísticas, Servicios, Fotos y barberos, Reservas, y Opiniones y preguntas. Dice «WhatsApp que recibe las reservas», sin mascota ni cupones.
 - Ilustraciones propias del local, herramientas, cortes y barberos en `t/barberia/img/`. Ver `sql/2026-11-29_plantilla_barberia.sql`.
+
+## Agenda de horas (Consultorio y Barbería)
+
+Las plantillas con citas apartan la hora de verdad, así dos clientes no toman la misma.
+
+- **En la página:** el cliente elige servicio, profesional (o «el que esté libre»), día y hora, escribe su nombre y su teléfono y toca **«Apartar mi hora»**. Las horas ocupadas salen tachadas y los días llenos no se ofrecen. Cada profesional atiende una cita a la vez y, en total, no se aparta más de una cita por profesional a la misma hora. Si dos personas tocan la misma hora a la vez, la base de datos deja pasar solo a una; a la otra le dice «Esa hora ya se ocupó» y le vuelve a mostrar las libres. Después puede avisar por WhatsApp con un botón.
+- **Topes contra abusos:** hasta 10 citas por hora desde una misma conexión y 3 citas activas por teléfono en cada página; nada en el pasado, ni a más de 120 días, ni de más de 8 horas.
+- **En el panel (pestaña Agenda):** las citas por día (Hoy, Mañana…) con Próximas, Por confirmar y Pasadas (60 días). Cada cita trae el teléfono, el servicio, el profesional, la nota y, en el consultorio, la cédula y si es primera vez. Botones: **Confirmar por WhatsApp** (abre el mensaje listo para el cliente), **Recordarle**, **Ya vino**, **Cancelar** (la hora vuelve a quedar libre) y **Avisarle** si la cancelaste. El número rojo en la pestaña son las citas por confirmar, y en «Hoy» sale la **Agenda de hoy**. Se actualiza sola cada minuto mientras está abierta.
+- **Agregar una cita:** para las que te piden por teléfono o en persona (quedan confirmadas). Avisa si ya hay algo a esa hora.
+- **Bloquear horas:** almuerzo, una diligencia o vacaciones, para un profesional o para todo el negocio, uno o varios días (hasta 31), por horas o «Todo el día» según el horario. En esas horas la página no ofrece citas.
+- Si el dueño apaga «Recibir solicitudes de cita» o la página está en una demo o en la vista previa del panel, no se aparta nada y el botón vuelve a abrir WhatsApp.
+- **Datos:** se guardan nombre, teléfono, servicio, hora y nota de cada cita; solo el dueño los ve (a los visitantes la página solo les dice «ocupada»). Se borran solos 6 meses después de la cita. Está explicado en la política de privacidad. Ver `sql/2026-11-30_agenda.sql` y `core/agenda.js`.
 
 ## Plantilla Lavadoras (alquiler por horas, plan Básico)
 

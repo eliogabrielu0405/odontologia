@@ -68,6 +68,33 @@ a { color: var(--carbon); }
 .ayuda-op.activa { box-shadow: 0 0 0 2px var(--carbon); }
 .ayuda-ico { font-size: 30px; line-height: 1; }
 .pie-ayuda { text-align: center; padding: 8px 0 4px; }
+/* Agenda */
+.nav-cuenta { display: inline-grid; place-items: center; min-width: 20px; height: 20px; padding: 0 6px; margin-left: 6px; border-radius: 99px; background: var(--rojo); color: #fff; font-size: 12px; font-weight: 800; }
+.agenda-cab { display: flex; flex-direction: column; gap: 12px; }
+.agenda-dia { display: flex; flex-direction: column; gap: 6px; }
+.primera-mayus::first-letter { text-transform: uppercase; }
+.agenda-lista { display: flex; flex-direction: column; }
+.cita-fila { display: grid; grid-template-columns: 74px minmax(0, 1fr); gap: 12px; padding: 12px 0; border-top: 1px solid var(--linea-2); }
+.cita-hora { display: flex; flex-direction: column; font-variant-numeric: tabular-nums; }
+.cita-hora b { font-size: 16px; }
+.cita-hora span { color: var(--suave); font-size: 13px; }
+.cita-txt { display: flex; flex-direction: column; gap: 3px; min-width: 0; font-size: 14px; }
+.cita-cab { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; }
+.cita-cab b { font-size: 16px; }
+.cita-nota { color: var(--suave); font-style: italic; }
+.cita-txt .acciones { margin-top: 6px; }
+.chip-estado { display: inline-block; font-size: 12px; font-weight: 800; padding: 2px 8px; border-radius: 99px; background: var(--papel-2); color: var(--suave); white-space: nowrap; }
+.chip-estado.ambar { background: var(--ambar-suave); color: #6B4508; }
+.chip-estado.verde { background: var(--verde-suave); color: #135235; }
+.chip-estado.rojo { background: var(--rojo-suave); color: #7E1F19; }
+.estado-cancelada .cita-hora, .estado-cancelada .cita-cab b { text-decoration: line-through; color: var(--suave); }
+.estado-bloqueo { background: repeating-linear-gradient(-45deg, transparent 0 8px, var(--papel-2) 8px 16px); }
+.agenda-mini { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; font-size: 14px; }
+.agenda-mini li { display: grid; grid-template-columns: 62px minmax(0, 1fr) auto; gap: 8px; align-items: baseline; }
+.agenda-mini-txt { display: flex; flex-wrap: wrap; gap: 0 8px; min-width: 0; }
+.agenda-cab .segmento { grid-auto-columns: auto; }
+.agenda-cab .segmento button { white-space: nowrap; padding: 0 6px; font-size: 15px; }
+.agenda-cab .segmento .nav-cuenta { margin-left: 5px; }
 /* Código de recuperación */
 .codigo-caja { font: 800 28px/1.2 ui-monospace, "SF Mono", Menlo, Consolas, monospace; letter-spacing: .08em; text-align: center; padding: 16px; border-radius: 14px; background: var(--papel-2); border: 2px dashed var(--linea-2); user-select: all; word-break: break-all; }
 .codigo-entrada { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; letter-spacing: .06em; text-transform: uppercase; }
