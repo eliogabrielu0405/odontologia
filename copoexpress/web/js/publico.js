@@ -55,14 +55,14 @@
     $('#marcaBox').classList.toggle('hidden', !marcas.length);
     if (!marcas.some((m) => m.marca === marca)) marca = 'Cualquiera';
     const card = (m, extra = '', lleno = false, color) => `<button type="button" class="${m === marca ? 'on' : ''} ${lleno ? 'lleno' : ''}" data-m="${esc(m)}">${mini(color)}${esc(m)}${extra}</button>`;
-    $('#marcas').innerHTML = card('Cualquiera', '<small>la que esté libre</small>', false, '#138a8a') + marcas.map((m, i) => m.libres === undefined ? card(m.marca, '', false, COLORES[i % COLORES.length])
+    $('#marcas').innerHTML = card('Cualquiera', '<small>la que esté libre</small>', false, '#1e88e5') + marcas.map((m, i) => m.libres === undefined ? card(m.marca, '', false, COLORES[i % COLORES.length])
       : card(m.marca, `<small>${m.libres > 0 ? m.libres + (m.libres === 1 ? ' libre' : ' libres') : 'ocupadas ahora'}</small>`, m.libres === 0, COLORES[i % COLORES.length])).join('');
   }
   // Colores para distinguir las marcas y dibujo pequeño de una lavadora de doble tina.
-  const COLORES = ['#0e3b43', '#e8664f', '#1c9d55', '#ffc93c', '#6b5bd6', '#2a9fd6'];
-  const mini = (c) => `<svg viewBox="0 0 60 56" aria-hidden="true"><rect x="6" y="14" width="48" height="38" rx="9" fill="#fff" stroke="#0e3b43" stroke-width="2.5"/>
-    <rect x="6" y="10" width="48" height="10" rx="5" fill="${c}" stroke="#0e3b43" stroke-width="2.5"/><circle cx="23" cy="35" r="9" fill="${c}" opacity=".85" stroke="#0e3b43" stroke-width="2.5"/>
-    <circle cx="23" cy="35" r="4" fill="#eaf7f3"/><rect x="36" y="27" width="11" height="16" rx="4" fill="#eaf7f3" stroke="#0e3b43" stroke-width="2"/><circle cx="42" cy="15" r="2" fill="#0e3b43"/><circle cx="49" cy="15" r="2" fill="#0e3b43"/></svg>`;
+  const COLORES = ['#0a3a78', '#e8664f', '#1c9d55', '#ffc93c', '#6b5bd6', '#2a9fd6'];
+  const mini = (c) => `<svg viewBox="0 0 60 56" aria-hidden="true"><rect x="6" y="14" width="48" height="38" rx="9" fill="#fff" stroke="#0a3a78" stroke-width="2.5"/>
+    <rect x="6" y="10" width="48" height="10" rx="5" fill="${c}" stroke="#0a3a78" stroke-width="2.5"/><circle cx="23" cy="35" r="9" fill="${c}" opacity=".85" stroke="#0a3a78" stroke-width="2.5"/>
+    <circle cx="23" cy="35" r="4" fill="#eaf5ff"/><rect x="36" y="27" width="11" height="16" rx="4" fill="#eaf5ff" stroke="#0a3a78" stroke-width="2"/><circle cx="42" cy="15" r="2" fill="#0a3a78"/><circle cx="49" cy="15" r="2" fill="#0a3a78"/></svg>`;
   const svgI = (d) => `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
   const IC = {
     reloj: svgI('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'),
@@ -75,8 +75,8 @@
   (function burbujas() {
     const cont = $('#burbujas'); if (!cont) return;
     let html = '';
-    for (let i = 0; i < 16; i++) {
-      const t = 10 + Math.random() * 34;
+    for (let i = 0; i < 22; i++) {
+      const t = 8 + Math.random() * 38;
       html += `<i style="left:${Math.random() * 100}%;width:${t}px;height:${t}px;animation-duration:${9 + Math.random() * 12}s;animation-delay:-${Math.random() * 18}s"></i>`;
     }
     cont.innerHTML = html;
@@ -89,7 +89,7 @@
     let marcasSvg = '';
     for (let h = 1; h <= P_MAX; h++) {
       const a = (angulo(h) - 90) * Math.PI / 180, r1 = 104, r2 = h % 3 === 0 ? 116 : 112;
-      marcasSvg += `<line x1="${130 + r1 * Math.cos(a)}" y1="${130 + r1 * Math.sin(a)}" x2="${130 + r2 * Math.cos(a)}" y2="${130 + r2 * Math.sin(a)}" stroke="#0e3b43" stroke-width="${h % 3 === 0 ? 4 : 2.5}" stroke-linecap="round"/>`;
+      marcasSvg += `<line x1="${130 + r1 * Math.cos(a)}" y1="${130 + r1 * Math.sin(a)}" x2="${130 + r2 * Math.cos(a)}" y2="${130 + r2 * Math.sin(a)}" stroke="#0a3a78" stroke-width="${h % 3 === 0 ? 4 : 2.5}" stroke-linecap="round"/>`;
     }
     $('#marcasPerilla').innerHTML = marcasSvg;
     const fijar = (h) => { const i = $('#horas'); i.dataset.tocado = 1; i.value = Math.max(1, Math.min(72, h)); calcular(); };

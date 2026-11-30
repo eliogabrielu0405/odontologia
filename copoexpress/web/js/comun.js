@@ -83,13 +83,19 @@ window.CX = (() => {
     try { await navigator.clipboard.writeText(texto); toast('Copiado'); } catch { toast('No se pudo copiar'); }
   }
 
-  /** Logo: una lavadora de doble tina con burbujas. */
-  const logo = (size = 36) => `<svg width="${size}" height="${size}" viewBox="0 0 48 48" aria-hidden="true">
-    <rect x="4" y="8" width="40" height="34" rx="8" fill="#fff"/><rect x="4" y="8" width="40" height="9" rx="6" fill="#bfe3ff"/>
-    <circle cx="16" cy="29" r="8" fill="#0b6bcb"/><circle cx="16" cy="29" r="4.5" fill="#7cc4ff"/>
-    <circle cx="33" cy="29" r="6.5" fill="#0b6bcb"/><circle cx="33" cy="29" r="3.2" fill="#7cc4ff"/>
-    <circle cx="11" cy="12.5" r="1.6" fill="#0b6bcb"/><circle cx="16" cy="12.5" r="1.6" fill="#0b6bcb"/>
-    <circle cx="38" cy="5" r="3" fill="#bfe3ff"/><circle cx="43" cy="9" r="2" fill="#bfe3ff"/></svg>`;
+  /** Logo de CopoExpress: lavadora con un copo de espuma en la ventana y líneas de velocidad ("express"). */
+  let logoN = 0;
+  const logo = (size = 36) => { const k = 'cxl' + (++logoN); return `<svg width="${size}" height="${size}" viewBox="0 0 64 64" aria-hidden="true">
+    <defs><clipPath id="${k}"><circle cx="37" cy="38" r="13"/></clipPath></defs>
+    <path d="M3 28h9M1 36h11M4 44h8" stroke="#ffd23f" stroke-width="3.2" stroke-linecap="round"/>
+    <rect x="14" y="6" width="46" height="54" rx="12" fill="#fff" stroke="#0a3a78" stroke-width="3"/>
+    <path d="M14 18h46" stroke="#0a3a78" stroke-width="3"/>
+    <circle cx="22" cy="12" r="2.2" fill="#1e88e5"/><circle cx="29" cy="12" r="2.2" fill="#1e88e5"/><rect x="44" y="10" width="11" height="4" rx="2" fill="#ffd23f"/>
+    <circle cx="37" cy="38" r="15.5" fill="#e3f4ff" stroke="#0a3a78" stroke-width="3"/>
+    <g clip-path="url(#${k})"><path d="M22 40 q5-4 10 0 t10 0 t10 0 V54 H22Z" fill="#1e88e5"/><path d="M22 44 q5-3 10 0 t10 0 t10 0 V54 H22Z" fill="#0f6cc4"/></g>
+    <g fill="#fff" stroke="#0a3a78" stroke-width="2"><circle cx="32" cy="35" r="5"/><circle cx="39.5" cy="32" r="6"/><circle cx="44" cy="37" r="4.2"/></g>
+    <path d="M30 36h16" stroke="#fff" stroke-width="4"/>
+    <circle cx="52" cy="26" r="2" fill="#5cc8f2"/></svg>`; };
 
   return { sb, AJUSTES, ZONAS, esc, num, money, bs, toInput, fromInput, today, addHours, fdt, fhora, fd, esNoche, precio, telIntl, wa, toast, lsGet, lsSet, copiar, logo };
 })();
