@@ -206,6 +206,7 @@
         <div class="odo-legend">
           ${STATES.map((s) => `<button type="button" data-state="${s.key}" class="${current === s.key ? 'active' : ''}" style="${current === s.key ? `color:${s.color};background:${s.color}14` : ''}"><i style="background:${s.color}"></i>${s.label}</button>`).join('')}
         </div>`}
+        <p class="odo-swipe">Desliza de lado para ver toda la boca ↔</p>
         <div class="odo-board">
           <div class="odo-arch-label">ARCADA SUPERIOR</div>
           ${row(UPPER, true)}
