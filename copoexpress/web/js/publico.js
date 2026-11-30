@@ -20,23 +20,23 @@
   function pintarAjustes() {
     document.title = `${A.nombre} · ${A.eslogan}`;
     $('#nombre').textContent = A.nombre; $('#nombreF').textContent = A.nombre; $('#eslogan').textContent = A.eslogan;
-    $('#heroTxt').textContent = `Alquila una lavadora automática de doble tina por ${money(A.tarifa)} la hora. Te la llevamos, lavas tranquilo y la buscamos.`;
-    $('#desde').textContent = `💵 Desde ${money(A.tarifa * A.min_horas)}`;
+    document.querySelector('.hero h1').textContent = `Lavadora en tu casa por ${money(A.tarifa)} la hora`;
+    $('#desde').textContent = `Mínimo ${A.min_horas} horas, desde ${money(A.tarifa * A.min_horas)}`;
     const link = A.whatsapp ? wa(A.whatsapp, `Hola ${A.nombre}, quiero información sobre el alquiler de lavadoras.`) : '#reservar';
-    $('#waTop').href = link; $('#waFab').href = link; $('#waHero').href = link;
-    $('#waHero').target = A.whatsapp ? '_blank' : '';
+    ['#waTop', '#waFab'].forEach((id) => { $(id).href = link; $(id).target = A.whatsapp ? '_blank' : ''; });
     const t = A.tasa_bs;
     $('#avisos').innerHTML =
       (A.cerrado ? `<div class="aviso cerrado">⛔ En este momento no estamos tomando reservas. Escríbenos por WhatsApp para más información.</div>` : '') +
       (A.aviso ? `<div class="aviso">📢 ${esc(A.aviso)}</div>` : '');
-    $('#precios').innerHTML = `
-      <div class="precio dest"><div class="ic">${IC.reloj}</div><div class="t">Por hora</div><b>${money(A.tarifa)}</b><div class="s">${bs(A.tarifa, t) || 'de día, en cualquier zona'}</div></div>
-      <div class="precio"><div class="ic">${IC.check}</div><div class="t">Mínimo ${A.min_horas} horas</div><b>${money(A.tarifa * A.min_horas)}</b><div class="s">${bs(A.tarifa * A.min_horas, t) || 'el alquiler más corto'}</div></div>
-      <div class="precio"><div class="ic">${IC.luna}</div><div class="t">Noche en San Fernando</div><b>${money(A.tarifa_noche_sf)}<small>/h</small></b><div class="s">de ${hora(A.noche_ini)} a ${hora(A.noche_fin)}</div></div>
-      <div class="precio"><div class="ic">${IC.mano}</div><div class="t">Noche en Biruaca</div><b style="font-size:24px;padding:3px 0">A convenir</b><div class="s">lo acordamos contigo</div></div>`;
+    const fila = (t, sub, v, vsub = '') => `<div class="fila"><dt>${t}${sub ? `<small>${sub}</small>` : ''}</dt><span class="lineas" aria-hidden="true"></span><dd class="num">${v}${vsub ? `<small>${vsub}</small>` : ''}</dd></div>`;
+    $('#precios').innerHTML =
+      fila('Por hora', 'De día, en cualquier zona', money(A.tarifa), bs(A.tarifa, t)) +
+      fila(`Mínimo ${A.min_horas} horas`, 'El alquiler más corto', money(A.tarifa * A.min_horas), bs(A.tarifa * A.min_horas, t)) +
+      fila('Hora de noche en San Fernando', `De ${hora(A.noche_ini)} a ${hora(A.noche_fin)}`, money(A.tarifa_noche_sf)) +
+      fila('Noche en Biruaca', 'Lo acordamos contigo por WhatsApp', 'A convenir');
     pintarMarcas();
     $('#zonas').innerHTML = CX.ZONAS.map((z) => `<button type="button" class="${z === zona ? 'on' : ''}" data-z="${esc(z)}">${esc(z)}</button>`).join('');
-    $('#cond').innerHTML = (A.condiciones || []).map((c) => `<li>${esc(c)}</li>`).join('');
+    $('#cond').innerHTML = (A.condiciones || []).map((c) => `<li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8 12l3 3 5-6"/></svg><span>${esc(c)}</span></li>`).join('');
     const pagos = A.pagos || [];
     $('#pago').innerHTML = pagos.map((p) => `<option>${esc(p.nombre)}</option>`).join('') + '<option>Otro</option>';
     if (yo.pago) $('#pago').value = yo.pago;
@@ -53,17 +53,16 @@
   }
   function pintarMarcas() {
     $('#marcaBox').classList.toggle('hidden', !marcas.length);
-    $('#nCuando').textContent = marcas.length ? 3 : 2; $('#nDatos').textContent = marcas.length ? 4 : 3;
     if (!marcas.some((m) => m.marca === marca)) marca = 'Cualquiera';
     const card = (m, extra = '', lleno = false, color) => `<button type="button" class="${m === marca ? 'on' : ''} ${lleno ? 'lleno' : ''}" data-m="${esc(m)}">${mini(color)}${esc(m)}${extra}</button>`;
-    $('#marcas').innerHTML = card('Cualquiera', '<small>la que esté libre</small>', false, '#29c4ea') + marcas.map((m, i) => m.libres === undefined ? card(m.marca, '', false, COLORES[i % COLORES.length])
+    $('#marcas').innerHTML = card('Cualquiera', '<small>la que esté libre</small>', false, '#138a8a') + marcas.map((m, i) => m.libres === undefined ? card(m.marca, '', false, COLORES[i % COLORES.length])
       : card(m.marca, `<small>${m.libres > 0 ? m.libres + (m.libres === 1 ? ' libre' : ' libres') : 'ocupadas ahora'}</small>`, m.libres === 0, COLORES[i % COLORES.length])).join('');
   }
   // Colores para distinguir las marcas y dibujo pequeño de una lavadora de doble tina.
-  const COLORES = ['#0b6bcb', '#ff7aa8', '#1fa855', '#8b5cf6', '#f59e0b', '#06b6d4'];
-  const mini = (c) => `<svg viewBox="0 0 60 56" aria-hidden="true"><rect x="6" y="14" width="48" height="38" rx="9" fill="#fff" stroke="#0a3d7a" stroke-width="2.5"/>
-    <rect x="6" y="10" width="48" height="10" rx="5" fill="${c}" stroke="#0a3d7a" stroke-width="2.5"/><circle cx="23" cy="35" r="9" fill="${c}" opacity=".85" stroke="#0a3d7a" stroke-width="2.5"/>
-    <circle cx="23" cy="35" r="4" fill="#e3f6ff"/><rect x="36" y="27" width="11" height="16" rx="4" fill="#e3f6ff" stroke="#0a3d7a" stroke-width="2"/><circle cx="42" cy="15" r="2" fill="#0a3d7a"/><circle cx="49" cy="15" r="2" fill="#0a3d7a"/></svg>`;
+  const COLORES = ['#0e3b43', '#e8664f', '#1c9d55', '#ffc93c', '#6b5bd6', '#2a9fd6'];
+  const mini = (c) => `<svg viewBox="0 0 60 56" aria-hidden="true"><rect x="6" y="14" width="48" height="38" rx="9" fill="#fff" stroke="#0e3b43" stroke-width="2.5"/>
+    <rect x="6" y="10" width="48" height="10" rx="5" fill="${c}" stroke="#0e3b43" stroke-width="2.5"/><circle cx="23" cy="35" r="9" fill="${c}" opacity=".85" stroke="#0e3b43" stroke-width="2.5"/>
+    <circle cx="23" cy="35" r="4" fill="#eaf7f3"/><rect x="36" y="27" width="11" height="16" rx="4" fill="#eaf7f3" stroke="#0e3b43" stroke-width="2"/><circle cx="42" cy="15" r="2" fill="#0e3b43"/><circle cx="49" cy="15" r="2" fill="#0e3b43"/></svg>`;
   const svgI = (d) => `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
   const IC = {
     reloj: svgI('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'),
@@ -82,6 +81,50 @@
     }
     cont.innerHTML = html;
   })();
+  // Perilla del banner: gira (arrastrando, con las flechas del teclado o con + y −) para elegir las horas.
+  const P_MAX = 12, P_ANG = 300;
+  const angulo = (h) => -P_ANG / 2 + (Math.min(Math.max(h, 1), P_MAX) - 1) * (P_ANG / (P_MAX - 1));
+  (function perilla() {
+    const el = $('#perilla'); if (!el) return;
+    let marcasSvg = '';
+    for (let h = 1; h <= P_MAX; h++) {
+      const a = (angulo(h) - 90) * Math.PI / 180, r1 = 104, r2 = h % 3 === 0 ? 116 : 112;
+      marcasSvg += `<line x1="${130 + r1 * Math.cos(a)}" y1="${130 + r1 * Math.sin(a)}" x2="${130 + r2 * Math.cos(a)}" y2="${130 + r2 * Math.sin(a)}" stroke="#0e3b43" stroke-width="${h % 3 === 0 ? 4 : 2.5}" stroke-linecap="round"/>`;
+    }
+    $('#marcasPerilla').innerHTML = marcasSvg;
+    const fijar = (h) => { const i = $('#horas'); i.dataset.tocado = 1; i.value = Math.max(1, Math.min(72, h)); calcular(); };
+    const actual = () => parseInt($('#horas').value, 10) || 1;
+    $('#pMenos').onclick = () => fijar(actual() - 1);
+    $('#pMas').onclick = () => fijar(actual() + 1);
+    el.addEventListener('keydown', (e) => {
+      const d = { ArrowUp: 1, ArrowRight: 1, ArrowDown: -1, ArrowLeft: -1 }[e.key];
+      if (d) { e.preventDefault(); fijar(actual() + d); }
+      if (e.key === 'Home') { e.preventDefault(); fijar(1); }
+      if (e.key === 'End') { e.preventDefault(); fijar(P_MAX); }
+    });
+    const desdePuntero = (e) => {
+      const r = el.getBoundingClientRect();
+      let a = Math.atan2(e.clientY - (r.top + r.height / 2), e.clientX - (r.left + r.width / 2)) * 180 / Math.PI + 90;
+      if (a > 180) a -= 360;
+      a = Math.max(-P_ANG / 2, Math.min(P_ANG / 2, a));
+      fijar(Math.round((a + P_ANG / 2) / (P_ANG / (P_MAX - 1))) + 1);
+    };
+    el.addEventListener('pointerdown', (e) => { el.setPointerCapture(e.pointerId); desdePuntero(e); });
+    el.addEventListener('pointermove', (e) => { if (el.hasPointerCapture(e.pointerId)) desdePuntero(e); });
+  })();
+  // El botón flotante de WhatsApp se esconde mientras la perilla está a la vista (en celular la tapaba).
+  if ('IntersectionObserver' in window && $('#perilla')) {
+    new IntersectionObserver(([e]) => $('#waFab').classList.toggle('oculto', e.isIntersecting), { threshold: 0.2 }).observe($('.perilla-card'));
+  }
+  function pintarPerilla(h, r) {
+    if (!$('#perilla')) return;
+    $('#aguja').style.transform = `rotate(${angulo(h)}deg)`;
+    $('#pHoras').textContent = h; $('#pHorasTxt').textContent = h === 1 ? 'hora' : 'horas';
+    $('#perilla').setAttribute('aria-valuenow', Math.min(h, P_MAX)); $('#perilla').setAttribute('aria-valuetext', `${h} ${h === 1 ? 'hora' : 'horas'}`);
+    if (!r) return;
+    $('#pTotal').textContent = r.acordar ? `desde ${money(r.total)}` : money(r.total);
+    $('#pNota').textContent = r.acordar ? 'noche en Biruaca: a convenir' : r.minimo ? `se cobra el mínimo de ${A.min_horas} h` : r.noche ? `${r.noche} h de noche en ${zona}` : `de día en ${zona}`;
+  }
   const hora = (h) => (h === 0 ? '12 am' : h < 12 ? h + ' am' : h === 12 ? '12 pm' : h - 12 + ' pm');
 
   function calcular() {
@@ -90,6 +133,7 @@
     if (!ini || !h) { $('#total').textContent = '—'; return null; }
     const fin = addHours(ini, h);
     const r = precio(ini, fin, zona, A);
+    pintarPerilla(h, r);
     $('#hasta').textContent = `La retiramos ${fdt(fin)}`;
     $('#total').textContent = r.acordar ? `desde ${money(r.total)}` : money(r.total);
     $('#detalle').innerHTML = `${r.horas} h${r.noche ? ` (${r.noche} nocturnas)` : ''}${A.tasa_bs ? '<br>' + bs(r.total, A.tasa_bs) : ''}`;
@@ -170,8 +214,8 @@
       if (aj) { A = { ...A, ...aj, whatsapp: aj.whatsapp || A.whatsapp, tarifa: +aj.tarifa, tarifa_noche_sf: +aj.tarifa_noche_sf, tasa_bs: +aj.tasa_bs }; lsSet('cx-ajustes', A); }
       pintarAjustes();
       if (disp && disp.total > 0) {
-        const el = $('#libres'); el.classList.remove('hidden');
-        el.textContent = disp.libres > 0 ? `${disp.libres} ${disp.libres === 1 ? 'lavadora libre' : 'lavadoras libres'} ahora` : 'Todas alquiladas ahora · reserva para más tarde';
+        const el = $('#libres'); el.classList.remove('hidden'); el.innerHTML = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="12" r="6"/></svg><span></span>'; const txt = el.querySelector('span');
+        txt.textContent = disp.libres > 0 ? `${disp.libres} ${disp.libres === 1 ? 'lavadora libre' : 'lavadoras libres'} ahora` : 'Todas alquiladas ahora · reserva para más tarde';
       }
     } catch { /* se quedan los precios guardados */ }
   }
