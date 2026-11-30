@@ -104,6 +104,8 @@ EU.alListo(function (sitio) {
   const POR_ID = new Map(PRODUCTOS.map((p) => [p.id, p]));
   const emojiDe = (p) => (CAT_POR_ID.get(p.cat) || {}).emoji || "🍽️";
   const sePuede = (p) => !!p && p.precio > 0 && !p.agotado;
+  // Stock: por producto; con presentaciones, por presentación. Los adicionales también cuentan.
+  const claveStock = (id, opcion) => { const p = POR_ID.get(id); return EU.stock.clave("catalogo.productos", id, p && p.presentaciones && p.presentaciones.length ? opcion : ""); };
   const ES_ADICIONAL = (p) => !!p && !!(CAT_POR_ID.get(p.cat) || {}).adicionales;
   const ADICIONALES = PRODUCTOS.filter((p) => ES_ADICIONAL(p) && sePuede(p));
   const DESTACADOS = PRODUCTOS.filter((p) => p.destacado && sePuede(p)).slice(0, 12);
@@ -168,8 +170,24 @@ EU.alListo(function (sitio) {
     return "+ " + Array.from(agrupar(l.extras)).map(([id, n]) => (n > 1 ? n + "× " : "") + ((POR_ID.get(id) || {}).nombre || id)).join(", ");
   };
 
+  // Unidades de una clave de stock en el pedido (como producto o como adicional) y todo lo que usa el pedido
+  const usoStock = (clave) => { let n = 0; carrito.forEach((l) => { if (claveStock(l.id, l.opcion) === clave) n += l.cant; l.extras.forEach((e) => { if (claveStock(e, "") === clave) n += l.cant; }); }); return n; };
+  const usosPedido = () => {
+    const u = [];
+    carrito.forEach((l) => {
+      u.push({ clave: claveStock(l.id, l.opcion), cantidad: l.cant, nombre: (POR_ID.get(l.id) || {}).nombre });
+      l.extras.forEach((e) => u.push({ clave: claveStock(e, ""), cantidad: l.cant, nombre: (POR_ID.get(e) || {}).nombre }));
+    });
+    return u;
+  };
+  // Devuelve false si no se pudo agregar por falta de stock
   function cambiar(id, opcion, delta, extras) {
     extras = extras || [];
+    if (delta > 0) {
+      const k0 = claveStock(id, opcion);
+      if (!EU.stock.alcanza(k0, usoStock(k0) + delta, (POR_ID.get(id) || {}).nombre)) return false;
+      for (const [e, n] of agrupar(extras)) { const ke = claveStock(e, ""); if (!EU.stock.alcanza(ke, usoStock(ke) + delta * n, (POR_ID.get(e) || {}).nombre)) return false; }
+    }
     const k = claveLinea(id, opcion, extras);
     const actual = carrito.has(k) ? carrito.get(k).cant : 0;
     const nueva = Math.max(0, Math.min(99, actual + delta));
@@ -178,6 +196,7 @@ EU.alListo(function (sitio) {
     guardar();
     if (delta > 0) EU.mascotaBrinca();
     actualizarTodo(id, delta > 0);
+    return true;
   }
 
   function falta() {
@@ -530,8 +549,8 @@ EU.alListo(function (sitio) {
     if (!sePuede(p)) { vibrar(30); avisar(p.agotado ? p.nombre + " está agotado por ahora" : "Este producto todavía no tiene precio"); return; }
     // Los adicionales sueltos y lo que no tiene nada que elegir se agregan de una vez
     if (ES_ADICIONAL(p) || (p.opciones.length <= 1 && !ADICIONALES.length)) {
+      if (!cambiar(p.id, p.opciones.length === 1 ? p.opciones[0] : "", 1)) { vibrar(30); return; }
       vibrar();
-      cambiar(p.id, p.opciones.length === 1 ? p.opciones[0] : "", 1);
       volarAlPedido(origen);
       avisar("Agregaste " + p.nombre);
     } else abrirPersonalizar(p);
@@ -548,7 +567,8 @@ EU.alListo(function (sitio) {
         h("span", { class: "producto-nombre" }, p.nombre),
         p.desc ? h("span", { class: "desc" }, p.desc) : null,
         p.opciones.length ? h("span", { class: "opciones-texto" }, listaOpciones(p.opciones)) : null,
-        p.agotado ? h("span", { class: "etiqueta-agotado" }, "Agotado por ahora") : precioHTML(p)),
+        p.agotado ? h("span", { class: "etiqueta-agotado" }, "Agotado por ahora") : precioHTML(p),
+        !p.agotado && EU.stock.etiqueta(claveStock(p.id, "")) ? h("span", { class: "eu-quedan" }, EU.stock.etiqueta(claveStock(p.id, ""))) : null),
       h("span", { class: "producto-media" }, media, insigniaCantidad(p), sePuede(p) ? h("span", { class: "mas-flotante", "aria-hidden": "true" }, icono("mas", 20)) : null));
   }
   function tarjetaDestacada(p) {
@@ -674,10 +694,13 @@ EU.alListo(function (sitio) {
 
       // Opción obligatoria (carne, pollo…)
       const estadoOpcion = h("span", { class: "etiqueta-estado obligatorio" }, "Obligatorio");
+      const sinStock = (op) => p.presentaciones.length && EU.stock.de(claveStock(p.id, op)) === 0;
+      if (sinStock(opcion)) opcion = "";
       const botonesOpcion = p.opciones.map((op) => h("button", {
-        class: "chip-opcion" + (p.presentaciones.length ? " con-precio" : ""), type: "button", "aria-pressed": "false", dataset: { op },
+        class: "chip-opcion" + (p.presentaciones.length ? " con-precio" : ""), type: "button", "aria-pressed": "false", dataset: { op }, disabled: sinStock(op),
         onclick: () => { opcion = op; vibrar(6); if (bloqueOpcion) bloqueOpcion.classList.remove("error"); refrescar(); },
-      }, h("span", null, op), p.presentaciones.length ? h("small", { class: "num" }, usd(precioDe(p, op))) : null));
+      }, h("span", null, op), p.presentaciones.length ? h("small", { class: "num" }, sinStock(op) ? tr("Agotada") : usd(precioDe(p, op))) : null,
+        p.presentaciones.length && EU.stock.etiqueta(claveStock(p.id, op)) ? h("small", { class: "eu-quedan" }, EU.stock.etiqueta(claveStock(p.id, op))) : null));
       const bloqueOpcion = botonesOpcion.length ? h("fieldset", { class: "bloque-eleccion" },
         h("legend", null, h("span", null, p.presentaciones.length ? "Elige la presentación" : "Elige una opción"), estadoOpcion),
         h("div", { class: "chips-opcion" }, botonesOpcion)) : null;
@@ -747,9 +770,9 @@ EU.alListo(function (sitio) {
         }
         const extras = [];
         conteo.forEach((n, id) => { for (let i = 0; i < n; i++) extras.push(id); });
+        if (!cambiar(p.id, opcion, cant, extras)) { vibrar(30); return; }
         vibrar(12);
         cerrar();
-        cambiar(p.id, opcion, cant, extras);
         volarAlPedido(document.querySelector('.producto[data-pid="' + CSS.escape(p.id) + '"] img, .destacado[data-pid="' + CSS.escape(p.id) + '"] img'));
         avisar("Agregaste " + (cant > 1 ? cant + " " : "") + p.nombre + (opcion ? " (" + opcion + ")" : ""));
       });
@@ -904,7 +927,8 @@ EU.alListo(function (sitio) {
           h("button", { class: "sugerencia", type: "button", "aria-label": "Agregar " + p.nombre + ", " + (conDesde(p) ? "desde " : "") + usd(p.precio), onclick: (e) => {
             if (p.opciones.length > 1) { abrirPersonalizar(p); return; }
             const foto = e.currentTarget.querySelector("img");
-            vibrar(); cambiar(p.id, p.opciones[0] || "", 1); volarAlPedido(foto); avisar("Agregaste " + p.nombre);
+            if (!cambiar(p.id, p.opciones[0] || "", 1)) return;
+            vibrar(); volarAlPedido(foto); avisar("Agregaste " + p.nombre);
           } },
             p.foto ? imagen(chica(p.foto), { sizes: "36px", ancho: 36, alto: 36, emoji: emojiDe(p) }) : h("span", { class: "sug-emoji" }, emojiDe(p)),
             h("span", null, p.nombre), h("span", { class: "num" }, (conDesde(p) ? "desde " : "+") + usd(p.precio))))));
@@ -1082,11 +1106,12 @@ EU.alListo(function (sitio) {
       return;
     }
     if (EU.enPanel) { evento.preventDefault(); avisar("En la vista previa no se envían pedidos."); return; }
+    if (!EU.stock.revisar(usosPedido())) { evento.preventDefault(); vibrar(30); return; }
     const codigo = codigoPedido();
     const ls = lineas();
     EU.registrarPedido({
       items: ls.map((l) => ({ nombre: nombreLinea(l) + (textoExtras(l) ? " " + textoExtras(l) : ""), cantidad: l.cant, precio: l.unitario })),
-      total: total(), tipo: TIPOS[cliente.tipo].nombre, pago: cliente.pago,
+      total: total(), tipo: TIPOS[cliente.tipo].nombre, pago: cliente.pago, stock: usosPedido(),
     });
     memoria.recordar({
       nombre: cliente.nombre, direccion: cliente.direccion, tipo: cliente.tipo, pago: cliente.pago,

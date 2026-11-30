@@ -122,5 +122,7 @@ window.EU_CATALOGOS = {
     idiomas: { mostrar: true },
     // Promociones: un descuento para todos (sin código) y cupones con código
     promos: { auto: { activa: false, tipo: "porcentaje", valor: 10, minimo: 0, hasta: "" }, cupones: [] },
+    // Stock (las cantidades van en la tabla eu_stock): descontar con cada pedido y desde cuántas unidades se ve «Quedan 3»
+    stock: { descontar: true, aviso: 5 },
   };
 })(window.EU_CATALOGOS);

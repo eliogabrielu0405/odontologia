@@ -178,3 +178,9 @@ a.eu-red-pill:focus-visible { outline: 3px solid var(--eu-acento, #fc0); outline
   .eu-p, .eu-parpadea, .eu-desliza-pista, [data-eu-logo], [data-eu-boton] { animation: none !important; }
   .eu-rev, .eu-rev:not(.eu-visto) { opacity: 1 !important; transform: none !important; transition: none !important; }
 }
+
+/* Aviso «Solo quedan 3» cuando el cliente quiere más de lo que hay */
+.eu-aviso-stock { position: fixed; left: 50%; top: calc(14px + env(safe-area-inset-top, 0px)); transform: translateX(-50%); z-index: 2147483000; max-width: min(92vw, 420px); padding: 11px 18px; border-radius: 14px; background: #1d232c; color: #fff; font: 700 15px/1.35 var(--eu-cuerpo, system-ui, sans-serif); text-align: center; box-shadow: 0 8px 28px rgba(0, 0, 0, .28); pointer-events: none; }
+.eu-aviso-stock[hidden] { display: none; }
+/* «Quedan 3»: pocas unidades en stock (sirve en temas claros y oscuros) */
+.eu-quedan { display: inline-block; margin-top: 4px; padding: 2px 9px; border-radius: 999px; background: #FDECEA; color: #A42A1E; font: 800 12px/1.5 var(--eu-cuerpo, system-ui, sans-serif); letter-spacing: 0; text-transform: none; white-space: nowrap; }

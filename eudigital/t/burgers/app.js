@@ -28,6 +28,7 @@ EU.alListo(function (sitio) {
   const buscar = (id) => PRODS.find((p) => p.id === id);
   const emojiDe = (catId) => ((CATS.find((k) => k.id === catId) || {}).emoji || "🍔");
   const sePuede = (p) => p && p.precio > 0 && !p.agotado;
+  const claveStock = (id) => EU.stock.clave("catalogo.productos", id);
   const TIPOS = [
     { id: "aqui", nombre: "Comer aquí", icono: "i-cubiertos" },
     { id: "llevar", nombre: "Para llevar", icono: "i-bolsa" },
@@ -40,7 +41,7 @@ EU.alListo(function (sitio) {
   const CLAVE = "eu:burgers:" + (sitio.slug || "demo");
   const guardado = (() => { try { return JSON.parse(ss.get(CLAVE) || "null"); } catch (_) { return null; } })() || {};
   const qty = {};
-  Object.entries(guardado.qty || {}).forEach(([id, n]) => { if (sePuede(buscar(id)) && n > 0) qty[id] = Math.min(99, Math.floor(n)); });
+  Object.entries(guardado.qty || {}).forEach(([id, n]) => { const k = EU.stock.tope(claveStock(id), Math.min(99, Math.floor(n))); if (sePuede(buscar(id)) && k > 0) qty[id] = k; });
   let cat = CON_PRODUCTOS.some((k) => k.id === guardado.cat) ? guardado.cat : (CON_PRODUCTOS[0] || {}).id;
   let tipo = tiposOfrecidos.some((t) => t.id === guardado.tipo) ? guardado.tipo : tiposOfrecidos[0].id;
   let pago = "";
@@ -234,7 +235,7 @@ EU.alListo(function (sitio) {
       return `<article class="prod sticker${p.agotado ? " agotado" : ""}" data-eu-producto>
         <div class="foto" aria-hidden="true">${esc(emojiDe(p.cat))}${foto ? `<img src="${esc(foto)}" alt="" loading="lazy" onerror="this.remove()">` : ""}</div>
         <div class="prod-txt"><h3>${esc(p.nombre)}</h3>${p.desc ? `<p class="desc">${esc(p.desc)}</p>` : ""}
-          <p class="precio${p.precio > 0 ? "" : " sin"}">${p.precio > 0 ? usd(p.precio) + (EU.tasa() > 0 ? `<small>${EU.bs(p.precio)}</small>` : "") : "Precio por confirmar"}</p></div>
+          <p class="precio${p.precio > 0 ? "" : " sin"}">${p.precio > 0 ? usd(p.precio) + (EU.tasa() > 0 ? `<small>${EU.bs(p.precio)}</small>` : "") : "Precio por confirmar"}</p>${!p.agotado && EU.stock.etiqueta(claveStock(p.id)) ? `<span class="eu-quedan">${esc(EU.stock.etiqueta(claveStock(p.id)))}</span>` : ""}</div>
         <div class="prod-acc" data-acc="${esc(p.id)}">${accionHTML(p)}</div>
       </article>`;
     }).join("");
@@ -297,6 +298,7 @@ EU.alListo(function (sitio) {
     const p = buscar(id);
     if (!p) return;
     if (d > 0 && !sePuede(p)) return;
+    if (d > 0 && !EU.stock.alcanza(claveStock(id), (qty[id] || 0) + d, p.nombre)) return;
     if (d > 0) EU.mascotaBrinca();
     const n = (qty[id] || 0) + d;
     if (n > 0) qty[id] = Math.min(99, n); else delete qty[id];
@@ -359,8 +361,9 @@ EU.alListo(function (sitio) {
     const f = falta();
     if (!cuenta() || f) { renderEstadoEnvio(); return; }
     if (EU.enPanel) { aviso("En la vista previa no se envían pedidos."); return; }
+    if (!EU.stock.revisar(lineas().map((l) => ({ clave: claveStock(l.id), cantidad: l.cant, nombre: l.nombre })))) return;
     const t = tiposOfrecidos.find((x) => x.id === tipo) || TIPOS[1];
-    EU.registrarPedido({ items: lineas().map((l) => ({ nombre: l.nombre, cantidad: l.cant, precio: l.precio })), total: total(), tipo: t && t.nombre, pago });
+    EU.registrarPedido({ items: lineas().map((l) => ({ nombre: l.nombre, cantidad: l.cant, precio: l.precio, clave: claveStock(l.id) })), total: total(), tipo: t && t.nombre, pago });
     memoria.recordar({
       nombre: $("cliente").value, direccion: $("direccion").value, tipo, pago,
       pedido: { resumen: lineas().map((l) => ({ nombre: l.nombre, cantidad: l.cant })), total: total(), datos: { qty: Object.assign({}, qty), tipo } },
@@ -381,7 +384,8 @@ EU.alListo(function (sitio) {
     memoria.ofrecerRepetir((datos) => {
       let n = 0;
       Object.entries((datos && datos.qty) || {}).forEach(([id, k]) => {
-        if (sePuede(buscar(id)) && k > 0) { qty[id] = Math.min(99, Math.floor(k)); n++; }
+        const cuantos = EU.stock.tope(claveStock(id), Math.min(99, Math.floor(k)));
+        if (sePuede(buscar(id)) && cuantos > 0) { qty[id] = cuantos; n++; }
       });
       if (!n) return 0;
       if (tiposOfrecidos.some((t) => t.id === datos.tipo)) tipo = datos.tipo;

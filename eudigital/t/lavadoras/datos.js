@@ -39,6 +39,8 @@
       { ruta: "marcas", titulo: "Marcas", tituloHoy: "Marcas ocupadas ahora", ayuda: "Enciende las marcas que tienes todas alquiladas. En la página sale «ocupadas ahora» y igual pueden reservar para más tarde." },
       { ruta: "ofertas", titulo: "Productos", tituloHoy: "Productos agotados hoy" },
     ],
+    // El stock es de los productos que se venden (jabón, suavizante…); las lavadoras se alquilan
+    stock: [{ ruta: "ofertas", titulo: "Productos" }],
     temas: [
       { id: "agua", nombre: "Agua", muestra: ["#F5FAFF", "#1E88E5", "#FFD23F"], modo: "light" },
       { id: "menta", nombre: "Menta", muestra: ["#F3FBF8", "#0F9D86", "#FFC857"], modo: "light",

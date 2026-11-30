@@ -18,6 +18,7 @@ EU.alListo(function (sitio) {
   const PRODUCTOS = (c.catalogo.productos || []).filter((p) => p && p.id && CATEGORIAS.some((k) => k.id === p.cat));
   const carrito = new Map();
   const buscar = (id) => PRODUCTOS.find((p) => p.id === id);
+  const claveStock = (id) => EU.stock.clave("catalogo.productos", id);
   const TIPOS = [
     { id: "aqui", nombre: "Comer aquí" },
     { id: "llevar", nombre: "Para llevar" },
@@ -70,7 +71,7 @@ EU.alListo(function (sitio) {
         <div class="lista">${PRODUCTOS.filter((p) => p.cat === k.id).map((p) => `
           <article class="plato${p.agotado ? " agotado" : ""}" data-eu-producto>
             ${iconoHTML(p, k)}
-            <div class="plato-info"><h3>${esc(p.nombre)}${p.etiqueta ? `<span class="etiq">${esc(p.etiqueta)}</span>` : ""}</h3>${p.desc ? `<p>${esc(p.desc)}</p>` : ""}</div>
+            <div class="plato-info"><h3>${esc(p.nombre)}${p.etiqueta ? `<span class="etiq">${esc(p.etiqueta)}</span>` : ""}</h3>${p.desc ? `<p>${esc(p.desc)}</p>` : ""}${!p.agotado && EU.stock.etiqueta(claveStock(p.id)) ? `<span class="eu-quedan">${esc(EU.stock.etiqueta(claveStock(p.id)))}</span>` : ""}</div>
             <div class="plato-acc"><span class="precio">${usd(p.precio)}${EU.tasa() > 0 ? `<small>${EU.bs(p.precio)}</small>` : ""}</span><div data-ctl="${esc(p.id)}">${controlHTML(p)}</div></div>
           </article>`).join("")}</div>
       </section>`).join("") || `<p class="vacio">Pronto publicaremos el menú.</p>`;
@@ -175,10 +176,11 @@ EU.alListo(function (sitio) {
     if (el.id === "enviar") {
       const err = validar();
       if (err) { e.preventDefault(); $("#error").textContent = err; $("#error").hidden = false; return; }
+      if (!EU.stock.revisar([...carrito].map(([id, n]) => ({ clave: claveStock(id), cantidad: n, nombre: (buscar(id) || {}).nombre })))) { e.preventDefault(); return; }
       armarEnlace();
       const t = TIPOS.find((x) => x.id === tipoActual());
       EU.registrarPedido({
-        items: [...carrito].map(([id, n]) => { const p = buscar(id) || {}; return { nombre: p.nombre, cantidad: n, precio: p.precio }; }),
+        items: [...carrito].map(([id, n]) => { const p = buscar(id) || {}; return { nombre: p.nombre, cantidad: n, precio: p.precio, clave: claveStock(id) }; }),
         total: total(), tipo: t && t.nombre, pago,
       });
       memoria.recordar({
@@ -193,6 +195,7 @@ EU.alListo(function (sitio) {
     if (el.dataset.add) {
       const id = el.dataset.add, p = buscar(id), nuevo = !carrito.has(id);
       if (!p || p.agotado) return;
+      if (!EU.stock.alcanza(claveStock(id), (carrito.get(id) || 0) + 1, p.nombre)) return;
       carrito.set(id, (carrito.get(id) || 0) + 1);
       actualizar(id);
       if (nuevo) toast("Agregado al pedido");
@@ -247,7 +250,8 @@ EU.alListo(function (sitio) {
     let n = 0;
     Object.entries((datos && datos.items) || {}).forEach(([id, k]) => {
       const p = buscar(id);
-      if (p && !p.agotado && k > 0) { carrito.set(id, Math.min(99, Math.floor(k))); n++; }
+      const cuantos = EU.stock.tope(claveStock(id), Math.min(99, Math.floor(k)));
+      if (p && !p.agotado && cuantos > 0) { carrito.set(id, cuantos); n++; }
     });
     if (!n) return 0;
     marcarTipo(datos.tipo);

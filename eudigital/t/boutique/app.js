@@ -1349,7 +1349,8 @@ function renderFicha() {
   const sinStock = agotada(p);
   const agotadas = sinStock
     ? 'Esta prenda está agotada en todas las tallas. Escríbenos por WhatsApp para saber cuándo vuelve.'
-    : p.agotadas.length ? `Agotada en ${p.agotadas.join(', ')}.` : '';
+    : [p.agotadas.length ? `Agotada en ${p.agotadas.join(', ')}.` : '',
+      ...(stock() ? p.tallas.filter((t) => !p.agotadas.includes(t)).map((t) => { const q = stock().etiqueta(claveTalla(p.id, t)); return q ? `${q} en talla ${t}.` : ''; }) : [])].filter(Boolean).join(' ');
   $('#tallas-nota').textContent = agotadas;
   $('#tallas-nota').hidden = !agotadas;
   $('#agregar').disabled = sinStock;
@@ -1367,7 +1368,7 @@ $('#agregar').addEventListener('click', () => {
     $('#ficha-tallas [tabindex="0"]')?.focus();
     return;
   }
-  agregarAlCarrito(ficha.p, ficha.color, ficha.talla);
+  if (!agregarAlCarrito(ficha.p, ficha.color, ficha.talla)) return;
   avisar(`${ficha.p.nombre}, talla ${ficha.talla}, agregado al carrito`, { texto: 'Ver carrito', hacer: abrirCarrito });
 });
 
@@ -1381,13 +1382,20 @@ $('#guia').addEventListener('click', (e) => { if (e.target === e.currentTarget) 
 const totalPrendas = () => estado.carrito.reduce((s, i) => s + i.cantidad, 0);
 const totalPrecio = () => estado.carrito.reduce((s, i) => s + porId.get(i.id).precio * i.cantidad, 0);
 
+// Stock por talla (todas las combinaciones de color de esa talla cuentan juntas)
+const stock = () => (window.EU && window.EU.stock) || null;
+const claveTalla = (id, talla) => (stock() ? stock().clave('catalogo.productos', id, talla) : '');
+const usoTalla = (id, talla) => estado.carrito.reduce((s, i) => s + (i.id === id && i.talla === talla ? i.cantidad : 0), 0);
+const cabeOtra = (p, talla) => !stock() || stock().alcanza(claveTalla(p.id, talla), usoTalla(p.id, talla) + 1, `${p.nombre} talla ${talla}`);
 function agregarAlCarrito(p, color, talla) {
+  if (!cabeOtra(p, talla)) return false;
   const existente = estado.carrito.find((i) => i.id === p.id && i.color === color && i.talla === talla);
   if (existente) existente.cantidad += 1;
   else estado.carrito.push({ id: p.id, color, talla, cantidad: 1 });
   pedirFoto(p, color, true);
   cambioCarrito();
   if (window.EU && window.EU.mascotaBrinca) window.EU.mascotaBrinca();
+  return true;
 }
 
 function cambioCarrito() {
@@ -1418,6 +1426,7 @@ function renderCarrito() {
   $('#items').replaceChildren(...estado.carrito.map((item, idx) => {
     const p = porId.get(item.id), c = p.colores[item.color];
     const cambiar = (d) => {
+      if (d > 0 && !cabeOtra(p, item.talla)) return;
       item.cantidad += d;
       if (item.cantidad <= 0) estado.carrito.splice(idx, 1);
       cambioCarrito();
@@ -1517,9 +1526,12 @@ $('#enviar').addEventListener('click', (e) => {
     primerError ||= $('#f-direccion');
   }
   if (primerError) { e.preventDefault(); primerError.focus(); return; }
+  const usos = estado.carrito.map((item) => ({ clave: claveTalla(item.id, item.talla), cantidad: item.cantidad, nombre: `${(porId.get(item.id) || {}).nombre || ''} talla ${item.talla}` }));
+  if (stock() && !stock().revisar(usos)) { e.preventDefault(); return; }
   actualizarEnlace();
   if (window.EU && window.EU.registrarPedido) {
     window.EU.registrarPedido({
+      stock: usos,
       items: estado.carrito.map((item) => { const p = porId.get(item.id) || {}; return { nombre: p.nombre, cantidad: item.cantidad, precio: p.precio }; }),
       total: totalFinal(), tipo: entrega.nombre, pago: d.pago,
     });

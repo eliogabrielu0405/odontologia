@@ -167,6 +167,7 @@
       pintarPanel();
       revisarCodigo();
       cargarCitas(true);
+      cargarStock(true);
       avisarRegistro();
       if (params.get("bienvenida")) { quitarParametro("bienvenida"); bienvenida(); }
     } catch (err) {
@@ -195,6 +196,7 @@
     try { localStorage.removeItem(llaveBorrador()); } catch (_) { /* nada */ }
     S.borrador = null; S.seccion = "hoy";
     S.citas = undefined; S.citasT = 0; S.citasPasadas = null; S.citasError = "";
+    S.stock = undefined; S.stockT = 0; S.stockError = "";
     cargar(slug);
   }
 
@@ -443,6 +445,7 @@
       hoy,
       ...(P.agenda ? [{ id: "agenda", titulo: "Agenda", intro: "Las citas que te apartan desde tu página y las que agregas tú.", especial: "agenda" }] : []),
       { id: "pedidos-recibidos", titulo: TX.pedidos || "Mis pedidos", intro: TX.pedidosIntro || "Los pedidos que te mandan desde tu página.", especial: "pedidos" },
+      ...((P.stock || []).length ? [{ id: "stock", titulo: "Stock", intro: "Cuántas unidades tienes de cada producto. Cada pedido que te envían desde tu página las descuenta solo.", especial: "stock" }] : []),
       ...propias, negocio, pedidos, ...(P.sinPromos ? [] : [promos]), apariencia,
       { id: "compartir", titulo: "Compartir", intro: "Tu enlace, cómo se ve en WhatsApp y tu código QR.", especial: "compartir" },
       { id: "paginas", titulo: "Mis páginas", intro: plan() === "premium" ? "Las páginas de tu cuenta, cada una con su enlace y su plantilla." : "Tu página y tu plantilla.", especial: "paginas" },
@@ -542,15 +545,17 @@
           h("button", { class: "btn btn-plano btn-chico", type: "button", onclick: () => irA("suscripcion") }, "Ver los planes")));
       }
     }
-    if (s.id === "hoy") cont.push(...primerosPasos(), resumenAgendaHoy(), invitarApp(), resumenHoy());
+    if (s.id === "hoy") cont.push(...primerosPasos(), resumenAgendaHoy(), resumenStockHoy(), invitarApp(), resumenHoy());
     // Al entrar a la agenda (o a Hoy) se traen las citas nuevas si lo cargado tiene más de 30 segundos
     if (S.P.agenda && (s.id === "hoy" || s.especial === "agenda")) setTimeout(() => cargarCitas(false), 0);
+    if ((S.P.stock || []).length && (s.id === "hoy" || s.especial === "stock")) setTimeout(() => cargarStock(false), 0);
     if (s.especial === "suscripcion") cont.push(...pintarSuscripcion());
     else if (s.especial === "paginas") cont.push(...pintarPaginas());
     else if (s.especial === "pedidos") cont.push(...pintarPedidos());
     else if (s.especial === "compartir") cont.push(...pintarCompartir());
     else if (s.especial === "ayuda") cont.push(...pintarAyuda());
     else if (s.especial === "agenda") cont.push(...pintarAgenda());
+    else if (s.especial === "stock") cont.push(...pintarStock());
     else s.hojas.forEach((hj) => cont.push(h("section", { class: "hoja" },
       hj.titulo ? h("div", { class: "hoja-cab" }, h("h2", {}, hj.titulo), hj.ayuda ? h("p", {}, hj.ayuda) : null) : null,
       S.editor.campos(hj.campos))));
@@ -1068,6 +1073,145 @@
         setTimeout(() => cliente.focus(), 50);
       },
     });
+  }
+
+  /* ---------- Stock (todas las plantillas que venden productos) ----------
+     Las cantidades viven en la tabla eu_stock (no en el contenido de la página) y se guardan solas al
+     cambiarlas; cada pedido enviado desde la página las descuenta en la base de datos. Vacío = sin
+     límite. En 0 el producto sale agotado. P.stock dice qué listas llevan stock y sus variantes
+     (tallas, presentaciones, tamaños). «Descontar con cada pedido» y el aviso se guardan con «Guardar». */
+  const listasStock = () => (S.P && S.P.stock) || [];
+  const limpiaVarStock = (v) => String(v == null ? "" : v).replace(/\s+/g, " ").trim().slice(0, 30);
+  const variantesStock = (def, it) => (def.variantes ? def.variantes(it, S.borrador) || [] : [])
+    .map((v) => (v && typeof v === "object" ? { id: limpiaVarStock(v.id), nombre: String(v.nombre || v.id) } : { id: limpiaVarStock(v), nombre: limpiaVarStock(v) })).filter((v) => v.id);
+  const claveStock = (ruta, id, v) => ruta + "|" + id + (v ? "|" + v : "");
+  const umbralStock = () => { const a = ((S.borrador && S.borrador.stock) || {}).aviso; return a === "" || a == null || isNaN(Number(a)) ? 5 : Number(a); };
+  // Todo lo que puede llevar stock: [{ clave, nombre, sub }]
+  function filasStock() {
+    const out = [];
+    listasStock().forEach((def) => {
+      const lista = EU.obtener(S.borrador, def.ruta);
+      (Array.isArray(lista) ? lista : []).filter((it) => it && it.id != null && String(it.nombre || "").trim()).forEach((it) => {
+        const vars = variantesStock(def, it);
+        if (!vars.length) out.push({ def, it, clave: claveStock(def.ruta, it.id), nombre: it.nombre });
+        else vars.forEach((v) => out.push({ def, it, clave: claveStock(def.ruta, it.id, v.id), nombre: it.nombre, sub: v.nombre }));
+      });
+    });
+    return out;
+  }
+  let stockEnCamino = null;
+  function cargarStock(forzar) {
+    if (!listasStock().length || !S.sitio) return Promise.resolve();
+    if (stockEnCamino) return stockEnCamino;
+    if (!forzar && S.stockT && Date.now() - S.stockT < 30000) return Promise.resolve();
+    stockEnCamino = (async () => {
+      try {
+        const filas = (await api.select("eu_stock", "select=clave,cantidad&sitio_id=eq." + S.sitio.id + "&limit=2000")) || [];
+        S.stock = new Map(filas.map((f) => [f.clave, Number(f.cantidad) || 0])); S.stockError = "";
+      } catch (err) { S.stockError = err.message; if (!S.stock) S.stock = new Map(); }
+      S.stockT = Date.now();
+      const escribiendo = document.activeElement && refs.editor && refs.editor.contains(document.activeElement) && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName);
+      if ((S.seccion === "stock" || S.seccion === "hoy") && !escribiendo && !Object.keys(stockPendiente).length) pintarSeccion();
+    })().finally(() => { stockEnCamino = null; });
+    return stockEnCamino;
+  }
+  const stockPendiente = {}; // clave → temporizador mientras escribe
+  function guardarStock(clave, texto, marcar) {
+    clearTimeout(stockPendiente[clave]);
+    stockPendiente[clave] = setTimeout(async () => {
+      delete stockPendiente[clave];
+      const v = String(texto()).trim();
+      const n = v === "" ? null : Math.min(1000000, Math.max(0, Math.floor(Number(v) || 0)));
+      try {
+        if (n == null) { await api.borrar("eu_stock", "sitio_id=eq." + S.sitio.id + "&clave=eq." + encodeURIComponent(clave)); S.stock.delete(clave); }
+        else { await api.guardarFila("eu_stock", { sitio_id: S.sitio.id, clave, cantidad: n, actualizado: new Date().toISOString() }, "sitio_id,clave"); S.stock.set(clave, n); }
+        marcar("ok");
+      } catch (err) { marcar("mal"); EU.aviso(err.message, true); }
+    }, 700);
+  }
+  function filaStock(f) {
+    const actual = S.stock && S.stock.has(f.clave) ? S.stock.get(f.clave) : null;
+    const nombre = f.sub ? f.nombre + " · " + f.sub : f.nombre;
+    const inp = h("input", { class: "entrada stock-num", type: "text", inputmode: "numeric", autocomplete: "off", maxlength: 7, value: actual == null ? "" : String(actual), placeholder: "Sin límite", "aria-label": "Unidades de " + nombre });
+    const estado = h("span", { class: "chip-estado" });
+    const guardado = h("span", { class: "stock-guardado", "aria-live": "polite" });
+    const pintarEstado = () => {
+      const v = inp.value.trim(), n = v === "" ? null : Number(v);
+      const [txt, tono] = n == null ? ["", ""] : n <= 0 ? ["Agotado", "rojo"] : n <= umbralStock() ? ["Quedan pocos", "ambar"] : ["", ""];
+      estado.textContent = txt; estado.className = "chip-estado " + tono; estado.hidden = !txt;
+    };
+    let reloj = null;
+    const marcar = (como) => {
+      guardado.textContent = como === "ok" ? "Guardado" : como === "mal" ? "No se guardó" : "";
+      guardado.className = "stock-guardado " + (como || "");
+      clearTimeout(reloj); if (como === "ok") reloj = setTimeout(() => { guardado.textContent = ""; }, 1800);
+    };
+    const cambio = () => { pintarEstado(); marcar(""); guardarStock(f.clave, () => inp.value, marcar); };
+    inp.addEventListener("input", () => { const limpio = inp.value.replace(/[^0-9]/g, "").replace(/^0+(?=\d)/, ""); if (limpio !== inp.value) inp.value = limpio; cambio(); });
+    const paso = (d) => {
+      const v = inp.value.trim();
+      if (v === "" && d < 0) return;
+      inp.value = String(Math.max(0, (v === "" ? 0 : Number(v)) + d));
+      cambio();
+    };
+    pintarEstado();
+    const fila = h("div", { class: "stock-fila" + (f.sub ? " variante" : "") },
+      h("span", { class: "stock-nombre" }, h("b", {}, f.sub || f.nombre), estado, guardado),
+      h("span", { class: "stock-ctl" },
+        h("button", { class: "stock-btn", type: "button", "aria-label": "Uno menos de " + nombre, onclick: () => paso(-1) }, "−"),
+        inp,
+        h("button", { class: "stock-btn", type: "button", "aria-label": "Uno más de " + nombre, onclick: () => paso(1) }, "+")));
+    fila._buscar = String(nombre).toLowerCase();
+    return fila;
+  }
+  function pintarStock() {
+    const out = [];
+    out.push(h("section", { class: "hoja" }, S.editor.campos([
+      { tipo: "interruptor", ruta: "stock.descontar", etiqueta: "Descontar con cada pedido", ayuda: "Cada pedido que te envían desde tu página resta lo pedido. Si un cliente no llegó a enviar el mensaje o canceló, corrige el número aquí." },
+      { tipo: "numero", ruta: "stock.aviso", etiqueta: "Mostrar «Quedan 3» desde", min: 0, max: 999, sufijo: "unidades", ayuda: "Tus clientes ven cuántas quedan cuando hay esas unidades o menos. Pon 0 para no mostrarlo." },
+    ]), h("p", { class: "ayuda" }, "Estos dos ajustes se guardan con «Guardar». Las cantidades de abajo se guardan solas.")));
+    if (S.stockError) out.push(h("p", { class: "banda rojo" }, "No pudimos cargar tu stock. " + S.stockError));
+    if (!S.stock) { out.push(h("section", { class: "hoja" }, h("p", { class: "suave" }, h("span", { class: "punto-carga" }), "Cargando tu stock"))); return out; }
+    const filas = filasStock();
+    const contados = filas.filter((f) => S.stock.has(f.clave));
+    out.push(h("section", { class: "hoja stock-resumen" },
+      h("p", {}, contados.length ? (contados.length === 1 ? "Llevas la cuenta de 1 producto" : "Llevas la cuenta de " + contados.length + " productos") + " · " +
+        (contados.filter((f) => S.stock.get(f.clave) <= 0).length) + " agotados" : "Todavía no llevas la cuenta de ningún producto."),
+      h("p", { class: "ayuda" }, "Escribe cuántas unidades tienes. Lo que dejes en blanco no tiene límite. En 0 sale agotado en tu página, aunque no lo marques en «Hoy».")));
+    listasStock().forEach((def) => {
+      const deLista = filas.filter((f) => f.def === def);
+      if (!deLista.length) return;
+      const cont = h("div", { class: "stock-lista" });
+      let ultimo = null;
+      deLista.forEach((f) => {
+        if (f.sub && ultimo !== f.it) { cont.append(h("div", { class: "stock-grupo" }, f.nombre)); ultimo = f.it; }
+        if (!f.sub) ultimo = null;
+        cont.append(filaStock(f));
+      });
+      const buscar = deLista.length > 12 ? h("input", { class: "entrada", type: "search", placeholder: "Buscar por nombre", "aria-label": "Buscar en " + def.titulo }) : null;
+      if (buscar) buscar.addEventListener("input", () => {
+        const q = buscar.value.trim().toLowerCase();
+        cont.querySelectorAll(".stock-fila").forEach((x) => { x.hidden = q && !x._buscar.includes(q); });
+        cont.querySelectorAll(".stock-grupo").forEach((g) => { let n = g.nextElementSibling, alguna = false; while (n && n.classList.contains("variante")) { if (!n.hidden) alguna = true; n = n.nextElementSibling; } g.hidden = !alguna; });
+      });
+      out.push(h("section", { class: "hoja" }, h("div", { class: "hoja-cab" }, h("h2", {}, def.titulo)), buscar, cont));
+    });
+    if (!filas.length) out.push(h("section", { class: "hoja vacio-pedidos" }, h("p", { class: "suave" }, "Agrega productos a tu catálogo y aquí podrás poner cuántos tienes.")));
+    return out;
+  }
+  function resumenStockHoy() {
+    if (!listasStock().length || !S.stock || !S.stock.size) return null;
+    const umbral = umbralStock();
+    const bajos = filasStock().filter((f) => S.stock.has(f.clave) && S.stock.get(f.clave) <= Math.max(0, umbral)).sort((a, b) => S.stock.get(a.clave) - S.stock.get(b.clave));
+    if (!bajos.length) return null;
+    return h("section", { class: "hoja" },
+      h("div", { class: "hoja-fila" }, h("h2", {}, "Stock bajo"), h("button", { class: "btn btn-sec btn-chico", type: "button", onclick: () => irA("stock") }, "Ver el stock")),
+      h("ul", { class: "agenda-mini" }, bajos.slice(0, 6).map((f) => {
+        const n = S.stock.get(f.clave);
+        return h("li", {}, h("span", { class: "agenda-mini-txt" }, h("span", { "data-no-traducir": "" }, f.nombre + (f.sub ? " · " + f.sub : ""))), h("span", {}),
+          h("span", { class: "chip-estado " + (n <= 0 ? "rojo" : "ambar") }, n <= 0 ? "Agotado" : n === 1 ? "Queda 1" : "Quedan " + n));
+      })),
+      bajos.length > 6 ? h("p", { class: "ayuda" }, "Y " + (bajos.length - 6) + " más.") : null);
   }
 
   /* ---------- Primeros pasos ----------

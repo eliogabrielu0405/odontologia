@@ -47,6 +47,8 @@ EU.alListo(function (sitio) {
   const extras = new Map(); // productos que el cliente agrega a su reserva: id → cantidad
   const precioP = (o) => Math.max(0, Number(o && o.precio) || 0);
   const totalExtras = () => [...extras].reduce((t, [id, n]) => t + precioP(OFERTAS.find((o) => o.id === id)) * n, 0);
+  const claveStock = (id) => EU.stock.clave("ofertas", id);
+  const usosStock = () => [...extras].map(([id, n]) => ({ clave: claveStock(id), cantidad: n, nombre: (OFERTAS.find((x) => x.id === id) || {}).nombre }));
   const lineasExtras = () => [...extras].map(([id, n]) => { const o = OFERTAS.find((x) => x.id === id); return o ? { o, n, sub: redondo(precioP(o) * n) } : null; }).filter(Boolean);
   /* Dibujos de los productos (en el estilo de la página). Textos fijos del código. */
   const T_ = 'stroke="#0a3a78" stroke-width="2.5" stroke-linejoin="round"';
@@ -239,7 +241,7 @@ EU.alListo(function (sitio) {
         : n ? `<div class="mini-step"><button type="button" data-ext-menos="${esc(o.id)}" aria-label="${esc(tr("Uno menos") + ": " + o.nombre)}">−</button><span aria-live="polite">${n}</span><button type="button" data-ext-mas="${esc(o.id)}" aria-label="${esc(tr("Uno más") + ": " + o.nombre)}">+</button></div>`
         : `<button type="button" class="agregar" data-ext-mas="${esc(o.id)}" aria-label="${esc(tr("Agregar") + ": " + o.nombre)}">${esc("Agregar")}</button>`;
       return `<div class="extra${o.agotado ? " agotada" : ""}${n ? " dentro" : ""}"><span class="ico">${f ? `<img src="${esc(f)}" alt="" loading="lazy">` : dibujoP(o)}</span>` +
-        `<div class="t"><b>${esc(o.nombre)}</b>${limpiar(o.desc, 160) ? `<small>${esc(limpiar(o.desc, 160))}</small>` : ""}<span class="p">${p ? esc(money(p)) : esc("A convenir")}</span>${p && EU.tasa() > 0 ? ` <small style="display:inline">${esc(EU.bs(p))}</small>` : ""}</div>${ctl}</div>`;
+        `<div class="t"><b>${esc(o.nombre)}</b>${limpiar(o.desc, 160) ? `<small>${esc(limpiar(o.desc, 160))}</small>` : ""}<span class="p">${p ? esc(money(p)) : esc("A convenir")}</span>${p && EU.tasa() > 0 ? ` <small style="display:inline">${esc(EU.bs(p))}</small>` : ""}${!o.agotado && EU.stock.etiqueta(claveStock(o.id)) ? ` <span class="eu-quedan">${esc(EU.stock.etiqueta(claveStock(o.id)))}</span>` : ""}</div>${ctl}</div>`;
     }).join("");
   }
   function fechaEntrega() { const v = $("#inicio").value, d = v ? new Date(v) : null; return d && !isNaN(d) ? d : null; }
@@ -361,6 +363,7 @@ EU.alListo(function (sitio) {
       const id = em.dataset.extMas || em.dataset.extMenos, o = OFERTAS.find((x) => x.id === id);
       if (!o || o.agotado) return;
       const n = Math.max(0, Math.min(20, (extras.get(id) || 0) + (em.dataset.extMas ? 1 : -1)));
+      if (em.dataset.extMas && !EU.stock.alcanza(claveStock(id), n, o.nombre)) return;
       if (n) extras.set(id, n); else extras.delete(id);
       pintarExtras(); actualizar();
       const otro = document.querySelector(em.dataset.extMas ? `[data-ext-mas="${CSS.escape(id)}"]` : `[data-ext-menos="${CSS.escape(id)}"],[data-ext-mas="${CSS.escape(id)}"]`);
@@ -385,8 +388,10 @@ EU.alListo(function (sitio) {
       if ($("#tel").value.replace(/\D/g, "").length < 7) { e.preventDefault(); return error("Escribe tu teléfono.", $("#tel")); }
       if (EU.pagos.disponibles("delivery").length && !pago) { e.preventDefault(); return error("Elige cómo vas a pagar."); }
       if (EU.enPanel) { e.preventDefault(); avisar("En la vista previa no se envían pedidos."); return; }
+      if (!EU.stock.revisar(usosStock())) { e.preventDefault(); return; }
       armar();
       EU.registrarPedido({
+        stock: usosStock(),
         items: lineasExtras().map((x) => ({ nombre: x.o.nombre, cantidad: x.n, precio: precioP(x.o) })).concat(ENVIO ? [{ nombre: "Entrega", cantidad: 1, precio: ENVIO }] : []),
         total: totalProductos(), tipo: "Solo productos", pago,
       });
@@ -402,9 +407,11 @@ EU.alListo(function (sitio) {
     if ($("#tel").value.replace(/\D/g, "").length < 7) { e.preventDefault(); return error("Escribe tu teléfono.", $("#tel")); }
     if (EU.pagos.disponibles("delivery").length && !pago) { e.preventDefault(); return error("Elige cómo vas a pagar."); }
     if (EU.enPanel) { e.preventDefault(); avisar("En la vista previa no se envían pedidos."); return; }
+    if (!EU.stock.revisar(usosStock())) { e.preventDefault(); return; }
     armar();
     const m = MARCAS.find((x) => x.id === marca);
     EU.registrarPedido({
+      stock: usosStock(),
       items: [{ nombre: "Alquiler de lavadora" + (m ? " " + m.nombre : "") + " (" + k.horas + " h)", cantidad: 1, precio: k.total }]
         .concat(lineasExtras().map((x) => ({ nombre: x.o.nombre, cantidad: x.n, precio: precioP(x.o) }))),
       total: redondo(k.total + totalExtras()), tipo: zona ? zona.nombre : "Alquiler", pago,

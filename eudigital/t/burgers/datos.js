@@ -43,6 +43,7 @@
       return v;
     },
     agotados: [{ ruta: "catalogo.productos", titulo: "Productos" }],
+    stock: [{ ruta: "catalogo.productos", titulo: "Productos" }],
     secciones: [
       {
         id: "menu", titulo: "Menú",

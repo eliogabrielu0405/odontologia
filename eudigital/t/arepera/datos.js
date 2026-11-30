@@ -54,6 +54,8 @@
       { ruta: "catalogo.ingredientes", titulo: "Rellenos" },
       { ruta: "catalogo.bebidas", titulo: "Bebidas" },
     ],
+    // Las arepas se arman al gusto: el stock es de las bebidas (los rellenos se marcan agotados en «Hoy»)
+    stock: [{ ruta: "catalogo.bebidas", titulo: "Bebidas" }],
     secciones: [
       {
         id: "arepa", titulo: "Precios",

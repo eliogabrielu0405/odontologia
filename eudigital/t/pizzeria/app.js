@@ -194,7 +194,7 @@ EU.alListo(function (sitio) {
       const falta = pizzaFalta(p);
       const el = document.createElement("article"); el.className = "card" + (falta ? " soldout" : ""); el.setAttribute("data-eu-producto", "");
       el.innerHTML = `<div class="pic">${falta ? `<span class="tag sold">${falta === "Agotada" ? "Agotada" : "No disponible"}</span>` : p.tag ? `<span class="tag">${esc(p.tag)}</span>` : ""}<img class="${p.foto ? "" : "dibujo"}" data-pz="${esc(p.id)}" src="${esc(fotoPizzaChica(p))}" alt="Pizza ${esc(p.name)}" width="400" height="400" loading="lazy"></div>
-        <h3>${esc(p.name)}</h3><p class="desc">${esc(p.desc)}${falta && falta !== "Agotada" ? `<b class="falta">${esc(falta)}</b>` : ""}</p>
+        <h3>${esc(p.name)}</h3>${!falta && EU.stock.etiqueta(EU.stock.clave("catalogo.pizzas", p.id)) ? `<span class="eu-quedan">${esc(EU.stock.etiqueta(EU.stock.clave("catalogo.pizzas", p.id)))}</span>` : ""}<p class="desc">${esc(p.desc)}${falta && falta !== "Agotada" ? `<b class="falta">${esc(falta)}</b>` : ""}</p>
         <div class="sizes"${SIZES.length < 2 ? " hidden" : ""}>${SIZES.map((s) => `<button class="size" type="button" data-s="${esc(s.id)}" aria-pressed="${menuState[p.id] === s.id}">${esc(s.name)}<small>${esc(s.cm)}</small></button>`).join("")}</div>
         <div class="card-foot"><span class="price-wrap"><span class="price"></span><span class="bs"></span></span><button class="icon-btn" type="button" data-edit>Personalizar</button><button class="add" type="button" data-add>Agregar</button></div>`;
       grid.appendChild(el);
@@ -219,7 +219,7 @@ EU.alListo(function (sitio) {
 
   /* ===== Bebidas ===== */
   const drinkSel = {};
-  const drinkAvail = (dr, z) => !dr.agotado && dr.precios[z] > 0;
+  const drinkAvail = (dr, z) => !dr.agotado && dr.precios[z] > 0 && EU.stock.de(claveBebida(dr.id, z)) !== 0;
   const drinkImg = (dr) => (dr.foto ? chica(dr.foto) : VACIA);
   function renderDrinks() {
     const el = $("#drinks"); el.innerHTML = "";
@@ -228,16 +228,18 @@ EU.alListo(function (sitio) {
       const zs = DRINK_SIZES.filter((z) => dr.precios[z.id] > 0);
       if (!zs.length) return;
       const avail = zs.filter((z) => drinkAvail(dr, z.id)), sold = !avail.length;
-      if (!drinkSel[dr.id] || !zs.some((z) => z.id === drinkSel[dr.id])) drinkSel[dr.id] = (zs.find((z) => z.id === "2l") || zs[0]).id;
+      if (!drinkSel[dr.id] || !zs.some((z) => z.id === drinkSel[dr.id]) || (!sold && !drinkAvail(dr, drinkSel[dr.id]))) drinkSel[dr.id] = ((avail.length ? avail : zs).find((z) => z.id === "2l") || (avail.length ? avail : zs)[0]).id;
       const card = document.createElement("article"); card.className = "drink" + (sold ? " soldout" : ""); card.setAttribute("data-eu-producto", "");
       card.innerHTML = `<div class="drink-pic">${sold ? '<span class="tag sold">Agotada</span>' : ""}<img src="${esc(drinkImg(dr))}" alt="${esc(dr.name)}" width="360" height="600" loading="lazy"></div>
-        <h3>${esc(dr.name)}</h3>
+        <h3>${esc(dr.name)}</h3><span class="eu-quedan" data-quedan hidden></span>
         <div class="dsizes"${zs.length < 2 ? " hidden" : ""}>${zs.map((z) => `<button class="size" type="button" data-z="${z.id}" aria-pressed="false" ${drinkAvail(dr, z.id) ? "" : "disabled"}>${esc(z.name)}${drinkAvail(dr, z.id) ? "" : "<small>Agotado</small>"}</button>`).join("")}</div>
         <div class="drink-foot"><span class="price-wrap"><span class="price"></span><span class="bs"></span></span><button class="add round" type="button" data-add ${sold ? "disabled" : ""} aria-label="Agregar ${esc(dr.name)}">+</button></div>`;
       el.appendChild(card);
       const upd = () => {
         const pr = dr.precios[drinkSel[dr.id]]; card.querySelector(".price").textContent = money(pr); card.querySelector(".bs").textContent = bs(pr);
         card.querySelectorAll(".size").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.z === drinkSel[dr.id])));
+        const q = sold ? "" : EU.stock.etiqueta(claveBebida(dr.id, drinkSel[dr.id])), qe = card.querySelector("[data-quedan]");
+        qe.textContent = q; qe.hidden = !q;
       };
       upd();
       card.querySelectorAll(".size").forEach((b) => { b.onclick = () => { drinkSel[dr.id] = b.dataset.z; upd(); }; });
@@ -415,7 +417,13 @@ EU.alListo(function (sitio) {
   if (!MODOS.length) MODOS.push(MODOS_ALL[1]);
   let modo = MODOS[0][0], pago = "";
   function save() { ss.set(CLAVE, JSON.stringify(cart)); }
+  // Stock: pizzas de la casa (cualquier tamaño) y bebidas (por tamaño si tiene dos)
+  const claveBebida = (id, z) => { const dr = DRINKS.find((d) => d.id === id); return EU.stock.clave("catalogo.bebidas", id, dr && dr.precios["1l"] > 0 && dr.precios["2l"] > 0 ? z : ""); };
+  const claveLinea = (x) => (x.kind === "drink" ? claveBebida(x.drink, x.size) : x.photo ? EU.stock.clave("catalogo.pizzas", x.photo) : null);
+  const usoStock = (k) => cart.reduce((s, x) => s + (claveLinea(x) === k ? x.qty : 0), 0);
+  const cabeUno = (x) => { const k = claveLinea(x); return !k || EU.stock.alcanza(k, usoStock(k) + 1, x.name); };
   function addToCart(item, fromEl, src) {
+    if (!cabeUno(item)) return;
     const key = item.name + item.size + JSON.stringify(item.cfg);
     const ex = cart.find((x) => x.key === key); if (ex) ex.qty++; else cart.push({ ...item, key, qty: 1 });
     save(); document.querySelector(".bar").hidden = false;
@@ -469,7 +477,7 @@ EU.alListo(function (sitio) {
       + (descuento().monto ? `<div class="line descuento"><span></span><div class="meta">${esc(descuento().texto)}</div><div class="lp">-${money(descuento().monto)}</div></div>` : "");
     L.querySelectorAll("canvas[data-i]").forEach((cv) => { const it = cart[cv.dataset.i]; if (it) drawPizza(cv, it.cfg); });
     L.querySelectorAll("[data-m]").forEach((b) => { b.onclick = () => { const x = cart[b.dataset.m]; x.qty--; if (!x.qty) cart.splice(b.dataset.m, 1); save(); renderCart(); }; });
-    L.querySelectorAll("[data-p]").forEach((b) => { b.onclick = () => { cart[b.dataset.p].qty++; save(); renderCart(); }; });
+    L.querySelectorAll("[data-p]").forEach((b) => { b.onclick = () => { if (!cabeUno(cart[b.dataset.p])) return; cart[b.dataset.p].qty++; save(); renderCart(); }; });
     $("#sheetTot").textContent = money(total()); $("#sheetBs").textContent = bs(total());
     const est = EU.estado(); $("#closedNote").hidden = est.abierto; $("#closedNote").textContent = `${est.texto}. Puedes enviar tu pedido y te respondemos apenas abramos.`;
     cupon.actualizar(); renderPagos(); updateMsg();
@@ -502,8 +510,11 @@ EU.alListo(function (sitio) {
     const miss = !$("#cName").value.trim() ? "Escribe tu nombre para el pedido." : (modo === "delivery" && !$("#cAddr").value.trim()) ? "Escribe la dirección de entrega." : (EU.pagos.disponibles(modo).length && !pago) ? "Elige cómo vas a pagar." : "";
     $("#formErr").hidden = !miss; $("#formErr").textContent = miss;
     if (miss) { e.preventDefault(); $("#formErr").scrollIntoView({ block: "center", behavior: reduced ? "auto" : "smooth" }); return; }
+    const usos = cart.map((x) => ({ clave: claveLinea(x), cantidad: x.qty, nombre: x.name })).filter((u) => u.clave);
+    if (!EU.stock.revisar(usos)) { e.preventDefault(); return; }
     updateMsg();
     EU.registrarPedido({
+      stock: usos,
       items: cart.map((x) => ({ nombre: x.kind === "drink" ? x.name : `${x.name} (${sizeName(x)})`, cantidad: x.qty, precio: x.unit })),
       total: total(), tipo: (MODOS.find((m) => m[0] === modo) || [])[1], pago,
     });

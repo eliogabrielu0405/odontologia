@@ -54,6 +54,13 @@
       { ruta: "catalogo.ingredientes", titulo: "Ingredientes" },
       { ruta: "catalogo.bebidas", titulo: "Bebidas" },
     ],
+    // Stock de las pizzas de la casa (en cualquier tamaño) y de las bebidas (por tamaño si tiene dos).
+    // Los ingredientes se marcan agotados en «Hoy».
+    stock: [
+      { ruta: "catalogo.pizzas", titulo: "Pizzas" },
+      { ruta: "catalogo.bebidas", titulo: "Bebidas", variantes: (d, c) => (Number(d.precioChica) > 0 && Number(d.precio) > 0
+        ? [{ id: "1l", nombre: ((c && c.bebidasTam) || {}).chica || "Pequeña" }, { id: "2l", nombre: ((c && c.bebidasTam) || {}).grande || "Grande" }] : []) },
+    ],
     secciones: [
       {
         id: "pizzas", titulo: "Pizzas",

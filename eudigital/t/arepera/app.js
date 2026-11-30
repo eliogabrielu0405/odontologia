@@ -41,6 +41,7 @@ EU.alListo(function (sitio) {
   const CHEERS = FRASES.length ? FRASES : ["¡Qué rico!"];
   const nameOf = (id) => (ALL[id] || DRINK[id] || {}).nombre || "";
   const isOut = (id) => !!((ALL[id] && ALL[id].agotado) || (DRINK[id] && DRINK[id].agotado));
+  const claveBebida = (id) => EU.stock.clave("catalogo.bebidas", id);
 
   /* ---------- Encabezado ---------- */
   const palabras = sitio.nombre.trim().split(/\s+/);
@@ -177,7 +178,7 @@ EU.alListo(function (sitio) {
     return `<div class="ing drink${n ? " on" : ""}${out ? " out" : ""}" data-drink="${esc(d.id)}" data-eu-producto>
       <button class="add" type="button" aria-label="${esc(label)}"${out ? " disabled" : ""}>
         <span class="th">${drinkThumb(d)}</span>
-        <span class="txt"><b>${esc(d.nombre)}</b><span class="p">${out ? "Agotado" : money(d.precio)}</span></span>
+        <span class="txt"><b>${esc(d.nombre)}</b><span class="p">${out ? "Agotado" : money(d.precio)}</span>${!out && EU.stock.etiqueta(claveBebida(d.id)) ? `<span class="eu-quedan">${esc(EU.stock.etiqueta(claveBebida(d.id)))}</span>` : ""}</span>
       </button>
       <span class="qty" aria-hidden="true"${n ? "" : " hidden"}>${n}</span>
       <button class="minus" type="button" aria-label="Quitar ${esc(d.nombre)}"${n ? "" : " hidden"}>−</button>
@@ -289,6 +290,7 @@ EU.alListo(function (sitio) {
 
   function addDrink(id, fromEl) {
     if (isOut(id) || !DRINK[id]) return;
+    if (!EU.stock.alcanza(claveBebida(id), (drinks[id] || 0) + 1, DRINK[id].nombre)) return;
     drinks[id] = (drinks[id] || 0) + 1;
     updateDrinkCard(id); renderTabs(); renderOrder();
     say(DRINK[id].frase || CHEERS[0]); EU.mascotaBrinca();
@@ -502,8 +504,11 @@ EU.alListo(function (sitio) {
       $("error").scrollIntoView({ block: "center", behavior: EU.reducido ? "auto" : "smooth" });
       return;
     }
+    const usos = Object.entries(drinks).filter(([id]) => DRINK[id]).map(([id, n]) => ({ clave: claveBebida(id), cantidad: n, nombre: DRINK[id].nombre }));
+    if (!EU.stock.revisar(usos)) { e.preventDefault(); return; }
     $("sendWa").href = EU.wa(orderMessage());
     EU.registrarPedido({
+      stock: usos,
       items: [
         ...order.map((a) => ({ nombre: `${NOMBRE}: ${describe(a)}`, cantidad: 1, precio: priceOf(a) })),
         ...Object.entries(drinks).filter(([id]) => DRINK[id]).map(([id, n]) => ({ nombre: DRINK[id].nombre, cantidad: n, precio: DRINK[id].precio })),

@@ -238,10 +238,20 @@
   /* ---------- Registro de pedidos para las estadísticas del panel del dueño ----------
      Cada plantilla lo llama justo antes de abrir WhatsApp. Solo guarda productos, total,
      tipo de entrega y forma de pago. Si falla, el pedido sigue su camino igual. */
-  EU.registrarPedido = function ({ items = [], total = 0, tipo = "", pago = "" } = {}) {
+  EU.registrarPedido = function ({ items = [], total = 0, tipo = "", pago = "", stock: usos = [] } = {}) {
     try {
       const s = EU.sitio;
       if (!s || s.demo || !s.id || enPanel) return;
+      // Lo que descuenta del stock: la clave de cada producto y, aparte, lo que la plantilla mande en «stock»
+      // (adicionales, ingredientes de un armado…)
+      const stock = [];
+      const sumarStock = (clave, cantidad) => {
+        if (!clave || EU.stock.de(clave) == null) return;
+        const n = Math.max(1, Math.round(Number(cantidad) || 1)), x = stock.find((y) => y.clave === clave);
+        if (x) x.cantidad += n; else stock.push({ clave: String(clave).slice(0, 200), cantidad: n });
+      };
+      (items || []).forEach((it) => { if (it) sumarStock(it.clave, it.cantidad); });
+      (usos || []).forEach((u) => { if (u) sumarStock(u.clave, u.cantidad); });
       const lista = (items || []).filter((it) => it && String(it.nombre || "").trim()).slice(0, 60).map((it) => ({
         nombre: String(it.nombre).trim().slice(0, 120),
         cantidad: Math.max(1, Math.round(Number(it.cantidad) || 1)),
@@ -253,6 +263,7 @@
         p_sitio: s.id, p_items: lista, p_total: Math.max(0, Math.round((Number(total) || 0) * 100) / 100),
         p_tipo: String(tipo || "").slice(0, 40) || null, p_pago: String((metodo && metodo.nombre) || pago || "").slice(0, 60) || null,
       };
+      if (stock.length) datos.p_stock = stock.slice(0, 60);
       // Si el cliente toca "enviar" dos veces con el mismo pedido, cuenta una sola vez
       const huella = JSON.stringify([lista, datos.p_total, datos.p_tipo]);
       try {
@@ -266,8 +277,77 @@
         headers: { apikey: C.supabaseKey, Authorization: "Bearer " + C.supabaseKey, "Content-Type": "application/json" },
         body: JSON.stringify(datos),
       }).catch(() => { /* sin conexión: no pasa nada */ });
+      // Lo pedido ya no está disponible en esta página (si vuelve a pedir, no se pasa del stock)
+      stock.forEach((x) => { if (STOCK.has(x.clave)) STOCK.set(x.clave, Math.max(0, STOCK.get(x.clave) - x.cantidad)); });
     } catch (_) { /* las estadísticas nunca deben estorbar un pedido */ }
   };
+
+  /* ---------- Stock de productos ----------
+     El dueño pone en su panel cuántas unidades tiene (tabla eu_stock, una fila por producto, o por
+     talla o presentación) y cada pedido enviado las descuenta en la base de datos. Sin fila = sin
+     límite. En 0 el producto (o la talla) sale agotado. Cada plantilla dice en P.stock qué listas
+     llevan stock y, si las hay, sus variantes. La plantilla usa la clave «ruta|id|variante»:
+     EU.stock.alcanza(clave, cantidadEnElCarrito, nombre) antes de sumar uno más, EU.stock.etiqueta(clave)
+     para el «Quedan 3» y manda la clave con cada producto a EU.registrarPedido. */
+  const STOCK = new Map();
+  const limpiaVar = (v) => String(v == null ? "" : v).replace(/\s+/g, " ").trim().slice(0, 30);
+  let avisoStockT;
+  function avisoStock(texto) {
+    let el = document.querySelector(".eu-aviso-stock");
+    if (!el) { el = document.createElement("div"); el.className = "eu-aviso-stock"; el.setAttribute("role", "status"); document.body.append(el); }
+    el.textContent = texto; el.hidden = false;
+    clearTimeout(avisoStockT); avisoStockT = setTimeout(() => { el.hidden = true; }, 2600);
+  }
+  EU.stock = {
+    clave(ruta, id, variante) { const v = limpiaVar(variante); return ruta + "|" + id + (v ? "|" + v : ""); },
+    // Unidades que quedan; null = el dueño no lleva la cuenta de eso
+    de(clave) { return STOCK.has(clave) ? STOCK.get(clave) : null; },
+    // ¿Puede tener «cantidad» en total en su pedido? Si no, avisa cuántas quedan.
+    alcanza(clave, cantidad, nombre) {
+      const n = this.de(clave);
+      if (n == null || cantidad <= n) return true;
+      const q = nombre ? " de " + nombre : "";
+      avisoStock(n <= 0 ? "Se acabó" + (nombre ? " " + nombre : "") : n === 1 ? "Solo queda 1" + q : "Solo quedan " + n + q);
+      return false;
+    },
+    tope(clave, cantidad) { const n = this.de(clave); return n == null ? cantidad : Math.max(0, Math.min(cantidad, n)); },
+    // Antes de enviar: ¿alcanza para todo el pedido? usos = [{ clave, cantidad, nombre }]
+    revisar(usos) {
+      const suma = new Map();
+      (usos || []).forEach((u) => { if (!u || !u.clave) return; const x = suma.get(u.clave) || { cantidad: 0, nombre: u.nombre }; x.cantidad += Math.max(0, Number(u.cantidad) || 0); suma.set(u.clave, x); });
+      for (const [clave, x] of suma) if (!this.alcanza(clave, x.cantidad, x.nombre)) return false;
+      return true;
+    },
+    etiqueta(clave) {
+      const n = this.de(clave);
+      const cfg = (EU.sitio && EU.sitio.c.stock) || {};
+      const umbral = cfg.aviso === "" || cfg.aviso == null || isNaN(Number(cfg.aviso)) ? 5 : Number(cfg.aviso);
+      return n != null && n > 0 && n <= umbral ? (n === 1 ? "Queda 1" : "Quedan " + n) : "";
+    },
+    avisar: avisoStock,
+  };
+  // Pone el stock en el contenido: en 0 el producto queda agotado y la talla en «agotadas»
+  function aplicarStock(c, filas) {
+    STOCK.clear();
+    (Array.isArray(filas) ? filas : []).forEach((f) => { if (f && f.clave) STOCK.set(String(f.clave), Math.max(0, Math.floor(Number(f.cantidad) || 0))); });
+    if (!STOCK.size) return;
+    (P.stock || []).forEach((def) => {
+      const lista = String(def.ruta).split(".").reduce((o, k) => (o == null ? undefined : o[k]), c);
+      if (!Array.isArray(lista)) return;
+      lista.forEach((it) => {
+        if (!it || it.id == null) return;
+        const vars = def.variantes ? (def.variantes(it, c) || []).map((v) => limpiaVar(v && typeof v === "object" ? v.id : v)).filter(Boolean) : [];
+        if (!vars.length) { if (EU.stock.de(EU.stock.clave(def.ruta, it.id)) === 0) it.agotado = true; return; }
+        let cero = 0;
+        vars.forEach((v) => {
+          if (EU.stock.de(EU.stock.clave(def.ruta, it.id, v)) !== 0) return;
+          cero++;
+          if (Array.isArray(it.agotadas) && it.agotadas.indexOf(v) < 0) it.agotadas.push(v);
+        });
+        if (cero === vars.length) it.agotado = true;
+      });
+    });
+  }
 
   /* ---------- Promociones y cupones ----------
      El dueño las pone en su panel (c.promos): un descuento para todos, sin código, y cupones con
@@ -632,10 +712,12 @@
       if (g && Date.now() - g.t < 15000 && g.sitio) return g.sitio;
     } catch (_) { /* sin almacenamiento */ }
     const filtro = id.slug ? "slug=eq." + encodeURIComponent(id.slug) : "dominio=eq." + encodeURIComponent(id.dominio);
-    const res = await fetch(BASE + "/rest/v1/eu_sitios?select=id,slug,nombre,plantilla,contenido,actualizado&estado=eq.activo&limit=1&" + filtro, {
+    const pedir = (conStock) => fetch(BASE + "/rest/v1/eu_sitios?select=id,slug,nombre,plantilla,contenido,actualizado" + (conStock ? ",eu_stock(clave,cantidad)" : "") + "&estado=eq.activo&limit=1&" + filtro, {
       headers: { apikey: C.supabaseKey, Authorization: "Bearer " + C.supabaseKey },
       cache: "no-store",
     });
+    let res = await pedir(!!(P.stock && P.stock.length));
+    if (!res.ok && res.status >= 400 && res.status < 500 && P.stock && P.stock.length) res = await pedir(false);
     if (!res.ok) throw new Error("http " + res.status);
     const filas = await res.json();
     return filas[0] || null;
@@ -894,6 +976,7 @@
       return;
     }
     sitio.c = K.combinar(P.defaults || K.contenidoBase, sitio.contenido || {});
+    if (!sitio.demo) aplicarStock(sitio.c, sitio.eu_stock);
     if (EU.traducirContenido) EU.traducirContenido(sitio.c); // nombres y descripciones que el dueño tradujo
     // En la muestra, los pedidos de prueba llegan al WhatsApp de Tiendo
     if (sitio.demo && !EU.soloNumeros(sitio.c.negocio.whatsapp)) sitio.c.negocio.whatsapp = C.whatsappMarca || "";

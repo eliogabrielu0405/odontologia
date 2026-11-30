@@ -464,6 +464,16 @@
     }],
     [/^📍 Estás a unos (.+) km\. Delivery:$/, ["📍 You're about $1 km away. Delivery:", "📍 Você está a uns $1 km. Entrega:", "📍 Sei a circa $1 km. Consegna:"]],
     [/^📍 Estás a unos (.+) km, fuera de nuestra zona de delivery \(hasta (.+) km\)\. Puedes enviar tu pedido y te confirmamos el costo por WhatsApp\.$/, ["📍 You're about $1 km away, outside our delivery area (up to $2 km). You can send your order and we'll confirm the cost on WhatsApp.", "📍 Você está a uns $1 km, fora da nossa área de entrega (até $2 km). Pode enviar seu pedido e confirmamos o custo pelo WhatsApp.", "📍 Sei a circa $1 km, fuori dalla nostra zona di consegna (fino a $2 km). Puoi inviare l'ordine e ti confermiamo il costo su WhatsApp."]],
+    // Stock
+    [/^Quedan (\d+)$/, ["$1 left", "Restam $1", "Ne restano $1"]],
+    [/^Queda 1$/, ["1 left", "Resta 1", "Ne resta 1"]],
+    [/^Solo quedan (\d+) de (.+)$/, ["Only $1 left of $2", "Restam só $1 de $2", "Ne restano solo $1 di $2"]],
+    [/^Solo queda 1 de (.+)$/, ["Only 1 left of $1", "Resta só 1 de $1", "Ne resta solo 1 di $1"]],
+    [/^Solo quedan (\d+)$/, ["Only $1 left", "Restam só $1", "Ne restano solo $1"]],
+    [/^Se acabó (.+)$/, ["$1 is sold out", "$1 esgotou", "$1 è esaurito"]],
+    [/^Quedan (\d+) en talla (.+)\.$/, ["$1 left in size $2.", "Restam $1 no tamanho $2.", "Ne restano $1 nella taglia $2."]],
+    [/^Queda 1 en talla (.+)\.$/, ["1 left in size $1.", "Resta 1 no tamanho $1.", "Ne resta 1 nella taglia $1."]],
+    [/^(.+) talla (\S+)$/, ["$1 size $2", "$1 tamanho $2", "$1 taglia $2"]],
   ];
 
   /* ---------- Traducir un texto ---------- */

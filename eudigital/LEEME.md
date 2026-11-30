@@ -226,6 +226,24 @@ Estilo de barbería clásica: oscura y dorada, letras altas y la franja de rayas
 - En el panel: Agenda, Estadísticas, Servicios, Fotos y barberos, Reservas, y Opiniones y preguntas. Dice «WhatsApp que recibe las reservas», sin mascota ni cupones.
 - Ilustraciones propias del local, herramientas, cortes y barberos en `t/barberia/img/`. Ver `sql/2026-11-29_plantilla_barberia.sql`.
 
+## Stock de productos (todas menos Consultorio y Barbería)
+
+En el panel, la pestaña **Stock** (después de «Mis pedidos») lista los productos de la plantilla y el dueño escribe cuántas unidades tiene.
+
+- **Vacío = sin límite** (como antes). En **0** el producto sale agotado en la página aunque no lo marque en «Hoy». Con pocas unidades la página muestra **«Quedan 3»** (desde cuántas se ve lo elige el dueño; 0 = nunca).
+- **Cada pedido enviado descuenta** lo pedido en la base de datos (se puede apagar con «Descontar con cada pedido»). Si alguien quiere más de lo que hay, la página no lo deja y avisa «Solo quedan 2 de…». Antes de enviar se revisa todo el pedido.
+- Las cantidades **se guardan solas** al escribirlas o tocar − / +, y no se pisan con «Guardar» (van en su propia tabla, `eu_stock`). «Descontar con cada pedido» y el aviso sí van con «Guardar».
+- En **Hoy** sale la tarjeta **Stock bajo** con lo agotado y lo que está por acabarse.
+- Qué lleva stock en cada plantilla:
+  - **Burgers, Sushi, Delicias:** cada producto (en Delicias, los adicionales también descuentan).
+  - **Licorería:** cada producto; si tiene presentaciones (botella de 1 L, 1,75 L…), por presentación.
+  - **Pizzería:** las pizzas de la casa (en cualquier tamaño) y las bebidas (por tamaño si tiene dos). Los ingredientes se siguen marcando agotados en «Hoy».
+  - **Arepera:** las bebidas (las arepas se arman; los rellenos se marcan agotados en «Hoy»).
+  - **Boutique:** por talla de cada prenda (todas las combinaciones de color de esa talla cuentan juntas).
+  - **Lavadoras:** los productos (jabón, suavizante…); las lavadoras se alquilan y siguen con «ocupadas ahora».
+- **Contra abusos:** una misma conexión descuenta stock en hasta 8 pedidos por hora en cada negocio; nunca baja de 0.
+- Para otra plantilla nueva: en su `datos.js` va `stock: [{ ruta, titulo, variantes? }]`, y en su `app.js` se usa `EU.stock.alcanza(clave, cantidad, nombre)` al sumar, `EU.stock.etiqueta(clave)` para el «Quedan 3», `EU.stock.revisar(usos)` antes de enviar y `stock: usos` en `EU.registrarPedido`. Ver `sql/2026-11-30_stock.sql` y el bloque «Stock de productos» de `core/sitio.js`.
+
 ## Agenda de horas (Consultorio y Barbería)
 
 Las plantillas con citas apartan la hora de verdad, así dos clientes no toman la misma.
