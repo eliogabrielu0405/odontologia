@@ -6,6 +6,12 @@
 (function () {
   const K = window.EU_CATALOGOS;
   const HORAS = Array.from({ length: 24 }, (_, h) => ({ id: h, nombre: h === 0 ? "12 am (medianoche)" : h < 12 ? h + " am" : h === 12 ? "12 pm (mediodía)" : h - 12 + " pm" }));
+  const TIPOS_PRODUCTO = [
+    { id: "jabon", nombre: "Jabón en polvo" }, { id: "liquido", nombre: "Detergente líquido" }, { id: "suavizante", nombre: "Suavizante" },
+    { id: "cloro", nombre: "Cloro" }, { id: "desinfectante", nombre: "Desinfectante en spray" }, { id: "ganchos", nombre: "Ganchos de ropa" },
+    { id: "bolsa", nombre: "Bolsa o cesta" }, { id: "otro", nombre: "Otro" },
+  ];
+  const prod = (id, nombre, icono, precio, desc) => ({ id, nombre, icono, precio, desc, foto: "", agotado: false });
   const MODOS_NOCHE = [{ id: "igual", nombre: "Mismo precio que de día" }, { id: "tarifa", nombre: "Otro precio por hora" }, { id: "acordar", nombre: "A convenir por WhatsApp" }];
 
   const P = {
@@ -29,7 +35,10 @@
     vistaPrevia: "/t/lavadoras/vista.webp",
     varFuente: "--f-titulos",
     galeria: [],
-    agotados: [{ ruta: "marcas", titulo: "Marcas", tituloHoy: "Marcas ocupadas ahora", ayuda: "Enciende las marcas que tienes todas alquiladas. En la página sale «ocupadas ahora» y igual pueden reservar para más tarde." }],
+    agotados: [
+      { ruta: "marcas", titulo: "Marcas", tituloHoy: "Marcas ocupadas ahora", ayuda: "Enciende las marcas que tienes todas alquiladas. En la página sale «ocupadas ahora» y igual pueden reservar para más tarde." },
+      { ruta: "ofertas", titulo: "Productos", tituloHoy: "Productos agotados hoy" },
+    ],
     temas: [
       { id: "agua", nombre: "Agua", muestra: ["#F5FAFF", "#1E88E5", "#FFD23F"], modo: "light" },
       { id: "menta", nombre: "Menta", muestra: ["#F3FBF8", "#0F9D86", "#FFC857"], modo: "light",
@@ -97,14 +106,15 @@
               { tipo: "color", clave: "color", etiqueta: "Color del dibujo" },
               { tipo: "interruptor", clave: "agotado", etiqueta: "Ocupadas ahora" },
             ] },
-          { tipo: "lista", ruta: "ofertas", etiqueta: "También vendemos (opcional)", item: "producto", titulo: "nombre", precio: "precio", foto: "foto", prefijoId: "o", maximo: 20,
-            ayuda: "Jabón, suavizante, combos o lo que vendas. Cada uno con un botón para pedirlo por WhatsApp.",
-            nuevo: { nombre: "Producto", desc: "", precio: 2, foto: "", agotado: false },
+          { tipo: "lista", ruta: "ofertas", etiqueta: "Productos a la venta", item: "producto", titulo: "nombre", precio: "precio", foto: "foto", prefijoId: "o", maximo: 24,
+            ayuda: "Jabón, suavizante, cloro, desinfectante, ganchos… El cliente los agrega a su reserva con la cantidad que quiera, se suman al total y se los llevas con la lavadora. Si no pones ninguno, la sección no sale.",
+            nuevo: { nombre: "Producto", icono: "otro", desc: "", precio: 2, foto: "", agotado: false },
             campos: [
-              { tipo: "foto", clave: "foto", etiqueta: "Foto (opcional)", max: 800 },
-              { tipo: "texto", clave: "nombre", etiqueta: "Nombre", max: 60, requerido: true },
-              { tipo: "area", clave: "desc", etiqueta: "Descripción", max: 200 },
-              { tipo: "dinero", clave: "precio", etiqueta: "Precio", ayuda: "Déjalo en 0 si es a convenir." },
+              { tipo: "texto", clave: "nombre", etiqueta: "Nombre", max: 60, requerido: true, placeholder: "Ej: Jabón en polvo 1 kg" },
+              { tipo: "selector", clave: "icono", etiqueta: "Dibujo", opciones: TIPOS_PRODUCTO, lista: true, ayuda: "Sale si no le pones foto." },
+              { tipo: "foto", clave: "foto", etiqueta: "Foto (opcional)", max: 800, cubre: true },
+              { tipo: "dinero", clave: "precio", etiqueta: "Precio" },
+              { tipo: "area", clave: "desc", etiqueta: "Descripción", max: 160, placeholder: "Ej: Rinde para 10 lavadas" },
               { tipo: "interruptor", clave: "agotado", etiqueta: "Agotado" },
             ] },
         ],
@@ -153,7 +163,14 @@
       { id: "m-2", nombre: "LG", detalle: "Doble tina", color: "#E8664F", agotado: false },
       { id: "m-3", nombre: "Mabe", detalle: "Doble tina", color: "#1C9D55", agotado: false },
     ],
-    ofertas: [],
+    ofertas: [
+      prod("o-1", "Jabón en polvo 1 kg", "jabon", 3, "Rinde para unas 10 lavadas."),
+      prod("o-2", "Detergente líquido 1 L", "liquido", 3.5, "Para ropa blanca y de color."),
+      prod("o-3", "Suavizante 1 L", "suavizante", 2.5, "Ropa suave y con buen olor."),
+      prod("o-4", "Cloro 1 L", "cloro", 1.5, "Para blanquear y desinfectar."),
+      prod("o-5", "Desinfectante en spray", "desinfectante", 2, "Para la tina y superficies."),
+      prod("o-6", "Ganchos de ropa (24)", "ganchos", 1.5, "Para tender la ropa."),
+    ],
     portada: { titulo: "", perilla: true, burbujas: true, lavadoras: true, datos: ["Todos los días, las 24 horas", "Llevamos y buscamos la lavadora"] },
     pasos: [
       ["Reservas por WhatsApp", "Eliges zona, marca, día y horas, y envías el pedido."],

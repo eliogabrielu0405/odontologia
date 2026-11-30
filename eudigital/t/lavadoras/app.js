@@ -39,7 +39,24 @@ EU.alListo(function (sitio) {
   const HAY_NOCHE = N_INI !== N_FIN;
   const ZONAS = (c.zonas || []).filter((z) => z && z.id && limpiar(z.nombre, 40));
   const MARCAS = (c.marcas || []).filter((m) => m && m.id && limpiar(m.nombre, 30));
-  const OFERTAS = (c.ofertas || []).filter((o) => o && limpiar(o.nombre, 60));
+  const OFERTAS = (c.ofertas || []).filter((o) => o && o.id && limpiar(o.nombre, 60));
+  const extras = new Map(); // productos que el cliente agrega a su reserva: id → cantidad
+  const precioP = (o) => Math.max(0, Number(o && o.precio) || 0);
+  const totalExtras = () => [...extras].reduce((t, [id, n]) => t + precioP(OFERTAS.find((o) => o.id === id)) * n, 0);
+  const lineasExtras = () => [...extras].map(([id, n]) => { const o = OFERTAS.find((x) => x.id === id); return o ? { o, n, sub: redondo(precioP(o) * n) } : null; }).filter(Boolean);
+  /* Dibujos de los productos (en el estilo de la página). Textos fijos del código. */
+  const T_ = 'stroke="#0a3a78" stroke-width="2.5" stroke-linejoin="round"';
+  const DIBUJO_PRODUCTO = {
+    jabon: `<path d="M16 22h32v34a3 3 0 0 1-3 3H19a3 3 0 0 1-3-3Z" fill="#fff" ${T_}/><path d="M16 22l5-9h22l5 9" fill="#ffd23f" ${T_}/><rect x="16" y="30" width="32" height="14" fill="#1e88e5" ${T_}/><circle cx="26" cy="37" r="3" fill="#fff"/><circle cx="34" cy="35" r="2" fill="#fff"/><circle cx="40" cy="39" r="2.4" fill="#fff"/><circle cx="46" cy="10" r="3" fill="#fff" ${T_}/><circle cx="52" cy="15" r="2" fill="#fff" ${T_}/>`,
+    liquido: `<path d="M22 20h20l4 8v26a4 4 0 0 1-4 4H22a4 4 0 0 1-4-4V28Z" fill="#5cc8f2" ${T_}/><rect x="25" y="10" width="14" height="10" rx="2" fill="#0a3a78"/><path d="M42 26h6a3 3 0 0 1 3 3v8a3 3 0 0 1-3 3h-4" fill="none" ${T_}/><rect x="22" y="34" width="20" height="14" rx="3" fill="#fff" ${T_}/><path d="M27 41h10" stroke="#1e88e5" stroke-width="3" stroke-linecap="round"/>`,
+    suavizante: `<path d="M24 18h16v6c6 3 8 8 8 14v16a4 4 0 0 1-4 4H20a4 4 0 0 1-4-4V38c0-6 2-11 8-14Z" fill="#f7b5d0" ${T_}/><rect x="23" y="9" width="18" height="9" rx="3" fill="#e2558f" ${T_}/><circle cx="32" cy="42" r="8" fill="#fff" ${T_}/><g fill="#e2558f"><circle cx="32" cy="38.5" r="2.4"/><circle cx="35.5" cy="42" r="2.4"/><circle cx="32" cy="45.5" r="2.4"/><circle cx="28.5" cy="42" r="2.4"/></g><circle cx="32" cy="42" r="1.6" fill="#ffd23f"/>`,
+    cloro: `<path d="M20 22c0-4 3-7 7-7h10c4 0 7 3 7 7v32a4 4 0 0 1-4 4H24a4 4 0 0 1-4-4Z" fill="#fff" ${T_}/><rect x="26" y="8" width="12" height="8" rx="2" fill="#1e88e5" ${T_}/><path d="M44 24h4a3 3 0 0 1 3 3v6a3 3 0 0 1-3 3h-4" fill="none" ${T_}/><rect x="20" y="32" width="24" height="14" fill="#1e88e5" ${T_}/><path d="M28 39h8M32 35v8" stroke="#fff" stroke-width="3" stroke-linecap="round"/>`,
+    desinfectante: `<path d="M24 26h16l2 6v22a4 4 0 0 1-4 4H26a4 4 0 0 1-4-4V32Z" fill="#7ed6a5" ${T_}/><path d="M26 26v-6h12v6" fill="#fff" ${T_}/><path d="M26 14h18l-4 6H26Z" fill="#0a3a78"/><path d="M38 20l6 6" ${T_}/><path d="M48 12h4M48 16h6M48 20h4" stroke="#5cc8f2" stroke-width="2.5" stroke-linecap="round"/><rect x="25" y="36" width="14" height="10" rx="2" fill="#fff" ${T_}/>`,
+    ganchos: `<path d="M8 20h48" stroke="#0a3a78" stroke-width="2.5" stroke-linecap="round"/><g transform="rotate(-8 22 36)"><rect x="18" y="16" width="8" height="36" rx="3" fill="#ffd23f" ${T_}/><circle cx="22" cy="34" r="3" fill="#fff" ${T_}/></g><g transform="rotate(8 42 36)"><rect x="38" y="16" width="8" height="36" rx="3" fill="#1e88e5" ${T_}/><circle cx="42" cy="34" r="3" fill="#fff" ${T_}/></g>`,
+    bolsa: `<path d="M12 26h40l-4 28a4 4 0 0 1-4 3H20a4 4 0 0 1-4-3Z" fill="#ffd23f" ${T_}/><path d="M22 26c0-8 4-13 10-13s10 5 10 13" fill="none" ${T_}/><path d="M16 36h32M17 46h30" stroke="#0a3a78" stroke-width="2" opacity=".5"/><path d="M24 26c2-4 6-6 8-4s6 0 8 4" fill="#fff" ${T_}/>`,
+    otro: `<path d="M32 10l5 14 14 5-14 5-5 14-5-14-14-5 14-5Z" fill="#ffd23f" ${T_}/><circle cx="48" cy="48" r="5" fill="#5cc8f2" ${T_}/><circle cx="16" cy="48" r="3" fill="#fff" ${T_}/>`,
+  };
+  const dibujoP = (o) => `<svg viewBox="0 0 64 64" aria-hidden="true">${DIBUJO_PRODUCTO[o.icono] || DIBUJO_PRODUCTO.otro}</svg>`;
   const PORTADA = Object.assign({ titulo: "", perilla: true, burbujas: true, lavadoras: true, datos: [] }, c.portada || {});
   const CLAVE = "eu:lavadoras:" + (sitio.slug || "demo");
   const leer = () => { try { return JSON.parse(localStorage.getItem(CLAVE) || "{}") || {}; } catch (_) { return {}; } };
@@ -151,7 +168,8 @@ EU.alListo(function (sitio) {
     const disp = EU.pagos.disponibles("delivery");
     if (!disp.some((m) => m.id === pago)) pago = "";
     $("#pago").innerHTML = EU.pagos.html("delivery", pago, "pago");
-    $("#pagoDetalle").innerHTML = pago ? EU.pagos.detalle(pago, (calcular() || {}).total || 0) : "";
+    const k = calcular();
+    $("#pagoDetalle").innerHTML = pago ? EU.pagos.detalle(pago, k ? k.total + totalExtras() : 0) : "";
   }
 
   /* ───────── Perilla ───────── */
@@ -209,19 +227,35 @@ EU.alListo(function (sitio) {
     const r = precio(ini, fin, zona);
     return r && Object.assign({ ini, fin, h }, r);
   }
+  function pintarExtras() {
+    $("#extrasBox").hidden = !OFERTAS.length;
+    $("#extras").innerHTML = OFERTAS.map((o) => {
+      const n = extras.get(o.id) || 0, f = (EU.miniatura || EU.url)(o.foto), p = precioP(o);
+      const ctl = o.agotado ? `<small class="mu">${esc("Agotado")}</small>`
+        : n ? `<div class="mini-step"><button type="button" data-ext-menos="${esc(o.id)}" aria-label="${esc(tr("Uno menos") + ": " + o.nombre)}">−</button><span aria-live="polite">${n}</span><button type="button" data-ext-mas="${esc(o.id)}" aria-label="${esc(tr("Uno más") + ": " + o.nombre)}">+</button></div>`
+        : `<button type="button" class="agregar" data-ext-mas="${esc(o.id)}" aria-label="${esc(tr("Agregar") + ": " + o.nombre)}">${esc("Agregar")}</button>`;
+      return `<div class="extra${o.agotado ? " agotada" : ""}${n ? " dentro" : ""}"><span class="ico">${f ? `<img src="${esc(f)}" alt="" loading="lazy">` : dibujoP(o)}</span>` +
+        `<div class="t"><b>${esc(o.nombre)}</b>${limpiar(o.desc, 160) ? `<small>${esc(limpiar(o.desc, 160))}</small>` : ""}<span class="p">${p ? esc(money(p)) : esc("A convenir")}</span>${p && EU.tasa() > 0 ? ` <small style="display:inline">${esc(EU.bs(p))}</small>` : ""}</div>${ctl}</div>`;
+    }).join("");
+  }
   function actualizar() {
     const k = calcular();
     pintarPerilla(horasActuales(), k);
-    if (!k) { $("#total").textContent = "—"; $("#detalle").textContent = ""; $("#hasta").textContent = ""; armar(); return; }
+    if (!k) { $("#total").textContent = "—"; $("#detalle").textContent = ""; $("#hasta").textContent = ""; $("#lineasT").hidden = true; armar(); return; }
+    const te = redondo(totalExtras()), total = redondo(k.total + te);
     $("#hasta").textContent = "La retiramos " + fdt(k.fin);
-    $("#total").textContent = k.acordar ? "desde " + money(k.total) : money(k.total);
-    $("#detalle").innerHTML = esc(k.horas + " h" + (k.noche ? " (" + k.noche + " nocturnas)" : "")) + (EU.tasa() > 0 ? "<br>" + esc(EU.bs(k.total)) : "");
+    $("#total").textContent = k.acordar ? "desde " + money(total) : money(total);
+    $("#detalle").innerHTML = esc(k.horas + " h" + (k.noche ? " (" + k.noche + " nocturnas)" : "")) + (EU.tasa() > 0 ? "<br>" + esc(EU.bs(total)) : "");
+    const le = lineasExtras();
+    $("#lineasT").hidden = !le.length;
+    $("#lineasT").innerHTML = le.length ? `<div><span>${esc("Alquiler (" + k.horas + " h)")}</span><span>${esc(money(k.total))}</span></div>` +
+      le.map((x) => `<div><span>${esc(x.n + " × " + x.o.nombre)}</span><span>${esc(money(x.sub))}</span></div>`).join("") : "";
     const notas = [];
     if (k.minimo) notas.push("El mínimo es de " + MIN + " horas: se cobran " + MIN + " h.");
     if (k.acordar) notas.push("Parte del alquiler es de noche en " + limpiar(zona.nombre, 40) + ": el precio final lo acordamos contigo por WhatsApp.");
     $("#acordar").hidden = !notas.length;
     $("#acordar").innerHTML = notas.map((n) => `<span>${esc(n)}</span>`).join(" ");
-    if (pago) $("#pagoDetalle").innerHTML = EU.pagos.detalle(pago, k.total);
+    if (pago) $("#pagoDetalle").innerHTML = EU.pagos.detalle(pago, total);
     armar();
   }
   function mensaje() {
@@ -234,14 +268,16 @@ EU.alListo(function (sitio) {
       "👤 " + nombre,
       "📞 " + tel,
       "📍 " + [zona ? zona.nombre : "", dir].filter(Boolean).join(" — "),
-      MARCAS.length ? "🧺 Lavadora: " + (m ? m.nombre : "cualquier marca") : "",
-      k ? "🕐 Desde: " + fdt(k.ini, "es-VE") : "",
-      k ? "🕐 Hasta: " + fdt(k.fin, "es-VE") + " (" + k.h + " h)" : "",
-      k ? "💵 Total estimado: " + (k.acordar ? "a convenir (desde " + money(k.total) + ")" : money(k.total)) + (k.minimo ? " — mínimo " + MIN + " h" : "") : "",
-      ...EU.pagos.lineas(pago, k ? k.total : 0).map((l) => "💳 " + l),
-      nota ? "📝 " + nota : "",
+      MARCAS.length ? "🧺 Lavadora: " + (m ? m.nombre : "cualquier marca") : null,
+      k ? "🕐 Desde: " + fdt(k.ini, "es-VE") : null,
+      k ? "🕐 Hasta: " + fdt(k.fin, "es-VE") + " (" + k.h + " h)" : null,
+      ...(lineasExtras().length ? ["", "🧴 También quiero:", ...lineasExtras().map((x) => "• " + x.n + " x " + x.o.nombre + " — " + (precioP(x.o) ? money(x.sub) : "a convenir")), ""] : []),
+      k ? "💵 Total estimado: " + (k.acordar ? "a convenir (desde " + money(k.total + totalExtras()) + ")" : money(k.total + totalExtras())) +
+        (totalExtras() ? " (alquiler " + money(k.total) + " + productos " + money(totalExtras()) + ")" : "") + (k.minimo ? " — mínimo " + MIN + " h" : "") : null,
+      ...EU.pagos.lineas(pago, k ? k.total + totalExtras() : 0).map((l) => "💳 " + l),
+      nota ? "📝 " + nota : null,
     ];
-    return lineas.filter((x, i) => x !== "" || i === 1).join("\n");
+    return lineas.filter((x) => x !== null).join("\n").replace(/\n{3,}/g, "\n\n").trim();
   }
   function armar() { $("#btnRes").href = EU.wa(mensaje()); }
   function error(t, el) {
@@ -258,6 +294,17 @@ EU.alListo(function (sitio) {
       pintarMarcas(); armar();
       const info = MARCAS.find((m) => m.id === marca);
       if (info && info.agotado) avisar("Las " + info.nombre + " están alquiladas ahora; te confirmamos cuándo hay una libre");
+      return;
+    }
+    const em = e.target.closest("[data-ext-mas],[data-ext-menos]");
+    if (em) {
+      const id = em.dataset.extMas || em.dataset.extMenos, o = OFERTAS.find((x) => x.id === id);
+      if (!o || o.agotado) return;
+      const n = Math.max(0, Math.min(20, (extras.get(id) || 0) + (em.dataset.extMas ? 1 : -1)));
+      if (n) extras.set(id, n); else extras.delete(id);
+      pintarExtras(); actualizar();
+      const otro = document.querySelector(em.dataset.extMas ? `[data-ext-mas="${CSS.escape(id)}"]` : `[data-ext-menos="${CSS.escape(id)}"],[data-ext-mas="${CSS.escape(id)}"]`);
+      if (otro) otro.focus({ preventScroll: true });
       return;
     }
     const st = e.target.closest("[data-d]");
@@ -278,7 +325,11 @@ EU.alListo(function (sitio) {
     if (EU.enPanel) { e.preventDefault(); avisar("En la vista previa no se envían pedidos."); return; }
     armar();
     const m = MARCAS.find((x) => x.id === marca);
-    EU.registrarPedido({ items: [{ nombre: "Alquiler de lavadora" + (m ? " " + m.nombre : "") + " (" + k.horas + " h)", cantidad: 1, precio: k.total }], total: k.total, tipo: zona ? zona.nombre : "Alquiler", pago });
+    EU.registrarPedido({
+      items: [{ nombre: "Alquiler de lavadora" + (m ? " " + m.nombre : "") + " (" + k.horas + " h)", cantidad: 1, precio: k.total }]
+        .concat(lineasExtras().map((x) => ({ nombre: x.o.nombre, cantidad: x.n, precio: precioP(x.o) }))),
+      total: redondo(k.total + totalExtras()), tipo: zona ? zona.nombre : "Alquiler", pago,
+    });
     memoria.recordar({ nombre: $("#nom").value, direccion: $("#dir").value, pago });
     guardar({ telefono: limpiar($("#tel").value, 30), zona: zona && zona.id });
   });
@@ -287,15 +338,6 @@ EU.alListo(function (sitio) {
   function avisar(t) { const el = $("#toast"); el.textContent = tr(t); el.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => { el.hidden = true; }, 3000); }
 
   /* ───────── Otras secciones ───────── */
-  if (OFERTAS.length) {
-    $("#ofertasBox").hidden = false;
-    $("#ofertas").innerHTML = OFERTAS.map((o) => {
-      const f = (EU.miniatura || EU.url)(o.foto), p = Math.max(0, Number(o.precio) || 0);
-      const wa = EU.wa("Hola " + sitio.nombre + ", quiero pedir: " + o.nombre + (p ? " (" + money(p) + ")" : "") + ".");
-      return `<div class="card oferta${o.agotado ? " agotada" : ""}" data-eu-producto>${f ? `<img src="${esc(f)}" alt="" loading="lazy">` : ""}<div class="t"><b>${esc(o.nombre)}</b>${limpiar(o.desc, 200) ? `<span class="mu">${esc(limpiar(o.desc, 200))}</span><br>` : ""}<span class="p">${p ? esc(money(p)) : ""}</span> <span class="mu">${p ? esc(EU.bs(p)) : ""}</span></div>` +
-        (o.agotado ? `<span class="mu">${esc("Agotado")}</span>` : `<a class="btn wa sm" target="_blank" rel="noopener" href="${esc(wa)}">${esc("Pedir")}</a>`) + "</div>";
-    }).join("");
-  }
   const DIBUJOS = [
     '<rect x="72" y="8" width="58" height="112" rx="13" fill="#fff" stroke="#0a3a78" stroke-width="4"/><rect x="79" y="22" width="44" height="80" rx="5" fill="#eaf5ff"/><rect x="84" y="32" width="30" height="12" rx="6" fill="#1c9d55"/><rect x="88" y="52" width="30" height="12" rx="6" fill="#bfe0ff"/><rect x="84" y="72" width="24" height="12" rx="6" fill="#1c9d55"/><circle cx="148" cy="30" r="17" fill="#ffd23f" stroke="#0a3a78" stroke-width="3"/><path d="M140 30l5 5 10-10" stroke="#0a3a78" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>',
     '<path d="M14 58h26M6 74h26M16 90h20" stroke="#1e88e5" stroke-width="4" stroke-linecap="round"/><rect x="50" y="36" width="70" height="74" rx="13" fill="#fff" stroke="#0a3a78" stroke-width="4"/><rect x="50" y="36" width="70" height="18" rx="9" fill="#1e88e5" stroke="#0a3a78" stroke-width="4"/><circle cx="74" cy="82" r="14" fill="#eaf5ff" stroke="#0a3a78" stroke-width="3"/><rect x="96" y="68" width="14" height="26" rx="5" fill="#eaf5ff" stroke="#0a3a78" stroke-width="3"/><path d="M128 30v80h34" stroke="#0a3a78" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/><circle cx="162" cy="112" r="9" fill="#ffd23f" stroke="#0a3a78" stroke-width="4"/>',
@@ -318,6 +360,7 @@ EU.alListo(function (sitio) {
 
   pintarZonas();
   pintarMarcas();
+  pintarExtras();
   pintarPago();
   memoria.rellenar({ nombre: $("#nom"), direccion: $("#dir") });
   actualizar();
@@ -344,7 +387,9 @@ EU.alListo(function (sitio) {
       "Por hora": ["Per hour", "Por hora", "All'ora"], "De día, en cualquier zona": ["Daytime, any area", "De dia, em qualquer zona", "Di giorno, in qualsiasi zona"], "En cualquier zona": ["In any area", "Em qualquer zona", "In qualsiasi zona"],
       "El alquiler más corto": ["The shortest rental", "O aluguel mais curto", "Il noleggio più breve"], "Lo acordamos contigo por WhatsApp": ["We agree it with you on WhatsApp", "Combinamos com você pelo WhatsApp", "Lo concordiamo con te su WhatsApp"], "A convenir": ["To be agreed", "A combinar", "Da concordare"],
       "Cualquiera": ["Any", "Qualquer uma", "Qualsiasi"], "la que esté libre": ["whichever is free", "a que estiver livre", "quella libera"], "ocupadas ahora": ["busy right now", "ocupadas agora", "occupate ora"],
-      "Zona": ["Area", "Zona", "Zona"], "Marca": ["Brand", "Marca", "Marca"], "Agotado": ["Sold out", "Esgotado", "Esaurito"], "Pedir": ["Order", "Pedir", "Ordina"],
+      "Zona": ["Area", "Zona", "Zona"], "¿Le agregas algo?": ["Add something?", "Quer adicionar algo?", "Aggiungi qualcosa?"],
+      "Te lo llevamos junto con la lavadora y se suma al total.": ["We bring it with the washer and it's added to the total.", "Levamos junto com a lavadora e soma ao total.", "Te lo portiamo con la lavatrice e si somma al totale."],
+      "Agregar": ["Add", "Adicionar", "Aggiungi"], "Uno menos": ["One less", "Um a menos", "Uno in meno"], "Uno más": ["One more", "Mais um", "Uno in più"], "Marca": ["Brand", "Marca", "Marca"], "Agotado": ["Sold out", "Esgotado", "Esaurito"], "Pedir": ["Order", "Pedir", "Ordina"],
       "Elige la zona.": ["Choose the area.", "Escolha a zona.", "Scegli la zona."], "Elige el día y la hora.": ["Choose the day and time.", "Escolha o dia e a hora.", "Scegli giorno e ora."], "La hora de entrega ya pasó.": ["That delivery time has passed.", "Esse horário de entrega já passou.", "L'orario di consegna è già passato."],
       "Escribe tu nombre.": ["Enter your name.", "Escreva seu nome.", "Scrivi il tuo nome."], "Escribe tu teléfono.": ["Enter your phone.", "Escreva seu telefone.", "Scrivi il tuo telefono."], "Elige cómo vas a pagar.": ["Choose how you'll pay.", "Escolha como vai pagar.", "Scegli come pagherai."],
       "En la vista previa no se envían pedidos.": ["Orders aren't sent from the preview.", "Na pré-visualização não se enviam pedidos.", "Dall'anteprima non si inviano ordini."],
@@ -366,6 +411,8 @@ EU.alListo(function (sitio) {
       [/^(\d+) h de noche en (.+)$/, ["$1 h at night in $2", "$1 h de noite em $2", "$1 h di notte a $2"]],
       [/^(\d+) h de noche$/, ["$1 h at night", "$1 h de noite", "$1 h di notte"]],
       [/^de día en (.+)$/, ["daytime in $1", "de dia em $1", "di giorno a $1"]],
+      [/^Alquiler \((\d+) h\)$/, ["Rental ($1 h)", "Aluguel ($1 h)", "Noleggio ($1 h)"]],
+      [/^(Agregar|Uno menos|Uno más): (.+)$/, (m) => EU.t(m[1]) + ": " + m[2]],
       [/^La retiramos (.+)$/, ["We pick it up $1", "Retiramos $1", "La ritiriamo $1"]],
       [/^(\d+) h \((\d+) nocturnas\)$/, ["$1 h ($2 at night)", "$1 h ($2 noturnas)", "$1 h ($2 notturne)"]],
       [/^El mínimo es de (\d+) horas: se cobran (\d+) h\.$/, ["The minimum is $1 hours: $2 h are charged.", "O mínimo é de $1 horas: cobram-se $2 h.", "Il minimo è $1 ore: si pagano $2 h."]],

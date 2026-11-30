@@ -160,13 +160,26 @@ ul.cond li { display: flex; gap: 10px; padding: 10px 0; border-top: 1px solid va
 ul.cond li:first-child { border-top: 0; }
 ul.cond li svg { flex: none; width: 22px; height: 22px; color: var(--agua); margin-top: 2px; }
 .pagos .eu-pago-detalle { margin-bottom: 10px; }
-.ofertas { display: grid; gap: 10px; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); }
-.oferta { display: flex; gap: 12px; align-items: center; }
-.oferta img { width: 64px; height: 64px; border-radius: 12px; object-fit: cover; flex: none; background: var(--espuma); }
-.oferta .t { flex: 1; min-width: 0; }
-.oferta .t b { display: block; }
-.oferta .p { color: var(--agua); font-weight: 800; }
-.oferta.agotada { opacity: .6; }
+/* Productos a la venta dentro de la reserva */
+.extras-int { color: var(--mu); font-size: 14px; margin: -2px 0 8px; }
+.extras { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 0 18px; }
+.extra { display: flex; gap: 12px; align-items: center; padding: 10px 0; border-top: 1px solid var(--line); }
+.extra .ico { width: 56px; height: 56px; border-radius: 14px; background: var(--espuma); display: grid; place-items: center; flex: none; overflow: hidden; }
+.extra .ico img { width: 100%; height: 100%; object-fit: cover; }
+.extra .ico svg { width: 44px; height: 44px; }
+.extra .t { flex: 1; min-width: 0; line-height: 1.3; }
+.extra .t b { display: block; font-size: 15px; }
+.extra .t small { display: block; color: var(--mu); font-size: 12.5px; }
+.extra .t .p { color: var(--agua); font-weight: 800; font-size: 15px; }
+.extra.agotada { opacity: .55; }
+.extra.dentro .ico { box-shadow: inset 0 0 0 2px var(--agua); }
+.mini-step { display: flex; align-items: center; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; background: var(--campo); flex: none; }
+.mini-step button { width: 38px; height: 38px; border: 0; background: var(--espuma); color: var(--rio); font-size: 20px; font-weight: 700; cursor: pointer; }
+.mini-step span { min-width: 26px; text-align: center; font-weight: 800; }
+.agregar { flex: none; min-height: 38px; padding: 0 14px; border-radius: 12px; border: 1.5px solid var(--agua); background: transparent; color: var(--agua); font: 700 14px var(--f-cuerpo); cursor: pointer; }
+.agregar:hover { background: var(--espuma); }
+.ticket .lineas-t { margin-top: 10px; padding-top: 10px; border-top: 1px solid #ffffff2e; font-size: 14px; color: #dcecff; display: grid; gap: 3px; }
+.ticket .lineas-t div { display: flex; justify-content: space-between; gap: 10px; }
 .info { margin: 48px 0; }
 .info h2 { font-size: clamp(28px, 4vw, 38px); margin: 0 0 16px; font-weight: 800; }
 
@@ -256,6 +269,10 @@ footer.pie b { font-family: var(--f-titulos); color: #fff; font-size: 24px; disp
               <div class="stepper"><button type="button" data-d="-1" aria-label="Una hora menos">−</button><input id="horas" name="horas" type="number" inputmode="numeric" min="1" max="72" value="3" class="num"><button type="button" data-d="1" aria-label="Una hora más">+</button></div></div>
           </div>
         </fieldset>
+        <fieldset id="extrasBox" hidden><legend>¿Le agregas algo?</legend>
+          <p class="extras-int">Te lo llevamos junto con la lavadora y se suma al total.</p>
+          <div class="extras" id="extras"></div>
+        </fieldset>
         <fieldset><legend>Tus datos</legend>
           <label for="nom">Nombre</label><input id="nom" name="nombre" autocomplete="name" required maxlength="80" placeholder="Ej: María Pérez">
           <label for="tel">Teléfono</label><input id="tel" name="telefono" type="tel" inputmode="tel" autocomplete="tel" placeholder="0414 1234567" required maxlength="30">
@@ -274,13 +291,12 @@ footer.pie b { font-family: var(--f-titulos); color: #fff; font-size: 24px; disp
         <span class="mu">Total estimado</span>
         <b id="total" class="num">$3</b>
         <div id="detalle"></div>
+        <div class="lineas-t" id="lineasT" hidden></div>
         <div id="hasta"></div>
         <div class="hint" id="acordar" hidden></div>
       </aside>
     </div>
   </section>
-
-  <section class="blk" id="ofertasBox" aria-labelledby="tOfertas" hidden><h2 id="tOfertas">También vendemos</h2><div class="ofertas" id="ofertas"></div></section>
 
   <section class="blk" id="comoBox" aria-labelledby="tComo">
     <h2 id="tComo">Cómo funciona</h2>
