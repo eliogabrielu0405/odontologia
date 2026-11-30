@@ -40,6 +40,10 @@ EU.alListo(function (sitio) {
   const ZONAS = (c.zonas || []).filter((z) => z && z.id && limpiar(z.nombre, 40));
   const MARCAS = (c.marcas || []).filter((m) => m && m.id && limpiar(m.nombre, 30));
   const OFERTAS = (c.ofertas || []).filter((o) => o && o.id && limpiar(o.nombre, 60));
+  const VENTAS = Object.assign({ soloProductos: true, envio: 0 }, c.ventas || {});
+  const PERMITE_SOLO = OFERTAS.some((o) => !o.agotado) && VENTAS.soloProductos !== false;
+  const ENVIO = Math.max(0, Number(VENTAS.envio) || 0);
+  let modo = "alquiler"; // o "productos": pedir productos sin alquilar lavadora
   const extras = new Map(); // productos que el cliente agrega a su reserva: id → cantidad
   const precioP = (o) => Math.max(0, Number(o && o.precio) || 0);
   const totalExtras = () => [...extras].reduce((t, [id, n]) => t + precioP(OFERTAS.find((o) => o.id === id)) * n, 0);
@@ -157,7 +161,7 @@ EU.alListo(function (sitio) {
     <rect x="6" y="10" width="48" height="10" rx="5" fill="${col}" stroke="#0a3a78" stroke-width="2.5"/><circle cx="23" cy="35" r="9" fill="${col}" opacity=".85" stroke="#0a3a78" stroke-width="2.5"/>
     <circle cx="23" cy="35" r="4" fill="#eaf5ff"/><rect x="36" y="27" width="11" height="16" rx="4" fill="#eaf5ff" stroke="#0a3a78" stroke-width="2"/><circle cx="42" cy="15" r="2" fill="#0a3a78"/><circle cx="49" cy="15" r="2" fill="#0a3a78"/></svg>`;
   function pintarMarcas() {
-    $("#marcaBox").hidden = !MARCAS.length;
+    $("#marcaBox").hidden = !MARCAS.length || modo === "productos";
     if (!MARCAS.some((m) => m.id === marca)) marca = "";
     const card = (id, nombre, extra, lleno, col) => `<button type="button" class="${lleno ? "lleno" : ""}" aria-pressed="${id === marca}" data-m="${esc(id)}">${mini(col)}${esc(nombre)}${extra}</button>`;
     $("#marcas").innerHTML = card("", "Cualquiera", `<small>${esc("la que esté libre")}</small>`, false, "#1e88e5") +
@@ -169,7 +173,7 @@ EU.alListo(function (sitio) {
     if (!disp.some((m) => m.id === pago)) pago = "";
     $("#pago").innerHTML = EU.pagos.html("delivery", pago, "pago");
     const k = calcular();
-    $("#pagoDetalle").innerHTML = pago ? EU.pagos.detalle(pago, k ? k.total + totalExtras() : 0) : "";
+    $("#pagoDetalle").innerHTML = pago ? EU.pagos.detalle(pago, modo === "productos" ? totalProductos() : k ? k.total + totalExtras() : 0) : "";
   }
 
   /* ───────── Perilla ───────── */
@@ -238,9 +242,40 @@ EU.alListo(function (sitio) {
         `<div class="t"><b>${esc(o.nombre)}</b>${limpiar(o.desc, 160) ? `<small>${esc(limpiar(o.desc, 160))}</small>` : ""}<span class="p">${p ? esc(money(p)) : esc("A convenir")}</span>${p && EU.tasa() > 0 ? ` <small style="display:inline">${esc(EU.bs(p))}</small>` : ""}</div>${ctl}</div>`;
     }).join("");
   }
+  function fechaEntrega() { const v = $("#inicio").value, d = v ? new Date(v) : null; return d && !isNaN(d) ? d : null; }
+  function totalProductos() { const te = redondo(totalExtras()); return redondo(te + (te > 0 ? ENVIO : 0)); }
+  function actualizarProductos() {
+    const le = lineasExtras(), total = totalProductos(), n = le.reduce((a, x) => a + x.n, 0), f = fechaEntrega();
+    $("#total").textContent = money(total);
+    $("#detalle").innerHTML = esc(n ? n + (n === 1 ? " producto" : " productos") : "Agrega los productos que quieras") + (n && EU.tasa() > 0 ? "<br>" + esc(EU.bs(total)) : "");
+    $("#lineasT").hidden = !le.length;
+    $("#lineasT").innerHTML = le.map((x) => `<div><span>${esc(x.n + " × " + x.o.nombre)}</span><span>${esc(money(x.sub))}</span></div>`).join("") +
+      (le.length && ENVIO ? `<div><span>${esc("Entrega")}</span><span>${esc(money(ENVIO))}</span></div>` : "");
+    $("#hasta").textContent = f ? "Entrega: " + fdt(f) : "";
+    $("#acordar").hidden = true;
+    if (pago) $("#pagoDetalle").innerHTML = EU.pagos.detalle(pago, total);
+    armar();
+  }
+  function ponerModo(m) {
+    modo = m === "productos" && PERMITE_SOLO ? "productos" : "alquiler";
+    const p = modo === "productos";
+    document.querySelectorAll("[data-modo]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.modo === modo)));
+    $("#tReservar").textContent = p ? "Haz tu pedido" : "Reserva tu lavadora";
+    $("#zonaT").textContent = p ? "¿Dónde te lo llevamos?" : "¿Dónde la llevamos?";
+    $("#cuandoT").textContent = p ? "¿Cuándo te lo llevamos?" : "¿Cuándo y por cuánto tiempo?";
+    $("#horasCol").hidden = p;
+    $("#cuando").classList.toggle("solo-fecha", p);
+    $("#extrasT").textContent = p ? "¿Qué productos quieres?" : "¿Le agregas algo?";
+    $("#extrasInt").textContent = p ? "Te los llevamos a tu casa." + (ENVIO ? " La entrega cuesta " + money(ENVIO) + "." : "") : "Te lo llevamos junto con la lavadora y se suma al total.";
+    $("#btnResTxt").textContent = p ? "Enviar pedido por WhatsApp" : "Enviar reserva por WhatsApp";
+    $("#errorForm").hidden = true;
+    pintarMarcas();
+    actualizar();
+  }
   function actualizar() {
     const k = calcular();
     pintarPerilla(horasActuales(), k);
+    if (modo === "productos") { actualizarProductos(); return; }
     if (!k) { $("#total").textContent = "—"; $("#detalle").textContent = ""; $("#hasta").textContent = ""; $("#lineasT").hidden = true; armar(); return; }
     const te = redondo(totalExtras()), total = redondo(k.total + te);
     $("#hasta").textContent = "La retiramos " + fdt(k.fin);
@@ -258,7 +293,29 @@ EU.alListo(function (sitio) {
     if (pago) $("#pagoDetalle").innerHTML = EU.pagos.detalle(pago, total);
     armar();
   }
+  function mensajeProductos() {
+    const nombre = limpiar($("#nom").value, 80), tel = limpiar($("#tel").value, 30), dir = limpiar($("#dir").value, 200), nota = limpiar($("#nota").value, 300);
+    const f = fechaEntrega(), total = totalProductos();
+    const lineas = [
+      "Hola " + sitio.nombre + " 👋, quiero pedir estos productos (sin alquilar lavadora).",
+      "",
+      "👤 " + nombre,
+      "📞 " + tel,
+      "📍 " + [zona ? zona.nombre : "", dir].filter(Boolean).join(" — "),
+      f ? "🕐 Entrega: " + fdt(f, "es-VE") : null,
+      "",
+      "🧴 Productos:",
+      ...lineasExtras().map((x) => "• " + x.n + " x " + x.o.nombre + " — " + (precioP(x.o) ? money(x.sub) : "a convenir")),
+      totalExtras() && ENVIO ? "🚚 Entrega: " + money(ENVIO) : null,
+      "",
+      "💵 Total: " + money(total),
+      ...EU.pagos.lineas(pago, total).map((l) => "💳 " + l),
+      nota ? "📝 " + nota : null,
+    ];
+    return lineas.filter((x) => x !== null).join("\n").replace(/\n{3,}/g, "\n\n").trim();
+  }
   function mensaje() {
+    if (modo === "productos") return mensajeProductos();
     const k = calcular();
     const m = MARCAS.find((x) => x.id === marca);
     const nombre = limpiar($("#nom").value, 80), tel = limpiar($("#tel").value, 30), dir = limpiar($("#dir").value, 200), nota = limpiar($("#nota").value, 300);
@@ -296,6 +353,9 @@ EU.alListo(function (sitio) {
       if (info && info.agotado) avisar("Las " + info.nombre + " están alquiladas ahora; te confirmamos cuándo hay una libre");
       return;
     }
+    const mo = e.target.closest("[data-modo]");
+    if (mo) { ponerModo(mo.dataset.modo); return; }
+    if (e.target.closest('#perillaCard a[href="#reservar"], #heroAcc a[href="#reservar"]') && modo !== "alquiler") ponerModo("alquiler");
     const em = e.target.closest("[data-ext-mas],[data-ext-menos]");
     if (em) {
       const id = em.dataset.extMas || em.dataset.extMenos, o = OFERTAS.find((x) => x.id === id);
@@ -315,6 +375,25 @@ EU.alListo(function (sitio) {
   $("#fRes").addEventListener("change", (e) => { if (e.target.name === "pago") { pago = e.target.value; pintarPago(); armar(); } });
   $("#fRes").addEventListener("submit", (e) => e.preventDefault());
   $("#btnRes").addEventListener("click", (e) => {
+    if (modo === "productos") {
+      const f = fechaEntrega();
+      if (ZONAS.length && !zona) { e.preventDefault(); return error("Elige la zona."); }
+      if (!extras.size) { e.preventDefault(); error("Agrega al menos un producto."); $("#extrasBox").scrollIntoView({ block: "center", behavior: EU.reducido ? "auto" : "smooth" }); return; }
+      if (!f) { e.preventDefault(); return error("Elige el día y la hora.", $("#inicio")); }
+      if (f < new Date(Date.now() - 15 * 60000)) { e.preventDefault(); return error("La hora de entrega ya pasó.", $("#inicio")); }
+      if (limpiar($("#nom").value, 80).length < 2) { e.preventDefault(); return error("Escribe tu nombre.", $("#nom")); }
+      if ($("#tel").value.replace(/\D/g, "").length < 7) { e.preventDefault(); return error("Escribe tu teléfono.", $("#tel")); }
+      if (EU.pagos.disponibles("delivery").length && !pago) { e.preventDefault(); return error("Elige cómo vas a pagar."); }
+      if (EU.enPanel) { e.preventDefault(); avisar("En la vista previa no se envían pedidos."); return; }
+      armar();
+      EU.registrarPedido({
+        items: lineasExtras().map((x) => ({ nombre: x.o.nombre, cantidad: x.n, precio: precioP(x.o) })).concat(ENVIO ? [{ nombre: "Entrega", cantidad: 1, precio: ENVIO }] : []),
+        total: totalProductos(), tipo: "Solo productos", pago,
+      });
+      memoria.recordar({ nombre: $("#nom").value, direccion: $("#dir").value, pago });
+      guardar({ telefono: limpiar($("#tel").value, 30), zona: zona && zona.id });
+      return;
+    }
     const k = calcular();
     if (ZONAS.length && !zona) { e.preventDefault(); return error("Elige la zona."); }
     if (!k) { e.preventDefault(); return error("Elige el día y la hora.", $("#inicio")); }
@@ -361,6 +440,8 @@ EU.alListo(function (sitio) {
   pintarZonas();
   pintarMarcas();
   pintarExtras();
+  $("#modoBox").hidden = !PERMITE_SOLO;
+  if (PERMITE_SOLO && /^#?productos$/.test(location.hash)) ponerModo("productos");
   pintarPago();
   memoria.rellenar({ nombre: $("#nom"), direccion: $("#dir") });
   actualizar();
@@ -389,7 +470,12 @@ EU.alListo(function (sitio) {
       "Cualquiera": ["Any", "Qualquer uma", "Qualsiasi"], "la que esté libre": ["whichever is free", "a que estiver livre", "quella libera"], "ocupadas ahora": ["busy right now", "ocupadas agora", "occupate ora"],
       "Zona": ["Area", "Zona", "Zona"], "¿Le agregas algo?": ["Add something?", "Quer adicionar algo?", "Aggiungi qualcosa?"],
       "Te lo llevamos junto con la lavadora y se suma al total.": ["We bring it with the washer and it's added to the total.", "Levamos junto com a lavadora e soma ao total.", "Te lo portiamo con la lavatrice e si somma al totale."],
-      "Agregar": ["Add", "Adicionar", "Aggiungi"], "Uno menos": ["One less", "Um a menos", "Uno in meno"], "Uno más": ["One more", "Mais um", "Uno in più"], "Marca": ["Brand", "Marca", "Marca"], "Agotado": ["Sold out", "Esgotado", "Esaurito"], "Pedir": ["Order", "Pedir", "Ordina"],
+      "Agregar": ["Add", "Adicionar", "Aggiungi"], "¿Qué necesitas?": ["What do you need?", "Do que você precisa?", "Di cosa hai bisogno?"],
+      "Alquilar lavadora": ["Rent a washer", "Alugar lavadora", "Noleggiare lavatrice"], "Solo productos": ["Products only", "Só produtos", "Solo prodotti"],
+      "¿Dónde te lo llevamos?": ["Where do we deliver?", "Onde entregamos?", "Dove te lo portiamo?"], "¿Cuándo te lo llevamos?": ["When do we deliver?", "Quando entregamos?", "Quando te lo portiamo?"],
+      "¿Qué productos quieres?": ["Which products do you want?", "Quais produtos você quer?", "Quali prodotti vuoi?"], "Te los llevamos a tu casa.": ["We bring them to your home.", "Levamos até sua casa.", "Te li portiamo a casa."],
+      "Enviar pedido por WhatsApp": ["Send order on WhatsApp", "Enviar pedido pelo WhatsApp", "Invia ordine su WhatsApp"], "Agrega al menos un producto.": ["Add at least one product.", "Adicione pelo menos um produto.", "Aggiungi almeno un prodotto."],
+      "Agrega los productos que quieras": ["Add the products you want", "Adicione os produtos que quiser", "Aggiungi i prodotti che vuoi"], "Entrega": ["Delivery", "Entrega", "Consegna"], "Haz tu pedido": ["Place your order", "Faça seu pedido", "Fai il tuo ordine"], "Uno menos": ["One less", "Um a menos", "Uno in meno"], "Uno más": ["One more", "Mais um", "Uno in più"], "Marca": ["Brand", "Marca", "Marca"], "Agotado": ["Sold out", "Esgotado", "Esaurito"], "Pedir": ["Order", "Pedir", "Ordina"],
       "Elige la zona.": ["Choose the area.", "Escolha a zona.", "Scegli la zona."], "Elige el día y la hora.": ["Choose the day and time.", "Escolha o dia e a hora.", "Scegli giorno e ora."], "La hora de entrega ya pasó.": ["That delivery time has passed.", "Esse horário de entrega já passou.", "L'orario di consegna è già passato."],
       "Escribe tu nombre.": ["Enter your name.", "Escreva seu nome.", "Scrivi il tuo nome."], "Escribe tu teléfono.": ["Enter your phone.", "Escreva seu telefone.", "Scrivi il tuo telefono."], "Elige cómo vas a pagar.": ["Choose how you'll pay.", "Escolha como vai pagar.", "Scegli come pagherai."],
       "En la vista previa no se envían pedidos.": ["Orders aren't sent from the preview.", "Na pré-visualização não se enviam pedidos.", "Dall'anteprima non si inviano ordini."],
@@ -411,6 +497,9 @@ EU.alListo(function (sitio) {
       [/^(\d+) h de noche en (.+)$/, ["$1 h at night in $2", "$1 h de noite em $2", "$1 h di notte a $2"]],
       [/^(\d+) h de noche$/, ["$1 h at night", "$1 h de noite", "$1 h di notte"]],
       [/^de día en (.+)$/, ["daytime in $1", "de dia em $1", "di giorno a $1"]],
+      [/^(\d+) productos?$/, (m) => m[1] + " " + (m[1] === "1" ? ["product", "produto", "prodotto"] : ["products", "produtos", "prodotti"])[EU.idiomaCol]],
+      [/^Entrega: (.+)$/, ["Delivery: $1", "Entrega: $1", "Consegna: $1"]],
+      [/^Te los llevamos a tu casa\. La entrega cuesta (\$[\d.]+)\.$/, ["We bring them to your home. Delivery costs $1.", "Levamos até sua casa. A entrega custa $1.", "Te li portiamo a casa. La consegna costa $1."]],
       [/^Alquiler \((\d+) h\)$/, ["Rental ($1 h)", "Aluguel ($1 h)", "Noleggio ($1 h)"]],
       [/^(Agregar|Uno menos|Uno más): (.+)$/, (m) => EU.t(m[1]) + ": " + m[2]],
       [/^La retiramos (.+)$/, ["We pick it up $1", "Retiramos $1", "La ritiriamo $1"]],

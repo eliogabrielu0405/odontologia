@@ -130,6 +130,7 @@ input, select, textarea { width: 100%; min-height: 48px; padding: 10px 12px; bor
 .marcas button.lleno small:not(.det) { color: var(--mu); }
 .marcas button[aria-pressed="true"] { border-color: var(--rio); background: var(--espuma); box-shadow: inset 0 0 0 1px var(--rio); }
 .cuando { display: grid; grid-template-columns: 1fr 180px; gap: 10px; }
+.cuando.solo-fecha { grid-template-columns: 1fr; }
 .stepper { display: flex; align-items: center; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; background: var(--campo); }
 .stepper button { width: 48px; height: 48px; border: 0; background: var(--espuma); color: var(--rio); font-size: 22px; font-weight: 700; cursor: pointer; flex: none; }
 .stepper input { border: 0; text-align: center; font-weight: 700; font-size: 18px; border-radius: 0; background: transparent; min-width: 0; }
@@ -260,17 +261,19 @@ footer.pie b { font-family: var(--f-titulos); color: #fff; font-size: 24px; disp
     <div class="reserva">
       <form class="card" id="fRes" novalidate>
         <p class="cerrado-nota" id="cerradoNota" hidden></p>
-        <fieldset id="zonaBox"><legend>¿Dónde la llevamos?</legend><div class="seg" id="zonas" role="group" aria-label="Zona"></div><p class="zona-nota" id="zonaNota" hidden></p></fieldset>
+        <fieldset id="modoBox" hidden><legend>¿Qué necesitas?</legend><div class="seg" id="modos" role="group" aria-label="¿Qué necesitas?">
+          <button type="button" data-modo="alquiler" aria-pressed="true">Alquilar lavadora</button><button type="button" data-modo="productos" aria-pressed="false">Solo productos</button></div></fieldset>
+        <fieldset id="zonaBox"><legend id="zonaT">¿Dónde la llevamos?</legend><div class="seg" id="zonas" role="group" aria-label="Zona"></div><p class="zona-nota" id="zonaNota" hidden></p></fieldset>
         <fieldset id="marcaBox" hidden><legend>¿Qué marca prefieres?</legend><div class="marcas" id="marcas" role="group" aria-label="Marca"></div></fieldset>
-        <fieldset><legend>¿Cuándo y por cuánto tiempo?</legend>
-          <div class="cuando">
+        <fieldset><legend id="cuandoT">¿Cuándo y por cuánto tiempo?</legend>
+          <div class="cuando" id="cuando">
             <div><label for="inicio">Día y hora de entrega</label><input type="datetime-local" id="inicio" name="inicio" required></div>
-            <div><label for="horas">Horas</label>
+            <div id="horasCol"><label for="horas">Horas</label>
               <div class="stepper"><button type="button" data-d="-1" aria-label="Una hora menos">−</button><input id="horas" name="horas" type="number" inputmode="numeric" min="1" max="72" value="3" class="num"><button type="button" data-d="1" aria-label="Una hora más">+</button></div></div>
           </div>
         </fieldset>
-        <fieldset id="extrasBox" hidden><legend>¿Le agregas algo?</legend>
-          <p class="extras-int">Te lo llevamos junto con la lavadora y se suma al total.</p>
+        <fieldset id="extrasBox" hidden><legend id="extrasT">¿Le agregas algo?</legend>
+          <p class="extras-int" id="extrasInt">Te lo llevamos junto con la lavadora y se suma al total.</p>
           <div class="extras" id="extras"></div>
         </fieldset>
         <fieldset><legend>Tus datos</legend>
@@ -284,7 +287,7 @@ footer.pie b { font-family: var(--f-titulos); color: #fff; font-size: 24px; disp
         <p class="error-form" id="errorForm" role="alert" hidden></p>
         <a class="btn wa full" id="btnRes" href="https://wa.me/" target="_blank" rel="noopener" data-eu-boton>
           <svg width="22" height="22" viewBox="0 0 24 24" fill="#fff" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm5.3 14.1c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .2-3.3-.7a11.5 11.5 0 0 1-4.5-4c-.6-.8-1.2-2-1.2-3.1 0-1.2.6-1.8.9-2 .2-.3.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.8 2c.1.2.1.4 0 .6l-.4.6-.4.4c-.1.2-.3.3-.1.6.2.3.8 1.3 1.7 2.1 1.2 1 2.1 1.3 2.4 1.5.3.1.5.1.6-.1l.9-1.1c.2-.3.4-.2.7-.1l1.9.9c.3.1.5.2.5.3.1.2.1.6-.1 1.2Z"/></svg>
-          Enviar reserva por WhatsApp</a>
+          <span id="btnResTxt">Enviar reserva por WhatsApp</span></a>
         <p class="nota-envio">Solo tienes que tocar enviar en WhatsApp.</p>
       </form>
       <aside class="ticket" aria-live="polite">

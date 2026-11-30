@@ -117,6 +117,10 @@
               { tipo: "area", clave: "desc", etiqueta: "Descripción", max: 160, placeholder: "Ej: Rinde para 10 lavadas" },
               { tipo: "interruptor", clave: "agotado", etiqueta: "Agotado" },
             ] },
+          { tipo: "interruptor", ruta: "ventas.soloProductos", etiqueta: "Se pueden pedir productos sin alquilar",
+            ayuda: "En la reserva sale «Alquilar lavadora» o «Solo productos». Con «Solo productos» piden lo que quieran y se lo llevas a su casa." },
+          { tipo: "dinero", ruta: "ventas.envio", etiqueta: "Costo de entrega si solo piden productos", si: { ruta: "ventas.soloProductos" },
+            ayuda: "Déjalo en 0 si la entrega no tiene costo. Cuando también alquilan lavadora, los productos van con ella sin costo extra." },
         ],
       },
       {
@@ -171,6 +175,7 @@
       prod("o-5", "Desinfectante en spray", "desinfectante", 2, "Para la tina y superficies."),
       prod("o-6", "Ganchos de ropa (24)", "ganchos", 1.5, "Para tender la ropa."),
     ],
+    ventas: { soloProductos: true, envio: 0 },
     portada: { titulo: "", perilla: true, burbujas: true, lavadoras: true, datos: ["Todos los días, las 24 horas", "Llevamos y buscamos la lavadora"] },
     pasos: [
       ["Reservas por WhatsApp", "Eliges zona, marca, día y horas, y envías el pedido."],
