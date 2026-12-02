@@ -331,6 +331,13 @@ Lo que ya hace la plataforma para gastar menos:
 - **Comprobantes de pago:** al abrir tu panel (una vez al día) se borran las capturas de los pagos ya revisados con más de 6 meses. El pago queda en el historial, sin la captura.
 - **Topes del registro:** en **Ajustes > Planes y precios** cambias cuántas cuentas se pueden crear por hora (100), por día (500) y desde una misma conexión al día (6). Si haces una campaña grande o una charla con muchos en el mismo wifi, súbelos ese día. Ver `sql/2026-11-26_capacidad.sql`.
 
+## Google Analytics y píxel de Meta (medir la publicidad)
+
+`core/medir.js` se carga solo en la portada y el registro (nunca en las páginas de los negocios ni en el panel). Está apagado hasta que pongas los códigos en `core/config.js`: `ga4: "G-…"` y `metaPixel: "…"`.
+
+- **Eventos:** `crear_pagina` (tocó «Crear»; en Meta: Lead), `ver_demo`, `whatsapp` (Contact) y `sign_up` (se registró; en Meta: CompleteRegistration).
+- **De dónde vienen:** si el enlace trae `?origen=instagram` (o `utm_source`, o viene de un anuncio de Facebook/Google), se recuerda 30 días y queda guardado en la cuenta al registrarse. En el admin, **Inicio → Registros nuevos → ¿De dónde vienen?** muestra cuántos se registraron y cuántos ya pagan por cada origen. Ver `sql/2026-12-02_campanas.sql`.
+
 ## Copia de seguridad diaria (gratis, con GitHub)
 
 Todos los días a las 3:17 am, GitHub copia la base de datos (`.github/workflows/respaldo.yml`), la cifra con tu frase y la guarda 90 días en **Actions → Respaldo diario → Artifacts**. La misma tarea visita la base para que Supabase no la pause. Si falla, GitHub te manda un correo.

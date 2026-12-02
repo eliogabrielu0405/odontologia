@@ -410,3 +410,10 @@ dialog.modal::backdrop { background: rgba(25, 32, 43, .5); }
 .stock-guardado.ok { color: #1E7A4C; }
 .stock-guardado.mal { color: var(--rojo); }
 .stock-resumen p:first-child { font-weight: 700; margin: 0 0 4px; }
+/* Admin: ¿de dónde vienen los registros? */
+.campanas { margin-top: 18px; }
+.campanas h3 { margin: 0 0 8px; font-size: 16px; }
+.tabla { width: 100%; border-collapse: collapse; font-size: 14px; }
+.tabla th, .tabla td { padding: 8px 6px; border-top: 1px solid var(--linea-2); text-align: left; }
+.tabla th { color: var(--suave); font-weight: 700; }
+.tabla td:not(:first-child), .tabla th:not(:first-child) { text-align: right; font-variant-numeric: tabular-nums; }

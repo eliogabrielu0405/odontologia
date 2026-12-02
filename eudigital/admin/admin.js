@@ -207,7 +207,26 @@
     return h("section", { class: "hoja" },
       h("div", { class: "hoja-cab" }, h("h2", {}, "Registros nuevos"),
         h("p", {}, pl.registroAbierto ? "Los que crearon su página solos en las últimas dos semanas. Escríbeles mientras prueban." : "El registro está cerrado. Lo abres en Ajustes > Planes y precios.")),
-      nuevos.length ? h("div", { class: "fichas" }, nuevos.map(ficha)) : h("p", { class: "suave" }, "Nadie se ha registrado en las últimas dos semanas."));
+      nuevos.length ? h("div", { class: "fichas" }, nuevos.map(ficha)) : h("p", { class: "suave" }, "Nadie se ha registrado en las últimas dos semanas."),
+      deDondeVienen(cuentas));
+  }
+
+  // Registros de los últimos 30 días según el enlace por el que llegaron (?origen=… o anuncios)
+  function deDondeVienen(cuentas) {
+    const desde = sumarDias(EU.hoyISO(), -30);
+    const grupos = new Map();
+    cuentas.filter((s) => cuentaDe(s).origen === "registro" && String(s.creado).slice(0, 10) >= desde).forEach((s) => {
+      const k = cuentaDe(s).campana || "directo (sin enlace marcado)";
+      const g = grupos.get(k) || { n: 0, pagan: 0 };
+      g.n++; if (planDe(s) !== "prueba") g.pagan++;
+      grupos.set(k, g);
+    });
+    if (!grupos.size) return null;
+    return h("div", { class: "campanas" },
+      h("h3", {}, "¿De dónde vienen? (últimos 30 días)"),
+      h("table", { class: "tabla" },
+        h("thead", {}, h("tr", {}, h("th", {}, "Origen"), h("th", {}, "Se registraron"), h("th", {}, "Ya pagan"))),
+        h("tbody", {}, [...grupos].sort((a, b) => b[1].n - a[1].n).map(([k, g]) => h("tr", {}, h("td", {}, k), h("td", {}, String(g.n)), h("td", {}, String(g.pagan)))))));
   }
 
   function recordatorio(s) {
@@ -396,7 +415,7 @@
     const c = cuentaDe(s), est = estadoDe(s), extra = paginasDe(s);
     const copiarBtn = (txt, etiqueta) => { const b = h("button", { class: "btn btn-sec btn-chico", type: "button" }, etiqueta); b.addEventListener("click", () => EU.copiar(txt, b)); return b; };
     const pagosCliente = D.pagos.filter((p) => p.sitio_id === s.id);
-    const origen = c.origen === "registro" ? " Se registró solo el " + EU.fecha(String(c.creado || s.creado).slice(0, 10)) + "." : "";
+    const origen = (c.origen === "registro" ? " Se registró solo el " + EU.fecha(String(c.creado || s.creado).slice(0, 10)) + "." : "") + (c.campana ? " Llegó por: " + c.campana + "." : "");
     m.cuerpo.replaceChildren(
       h("div", { class: "hoja-fila" },
         h("div", {}, h("p", { class: "suave" }, "Usuario " + s.slug + ". Plantilla " + nombrePlantilla(s.plantilla) + "." + origen

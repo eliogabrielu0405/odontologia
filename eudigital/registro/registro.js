@@ -249,7 +249,14 @@
         return;
       }
       boton.textContent = "Abriendo tu panel";
-      try { await api.entrar(usuarioFinal, d.clave); location.href = "/panel/?bienvenida=1"; }
+      if (EU.medir) EU.medir.evento("registro", { plantilla: d.plantilla });
+      try {
+        await api.entrar(usuarioFinal, d.clave);
+        const campana = EU.medir ? EU.medir.campana() : "";
+        if (campana) await api.rpc("eu_marcar_campana", { p_campana: campana }).catch(() => {});
+        await new Promise((r) => setTimeout(r, 300)); // que alcancen a salir los avisos de medición
+        location.href = "/panel/?bienvenida=1";
+      }
       catch (_) { location.href = "/panel/?u=" + encodeURIComponent(usuarioFinal); }
     });
 

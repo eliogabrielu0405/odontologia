@@ -19,6 +19,9 @@ window.EU_CONFIG = {
   whatsappMarca: "584144741237",
   // Correo que recibe los reportes de fallas y las recomendaciones del panel de los clientes
   correoSoporte: "eudigitalsolutions@gmail.com",
+  // Medición de la publicidad (core/medir.js). Vacío = apagado. Ver LEEME, «Google Analytics y píxel de Meta».
+  ga4: "",        // «G-XXXXXXXXXX» de Google Analytics
+  metaPixel: "",  // número del píxel de Meta (Facebook e Instagram)
 
   // Avisos al teléfono de Tiendo cuando un cliente reporta un pago o alguien se registra.
   // Usan la tabla eu_avisos y la función eu-avisos (ver sql/2026-11-13_avisos.sql y supabase/functions/).
