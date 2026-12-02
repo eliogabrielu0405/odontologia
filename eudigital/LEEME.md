@@ -331,6 +331,17 @@ Lo que ya hace la plataforma para gastar menos:
 - **Comprobantes de pago:** al abrir tu panel (una vez al día) se borran las capturas de los pagos ya revisados con más de 6 meses. El pago queda en el historial, sin la captura.
 - **Topes del registro:** en **Ajustes > Planes y precios** cambias cuántas cuentas se pueden crear por hora (100), por día (500) y desde una misma conexión al día (6). Si haces una campaña grande o una charla con muchos en el mismo wifi, súbelos ese día. Ver `sql/2026-11-26_capacidad.sql`.
 
+## Copia de seguridad diaria (gratis, con GitHub)
+
+Todos los días a las 3:17 am, GitHub copia la base de datos (`.github/workflows/respaldo.yml`), la cifra con tu frase y la guarda 90 días en **Actions → Respaldo diario → Artifacts**. La misma tarea visita la base para que Supabase no la pause. Si falla, GitHub te manda un correo.
+
+- **Una sola vez:** en GitHub, Settings → Secrets and variables → Actions → New repository secret:
+  - `SUPABASE_DB_URL`: en Supabase, botón **Connect** → **Session pooler** → copia la cadena y cambia `[YOUR-PASSWORD]` por la contraseña de la base (si no la recuerdas: Project Settings → Database → Reset database password).
+  - `RESPALDO_CLAVE`: una frase larga que inventes. Guárdala también en otro lugar: sin ella la copia no se abre.
+- **Probarla:** Actions → Respaldo diario → **Run workflow**.
+- **Abrir una copia:** `gpg -d respaldo-AAAA-MM-DD.sql.gz.gpg | gunzip > respaldo.sql`.
+- Copia las tablas, las cuentas y la lista de fotos; las fotos en sí siguen en Supabase Storage.
+
 ## Supabase
 
 El plan gratis pausa el proyecto si pasa una semana sin visitas y no guarda copias de seguridad. Con clientes usando sus páginas no se pausa, pero si un día ves todo caído, entra a Supabase y toca **Restore**. Cuando tengas varios clientes pagando, conviene el plan Pro.

@@ -1,0 +1,60 @@
+# Respaldo diario de la base de datos de Supabase (plan gratis: no trae copias) y visita diaria
+# para que el proyecto no se pause por inactividad.
+#
+# Secretos que hay que poner una vez en GitHub (Settings → Secrets and variables → Actions):
+#   SUPABASE_DB_URL     cadena de conexión «Session pooler» de Supabase (con la contraseña de la base)
+#   RESPALDO_CLAVE      una frase larga inventada por ti: cifra la copia (guárdala también en otro lado)
+#
+# La copia queda en la pestaña Actions → Respaldo diario → la ejecución → «Artifacts» (90 días).
+# Para abrirla:  gpg -d respaldo-AAAA-MM-DD.sql.gz.gpg | gunzip > respaldo.sql
+name: Respaldo diario
+
+on:
+  schedule:
+    - cron: "17 7 * * *"   # todos los días, 3:17 am de Venezuela
+  workflow_dispatch: {}     # botón «Run workflow» para hacerlo a mano
+
+permissions:
+  contents: read
+
+jobs:
+  respaldo:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Mantener el proyecto despierto
+        env:
+          ANON: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InJic3Nib2dhZ2lqb21za2J6ZXp2Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTQzNzEwMDQsImV4cCI6MjEwOTk0NzAwNH0.RXKETjReiRIfCdTiwPDEBgWCfXW-X7S8vXIA4Thq6w4"   # clave pública (la misma de core/config.js)
+        run: |
+          curl -fsS -o /dev/null \
+            "https://rbssbogagijomskbzezv.supabase.co/rest/v1/eu_sitios?select=id&limit=1" \
+            -H "apikey: $ANON" -H "Authorization: Bearer $ANON" || echo "La visita falló (se intenta igual la copia)"
+
+      - name: Instalar pg_dump 17
+        run: |
+          sudo install -d /usr/share/postgresql-common/pgdg
+          sudo curl -fsSo /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc https://www.postgresql.org/media/keys/ACCC4CF8.asc
+          echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] https://apt.postgresql.org/pub/repos/apt $(lsb_release -cs)-pgdg main" | sudo tee /etc/apt/sources.list.d/pgdg.list
+          sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client-17
+
+      - name: Copiar la base de datos
+        env:
+          DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+          CLAVE: ${{ secrets.RESPALDO_CLAVE }}
+        run: |
+          if [ -z "$DB_URL" ] || [ -z "$CLAVE" ]; then echo "::error::Faltan los secretos SUPABASE_DB_URL o RESPALDO_CLAVE"; exit 1; fi
+          F="respaldo-$(date -u +%F).sql.gz.gpg"
+          /usr/lib/postgresql/17/bin/pg_dump "$DB_URL" --no-owner --no-privileges \
+            -n public -n eu_priv -n auth -n storage \
+            | gzip -9 \
+            | gpg --batch --yes --symmetric --cipher-algo AES256 --passphrase "$CLAVE" -o "$F"
+          test "$(stat -c%s "$F")" -gt 10000 || { echo "::error::La copia salió casi vacía"; exit 1; }
+          echo "ARCHIVO=$F" >> "$GITHUB_ENV"
+          ls -lh "$F"
+
+      - name: Guardar la copia
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ env.ARCHIVO }}
+          path: ${{ env.ARCHIVO }}
+          retention-days: 90
