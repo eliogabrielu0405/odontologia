@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="robots" content="noindex" />
+  <title>Mis referidos · Sonrisas</title>
+  <meta name="theme-color" content="#012f75" />
+  <link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png" />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700..800&family=Figtree:wght@400;600;700&display=swap" />
+  <style>
+    :root { --ink: #012f75; --cyan: #02b8c7; --teal: #0f766e; --text: #1f2d44; --muted: #55657c; --paper: #f4f8fb; --line: #d6e1eb; }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--paper); color: var(--text); font: 400 16px/1.55 Figtree, system-ui, sans-serif; }
+    main { max-width: 760px; margin: 0 auto; padding: 32px 16px 56px; display: grid; gap: 18px; }
+    header { display: flex; align-items: center; gap: 10px; }
+    header img { width: 44px; }
+    header strong { font: 800 22px/1 'Bricolage Grotesque', sans-serif; color: var(--ink); }
+    h1 { margin: 0; font: 800 clamp(26px, 6vw, 36px)/1.1 'Bricolage Grotesque', sans-serif; color: var(--ink); letter-spacing: -.02em; }
+    .muted { color: var(--muted); }
+    .card { background: #fff; border: 1px solid var(--line); border-radius: 18px; padding: 18px; }
+    .code { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; background: var(--ink); color: #fff; border: 0; }
+    .code small { display: block; opacity: .8; font-weight: 600; }
+    .code strong { font: 800 30px/1 'Bricolage Grotesque', sans-serif; letter-spacing: .06em; }
+    .btn { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 16px; border-radius: 12px; border: 0; background: #fff; color: var(--ink); font: 700 15px Figtree, sans-serif; cursor: pointer; text-decoration: none; }
+    .btn.wa { background: #25d366; color: #fff; }
+    .stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+    @media (min-width: 640px) { .stats { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+    .stat b { display: block; font: 800 26px/1.1 'Bricolage Grotesque', sans-serif; color: var(--ink); }
+    .stat span { font-size: 13px; color: var(--muted); font-weight: 600; }
+    .stat.money b { color: var(--teal); }
+    table { width: 100%; border-collapse: collapse; font-size: 14px; }
+    th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid var(--line); }
+    th { font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+    td.num, th.num { text-align: right; }
+    .badge { display: inline-block; padding: 2px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; }
+    .ok { background: #dcfce7; color: #166534; } .warn { background: #fff4d6; color: #92400e; }
+    .empty { text-align: center; color: var(--muted); padding: 24px 8px; }
+    .link { word-break: break-all; font-size: 14px; color: var(--muted); }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body>
+  <main>
+    <header><img src="/descargar/img/diente.svg" alt="" /><strong>Sonrisas</strong></header>
+    <div data-state class="card empty">Cargando tus referidos…</div>
+    <section data-content hidden style="display:grid;gap:18px">
+      <div><h1>Hola, <span data-name></span></h1><p class="muted" style="margin:6px 0 0">Ganas <strong data-per></strong> por cada mes que pague cada consultorio que se registró con tu código.</p></div>
+      <div class="card code"><div><small>Tu código</small><strong data-code></strong></div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap"><a class="btn wa" data-wa target="_blank" rel="noopener">Compartir por WhatsApp</a><button class="btn" type="button" data-copy>Copiar enlace</button></div></div>
+      <p class="link" data-link></p>
+      <div class="stats">
+        <div class="card stat"><b data-referred></b><span>Consultorios registrados</span></div>
+        <div class="card stat"><b data-paying></b><span>Siguen pagando</span></div>
+        <div class="card stat money"><b data-pending></b><span>Por cobrar</span></div>
+        <div class="card stat money"><b data-paid></b><span>Ya cobrado</span></div>
+      </div>
+      <div class="card"><h2 style="margin:0 0 8px;font-size:18px">Tus comisiones</h2>
+        <table><thead><tr><th>Fecha</th><th>Meses pagados</th><th class="num">Comisión</th><th>Estado</th></tr></thead><tbody data-rows></tbody></table></div>
+      <p class="muted" style="font-size:13px">Por privacidad no mostramos los nombres de los consultorios. Esta página es solo para ti: no compartas este enlace.</p>
+    </section>
+  </main>
+  <script src="/js/config.js"></script>
+  <script>
+    (function () {
+      const $ = (s) => document.querySelector(s);
+      const money = (n) => `$${(Number(n) || 0).toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+      const date = (s) => (s ? s.split('-').reverse().join('/') : '');
+      const esc = (t) => String(t == null ? '' : t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+      const token = new URLSearchParams(location.search).get('t') || '';
+      const cfg = window.SONRISAS_CONFIG || {};
+      const fail = (msg) => { $('[data-state]').textContent = msg; };
+      if (!token) { fail('Este enlace no es válido. Pídele a Sonrisas tu enlace privado.'); return; }
+      fetch(`${cfg.supabaseUrl}/rest/v1/rpc/referral_status`, {
+        method: 'POST', headers: { apikey: cfg.supabaseKey, 'Content-Type': 'application/json' }, body: JSON.stringify({ p_token: token }),
+      }).then((r) => (r.ok ? r.json() : null)).then((d) => {
+        if (!d) { fail('No encontramos este enlace. Pídele a Sonrisas tu enlace privado.'); return; }
+        const link = `${location.origin}/descargar/?ref=${encodeURIComponent(d.code)}`;
+        $('[data-name]').textContent = String(d.name || '').split(' ')[0];
+        $('[data-per]').textContent = money(d.amount_per_month);
+        $('[data-code]').textContent = d.code;
+        $('[data-link]').textContent = link;
+        $('[data-referred]').textContent = d.referred;
+        $('[data-paying]').textContent = d.paying;
+        $('[data-pending]').textContent = money(d.pending);
+        $('[data-paid]').textContent = money(d.paid);
+        $('[data-wa]').href = `https://wa.me/?text=${encodeURIComponent(`¡Hola! Si tienes consultorio odontológico, prueba Sonrisas gratis: agenda con recordatorios por WhatsApp, odontograma con precios, presupuestos y cobros. Regístrate con mi código ${d.code}: ${link}`)}`;
+        $('[data-copy]').addEventListener('click', async () => { try { await navigator.clipboard.writeText(link); $('[data-copy]').textContent = '¡Copiado!'; } catch { window.prompt('Copia tu enlace:', link); } });
+        $('[data-rows]').innerHTML = (d.history || []).map((h) => `<tr><td>${date(h.date)}</td><td>${h.months === 12 ? '12 (plan anual)' : esc(h.months)}</td><td class="num">${money(h.amount)}</td><td>${h.status === 'pagada' ? `<span class="badge ok">Pagada${h.paid_at ? ` · ${date(h.paid_at)}` : ''}</span>` : '<span class="badge warn">Por cobrar</span>'}</td></tr>`).join('')
+          || '<tr><td colspan="4" class="empty">Todavía no hay comisiones. Llegan cuando un consultorio que recomendaste paga su plan.</td></tr>';
+        $('[data-state]').hidden = true;
+        $('[data-content]').hidden = false;
+      }).catch(() => fail('No hay conexión. Intenta de nuevo en un momento.'));
+    })();
+  </script>
+</body>
+</html>

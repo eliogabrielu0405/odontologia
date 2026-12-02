@@ -26,6 +26,13 @@ Hecho para Venezuela: cédula, RIF, teléfonos 04xx, montos en dólares o bolív
 - **Métodos de pago (web):** el administrador arma la lista en *Ajustes de cobro*; la clínica elige el método, ve sus datos con botón de copiar (y el enlace de pago si es PayPal.me) y al reportar indica con cuál pagó.
 - **Google Play (app de la tienda):** la clínica elige el plan mensual o anual con el precio de Google y paga con su cuenta de Google. El servidor verifica la compra con Google y extiende la suscripción al momento; las renovaciones se registran al abrir la app. Ahí no se muestran los otros métodos de pago. Configuración en `docs/PUBLICAR.md`.
 
+## Programa de referidos
+
+- **Quién recomienda:** influencers (los crea el administrador en *Referidos*) y cada consultorio (su titular ve su código en *Recomienda y gana*).
+- **Cómo:** el enlace `…/descargar/?ref=CODIGO` deja el código guardado en el equipo; en el registro aparece en "Código de referido" (también se puede escribir) y muestra de quién es.
+- **Cuánto:** cuando se aprueba un pago de un consultorio referido (o paga por Google Play), quien lo recomendó gana el monto por mes (USD 1 por defecto, se cambia en *Referidos*) por cada mes pagado: el plan anual son 12 meses. Si el consultorio deja de pagar, deja de generar.
+- **Pagos:** el administrador ve el saldo de cada referidor y lo marca como pagado (con aviso por WhatsApp). Cada referidor ve sus números en un enlace privado (`/referidos/?t=…`), sin nombres de clínicas.
+
 ## Sugerencias
 
 Cualquier persona de una clínica (también si la suscripción está pausada) puede enviar ideas, mejoras o problemas desde **Sugerencias**: tipo, parte de la app, una frase y detalles.
@@ -67,6 +74,8 @@ web/js/utils.js         Formato (Venezuela), modales, avisos, WhatsApp, fotos
 web/js/logo.js          Logo de Sonrisas en vector (en modo oscuro las letras van en blanco)
 web/js/data.js          Datos de la clínica: carga, guardado en segundo plano y tiempo real
 web/js/play.js          Pagos con Google Play en la app de Play Store
+web/js/referrals.js     Programa de referidos (consultorio y administrador)
+web/referidos/          Página privada de cada referidor
 web/js/account.js       Sesión, registro, invitaciones, perfil, equipo, Mi suscripción y métodos de pago
 web/js/photos.js        Fotos de pacientes: subir, mostrar con enlaces temporales y borrar
 web/js/suggestions.js   Sugerencias de las clínicas y respuestas del administrador

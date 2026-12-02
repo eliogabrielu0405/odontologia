@@ -22,6 +22,7 @@
     { section: 'Mi clínica' },
     { route: 'suscripcion', label: 'Mi suscripción', icon: 'wallet', perm: 'billing', alert: true },
     { route: 'equipo', label: 'Mi equipo', icon: 'shield', perm: 'team' },
+    { route: 'referidos', label: 'Recomienda y gana', icon: 'gift', perm: 'settings' },
     { route: 'configuracion', label: 'Configuración', icon: 'settings', perm: 'settings' },
     { route: 'actividad', label: 'Actividad', icon: 'activity', perm: 'activity' },
     { route: 'sugerencias', label: 'Sugerencias', icon: 'bulb', count: true },
@@ -39,6 +40,7 @@
     { route: 'admin', label: 'Resumen', icon: 'dashboard' },
     { route: 'admin-clinicas', label: 'Clínicas', icon: 'building' },
     { route: 'admin-pagos', label: 'Pagos recibidos', icon: 'upload' },
+    { route: 'admin-referidos', label: 'Referidos', icon: 'gift' },
     { route: 'admin-sugerencias', label: 'Sugerencias', icon: 'bulb', count: true },
     { route: 'admin-ajustes', label: 'Ajustes de cobro', icon: 'settings' },
   ];
@@ -55,6 +57,7 @@
     { re: /^suscripcion$/, view: () => Session.views.subscription, nav: 'suscripcion', perm: 'billing' },
     { re: /^equipo$/, view: () => Session.views.team, nav: 'equipo', perm: 'team' },
     { re: /^configuracion$/, view: () => Views.settings, nav: 'configuracion', perm: 'settings' },
+    { re: /^referidos$/, view: () => Referrals.clinicView, nav: 'referidos', perm: 'settings' },
     { re: /^actividad$/, view: () => Views.activity, nav: 'actividad', perm: 'activity' },
     { re: /^sugerencias$/, view: () => Suggestions.clinicView, nav: 'sugerencias' },
     { re: /^perfil$/, view: () => Session.views.profile, nav: 'perfil' },
@@ -65,6 +68,7 @@
     { re: /^admin-pagos$/, view: () => Admin.payments, nav: 'admin-pagos' },
     { re: /^admin-sugerencias$/, view: () => Suggestions.adminView, nav: 'admin-sugerencias' },
     { re: /^admin-ajustes$/, view: () => Admin.settings, nav: 'admin-ajustes' },
+    { re: /^admin-referidos$/, view: () => Referrals.adminView, nav: 'admin-referidos' },
   ];
 
   const app = document.getElementById('app');
@@ -185,6 +189,7 @@
         <label class="field">Nombre de tu consultorio o clínica<input name="clinicName" required autocomplete="organization" placeholder="Ej: Consultorio Dental Sonríe"></label>
         <label class="field">Teléfono (WhatsApp)<input name="phone" required inputmode="tel" autocomplete="tel" placeholder="0414-1234567"></label>
         <label class="field">Correo<input type="email" name="email" required autocomplete="username"></label>
+        <label class="field">Código de referido (opcional)<input name="ref" maxlength="16" value="${esc(Referrals.storedRef())}" autocomplete="off" placeholder="Si alguien te recomendó Sonrisas" style="text-transform:uppercase"><small class="hint" data-ref-hint></small></label>
         <div class="form-grid">
           <label class="field">Contraseña<input type="password" name="password" required minlength="8" autocomplete="new-password" placeholder="Mínimo 8 caracteres"></label>
           <label class="field">Repite la contraseña<input type="password" name="confirm" required minlength="8" autocomplete="new-password"></label>
@@ -192,9 +197,22 @@
         <button class="btn btn-primary btn-block btn-lg" type="submit">Crear mi cuenta</button>
         <p class="muted small center no-margin">Con esta cuenta entras tú. Después puedes invitar a tu recepción desde “Mi equipo”.</p>
       </form>`);
+    // Código de referido: dice de quién es mientras se escribe.
+    const refInput = app.querySelector('[data-register] [name="ref"]');
+    const refHint = app.querySelector('[data-ref-hint]');
+    let refTimer;
+    const showRef = async () => {
+      const r = await Referrals.checkCode(refInput.value);
+      refHint.textContent = !refInput.value.trim() ? '' : r && r.valid ? `Te recomendó: ${r.name}` : r ? 'Ese código no existe. Revísalo o déjalo vacío.' : '';
+      refHint.classList.toggle('danger-text', !!(r && !r.valid));
+    };
+    refInput.addEventListener('input', () => { clearTimeout(refTimer); refTimer = setTimeout(showRef, 400); });
+    if (refInput.value) showRef();
     submitWith(app.querySelector('[data-register]'), 'Creando tu cuenta…', async (d) => {
       checkPasswords(d);
+      d.ref = String(d.ref || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
       await Session.register(d);
+      Referrals.clearRef();
       toast(`¡Bienvenido/a a Sonrisas, ${d.firstName}!`);
       location.hash = 'inicio';
       await enter();
