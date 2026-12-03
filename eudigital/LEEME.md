@@ -331,6 +331,33 @@ Lo que ya hace la plataforma para gastar menos:
 - **Comprobantes de pago:** al abrir tu panel (una vez al día) se borran las capturas de los pagos ya revisados con más de 6 meses. El pago queda en el historial, sin la captura.
 - **Topes del registro:** en **Ajustes > Planes y precios** cambias cuántas cuentas se pueden crear por hora (100), por día (500) y desde una misma conexión al día (6). Si haces una campaña grande o una charla con muchos en el mismo wifi, súbelos ese día. Ver `sql/2026-11-26_capacidad.sql`.
 
+## Tasa del BCV automática
+
+Las páginas usan sola la tasa oficial del BCV (encendida de entrada en **Hoy → Tasa del día**). La consulta la hace `api/tasa.js` (una función de Vercel): primero DolarApi (`ve.dolarapi.com/v1/dolares/oficial`, que la toma del BCV) y, si falla, la página del BCV. La respuesta queda en el caché de Vercel 30 minutos, así que todas las páginas comparten una sola consulta.
+
+- Si el dueño apaga «Usar la tasa del BCV», pone la suya a mano (como antes).
+- Si el BCV no responde, la página usa la última tasa que vio ese teléfono (hasta 3 días) o la que el dueño puso a mano.
+- Cada pedido guarda la tasa de ese momento, para el cierre en bolívares de los reportes.
+- La portada muestra el precio de los planes también en bolívares, a la tasa de hoy.
+
+## Reportes de ventas (panel → Ventas)
+
+La pestaña **Ventas** (antes «Mis pedidos»; en Consultorio y Barbería, «Estadísticas») tiene **Día / Semana / Mes**, flechas para ir hacia atrás y **Volver a hoy**:
+
+- **Cifras:** ventas en $ y Bs, pedidos (y cuántos faltan por atender), ticket promedio y visitas («8 de cada 100 pidieron»), comparadas con el mismo tramo del período anterior (hoy hasta esta hora contra ayer hasta esta hora).
+- **Gráfica:** por hora en el día y por día en la semana y el mes; se cambia entre ventas y pedidos, y al tocar una barra sale el detalle.
+- **Cierre del día / Cómo te pagaron:** cada forma de pago en $ y en Bs (con la tasa de cada pedido). **Lo más vendido** y **Cómo te piden** (delivery, para llevar…).
+- **Pedidos:** la lista con su estado. El dueño marca cada uno **Entregado** o **No se concretó** (este sale de las cuentas) y lo puede deshacer. En «Hoy» sale la tarjeta **Ventas de hoy** con los que faltan por atender. El día de hoy se actualiza solo cada minuto.
+- **Descargar:** **PDF** (reporte listo para imprimir o mandar por WhatsApp, con gráfica, cierre, lo más vendido y todos los pedidos) y **Excel** (.xlsx con las hojas Resumen, Pedidos y Productos). En el teléfono se abre «Compartir». Los arma el propio teléfono, sin servicios externos (`core/descargas.js`).
+- Los pedidos se guardan 13 meses. Ver `sql/2026-12-03_reportes.sql` y `panel/reportes.js`.
+
+## Registro automático de fallas (admin → Fallas)
+
+Si algo se rompe en una página de un negocio, el panel, la portada, el registro o el admin, `core/fallas.js` lo anota solo: qué falló, dónde, en qué plantilla y negocio, y en qué navegador (sin datos personales). Las fallas iguales se agrupan con cuántas veces pasaron. Ignora el ruido (cortes de red, extensiones del navegador) y manda como mucho 5 por visita; la base acepta hasta 20 por hora desde una misma conexión y guarda las de los últimos 30 días.
+
+- En el admin: aviso en **Resumen** si hubo fallas en las últimas 24 horas, número rojo en la pestaña **Fallas** y, en cada falla, **Copiar para soporte** (copia todo lo necesario para arreglarla) y **Ya está resuelta**.
+- Ver `sql/2026-12-03_fallas.sql`.
+
 ## Portada, Google y «Por activar»
 
 - **Portada:** sección «Lo que ganas con tu propia página» (cero comisión, stock, agenda, QR, idiomas), oferta **«Te la armamos»** con botón de WhatsApp (si pones `precioArmado: "$15"` en `core/config.js`, sale «Desde $15, una sola vez») y un botón flotante **¿Dudas?** de WhatsApp.

@@ -197,6 +197,7 @@
     S.borrador = null; S.seccion = "hoy";
     S.citas = undefined; S.citasT = 0; S.citasPasadas = null; S.citasError = "";
     S.stock = undefined; S.stockT = 0; S.stockError = "";
+    S.rep = null; S.repCache = null;
     cargar(slug);
   }
 
@@ -283,7 +284,7 @@
     const hoy = {
       id: "hoy", titulo: "Hoy", intro: "Lo que cambias casi todos los días.",
       hojas: [
-        { titulo: "Tasa del día", campos: [{ tipo: "tasa", ruta: "tasa", etiqueta: "Bolívares por dólar", ayuda: "Con la tasa, tus clientes ven los precios también en bolívares." }] },
+        { titulo: "Tasa del día", campos: [{ tipo: "tasa", ruta: "tasa", etiqueta: "Bolívares por dólar", ayuda: "Con la tasa, tus clientes ven los precios también en bolívares. Cada pedido guarda la tasa de ese momento para tus reportes." }] },
         { titulo: "Avisos", campos: [
           { tipo: "interruptor", ruta: "hoy.cerrado", etiqueta: TX.cerrado || "Hoy no abrimos", peligro: true, ayuda: "Mientras esté encendido, la página avisa que hoy no hay servicio. Apágalo cuando vuelvas a abrir." },
           { tipo: "area", ruta: "hoy.aviso", etiqueta: "Aviso del día", max: 160, filas: 2, placeholder: "Ej: Hoy tenemos 2x1 en perros calientes", ayuda: "Sale en una franja amarilla arriba de tu página. Déjalo vacío para quitarlo." },
@@ -444,7 +445,7 @@
     return [
       hoy,
       ...(P.agenda ? [{ id: "agenda", titulo: "Agenda", intro: "Las citas que te apartan desde tu página y las que agregas tú.", especial: "agenda" }] : []),
-      { id: "pedidos-recibidos", titulo: TX.pedidos || "Mis pedidos", intro: TX.pedidosIntro || "Los pedidos que te mandan desde tu página.", especial: "pedidos" },
+      { id: "pedidos-recibidos", titulo: TX.pedidos || "Ventas", intro: TX.pedidosIntro || "Tus ventas del día, la semana y el mes, el cierre por forma de pago y tus pedidos.", especial: "pedidos" },
       ...((P.stock || []).length ? [{ id: "stock", titulo: "Stock", intro: "Cuántas unidades tienes de cada producto. Cada pedido que te envían desde tu página las descuenta solo.", especial: "stock" }] : []),
       ...propias, negocio, pedidos, ...(P.sinPromos ? [] : [promos]), apariencia,
       { id: "compartir", titulo: "Compartir", intro: "Tu enlace, cómo se ve en WhatsApp y tu código QR.", especial: "compartir" },
@@ -703,158 +704,11 @@
     pintarBarra();
   }
 
-  /* ---------- Mis pedidos ---------- */
-  const cuantos = (n, uno, varios) => n + " " + (n === 1 ? uno : varios);
-  async function cargarResumen(forzar) {
-    if (!forzar && S.resumen && Date.now() - S.resumenT < 60000) return S.resumen;
-    try {
-      S.resumen = await api.rpc("eu_resumen_pedidos", { p_sitio: S.sitio.id });
-      S.resumenT = Date.now(); S.resumenError = "";
-    } catch (err) {
-      if (err.status === 401) { EU.aviso("Tu sesión venció. Vuelve a entrar.", true); }
-      S.resumenError = err.message || "No se pudo cargar.";
-    }
-    return S.resumen;
-  }
-  function cifra(etiqueta, x, extra) {
-    const n = Number(x && x.n) || 0;
-    return h("div", { class: "cifra" },
-      h("span", {}, etiqueta),
-      h("b", {}, String(n)),
-      h("small", {}, cuantos(n, "pedido", "pedidos").replace(/^\d+ /, "") + " · " + EU.usd(Number(x && x.total) || 0)),
-      extra || null);
-  }
-  // Visitas: personas que abrieron la página (una por teléfono por día)
-  function cifraVisitas(etiqueta, n, extra) {
-    n = Number(n) || 0;
-    return h("div", { class: "cifra" }, h("span", {}, etiqueta), h("b", {}, String(n)), h("small", {}, n === 1 ? "persona" : "personas"), extra || null);
-  }
-  // De cada 100 personas que entraron, cuántas pidieron (con menos de 10 visitas el número engaña)
-  function deCada100(pedidos, visitas) {
-    pedidos = Number(pedidos) || 0; visitas = Number(visitas) || 0;
-    if (visitas < 10) return null;
-    return Math.min(100, Math.round((pedidos / visitas) * 100));
-  }
-  function resumenHoy() {
-    const caja = h("section", { class: "hoja resumen-hoy", hidden: true });
-    cargarResumen().then((r) => {
-      if (!r) return;
-      caja.replaceChildren(
-        h("div", { class: "hoja-fila" }, h("h2", {}, "Pedidos por tu página"),
-          h("button", { class: "btn btn-sec btn-chico", type: "button", onclick: () => irA("pedidos-recibidos") }, "Ver mis pedidos")),
-        h("div", { class: "cifras tres" }, cifraVisitas("Visitas hoy", r.visitas && r.visitas.hoy), cifra("Pedidos hoy", r.hoy), cifra("Este mes", r.mes)));
-      caja.hidden = false;
-    });
-    return caja;
-  }
-  function cuandoFue(iso) {
-    const d = new Date(iso);
-    const dia = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Caracas" }).format(d);
-    const hoy = EU.hoyISO();
-    const ayer = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Caracas" }).format(new Date(Date.now() - 86400000));
-    const hora = d.toLocaleTimeString("es-VE", { hour: "numeric", minute: "2-digit", timeZone: "America/Caracas" });
-    if (dia === hoy) return "Hoy, " + hora;
-    if (dia === ayer) return "Ayer, " + hora;
-    return EU.fechaHora(iso);
-  }
-  function pintarPedidos() {
-    const cuerpo = h("div", { class: "pedidos-cuerpo" }, h("section", { class: "hoja" }, h("p", { class: "suave" }, h("span", { class: "punto-carga" }), "Cargando tus pedidos")));
-    const actualizar = h("button", { class: "btn btn-sec btn-chico", type: "button" }, "Actualizar");
-    actualizar.addEventListener("click", async () => { actualizar.disabled = true; await cargarResumen(true); actualizar.disabled = false; llenar(); });
-    async function llenar() {
-      const r = await cargarResumen();
-      if (S.seccion !== "pedidos-recibidos") return;
-      if (!r) {
-        cuerpo.replaceChildren(h("section", { class: "hoja" }, h("p", { class: "banda rojo" }, "No pudimos cargar tus pedidos. " + (S.resumenError || "")),
-          h("div", { class: "acciones" }, actualizar)));
-        return;
-      }
-      const V = r.visitas || {};
-      const notaVisitas = h("p", { class: "suave chico" }, "Cuenta una visita por teléfono y por día. Tus propias visitas desde el teléfono donde abres este panel no cuentan. Empezamos a contarlas el 25 de noviembre de 2026.");
-      if (!Number(r.historico)) {
-        cuerpo.replaceChildren(h("section", { class: "hoja vacio-pedidos" },
-          Number(V.historico) ? h("div", { class: "cifras tres" }, cifraVisitas("Visitas hoy", V.hoy), cifraVisitas("Últimos 7 días", V.semana), cifraVisitas("Este mes", V.mes)) : null,
-          h("h2", {}, Number(V.semana) ? cuantos(Number(V.semana), "persona vio", "personas vieron") + " tu página esta semana, pero todavía no te han llegado pedidos" : "Todavía no te han llegado pedidos por tu página"),
-          h("p", { class: "suave" }, "Cuando un cliente mande su pedido a tu WhatsApp desde tu página, aquí ves cuántos pedidos tienes, cuánto suman y lo que más te piden."),
-          h("p", { class: "suave" }, "Para que empiecen a llegar, pon tu enlace en tu Instagram y en tus estados de WhatsApp."),
-          h("div", { class: "acciones" }, h("button", { class: "btn", type: "button", onclick: () => irA("compartir") }, "Compartir mi página"), actualizar)));
-        return;
-      }
-      const mp = Number(r.mesPasado && r.mesPasado.n) || 0, mn = Number(r.mes && r.mes.n) || 0;
-      const comparar = mp ? h("em", { class: mn >= mp ? "sube" : "baja" }, (mn >= mp ? "+" : "") + Math.round(((mn - mp) / mp) * 100) + "% que el mes pasado") : null;
-      const partes = [];
-      partes.push(h("section", { class: "hoja" },
-        h("div", { class: "hoja-fila" }, h("h2", {}, "Resumen"), actualizar),
-        h("div", { class: "cifras tres" }, cifra("Hoy", r.hoy), cifra("Últimos 7 días", r.semana), cifra("Este mes", r.mes, comparar))));
-
-      // Visitas: cuánta gente entra y cuántos de ellos piden
-      const tasa = deCada100(r.semana && r.semana.n, V.semana);
-      partes.push(h("section", { class: "hoja" },
-        h("div", { class: "hoja-cab" }, h("h2", {}, "Visitas a tu página"), h("p", {}, "Personas que abrieron tu página.")),
-        h("div", { class: "cifras tres" }, cifraVisitas("Hoy", V.hoy), cifraVisitas("Últimos 7 días", V.semana), cifraVisitas("Este mes", V.mes)),
-        tasa != null
-          ? h("p", { class: "banda verde" }, "Esta semana, de cada 100 personas que entraron, ", h("b", {}, String(tasa)), " te hicieron un pedido.")
-          : null,
-        notaVisitas));
-
-      const dias = r.dias || [];
-      const max = Math.max(1, ...dias.map((x) => Number(x.n) || 0));
-      const hoy = EU.hoyISO();
-      const nombreDia = (iso) => new Date(iso + "T12:00:00").toLocaleDateString("es-VE", { weekday: "short", day: "numeric" });
-      partes.push(h("section", { class: "hoja" },
-        h("div", { class: "hoja-cab" }, h("h2", {}, "Pedidos por día"), h("p", {}, "Las últimas dos semanas.")),
-        h("div", { class: "barras", role: "img", "aria-label": "Pedidos por día: " + dias.map((x) => nombreDia(x.dia) + ", " + cuantos(Number(x.n) || 0, "pedido", "pedidos")).join("; ") },
-          dias.map((x) => {
-            const n = Number(x.n) || 0;
-            return h("div", { class: "barra-dia" + (x.dia === hoy ? " hoy" : ""), title: nombreDia(x.dia) + ": " + cuantos(n, "pedido", "pedidos") + ", " + EU.usd(Number(x.total) || 0) + " · " + cuantos(Number(x.visitas) || 0, "visita", "visitas") },
-              h("span", { class: "barra-n" }, n ? String(n) : ""),
-              h("i", { style: "height:" + Math.max(n ? 6 : 2, Math.round((n / max) * 100)) + "%" }),
-              h("small", {}, String(Number(x.dia.slice(8)))));
-          }))));
-
-      if (Number(V.historico)) {
-        const maxV = Math.max(1, ...dias.map((x) => Number(x.visitas) || 0));
-        partes.push(h("section", { class: "hoja" },
-          h("div", { class: "hoja-cab" }, h("h2", {}, "Visitas por día"), h("p", {}, "Las últimas dos semanas.")),
-          h("div", { class: "barras visitas", role: "img", "aria-label": "Visitas por día: " + dias.map((x) => nombreDia(x.dia) + ", " + cuantos(Number(x.visitas) || 0, "visita", "visitas")).join("; ") },
-            dias.map((x) => {
-              const n = Number(x.visitas) || 0;
-              return h("div", { class: "barra-dia" + (x.dia === hoy ? " hoy" : ""), title: nombreDia(x.dia) + ": " + cuantos(n, "visita", "visitas") },
-                h("span", { class: "barra-n" }, n ? String(n) : ""),
-                h("i", { style: "height:" + Math.max(n ? 6 : 2, Math.round((n / maxV) * 100)) + "%" }),
-                h("small", {}, String(Number(x.dia.slice(8)))));
-            }))));
-      }
-
-      const top = r.top || [];
-      if (top.length) {
-        partes.push(h("section", { class: "hoja" },
-          h("div", { class: "hoja-cab" }, h("h2", {}, "Lo que más te piden"), h("p", {}, "En los últimos 30 días.")),
-          h("ol", { class: "top-lista" }, top.map((t) => h("li", {},
-            h("span", { class: "top-nombre" }, t.nombre),
-            h("b", {}, "× " + t.cantidad),
-            h("span", { class: "suave" }, EU.usd(Number(t.total) || 0)))))));
-      }
-      const tipos = Object.entries(r.tipos || {}).filter(([, n]) => n > 0).sort((a, b) => b[1] - a[1]);
-      const totalTipos = tipos.reduce((s, [, n]) => s + n, 0);
-      if (tipos.length > 1) {
-        partes.push(h("section", { class: "hoja" },
-          h("div", { class: "hoja-cab" }, h("h2", {}, "Cómo te piden"), h("p", {}, "En los últimos 30 días.")),
-          h("div", { class: "chips" }, tipos.map(([t, n]) => h("span", { class: "chip" }, (t === "otro" ? "Sin indicar" : t) + " · " + Math.round((n / totalTipos) * 100) + "%")))));
-      }
-      partes.push(h("section", { class: "hoja" },
-        h("div", { class: "hoja-cab" }, h("h2", {}, "Últimos pedidos")),
-        h("div", { class: "lista-pedidos" }, (r.ultimos || []).map((p) => h("div", { class: "pedido-fila" },
-          h("div", { class: "pedido-txt" },
-            h("b", {}, (p.items || []).map((it) => it.cantidad + " " + it.nombre).join(", ")),
-            h("span", { class: "suave" }, [cuandoFue(p.creado), p.tipo, p.pago].filter(Boolean).join(" · "))),
-          h("b", { class: "pedido-total" }, EU.usd(Number(p.total) || 0))))),
-        h("p", { class: "suave chico" }, "Aquí cuentan los pedidos que tus clientes mandaron a tu WhatsApp desde tu página. Si alguno no terminó de enviarlo, igual aparece. Se guardan los productos y el total, no los datos del cliente.")));
-      cuerpo.replaceChildren(...partes);
-    }
-    llenar();
-    return [cuerpo];
-  }
+  /* ---------- Ventas y reportes ---------- */
+  // Tarjeta de ventas en «Hoy» (panel/reportes.js)
+  function resumenHoy() { return EU.reportes.tarjetaHoy({ S, api, irA }); }
+  // Ventas y reportes: día, semana y mes (panel/reportes.js)
+  function pintarPedidos() { return EU.reportes.pintar({ S, api, irA }); }
 
   /* ---------- Compartir ---------- */
   /* ---------- Agenda (plantillas con citas: Consultorio y Barbería) ----------
@@ -1929,7 +1783,7 @@
           h("p", {}, "Ya tiene su enlace y un menú de muestra para que veas cómo queda. Ahora ponle lo tuyo:"),
           h("ol", { class: "pasos-app" },
             h("li", {}, "Cambia el menú de muestra por tus productos, con tus precios y tus fotos."),
-            h("li", {}, "Pon la tasa del día para que tus clientes vean los precios en bolívares."),
+            h("li", {}, "Tus clientes ven los precios en bolívares con la tasa del BCV de cada día (o la tuya, si la cambias en «Hoy»)."),
             h("li", {}, "Comparte tu enlace y tu código QR desde la sección Compartir.")),
           h("p", { class: "enlace-caja" }, enlace.replace(/^https?:\/\//, "")),
           h("p", { class: "suave" }, estadoCuenta().texto + " No te pedimos tarjeta: al final eliges un plan o tu página se pausa."),

@@ -111,6 +111,8 @@
         const [cr, co] = await Promise.all([api.select("eu_creadores", "select=*&order=creado.desc"), api.select("eu_comisiones", "select=*&order=creado.desc&limit=1000")]);
         D.creadores = cr || []; D.comisiones = co || [];
       } catch (_) { D.creadores = []; D.comisiones = []; }
+      // Fallas anotadas solas por core/fallas.js (si la tabla todavía no existe, la sección sale vacía)
+      try { D.fallas = (await api.select("eu_fallas", "select=*&order=ultima.desc&limit=300")) || []; } catch (_) { D.fallas = []; }
       D.ajustes = (ajustes && ajustes[0] && ajustes[0].datos) || {};
       await revisarAvisos();
       if (location.hash === "#pagos") { D.seccion = "pagos"; history.replaceState(null, "", location.pathname + location.search); }
@@ -133,8 +135,10 @@
     { id: "nuevo", titulo: "Nuevo cliente" },
     { id: "creadores", titulo: "Creadores" },
     { id: "plantillas", titulo: "Plantillas" },
+    { id: "fallas", titulo: "Fallas" },
     { id: "ajustes", titulo: "Ajustes" },
   ];
+  const fallasRecientes = () => (D.fallas || []).filter((f) => Date.now() - Date.parse(f.ultima) < 86400000);
   function pintar() {
     document.title = "Tiendo: administración";
     refs = { nav: h("div", { class: "adm-nav-in", role: "navigation", "aria-label": "Secciones" }), main: h("main", { class: "adm-main" }) };
@@ -152,10 +156,11 @@
     refs.nav.replaceChildren(...SECCIONES.map((s) => h("button", {
       type: "button", "aria-current": s.id === D.seccion ? "page" : null, onclick: () => irA(s.id),
     }, s.titulo, s.id === "pagos" && n ? h("span", { class: "cuenta", "aria-label": n + " por revisar" }, String(n)) : null,
-      s.id === "creadores" && comisionesPendientes().length ? h("span", { class: "cuenta", "aria-label": comisionesPendientes().length + " comisiones por pagar" }, String(comisionesPendientes().length)) : null)));
+      s.id === "creadores" && comisionesPendientes().length ? h("span", { class: "cuenta", "aria-label": comisionesPendientes().length + " comisiones por pagar" }, String(comisionesPendientes().length)) : null,
+      s.id === "fallas" && fallasRecientes().length ? h("span", { class: "cuenta", "aria-label": fallasRecientes().length + " fallas en las últimas 24 horas" }, String(fallasRecientes().length)) : null)));
   }
   function pintarSeccion() {
-    const f = { resumen, pagos: seccionPagos, clientes, nuevo: nuevoCliente, creadores: seccionCreadores, plantillas: seccionPlantillas, ajustes }[D.seccion] || resumen;
+    const f = { resumen, pagos: seccionPagos, clientes, nuevo: nuevoCliente, creadores: seccionCreadores, plantillas: seccionPlantillas, fallas: seccionFallas, ajustes }[D.seccion] || resumen;
     refs.main.replaceChildren(...[].concat(f()));
   }
   const titulo = (t, sub, extra) => h("div", { class: "adm-titulo" }, h("div", {}, h("h1", {}, t), sub ? h("p", {}, sub) : null), extra || null);
@@ -194,6 +199,7 @@
       h("section", { class: "hoja" },
         h("div", { class: "hoja-cab" }, h("h2", {}, "Vencen esta semana"), h("p", {}, "Planes por renovar y pruebas gratis por terminar. Mándales un recordatorio por WhatsApp con un toque.")),
         proximas.length ? h("div", { class: "fichas" }, proximas.map(ficha)) : h("p", { class: "suave" }, "Ninguna cuenta vence en los próximos 7 días.")),
+      avisoFallas(),
       porActivar(cuentas),
       registrosNuevos(cuentas),
     ];
@@ -895,6 +901,70 @@
   }
 
   /* ---------- Plantillas ---------- */
+  /* ---------- Fallas (core/fallas.js las anota solas) ---------- */
+  function avisoFallas() {
+    const n = fallasRecientes().length;
+    if (!n) return null;
+    const veces = fallasRecientes().reduce((s, f) => s + (Number(f.veces) || 1), 0);
+    return h("section", { class: "hoja" },
+      h("div", { class: "hoja-fila" },
+        h("div", {}, h("h2", {}, n === 1 ? "1 falla en las últimas 24 horas" : n + " fallas en las últimas 24 horas"),
+          h("p", { class: "suave" }, "Pasaron " + veces + (veces === 1 ? " vez" : " veces") + " en las páginas, el panel o el registro. Revísalas para arreglarlas antes de que un cliente se queje.")),
+        h("button", { class: "btn btn-sec btn-chico", type: "button", onclick: () => irA("fallas") }, "Ver las fallas")));
+  }
+  function seccionFallas() {
+    const DONDE = { pagina: "Página de un negocio", "vista previa": "Vista previa del panel", panel: "Panel del cliente", admin: "Admin", registro: "Registro", portada: "Portada" };
+    const FILTROS = [["todas", "Todas"], ["pagina", "Páginas"], ["panel", "Panel"], ["otras", "Registro, portada y admin"]];
+    D.filtroFallas = D.filtroFallas || "todas";
+    const pasa = (f, id) => (id === "todas" ? true : id === "otras" ? ["registro", "portada", "admin"].includes(f.donde) : id === "pagina" ? ["pagina", "vista previa"].includes(f.donde) : f.donde === id);
+    const lista = (D.fallas || []).filter((f) => pasa(f, D.filtroFallas));
+    const negocioDe = (id) => D.sitios.find((s) => s.id === id);
+    const resolver = async (f, boton) => {
+      boton.disabled = true;
+      try { await api.borrar("eu_fallas", "id=eq." + f.id); D.fallas = D.fallas.filter((x) => x.id !== f.id); pintarNav(); pintarSeccion(); }
+      catch (err) { boton.disabled = false; EU.aviso(err.message, true); }
+    };
+    const textoSoporte = (f) => [
+      "Falla en " + (DONDE[f.donde] || f.donde) + (f.plantilla ? " (plantilla " + f.plantilla + ")" : ""),
+      "Mensaje: " + f.mensaje,
+      "Pasó " + f.veces + (f.veces === 1 ? " vez" : " veces") + ". Primera: " + EU.fechaHora(f.primera) + ". Última: " + EU.fechaHora(f.ultima) + ".",
+      f.navegador ? "Navegador: " + f.navegador : "",
+      f.url ? "Dirección: " + f.url : "",
+      f.detalle ? "Detalle técnico:\n" + f.detalle : "",
+    ].filter(Boolean).join("\n");
+    const fichas = lista.map((f) => {
+      const neg = f.sitio_id ? negocioDe(f.sitio_id) : null;
+      const copiar = h("button", { class: "btn btn-sec btn-chico", type: "button" }, "Copiar para soporte");
+      copiar.addEventListener("click", () => EU.copiar(textoSoporte(f), copiar));
+      return h("article", { class: "falla" },
+        h("div", { class: "falla-cab" },
+          h("span", { class: "sello " + (Date.now() - Date.parse(f.ultima) < 86400000 ? "rojo" : "") }, DONDE[f.donde] || f.donde),
+          f.plantilla ? h("span", { class: "suave chico" }, "Plantilla " + f.plantilla) : null,
+          h("b", { class: "falla-veces" }, f.veces === 1 ? "1 vez" : f.veces + " veces")),
+        h("p", { class: "falla-msj" }, f.mensaje),
+        h("p", { class: "suave chico" }, "Última vez: " + EU.fechaHora(f.ultima) + (f.veces > 1 ? " · Primera: " + EU.fechaHora(f.primera) : "") + (f.navegador ? " · " + f.navegador : "")),
+        neg ? h("p", { class: "chico" }, "Negocio: ", h("button", { class: "btn-enlace", type: "button", onclick: () => abrirCliente(neg) }, neg.nombre)) : null,
+        f.url ? h("p", { class: "suave chico falla-url" }, f.url) : null,
+        f.detalle ? h("details", { class: "falla-detalle" }, h("summary", {}, "Ver el detalle técnico"), h("pre", {}, f.detalle)) : null,
+        h("div", { class: "acciones" }, copiar, h("button", { class: "btn btn-chico", type: "button", onclick: (e) => resolver(f, e.currentTarget) }, "Ya está resuelta")));
+    });
+    const borrarTodas = h("button", { class: "btn btn-plano btn-chico", type: "button" }, "Borrar todas");
+    borrarTodas.addEventListener("click", async () => {
+      if (!confirm("¿Borrar todas las fallas de la lista? Si vuelven a pasar, se anotan de nuevo.")) return;
+      borrarTodas.disabled = true;
+      try { await api.borrar("eu_fallas", "id=gt.0"); D.fallas = []; pintarNav(); pintarSeccion(); }
+      catch (err) { borrarTodas.disabled = false; EU.aviso(err.message, true); }
+    });
+    return [
+      titulo("Fallas", "Errores que tuvieron tus clientes o sus visitantes en las páginas, el panel o el registro. Se anotan solos, sin datos personales, y se borran a los 30 días. «Copiar para soporte» copia todo lo necesario para arreglarla.",
+        (D.fallas || []).length ? borrarTodas : null),
+      h("section", { class: "hoja" },
+        h("div", { class: "rep-filtros", role: "group", "aria-label": "Qué fallas ver" }, FILTROS.map(([id, t]) => h("button", { type: "button", class: "chip-filtro", "aria-pressed": String(D.filtroFallas === id),
+          onclick: () => { D.filtroFallas = id; pintarSeccion(); } }, t + " (" + (D.fallas || []).filter((f) => pasa(f, id)).length + ")"))),
+        fichas.length ? h("div", { class: "fallas" }, fichas) : h("p", { class: "suave" }, (D.fallas || []).length ? "No hay fallas de este tipo." : "No hay fallas anotadas. ¡Todo funciona!")),
+    ];
+  }
+
   function seccionPlantillas() {
     return [titulo("Plantillas", "Ábrelas para mostrárselas a tus clientes. Los pedidos de prueba llegan a tu WhatsApp."),
       h("div", { class: "plantillas" }, plantillas().map((P) => {

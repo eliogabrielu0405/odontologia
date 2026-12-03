@@ -442,8 +442,19 @@
 
       tasa(def, obj) {
         const b = enlace(def, obj);
-        if (!b.get() || typeof b.get() !== "object") b.set({ valor: 0, fecha: "" });
+        if (!b.get() || typeof b.get() !== "object") b.set({ valor: 0, fecha: "", auto: true });
         const t = b.get();
+        // Tasa del BCV automática (encendida de entrada) o la que pone el dueño a mano
+        let bcvHoy = null;
+        const sw = h("input", { type: "checkbox", role: "switch", checked: t.auto !== false });
+        const bcv = h("p", { class: "equivale tasa-bcv" }, EU.t ? EU.t("Consultando la tasa del BCV…") : "Consultando la tasa del BCV…");
+        const pintarBcv = () => {
+          const loc = EU.idioma && EU.idioma !== "es" && EU.idiomaInfo ? EU.idiomaInfo.locale : "es-VE";
+          const dia = bcvHoy && /^\d{4}-\d{2}-\d{2}$/.test(bcvHoy.fecha) ? new Date(bcvHoy.fecha + "T12:00:00Z").toLocaleDateString(loc, { day: "numeric", month: "long", timeZone: "UTC" }) : "";
+          bcv.textContent = bcvHoy ? "$1 = Bs " + EU.fmtBs.format(bcvHoy.valor) + " · BCV" + (dia ? ", " + dia : "") + ". Tu página la usa sola y se actualiza cada día."
+            : "Ahora no pudimos consultar el BCV. Mientras tanto, tu página usa la última tasa que tenía" + (b.get().valor > 0 ? " o la que pusiste a mano (Bs " + EU.fmtBs.format(b.get().valor) + ")." : ".");
+        };
+        if (EU.pedirTasaBCV) EU.pedirTasaBCV().then((x) => { bcvHoy = x; pintarBcv(); });
         const inp = h("input", { type: "text", inputmode: "decimal", id: idDe(def), value: t.valor ? EU.fmtBs.format(t.valor) : "", placeholder: "Ej: 36,50", autocomplete: "off" });
         const info = h("p", { class: "equivale" });
         const pintar = () => {
@@ -461,8 +472,18 @@
         });
         inp.addEventListener("blur", () => { const x = b.get(); if (x.valor) inp.value = EU.fmtBs.format(x.valor); });
         pintar();
-        const el = caja(def, h("div", { class: "con-prefijo" }, h("span", {}, "Bs"), inp, h("span", { class: "der" }, "por $1")));
-        el.insertBefore(info, el.querySelector(".ayuda") || el.lastChild);
+        const manual = h("div", { class: "tasa-manual" }, h("div", { class: "con-prefijo" }, h("span", {}, "Bs"), inp, h("span", { class: "der" }, "por $1")), info);
+        const modo = () => { manual.hidden = b.get().auto !== false; bcv.hidden = !manual.hidden; };
+        sw.addEventListener("change", () => {
+          b.get().auto = sw.checked;
+          // Al pasar a mano, arranca con la tasa del BCV de hoy para no empezar en blanco
+          if (!sw.checked && !(b.get().valor > 0) && bcvHoy) { b.get().valor = bcvHoy.valor; b.get().fecha = EU.hoyISO(); inp.value = EU.fmtBs.format(bcvHoy.valor); pintar(); }
+          modo(); cambio(def);
+        });
+        modo();
+        const el = caja(def, h("div", { class: "tasa-campo" },
+          h("label", { class: "interruptor" }, h("span", { class: "txt" }, h("b", {}, "Usar la tasa del BCV"), h("span", { class: "ayuda" }, "Se actualiza sola cada día. Apágala si prefieres poner tu propia tasa.")), sw),
+          bcv, manual));
         return el;
       },
 

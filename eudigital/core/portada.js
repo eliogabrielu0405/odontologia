@@ -114,6 +114,12 @@
   }
 
   /* ---------- Planes ---------- */
+  // Precio en bolívares a la tasa del BCV de hoy (si responde; si no, solo en dólares)
+  let tasaHoy = 0;
+  const fmtBs = new Intl.NumberFormat("es-VE", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  fetch("/api/tasa", { headers: { accept: "application/json" } }).then((r) => (r.ok ? r.json() : null))
+    .then((t) => { if (t && Number(t.valor) > 0) { tasaHoy = Number(t.valor); pintarPlanes(false); } }).catch(() => { /* solo en dólares */ });
+  const enBs = (usd) => (tasaHoy > 0 ? "≈ Bs " + fmtBs.format(Math.round(usd * tasaHoy * 100) / 100) : "");
   function boleto(id, animar) {
     const premium = id === "premium";
     const d = destino();
@@ -127,11 +133,11 @@
       para = info.para; puntos = info.puntos;
       if (ciclo === "anual") {
         precio = dinero(anio); unidad = "al año";
-        equiv = "Te queda en " + dinero(Math.round((anio / 12) * 100) / 100) + " al mes.";
+        equiv = "Te queda en " + dinero(Math.round((anio / 12) * 100) / 100) + " al mes." + (tasaHoy > 0 ? " " + enBs(anio) + " al año, a la tasa BCV de hoy." : "");
         if (ahorro > 0) sello = el("span", { class: "sello verde" + (animar ? " golpe" : "") }, "Ahorras " + dinero(ahorro));
       } else {
         precio = dinero(mes); unidad = "al mes";
-        equiv = ahorro > 0 ? "O " + dinero(anio) + " pagando el año." : "";
+        equiv = (tasaHoy > 0 ? enBs(mes) + " al mes, a la tasa BCV de hoy. " : "") + (ahorro > 0 ? "O " + dinero(anio) + " pagando el año." : "");
       }
     }
     return el("div", { class: "boleto-sombra" },

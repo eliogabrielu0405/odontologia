@@ -264,6 +264,7 @@
         p_tipo: String(tipo || "").slice(0, 40) || null, p_pago: String((metodo && metodo.nombre) || pago || "").slice(0, 60) || null,
       };
       if (stock.length) datos.p_stock = stock.slice(0, 60);
+      if (EU.tasa() > 0) datos.p_tasa = EU.tasa(); // para el cierre del día en bolívares
       // Si el cliente toca "enviar" dos veces con el mismo pedido, cuenta una sola vez
       const huella = JSON.stringify([lista, datos.p_total, datos.p_tipo]);
       try {
@@ -709,7 +710,7 @@
     try {
       const g = JSON.parse(sessionStorage.getItem(clave));
       sessionStorage.removeItem(clave);
-      if (g && Date.now() - g.t < 15000 && g.sitio) return g.sitio;
+      if (g && Date.now() - g.t < 15000 && g.sitio && "con_marca" in g.sitio) return g.sitio;
     } catch (_) { /* sin almacenamiento */ }
     const filtro = id.slug ? "slug=eq." + encodeURIComponent(id.slug) : "dominio=eq." + encodeURIComponent(id.dominio);
     const pedir = (conStock) => fetch(BASE + "/rest/v1/eu_sitios?select=id,slug,nombre,plantilla,contenido,actualizado" + (conStock ? ",con_marca,eu_stock(clave,cantidad)" : "") + "&estado=eq.activo&limit=1&" + filtro, {
@@ -1004,8 +1005,26 @@
   const pendientes = [];
   EU.alListo = (fn) => { if (EU.sitio && EU._listo) fn(EU.sitio); else pendientes.push(fn); };
 
+  /* ---------- Tasa BCV automática ----------
+     Si el dueño la tiene encendida (c.tasa.auto, encendida de entrada), la página usa la tasa del BCV
+     de /api/tasa (una consulta compartida, guardada en el caché de Vercel). Si no responde a tiempo,
+     usa la última que vio este teléfono (hasta 3 días) o la que el dueño puso a mano. */
+  function pedirTasaBCV() {
+    try { const g = JSON.parse(sessionStorage.getItem("eu:tasa-bcv") || "null"); if (g && g.valor > 0 && Date.now() - g.t < 20 * 60000) return Promise.resolve(g); } catch (_) { /* nada */ }
+    return fetch("/api/tasa", { headers: { accept: "application/json" } }).then((r) => (r.ok ? r.json() : null)).then((d) => {
+      if (!d || !(Number(d.valor) > 0)) return null;
+      const t = { valor: Number(d.valor), fecha: String(d.fecha || ""), fuente: String(d.fuente || "BCV"), t: Date.now() };
+      try { sessionStorage.setItem("eu:tasa-bcv", JSON.stringify(t)); localStorage.setItem("eu:tasa-bcv", JSON.stringify(t)); } catch (_) { /* nada */ }
+      return t;
+    }).catch(() => null);
+  }
+  function ultimaTasaBCV() {
+    try { const g = JSON.parse(localStorage.getItem("eu:tasa-bcv") || "null"); return g && g.valor > 0 && Date.now() - g.t < 3 * 86400000 ? g : null; } catch (_) { return null; }
+  }
+
   async function iniciar() {
     let datos;
+    const tasaBCV = pedirTasaBCV(); // va en paralelo con la carga del negocio
     try { datos = await cargar(); }
     catch (_) { pantalla("sin-red"); return; }
     if (datos === null) { pantalla("no-disponible"); return; }
@@ -1018,6 +1037,10 @@
     }
     sitio.c = K.combinar(P.defaults || K.contenidoBase, sitio.contenido || {});
     if (!sitio.demo) aplicarStock(sitio.c, sitio.eu_stock);
+    if (sitio.c.tasa && sitio.c.tasa.auto !== false) {
+      const t = (await Promise.race([tasaBCV, new Promise((ok) => setTimeout(() => ok(null), 2000))])) || ultimaTasaBCV();
+      if (t) Object.assign(sitio.c.tasa, { valor: t.valor, fecha: t.fecha, bcv: true });
+    }
     if (EU.traducirContenido) EU.traducirContenido(sitio.c); // nombres y descripciones que el dueño tradujo
     // En la muestra, los pedidos de prueba llegan al WhatsApp de Tiendo
     if (sitio.demo && !EU.soloNumeros(sitio.c.negocio.whatsapp)) sitio.c.negocio.whatsapp = C.whatsappMarca || "";

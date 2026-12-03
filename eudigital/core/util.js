@@ -41,6 +41,16 @@
   };
 
   /* Fechas: el negocio vive en Venezuela, así que "hoy" es hoy en Caracas */
+  // Tasa del BCV de hoy (api/tasa.js, compartida por todos). Se recuerda 20 minutos en la pestaña.
+  EU.pedirTasaBCV = function () {
+    try { const g = JSON.parse(sessionStorage.getItem("eu:tasa-bcv") || "null"); if (g && g.valor > 0 && Date.now() - g.t < 20 * 60000) return Promise.resolve(g); } catch (_) { /* nada */ }
+    return fetch("/api/tasa", { headers: { accept: "application/json" } }).then((r) => (r.ok ? r.json() : null)).then((d) => {
+      if (!d || !(Number(d.valor) > 0)) return null;
+      const t = { valor: Number(d.valor), fecha: String(d.fecha || ""), fuente: String(d.fuente || "BCV"), t: Date.now() };
+      try { sessionStorage.setItem("eu:tasa-bcv", JSON.stringify(t)); localStorage.setItem("eu:tasa-bcv", JSON.stringify(t)); } catch (_) { /* nada */ }
+      return t;
+    }).catch(() => null);
+  };
   EU.hoyISO = () => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Caracas" }).format(new Date());
   EU.fecha = (iso, conAnio) => {
     if (!iso) return "";

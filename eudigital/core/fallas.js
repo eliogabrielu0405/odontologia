@@ -1,0 +1,66 @@
+/* Registro automático de fallas. Si algo se rompe en una página de un negocio, el panel, la portada,
+   el registro o el admin, se anota en Supabase (eu_reportar_falla) para verlo en el admin, en
+   «Fallas»: qué falló, dónde y en qué navegador. No manda datos personales ni lo que escriben.
+   Se carga justo después de core/config.js. Ignora el ruido de la red y de las extensiones, y manda
+   como mucho 5 fallas por visita. EU.reportarFalla(mensaje, detalle) sirve para anotar a mano. */
+(function () {
+  "use strict";
+  const C = window.EU_CONFIG || {};
+  if (!C.supabaseUrl || !C.supabaseKey || window.__euFallas) return;
+  window.__euFallas = true;
+  const BASE = String(C.supabaseUrl).replace(/\/+$/, "");
+  const RUIDO = /ResizeObserver loop|^Script error\.?$|Non-Error promise rejection|chrome-extension:|moz-extension:|safari-(web-)?extension:|webkit-masked-url|__gCrWeb|instantSearchSDKJSBridge|Load failed|Failed to fetch|NetworkError|network error|AbortError|The operation was aborted|Importing a module script failed|Sin conexión/i;
+  const vistos = new Set();
+  let enviados = 0;
+
+  function donde() {
+    const p = location.pathname;
+    if (p.startsWith("/panel")) return "panel";
+    if (p.startsWith("/admin")) return "admin";
+    if (p.startsWith("/registro")) return "registro";
+    if (p.startsWith("/t/")) return new URLSearchParams(location.search).get("vista") === "borrador" ? "vista previa" : "pagina";
+    return "portada";
+  }
+  function navegador() {
+    const ua = navigator.userAgent || "";
+    const so = /Android/.test(ua) ? "Android" : /iPhone|iPad|iPod/.test(ua) ? "iPhone/iPad" : /Windows/.test(ua) ? "Windows" : /Mac OS/.test(ua) ? "Mac" : /Linux/.test(ua) ? "Linux" : "otro";
+    const nav = /FBAN|FBAV|Instagram/.test(ua) ? "App de Facebook/Instagram" : /SamsungBrowser/.test(ua) ? "Samsung Internet" : /OPR\//.test(ua) ? "Opera"
+      : /Edg\//.test(ua) ? "Edge" : /CriOS|Chrome\//.test(ua) ? "Chrome" : /FxiOS|Firefox\//.test(ua) ? "Firefox" : /Safari\//.test(ua) ? "Safari" : "otro";
+    const v = (ua.match(/(?:SamsungBrowser|Edg|OPR|CriOS|Chrome|FxiOS|Firefox|Version)\/(\d+)/) || [])[1];
+    return nav + (v ? " " + v : "") + " · " + so;
+  }
+  function enviar(mensaje, detalle) {
+    try {
+      mensaje = String(mensaje == null ? "" : mensaje).trim();
+      detalle = String(detalle == null ? "" : detalle);
+      if (!mensaje || RUIDO.test(mensaje) || RUIDO.test(detalle)) return;
+      const clave = mensaje + "|" + detalle.slice(0, 160);
+      if (vistos.has(clave) || enviados >= 5) return;
+      vistos.add(clave); enviados++;
+      // La dirección sin datos: solo qué negocio era (?n=usuario), nunca lo demás
+      const q = new URLSearchParams(location.search);
+      const url = location.origin + location.pathname + (q.get("n") ? "?n=" + encodeURIComponent(q.get("n")) : "");
+      const EU = window.EU || {};
+      fetch(BASE + "/rest/v1/rpc/eu_reportar_falla", {
+        method: "POST", keepalive: true,
+        headers: { apikey: C.supabaseKey, Authorization: "Bearer " + C.supabaseKey, "Content-Type": "application/json" },
+        body: JSON.stringify({
+          p_donde: donde(), p_mensaje: mensaje.slice(0, 300), p_detalle: detalle.slice(0, 2000) || null, p_url: url.slice(0, 300),
+          p_plantilla: (document.documentElement && document.documentElement.dataset.plantilla) || null,
+          p_sitio: (EU.sitio && EU.sitio.id) || null, p_navegador: navegador(),
+        }),
+      }).catch(() => { /* sin conexión: no pasa nada */ });
+    } catch (_) { /* el registro de fallas nunca debe causar otra */ }
+  }
+  addEventListener("error", (e) => {
+    if (!e || !e.message) return; // una imagen o un archivo que no cargó: no es una falla del código
+    if (e.filename && !e.filename.startsWith(location.origin)) return; // código de otros sitios (extensiones, anuncios)
+    enviar(e.message, (e.error && e.error.stack) || (e.filename || "") + ":" + (e.lineno || 0) + ":" + (e.colno || 0));
+  });
+  addEventListener("unhandledrejection", (e) => {
+    const r = e && e.reason;
+    if (r && r.status && r.status < 500) return; // respuestas normales del servidor (sesión vencida, datos inválidos…)
+    enviar(r && r.message ? r.message : String(r), r && r.stack);
+  });
+  (window.EU = window.EU || {}).reportarFalla = enviar;
+})();

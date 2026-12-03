@@ -113,7 +113,8 @@ window.EU_CATALOGOS = {
       { id: "punto", nombre: "Punto de venta", datos: [], nota: "Tarjeta de débito o crédito en el local.", delivery: false, local: true, bs: true },
       { id: "biopago", nombre: "Biopago", datos: [], nota: "Pagas con tu huella en el local.", delivery: false, local: true, bs: true },
     ],
-    tasa: { valor: 0, fecha: "" },
+    // auto: la página usa sola la tasa del BCV (api/tasa.js); valor es la tasa a mano (y el respaldo)
+    tasa: { valor: 0, fecha: "", auto: true },
     hoy: { cerrado: false, aviso: "" },
     tema: { preset: "", colores: { principal: "", acento: "", fondo: "" }, fuente: "", modo: "" },
     animaciones: { portada: "ninguna", emoji: "", logo: "ninguna", productos: "subir", boton: "ninguna", temporada: "ninguna", mascota: true, personaje: "", baile: "meneo" },

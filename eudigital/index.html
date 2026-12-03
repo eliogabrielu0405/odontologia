@@ -413,6 +413,7 @@ html { scroll-behavior: smooth; }
 <script src="/core/idiomas.js"></script>
 <script src="/core/idiomas-plataforma.js"></script>
 <script src="/core/config.js"></script>
+<script src="/core/fallas.js"></script>
 <script src="/core/medir.js"></script>
 <script src="/core/catalogos.js"></script>
 <script src="/t/sushi/datos.js"></script>
@@ -467,9 +468,14 @@ html { scroll-behavior: smooth; }
   document.getElementById("ruta").hidden = false;
   var base = C.supabaseUrl.replace(/\/+$/, "");
   var filtro = id.slug ? "slug=eq." + encodeURIComponent(id.slug) : "dominio=eq." + encodeURIComponent(id.dominio);
-  fetch(base + "/rest/v1/eu_sitios?select=id,slug,nombre,plantilla,contenido,actualizado&estado=eq.activo&limit=1&" + filtro, {
-    headers: { apikey: C.supabaseKey, Authorization: "Bearer " + C.supabaseKey }, cache: "no-store",
-  }).then(function (r) { if (!r.ok) throw new Error("http " + r.status); return r.json(); }).then(function (filas) {
+  // Trae lo mismo que la plantilla (marca y stock), así la plantilla no lo vuelve a pedir
+  function pedir(completo) {
+    return fetch(base + "/rest/v1/eu_sitios?select=id,slug,nombre,plantilla,contenido,actualizado" + (completo ? ",con_marca,eu_stock(clave,cantidad)" : "") + "&estado=eq.activo&limit=1&" + filtro, {
+      headers: { apikey: C.supabaseKey, Authorization: "Bearer " + C.supabaseKey }, cache: "no-store",
+    });
+  }
+  pedir(true).then(function (r) { return !r.ok && r.status >= 400 && r.status < 500 ? pedir(false) : r; })
+  .then(function (r) { if (!r.ok) throw new Error("http " + r.status); return r.json(); }).then(function (filas) {
     var s = filas && filas[0];
     if (!s) { noDisponible("Esta página no está disponible", "Si eres el dueño del negocio, escríbele a Tiendo."); return; }
     try { sessionStorage.setItem("eu:sitio:" + s.slug, JSON.stringify({ t: Date.now(), sitio: s })); } catch (_) { /* sin almacenamiento */ }
