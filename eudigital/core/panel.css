@@ -420,3 +420,6 @@ dialog.modal::backdrop { background: rgba(25, 32, 43, .5); }
 /* Invita y gana */
 .referidos .enlace-ref { margin: 0 0 12px; padding: 10px 12px; border-radius: 10px; background: var(--papel-2); font-size: 14px; overflow-wrap: anywhere; font-family: ui-monospace, monospace; }
 .referidos .acciones { margin-bottom: 10px; }
+/* Admin: por activar */
+.lista-activar { display: flex; flex-direction: column; }
+.fila-activar { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 0; border-top: 1px solid var(--linea-2); }

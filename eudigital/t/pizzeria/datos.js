@@ -49,6 +49,7 @@
       }
       return v;
     },
+    tipoNegocio: "Restaurant", // para Google (schema.org)
     agotados: [
       { ruta: "catalogo.pizzas", titulo: "Pizzas" },
       { ruta: "catalogo.ingredientes", titulo: "Ingredientes" },

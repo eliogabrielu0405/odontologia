@@ -34,6 +34,7 @@
       }
       return v;
     },
+    tipoNegocio: "Restaurant", // para Google (schema.org)
     agotados: [{ ruta: "catalogo.productos", titulo: "Platos" }],
     stock: [{ ruta: "catalogo.productos", titulo: "Platos" }],
     secciones: [

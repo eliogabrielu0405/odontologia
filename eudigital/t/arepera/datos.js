@@ -50,6 +50,7 @@
       }
       return v;
     },
+    tipoNegocio: "Restaurant", // para Google (schema.org)
     agotados: [
       { ruta: "catalogo.ingredientes", titulo: "Rellenos" },
       { ruta: "catalogo.bebidas", titulo: "Bebidas" },

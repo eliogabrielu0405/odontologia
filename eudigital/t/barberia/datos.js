@@ -36,6 +36,7 @@
     sinPromos: true,
     sinTipos: true,
     agenda: true, // la página aparta las horas y el dueño las ve en «Agenda»
+    tipoNegocio: "HairSalon", // para Google (schema.org)
     textosPanel: {
       pedidos: "Estadísticas", pedidosIntro: "Cuántas reservas te mandan desde tu página y los servicios más pedidos.",
       whatsapp: "WhatsApp que recibe las reservas", cerrado: "Hoy no abrimos", pasoCatalogo: "Pon tus servicios y precios",

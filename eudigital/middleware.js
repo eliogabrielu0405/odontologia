@@ -3,7 +3,7 @@
    sus robots se le responde una página corta con el nombre, la descripción y la imagen del
    negocio. Las personas siguen de largo hacia la página normal. */
 
-export const config = { matcher: ["/", "/t/:plantilla", "/t/:plantilla/", "/registro", "/registro/"] };
+export const config = { matcher: ["/", "/t/:plantilla", "/t/:plantilla/", "/registro", "/registro/", "/sitemap.xml"] };
 
 // Robots que arman vistas previas de enlaces. No incluye buscadores (esos sí ejecutan la página)
 // ni navegadores dentro de apps como Instagram o Facebook, que son personas.
@@ -31,6 +31,9 @@ const RESPALDO = {
 const seguir = () => new Response(null, { headers: { "x-middleware-next": "1" } });
 
 export default async function middleware(request) {
+  if (new URL(request.url).pathname === "/sitemap.xml") {
+    try { return await mapaDelSitio(request); } catch (_) { return new Response("", { status: 503 }); }
+  }
   const ua = request.headers.get("user-agent") || "";
   if (!ROBOTS.test(ua)) return seguir();
   try { return await vistaPrevia(request); }
@@ -174,4 +177,29 @@ ${img}
     status: 200,
     headers: { "content-type": "text/html; charset=utf-8", "cache-control": "public, max-age=" + (cache || 300), "x-eu-vista": "1" },
   });
+}
+
+/* Mapa del sitio para Google: la portada, el registro, las demos y las páginas en línea de los
+   negocios (en su subdominio o su dominio propio). Se arma en cada pedido y se guarda 6 horas. */
+async function mapaDelSitio(request) {
+  const url = new URL(request.url);
+  const origen = url.protocol + "//" + url.host;
+  const C = await leerConfig(origen);
+  const base = "https://" + (C.dominioBase || url.host);
+  const urls = [base + "/", base + "/registro/", base + "/terminos/", base + "/privacidad/"]
+    .concat(Object.keys(PLANTILLAS).map((p) => base + "/t/" + p + "/"));
+  try {
+    const r = await fetch(C.supabaseUrl.replace(/\/+$/, "") + "/rest/v1/eu_sitios?select=slug,dominio,actualizado&estado=eq.activo&order=actualizado.desc&limit=5000",
+      { headers: { apikey: C.supabaseKey, Authorization: "Bearer " + C.supabaseKey } });
+    if (r.ok) (await r.json()).forEach((s) => {
+      if (s.dominio) urls.push({ loc: "https://" + s.dominio + "/", mod: s.actualizado });
+      else if (s.slug && C.dominioBase) urls.push({ loc: "https://" + s.slug + "." + C.dominioBase + "/", mod: s.actualizado });
+    });
+  } catch (_) { /* sin la lista de negocios, al menos las páginas de la plataforma */ }
+  const esc = (t) => String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;");
+  const xml = '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
+    urls.map((u) => typeof u === "string" ? "  <url><loc>" + esc(u) + "</loc></url>"
+      : "  <url><loc>" + esc(u.loc) + "</loc>" + (u.mod ? "<lastmod>" + esc(String(u.mod).slice(0, 10)) + "</lastmod>" : "") + "</url>").join("\n") +
+    "\n</urlset>\n";
+  return new Response(xml, { headers: { "content-type": "application/xml; charset=utf-8", "cache-control": "public, max-age=0, s-maxage=21600" } });
 }

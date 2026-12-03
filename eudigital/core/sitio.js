@@ -972,6 +972,34 @@
     document.body.appendChild(pie);
   }
 
+  /* ---------- Para Google: descripción y ficha de negocio local (schema.org) ---------- */
+  function datosParaBuscadores(sitio) {
+    try {
+      const c = sitio.c, n = c.negocio || {};
+      const desc = String(n.descripcion || n.eslogan || (P.descripcion || "")).replace(/\s+/g, " ").trim().slice(0, 160)
+        || sitio.nombre + (n.ciudad ? " en " + n.ciudad : "") + ". Haz tu pedido por WhatsApp.";
+      let m = document.querySelector('meta[name="description"]');
+      if (!m) { m = document.createElement("meta"); m.name = "description"; document.head.appendChild(m); }
+      m.content = desc;
+      const DIAS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+      const H = n.horario || {};
+      const horas = DIAS.map((d, i) => { const v = H[i] || H[String(i)]; return Array.isArray(v) && v[0] && v[1] ? { "@type": "OpeningHoursSpecification", dayOfWeek: d, opens: v[0], closes: v[1] } : null; }).filter(Boolean);
+      const tel = EU.soloNumeros(n.whatsapp || n.telefono || "");
+      const ficha = {
+        "@context": "https://schema.org", "@type": P.tipoNegocio || "LocalBusiness",
+        name: sitio.nombre, description: desc, url: location.origin + "/",
+        image: EU.url(n.logo) || undefined, telephone: tel ? "+" + tel : undefined,
+        address: n.direccion || n.ciudad ? { "@type": "PostalAddress", streetAddress: n.direccion || undefined, addressLocality: n.ciudad || undefined, addressCountry: "VE" } : undefined,
+        openingHoursSpecification: horas.length ? horas : undefined,
+        sameAs: ["instagram", "tiktok", "facebook"].map((r) => n[r]).filter((x) => /^https?:\/\//.test(String(x || ""))) || undefined,
+      };
+      const s = document.createElement("script");
+      s.type = "application/ld+json";
+      s.textContent = JSON.stringify(ficha).replace(/</g, "\\u003c");
+      document.head.appendChild(s);
+    } catch (_) { /* nunca debe estorbar la página */ }
+  }
+
   /* ---------- Arranque ---------- */
   const pendientes = [];
   EU.alListo = (fn) => { if (EU.sitio && EU._listo) fn(EU.sitio); else pendientes.push(fn); };
@@ -1006,6 +1034,7 @@
     EU.pintarRedes();
     EU.pintarMascotas();
     pieTiendo(sitio);
+    if (!sitio.demo && !enPanel) datosParaBuscadores(sitio);
     animaciones(sitio.c);
     if (enPanel) {
       try {

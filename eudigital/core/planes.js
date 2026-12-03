@@ -49,9 +49,9 @@
       pl = pl || EU.planes.leer();
       return [
         { id: "basico", nombre: "Básico", para: "Para un negocio con una sola página.",
-          puntos: ["Una página con la plantilla que elijas (menos las Premium)", "Pedidos directo a tu WhatsApp, sin comisión", "Panel para cambiar precios, fotos y la tasa del día", "Código QR, tarjeta para compartir y tus pedidos en cifras"] },
+          puntos: ["Una página con la plantilla que elijas (menos las Premium)", "Pedidos directo a tu WhatsApp, sin comisión", "Panel para cambiar precios, fotos y la tasa del día", "Código QR, tarjeta para compartir y tus pedidos en cifras", "Stock de tus productos o agenda de citas, según la plantilla"] },
         { id: "premium", nombre: "Premium", para: "Para varios negocios, sucursales o líneas de productos.",
-          puntos: ["Todo lo del plan Básico", pl.maxPaginas + (pl.maxPaginas === 1 ? " página incluida" : " páginas incluidas") + ", cada una con su enlace. Más páginas por " + EU.planes.dinero(EU.planes.precio(pl, "extra", "mensual")) + " al mes cada una", "Todas las plantillas, también las Premium como Delicias y Licorería", "Cambia de plantilla sin perder tu menú"] },
+          puntos: ["Todo lo del plan Básico", pl.maxPaginas + (pl.maxPaginas === 1 ? " página incluida" : " páginas incluidas") + ", cada una con su enlace. Más páginas por " + EU.planes.dinero(EU.planes.precio(pl, "extra", "mensual")) + " al mes cada una", "Todas las plantillas, también las Premium como Delicias y Licorería", "Cambia de plantilla sin perder tu menú", "Sin el «Hecho con Tiendo» al pie de tu página"] },
       ];
     },
   };

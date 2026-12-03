@@ -331,6 +331,12 @@ Lo que ya hace la plataforma para gastar menos:
 - **Comprobantes de pago:** al abrir tu panel (una vez al día) se borran las capturas de los pagos ya revisados con más de 6 meses. El pago queda en el historial, sin la captura.
 - **Topes del registro:** en **Ajustes > Planes y precios** cambias cuántas cuentas se pueden crear por hora (100), por día (500) y desde una misma conexión al día (6). Si haces una campaña grande o una charla con muchos en el mismo wifi, súbelos ese día. Ver `sql/2026-11-26_capacidad.sql`.
 
+## Portada, Google y «Por activar»
+
+- **Portada:** sección «Lo que ganas con tu propia página» (cero comisión, stock, agenda, QR, idiomas), oferta **«Te la armamos»** con botón de WhatsApp (si pones `precioArmado: "$15"` en `core/config.js`, sale «Desde $15, una sola vez») y un botón flotante **¿Dudas?** de WhatsApp.
+- **Google:** `robots.txt` y `https://tiendo.store/sitemap.xml`, que arma solo la lista con la portada, las demos y todas las páginas en línea de tus clientes (su subdominio o su dominio propio). Cada página de negocio pone su descripción y su ficha de negocio local (nombre, ciudad, teléfono, horario, redes) para las búsquedas por zona. **Para activarlo:** entra a search.google.com/search-console, agrega la propiedad de tipo **Dominio** `tiendo.store` (te pide un registro TXT en el DNS: lo pegas donde compraste el dominio o en Vercel → Domains), y en **Sitemaps** envía `https://tiendo.store/sitemap.xml`.
+- **Admin → Inicio → Por activar:** quienes se registraron hace 1 a 10 días y no han cambiado nada de su página, con un botón **Escribirle** que abre WhatsApp con el mensaje listo (ofrece ayudarles o armársela).
+
 ## «Hecho con Tiendo» e «Invita y gana»
 
 - **Marca al pie:** las páginas del plan Básico y de la prueba muestran «Hecho con Tiendo · Crea la página de tu negocio gratis», con enlace a la portada marcado con el usuario del negocio (`?origen=pagina-usuario&ref=usuario`). Las páginas **Premium no la llevan**. Lo decide la base de datos (`eu_sitios.con_marca`, cambia sola con el plan; el dueño no la puede quitar).

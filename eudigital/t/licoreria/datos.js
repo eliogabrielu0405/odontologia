@@ -69,6 +69,7 @@
       }
       return v;
     },
+    tipoNegocio: "LiquorStore", // para Google (schema.org)
     agotados: [{ ruta: "catalogo.productos", titulo: "Productos" }],
     // Con presentaciones (botella 1 L, 1,75 L…), el stock va por presentación
     stock: [{ ruta: "catalogo.productos", titulo: "Productos", variantes: (p) => (Array.isArray(p.presentaciones) ? p.presentaciones : []).filter((x) => Array.isArray(x) && String(x[0] || "").trim() && Number(String(x[1] || "").replace(/[^0-9.,]/g, "").replace(",", ".")) > 0).map((x) => x[0]) }],

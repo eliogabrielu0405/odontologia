@@ -60,6 +60,7 @@
       }
       return v;
     },
+    tipoNegocio: "ClothingStore", // para Google (schema.org)
     agotados: [{ ruta: "catalogo.productos", titulo: "Prendas", ayuda: "Agotada = sin ninguna talla. Las tallas sueltas se marcan dentro de cada prenda." }],
     // Stock por talla (las tallas de cada prenda, o las de la tienda si la prenda no tiene propias)
     stock: [{ ruta: "catalogo.productos", titulo: "Prendas", variantes: (p, c) => {

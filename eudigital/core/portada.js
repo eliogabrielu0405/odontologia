@@ -174,6 +174,10 @@
     todos("[data-extra]").forEach((x) => { x.textContent = dinero(EU.planes.precio(pl, "extra", "mensual")); });
     todos("[data-wa-visible]").forEach((x) => { x.textContent = telVisible(); });
     todos("[data-wa]").forEach((a) => { a.href = enlaceWa("Hola, quiero saber más de las páginas de pedidos."); });
+    todos("[data-wa-texto]").forEach((a) => { a.href = enlaceWa(a.getAttribute("data-wa-texto")); });
+    // «Te la armamos»: el precio sale si lo pusiste en core/config.js (precioArmado)
+    const pa = document.getElementById("precio-armado");
+    if (pa && C.precioArmado) { pa.textContent = "Desde " + C.precioArmado + ", una sola vez."; pa.hidden = false; }
     const d = destino();
     todos("[data-cta=registro]").forEach((a) => {
       a.href = d.href;

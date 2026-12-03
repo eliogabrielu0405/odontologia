@@ -25,6 +25,7 @@
     sinMascota: true,
     sinPromos: true,
     sinTipos: true,
+    tipoNegocio: "LocalBusiness", // para Google (schema.org)
     textosPanel: {
       pedidos: "Mis reservas", pedidosIntro: "Las reservas de alquiler que te mandan desde tu página.",
       whatsapp: "WhatsApp que recibe las reservas", cerrado: "Hoy no estamos tomando reservas", pasoCatalogo: "Pon tus precios y zonas",

@@ -163,6 +163,19 @@ html { scroll-behavior: smooth; }
 .ld-lista li::before { content: ""; flex: none; width: 18px; height: 18px; margin-top: 3px; border-radius: 50%; background: var(--verde-suave) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%231F7A4D' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 12 4 4 8-8'/%3E%3C/svg%3E") center / 12px no-repeat; }
 
 /* Preguntas */
+.ld-ventajas { margin-top: 22px; display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 14px; list-style: none; padding: 0; }
+.ld-ventajas li { background: var(--papel); border: 1px solid var(--linea-2); border-radius: var(--radio); padding: 18px; box-shadow: var(--sombra); }
+.ld-ventajas li > span { display: inline-grid; place-items: center; width: 42px; height: 42px; margin-bottom: 10px; border-radius: 12px; background: var(--papel-2); font-size: 22px; }
+.ld-ventajas h3 { font-size: 19px; margin-bottom: 4px; }
+.ld-ventajas p { color: var(--suave); }
+.ld-armamos { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 18px 28px; padding: 26px; border-radius: var(--radio); background: var(--papel); border: 1px solid var(--linea-2); box-shadow: var(--sombra); }
+.ld-armamos > div { flex: 1 1 320px; }
+.ld-armamos h2 { font-size: clamp(24px, 4vw, 34px); letter-spacing: -.015em; }
+.ld-armamos p { color: var(--suave); margin-top: 8px; max-width: 60ch; font-size: 17px; }
+.ld-armamos .ld-armamos-precio { color: var(--tinta); font-weight: 800; }
+.ld-flotante { position: fixed; right: max(16px, env(safe-area-inset-right, 0px)); bottom: max(16px, env(safe-area-inset-bottom, 0px)); z-index: 50; display: inline-flex; align-items: center; gap: 8px; padding: 12px 16px 12px 12px; border-radius: 999px; background: #1FA855; color: #fff; text-decoration: none; font-weight: 800; font-size: 15px; box-shadow: 0 8px 24px rgba(0, 0, 0, .22); }
+.ld-flotante:focus-visible { outline: 3px solid #2a44c8; outline-offset: 3px; }
+.ld-pie { padding-bottom: 84px; }
 .ld-faq { margin-top: 18px; display: grid; gap: 10px; max-width: 780px; }
 .ld-faq details { background: var(--papel); border: 1px solid var(--linea-2); border-radius: 12px; padding: 0 18px; }
 .ld-faq summary { cursor: pointer; list-style: none; display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 15px 0; font-weight: 700; font-size: 17px; }
@@ -201,8 +214,8 @@ html { scroll-behavior: smooth; }
 
     <section class="ld-hero">
       <div>
-        <h1>Tu menú en línea, con los pedidos directo a tu WhatsApp</h1>
-        <p class="sub">Elige una plantilla, ponle tus precios y tus fotos, y compártela. Tus clientes arman el pedido y te llega listo al WhatsApp, con el total en dólares y en bolívares.</p>
+        <h1>Tu negocio en línea, con los pedidos y las citas directo a tu WhatsApp</h1>
+        <p class="sub">Elige una plantilla, ponle tus precios y tus fotos, y compártela. Tus clientes arman el pedido o apartan su cita y te llega listo al WhatsApp, con el total en dólares y en bolívares. Sin comisiones.</p>
         <div class="acciones">
           <a class="btn btn-wa btn-grande" data-cta="registro" href="/registro/"><span>Probar gratis <span data-dias>15</span> días</span></a>
           <a class="btn btn-sec btn-grande" href="#planes">Ver planes y precios</a>
@@ -262,8 +275,20 @@ html { scroll-behavior: smooth; }
       </div>
     </section>
 
+    <section class="ld-sec" id="ventajas">
+      <h2>Lo que ganas con tu propia página</h2>
+      <ul class="ld-ventajas">
+        <li><span aria-hidden="true">💸</span><h3>Cero comisión por pedido</h3><p>Muchas apps de delivery se quedan con una parte de cada venta. Aquí pagas tu plan y todo lo que vendes es tuyo.</p></li>
+        <li><span aria-hidden="true">💬</span><h3>Pedidos claros, sin ir y venir</h3><p>El pedido llega completo a tu WhatsApp: productos, total en $ y Bs, entrega y forma de pago.</p></li>
+        <li><span aria-hidden="true">📦</span><h3>Stock y agotados</h3><p>Pones cuántas unidades tienes y cada pedido las descuenta. Lo que se acaba sale agotado solo.</p></li>
+        <li><span aria-hidden="true">📅</span><h3>Agenda que no se cruza</h3><p>Barberías y consultorios: el cliente aparta su hora y nadie más la puede tomar.</p></li>
+        <li><span aria-hidden="true">📱</span><h3>Tu enlace y tu código QR</h3><p>Ponlo en tu Instagram, tus estados y tus mesas. Tu panel se instala como app en tu teléfono.</p></li>
+        <li><span aria-hidden="true">🌎</span><h3>En cuatro idiomas</h3><p>Tus clientes ven tu página en español, inglés, portugués o italiano, con un toque.</p></li>
+      </ul>
+    </section>
+
     <section class="ld-sec" id="plantillas">
-      <h2>Siete plantillas, una para cada negocio</h2>
+      <h2>Una plantilla para cada negocio</h2>
       <p>Ábrelas y haz un pedido de prueba: así lo vería tu cliente. En la prueba gratis usas la que elijas.</p>
       <div class="ld-plantillas" id="lista-plantillas"></div>
     </section>
@@ -337,6 +362,17 @@ html { scroll-behavior: smooth; }
       </ul>
     </section>
 
+    <section class="ld-sec" id="armamos">
+      <div class="ld-armamos">
+        <div>
+          <h2>¿No tienes tiempo? Te la armamos</h2>
+          <p>Mándanos tu menú o tu lista de precios (una foto basta), tu logo y algunas fotos. Nosotros cargamos todo y te entregamos tu página lista para compartir.</p>
+          <p class="ld-armamos-precio" id="precio-armado" hidden></p>
+        </div>
+        <a class="btn btn-wa btn-grande" data-wa-texto="Hola, quiero que me armen la página de mi negocio en Tiendo." href="#" target="_blank" rel="noopener">Quiero que me la armen</a>
+      </div>
+    </section>
+
     <section class="ld-sec">
       <h2>Preguntas frecuentes</h2>
       <div class="ld-faq">
@@ -345,6 +381,8 @@ html { scroll-behavior: smooth; }
         <details><summary>¿Cobran comisión por cada pedido?</summary><p>No. Pagas tu plan y los pedidos llegan directo a tu WhatsApp, sin intermediarios.</p></details>
         <details><summary>¿Puedo cambiar de plantilla?</summary><p>Con Premium, cuando quieras, y el menú de cada plantilla queda guardado por si vuelves a ella. Con Básico usas la que elegiste; si quieres otra, escríbenos.</p></details>
         <details><summary>¿Puedo tener varias páginas?</summary><p>Con Premium tienes <span data-max>2</span> incluidas y puedes sumar más por <span data-extra>$10</span> al mes cada una: una por sucursal, marca o línea de productos, cada una con su enlace y su plantilla.</p></details>
+        <details><summary>¿Sirve para barberías, consultorios y tiendas de ropa?</summary><p>Sí. Hay plantillas para comida, licorerías, boutiques, barberías, consultorios odontológicos y alquiler de lavadoras. Las de citas apartan la hora sola y la ves en tu panel.</p></details>
+        <details><summary>¿Puedo llevar el inventario?</summary><p>Sí. En tu panel pones cuántas unidades tienes de cada producto (o de cada talla). Cada pedido las descuenta y lo que se acaba sale agotado.</p></details>
         <details><summary>¿Puedo usar mi propio dominio?</summary><p>Sí. Si tienes o compras un dominio (por ejemplo minegocio.com), escríbenos y tu página se ve ahí.</p></details>
       </div>
     </section>
@@ -356,6 +394,11 @@ html { scroll-behavior: smooth; }
         <a class="btn btn-sec btn-grande" data-wa href="#" target="_blank" rel="noopener">Escribir por WhatsApp</a>
       </div>
     </section>
+
+    <a class="ld-flotante" data-wa href="#" target="_blank" rel="noopener" aria-label="Escríbenos por WhatsApp">
+      <svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2Zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.2-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.7 11.8 11.8 0 0 0 4.5 4c1.7.7 2.3.8 3.2.6.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.1-1.2l-.4-.3Z"/></svg>
+      <span>¿Dudas?</span>
+    </a>
 
     <footer class="ld-pie">
       <span>Tiendo</span>

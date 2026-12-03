@@ -20,6 +20,7 @@ window.EU_CONFIG = {
   // Correo que recibe los reportes de fallas y las recomendaciones del panel de los clientes
   correoSoporte: "eudigitalsolutions@gmail.com",
   // Medición de la publicidad (core/medir.js). Vacío = apagado. Ver LEEME, «Google Analytics y píxel de Meta».
+  precioArmado: "",  // «Te la armamos» en la portada, por ejemplo "$15" (vacío = no se muestra precio)
   ga4: "",        // «G-XXXXXXXXXX» de Google Analytics
   metaPixel: "",  // número del píxel de Meta (Facebook e Instagram)
 

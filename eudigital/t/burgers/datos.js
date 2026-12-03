@@ -42,6 +42,7 @@
       }
       return v;
     },
+    tipoNegocio: "Restaurant", // para Google (schema.org)
     agotados: [{ ruta: "catalogo.productos", titulo: "Productos" }],
     stock: [{ ruta: "catalogo.productos", titulo: "Productos" }],
     secciones: [

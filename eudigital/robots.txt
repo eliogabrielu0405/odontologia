@@ -1,0 +1,7 @@
+User-agent: *
+Allow: /
+Disallow: /panel/
+Disallow: /admin/
+Disallow: /tools/
+
+Sitemap: https://tiendo.store/sitemap.xml

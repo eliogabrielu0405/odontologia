@@ -35,6 +35,7 @@
     sinPromos: true,
     sinTipos: true,
     agenda: true, // la página aparta las horas y el dueño las ve en «Agenda»
+    tipoNegocio: "Dentist", // para Google (schema.org)
     textosPanel: {
       pedidos: "Estadísticas", pedidosIntro: "Cuántas citas y presupuestos te piden desde tu página y lo más pedido.",
       whatsapp: "WhatsApp que recibe las citas", cerrado: "Hoy no atendemos", pasoCatalogo: "Pon tus tratamientos y precios",

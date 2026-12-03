@@ -194,8 +194,33 @@
       h("section", { class: "hoja" },
         h("div", { class: "hoja-cab" }, h("h2", {}, "Vencen esta semana"), h("p", {}, "Planes por renovar y pruebas gratis por terminar. Mándales un recordatorio por WhatsApp con un toque.")),
         proximas.length ? h("div", { class: "fichas" }, proximas.map(ficha)) : h("p", { class: "suave" }, "Ninguna cuenta vence en los próximos 7 días.")),
+      porActivar(cuentas),
       registrosNuevos(cuentas),
     ];
+  }
+
+  // Se registraron hace 1 a 10 días y nunca guardaron un cambio: la página sigue con el menú de muestra.
+  // Es donde más clientes se pierden; un mensaje a tiempo (o «te la armamos») los recupera.
+  function porActivar(cuentas) {
+    const ahora = Date.now();
+    const lista = cuentas.filter((s) => {
+      const c = cuentaDe(s), creado = Date.parse(s.creado), tocado = Date.parse(s.actualizado || s.creado);
+      return c.origen === "registro" && planDe(s) === "prueba" && !s.principal && c.telefono &&
+        ahora - creado > 86400000 && ahora - creado < 10 * 86400000 && tocado - creado < 15 * 60000;
+    }).sort((a, b) => String(a.creado).localeCompare(String(b.creado)));
+    if (!lista.length) return null;
+    const marca = D.ajustes.marca || C.marca || "Tiendo";
+    const mensaje = (s) => "Hola" + (cuentaDe(s).contacto ? " " + cuentaDe(s).contacto : "") + ", te escribimos de " + marca + ". Vimos que creaste la página de " + s.nombre +
+      " pero todavía tiene el menú de muestra. ¿Te ayudamos a montarla? Si nos mandas una foto de tu menú o lista de precios, tu logo y unas fotos, te la dejamos lista para compartir. Tu panel: " + enlacePanel(s);
+    return h("section", { class: "hoja" },
+      h("div", { class: "hoja-cab" }, h("h2", {}, "Por activar (" + lista.length + ")"),
+        h("p", {}, "Se registraron hace más de un día y no han cambiado nada de su página. Escríbeles: un empujón a tiempo es la diferencia entre un cliente y una prueba perdida.")),
+      h("div", { class: "lista-activar" }, lista.slice(0, 12).map((s) => {
+        const dias = Math.floor((ahora - Date.parse(s.creado)) / 86400000);
+        return h("div", { class: "fila-activar" },
+          h("span", {}, h("b", {}, s.nombre), h("br"), h("span", { class: "suave" }, nombrePlantilla(s.plantilla) + " · hace " + dias + (dias === 1 ? " día" : " días") + (cuentaDe(s).campana ? " · " + cuentaDe(s).campana : ""))),
+          h("a", { class: "btn btn-verde btn-chico", href: wa(cuentaDe(s).telefono, mensaje(s)), target: "_blank", rel: "noopener" }, "Escribirle"));
+      })));
   }
 
   // Los que se registraron solos en las últimas dos semanas: para escribirles mientras prueban
