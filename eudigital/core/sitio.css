@@ -184,3 +184,9 @@ a.eu-red-pill:focus-visible { outline: 3px solid var(--eu-acento, #fc0); outline
 .eu-aviso-stock[hidden] { display: none; }
 /* «Quedan 3»: pocas unidades en stock (sirve en temas claros y oscuros) */
 .eu-quedan { display: inline-block; margin-top: 4px; padding: 2px 9px; border-radius: 999px; background: #FDECEA; color: #A42A1E; font: 800 12px/1.5 var(--eu-cuerpo, system-ui, sans-serif); letter-spacing: 0; text-transform: none; white-space: nowrap; }
+/* «Hecho con Tiendo» al pie (plan Básico y prueba) */
+.eu-hecho { display: flex; justify-content: center; padding: 18px 16px calc(96px + env(safe-area-inset-bottom, 0px)); background: transparent; }
+.eu-hecho a { display: inline-flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 4px 10px; padding: 9px 16px; border-radius: 999px; background: #ffffff; color: #1d232c; box-shadow: 0 1px 0 rgba(0, 0, 0, .06), 0 0 0 1px rgba(0, 0, 0, .08); text-decoration: none; font: 600 13px/1.3 system-ui, -apple-system, "Segoe UI", sans-serif; text-align: center; }
+.eu-hecho b { font-weight: 800; }
+.eu-hecho-cta { color: #2a44c8; font-weight: 800; text-decoration: underline; text-underline-offset: 2px; }
+.eu-hecho a:focus-visible { outline: 3px solid #2a44c8; outline-offset: 2px; }

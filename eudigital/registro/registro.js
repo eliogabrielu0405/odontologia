@@ -254,6 +254,8 @@
         await api.entrar(usuarioFinal, d.clave);
         const campana = EU.medir ? EU.medir.campana() : "";
         if (campana) await api.rpc("eu_marcar_campana", { p_campana: campana }).catch(() => {});
+        const ref = EU.medir ? EU.medir.referido() : "";
+        if (ref && ref !== usuarioFinal) await api.rpc("eu_marcar_referido", { p_ref: ref }).catch(() => {});
         await new Promise((r) => setTimeout(r, 300)); // que alcancen a salir los avisos de medición
         location.href = "/panel/?bienvenida=1";
       }

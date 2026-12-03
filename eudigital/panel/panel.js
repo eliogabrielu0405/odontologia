@@ -611,7 +611,7 @@
   addEventListener("message", (e) => {
     if (e.origin !== location.origin || !e.data || !refs.iframe || e.source !== refs.iframe.contentWindow) return;
     if (e.data.tipo === "eu:pedir-borrador") {
-      e.source.postMessage({ tipo: "eu:borrador", sitio: { id: S.sitio.id, slug: S.sitio.slug, nombre: S.nombre || S.sitio.nombre, plantilla: S.sitio.plantilla, contenido: S.borrador } }, location.origin);
+      e.source.postMessage({ tipo: "eu:borrador", sitio: { id: S.sitio.id, slug: S.sitio.slug, nombre: S.nombre || S.sitio.nombre, plantilla: S.sitio.plantilla, contenido: S.borrador, con_marca: plan() !== "premium" } }, location.origin);
     }
     if (e.data.tipo === "eu:montado") refs.cubre.hidden = true;
   });
@@ -1429,7 +1429,35 @@
       h("div", { class: "hoja-cab" }, h("h2", {}, "Código QR"), h("p", {}, "Imprímelo y ponlo en tus mesas, el mostrador, tus bolsas o tus volantes. Al escanearlo con la cámara, abren tu página.")),
       h("div", { class: "qr-fila" }, qr, h("div", { class: "qr-botones" }, cartel, soloQR,
         h("p", { class: "suave chico" }, "El cartel trae tu nombre, tu logo y el código listo para imprimir en media hoja.")))));
+    out.push(tarjetaReferidos());
     return out;
+  }
+
+  /* ---------- Invita a otro negocio y gana un mes ----------
+     El enlace lleva el usuario de la página principal; si el invitado se registra con él, gana un mes
+     gratis cuando el invitado haga su primer pago (lo hace la base de datos al aprobar el pago). */
+  function tarjetaReferidos() {
+    const usuario = (S.principal && S.principal.slug) || S.sitio.slug;
+    const enlace = "https://" + (C.dominioBase || "tiendo.store") + "/registro/?ref=" + encodeURIComponent(usuario) + "&origen=referido";
+    const marca = C.marca || "Tiendo";
+    const texto = "¡Hola! Yo hice la página de mi negocio con " + marca + " y me llegan los pedidos directo a mi WhatsApp, sin comisiones. Crea la tuya gratis aquí: " + enlace;
+    const cifras = h("p", { class: "suave" }, "Cargando cuántos has invitado…");
+    api.rpc("eu_mis_referidos", { p_sitio: (S.principal && S.principal.id) || S.sitio.id }).then((r) => {
+      const d = r || {};
+      cifras.textContent = !d.invitados ? "Todavía no has invitado a nadie. ¡El primero te da un mes!"
+        : (d.invitados === 1 ? "1 negocio se registró con tu enlace" : d.invitados + " negocios se registraron con tu enlace") + " · " +
+          (d.meses === 1 ? "ganaste 1 mes gratis" : "ganaste " + (d.meses || 0) + " meses gratis");
+    }).catch(() => { cifras.textContent = ""; });
+    const copiar = h("button", { class: "btn btn-sec", type: "button" }, "Copiar enlace");
+    copiar.addEventListener("click", () => EU.copiar(enlace, copiar));
+    return h("section", { class: "hoja referidos" },
+      h("div", { class: "hoja-cab" }, h("h2", {}, "Invita a otro negocio y gana un mes gratis"),
+        h("p", {}, "Comparte tu enlace con otros negocios. Cuando uno se registre con él y haga su primer pago, te sumamos un mes gratis a tu plan. Sin límite: un mes por cada negocio.")),
+      h("p", { class: "enlace-ref", "data-no-traducir": "" }, enlace),
+      h("div", { class: "acciones" },
+        h("a", { class: "btn btn-verde", href: "https://wa.me/?text=" + encodeURIComponent(texto), target: "_blank", rel: "noopener" }, "Enviar por WhatsApp"),
+        copiar),
+      cifras);
   }
 
   /* ---------- Mi suscripción ---------- */

@@ -411,6 +411,13 @@
     "Ya tienes todo para recibir solicitudes. Sigue compartiendo tu enlace para que te encuentren.": ["You have everything to receive requests. Keep sharing your link so people find you.", "Você tem tudo para receber solicitações. Continue compartilhando seu link para que te encontrem.", "Hai tutto per ricevere richieste. Continua a condividere il link per farti trovare."],
     "Tienes cambios sin guardar: toca «Guardar» para que tus clientes los vean.": ["You have unsaved changes: tap «Save» so your customers see them.", "Você tem alterações não salvas: toque em «Salvar» para que seus clientes vejam.", "Hai modifiche non salvate: tocca «Salva» perché i clienti le vedano."],
     "Tu página no tiene WhatsApp: los pedidos no te llegan.": ["Your page has no WhatsApp: orders aren't reaching you.", "Sua página não tem WhatsApp: os pedidos não chegam.", "La tua pagina non ha WhatsApp: gli ordini non ti arrivano."],
+    // Invita y gana
+    "Invita a otro negocio y gana un mes gratis": ["Invite another business and get a free month", "Convide outro negócio e ganhe um mês grátis", "Invita un'altra attività e ottieni un mese gratis"],
+    "Comparte tu enlace con otros negocios. Cuando uno se registre con él y haga su primer pago, te sumamos un mes gratis a tu plan. Sin límite: un mes por cada negocio.": ["Share your link with other businesses. When one signs up with it and makes their first payment, we add a free month to your plan. No limit: one month per business.", "Compartilhe seu link com outros negócios. Quando um se cadastrar com ele e fizer o primeiro pagamento, somamos um mês grátis ao seu plano. Sem limite: um mês por negócio.", "Condividi il tuo link con altre attività. Quando una si registra con esso e fa il primo pagamento, aggiungiamo un mese gratis al tuo piano. Senza limiti: un mese per ogni attività."],
+    "Enviar por WhatsApp": ["Send on WhatsApp", "Enviar pelo WhatsApp", "Invia su WhatsApp"],
+    "Copiar enlace": ["Copy link", "Copiar link", "Copia link"],
+    "Cargando cuántos has invitado…": ["Loading how many you've invited…", "Carregando quantos você convidou…", "Caricamento degli invitati…"],
+    "Todavía no has invitado a nadie. ¡El primero te da un mes!": ["You haven't invited anyone yet. The first one gets you a month!", "Você ainda não convidou ninguém. O primeiro te dá um mês!", "Non hai ancora invitato nessuno. Il primo ti regala un mese!"],
     // Stock
     "Stock": ["Stock", "Estoque", "Magazzino"],
     "Cuántas unidades tienes de cada producto. Cada pedido que te envían desde tu página las descuenta solo.": ["How many units you have of each product. Every order sent from your page subtracts them automatically.", "Quantas unidades você tem de cada produto. Cada pedido enviado pela sua página desconta sozinho.", "Quante unità hai di ogni prodotto. Ogni ordine inviato dalla tua pagina le scala da solo."],
@@ -1174,6 +1181,8 @@
     [/^(\d+) citas?$/, (m) => m[1] + " " + elegir(m[1] === "1" ? ["appointment", "consulta", "appuntamento"] : ["appointments", "consultas", "appuntamenti"])],
     [/^(\d+) citas? hoy$/, (m) => m[1] + " " + elegir(m[1] === "1" ? ["appointment today", "consulta hoje", "appuntamento oggi"] : ["appointments today", "consultas hoje", "appuntamenti oggi"])],
     [/^Llevas la cuenta de (\d+) productos?$/, (m) => elegir(m[1] === "1" ? ["Tracking 1 product", "Controlando 1 produto", "Stai contando 1 prodotto"] : ["Tracking " + m[1] + " products", "Controlando " + m[1] + " produtos", "Stai contando " + m[1] + " prodotti"])],
+    [/^(\d+) negocios? se registr(?:ó|aron) con tu enlace$/, (m) => m[1] + elegir(m[1] === "1" ? [" business signed up with your link", " negócio se cadastrou com seu link", " attività si è registrata con il tuo link"] : [" businesses signed up with your link", " negócios se cadastraram com seu link", " attività si sono registrate con il tuo link"])],
+    [/^ganaste (\d+) mes(?:es)? gratis$/, (m) => elegir(["you earned ", "você ganhou ", "hai guadagnato "]) + m[1] + " " + mes(Number(m[1])) + elegir([" free", " grátis", " gratis"])],
     [/^(\d+) agotados$/, L("$1 sold out", "$1 esgotados", "$1 esauriti")],
     [/^Quedan (\d+)$/, L("$1 left", "Restam $1", "Ne restano $1")],
     [/^Y (\d+) más\.$/, L("And $1 more.", "E mais $1.", "E altri $1.")],

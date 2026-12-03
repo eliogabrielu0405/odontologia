@@ -48,6 +48,8 @@
     "Agregado al pedido": ["Added to your order", "Adicionado ao pedido", "Aggiunto all'ordine"],
     "Agotado por hoy": ["Sold out today", "Esgotado hoje", "Esaurito per oggi"],
     "Agotada": ["Sold out", "Esgotada", "Esaurita"],
+    "Hecho con": ["Made with", "Feito com", "Fatto con"],
+    "Crea la página de tu negocio gratis": ["Create your business page for free", "Crie a página do seu negócio grátis", "Crea gratis la pagina della tua attività"],
     "Agotado": ["Sold out", "Esgotado", "Esaurito"],
     "Agotada por ahora": ["Sold out for now", "Esgotada por enquanto", "Esaurita per ora"],
     "Sin precio todavía": ["No price yet", "Ainda sem preço", "Prezzo non ancora disponibile"],

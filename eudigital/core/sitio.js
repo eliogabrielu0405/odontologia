@@ -712,12 +712,12 @@
       if (g && Date.now() - g.t < 15000 && g.sitio) return g.sitio;
     } catch (_) { /* sin almacenamiento */ }
     const filtro = id.slug ? "slug=eq." + encodeURIComponent(id.slug) : "dominio=eq." + encodeURIComponent(id.dominio);
-    const pedir = (conStock) => fetch(BASE + "/rest/v1/eu_sitios?select=id,slug,nombre,plantilla,contenido,actualizado" + (conStock ? ",eu_stock(clave,cantidad)" : "") + "&estado=eq.activo&limit=1&" + filtro, {
+    const pedir = (conStock) => fetch(BASE + "/rest/v1/eu_sitios?select=id,slug,nombre,plantilla,contenido,actualizado" + (conStock ? ",con_marca,eu_stock(clave,cantidad)" : "") + "&estado=eq.activo&limit=1&" + filtro, {
       headers: { apikey: C.supabaseKey, Authorization: "Bearer " + C.supabaseKey },
       cache: "no-store",
     });
-    let res = await pedir(!!(P.stock && P.stock.length));
-    if (!res.ok && res.status >= 400 && res.status < 500 && P.stock && P.stock.length) res = await pedir(false);
+    let res = await pedir(true);
+    if (!res.ok && res.status >= 400 && res.status < 500) res = await pedir(false);
     if (!res.ok) throw new Error("http " + res.status);
     const filas = await res.json();
     return filas[0] || null;
@@ -959,6 +959,19 @@
     }, true);
   }
 
+  /* ---------- «Hecho con Tiendo» (plan Básico y prueba; las páginas Premium no lo llevan) ----------
+     Enlace a la portada con el usuario del negocio: si alguien se registra desde ahí, el negocio gana
+     un mes gratis cuando el invitado pague (ver sql/2026-12-03_marca_referidos.sql). */
+  function pieTiendo(sitio) {
+    if (sitio.con_marca === false || document.querySelector(".eu-hecho")) return;
+    const base = "https://" + (C.dominioBase || "tiendo.store") + "/";
+    const ref = sitio.slug ? "?origen=pagina-" + encodeURIComponent(sitio.slug) + "&ref=" + encodeURIComponent(sitio.slug) : "?origen=demo-" + encodeURIComponent(PLANTILLA || "");
+    const pie = document.createElement("div");
+    pie.className = "eu-hecho";
+    pie.innerHTML = '<a href="' + base + ref + '" target="_blank" rel="noopener"><span>Hecho con <b>' + EU.esc(C.marca || "Tiendo") + '</b></span><span class="eu-hecho-cta">Crea la página de tu negocio gratis</span></a>';
+    document.body.appendChild(pie);
+  }
+
   /* ---------- Arranque ---------- */
   const pendientes = [];
   EU.alListo = (fn) => { if (EU.sitio && EU._listo) fn(EU.sitio); else pendientes.push(fn); };
@@ -992,6 +1005,7 @@
     }
     EU.pintarRedes();
     EU.pintarMascotas();
+    pieTiendo(sitio);
     animaciones(sitio.c);
     if (enPanel) {
       try {

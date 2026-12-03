@@ -12,7 +12,7 @@
   const C = window.EU_CONFIG || {};
   const GA = /^G-[A-Z0-9]{4,20}$/.test(String(C.ga4 || "")) ? C.ga4 : "";
   const PIXEL = /^\d{6,20}$/.test(String(C.metaPixel || "")) ? String(C.metaPixel) : "";
-  const CLAVE = "eu:campana";
+  const CLAVE = "eu:campana", REF = "eu:ref";
 
   // De dónde llegó: el primer origen gana por 30 días
   try {
@@ -20,6 +20,9 @@
     const v = [q.get("origen"), q.get("utm_source") && [q.get("utm_source"), q.get("utm_campaign")].filter(Boolean).join(":"), q.get("fbclid") && "facebook-anuncio", q.get("gclid") && "google-anuncio"].find(Boolean);
     const antes = JSON.parse(localStorage.getItem(CLAVE) || "null");
     if (v && !(antes && Date.now() - antes.t < 30 * 86400000)) localStorage.setItem(CLAVE, JSON.stringify({ v: String(v).slice(0, 60), t: Date.now() }));
+    // Quién lo invitó (?ref=usuario del negocio): gana un mes cuando este pague
+    const r = String(q.get("ref") || "").toLowerCase().replace(/[^a-z0-9-]/g, "").slice(0, 40);
+    if (r.length >= 3) localStorage.setItem(REF, JSON.stringify({ v: r, t: Date.now() }));
   } catch (_) { /* sin almacenamiento */ }
 
   function cargar(src) { const s = document.createElement("script"); s.async = true; s.src = src; document.head.appendChild(s); }
@@ -49,6 +52,7 @@
         if (PIXEL && window.fbq) { if (META[nombre]) window.fbq("track", META[nombre], datos || {}); else window.fbq("trackCustom", nombre, datos || {}); }
       } catch (_) { /* medir nunca debe estorbar */ }
     },
+    referido() { try { const x = JSON.parse(localStorage.getItem(REF) || "null"); return x && x.v && Date.now() - x.t < 30 * 86400000 ? x.v : ""; } catch (_) { return ""; } },
     campana() { try { const x = JSON.parse(localStorage.getItem(CLAVE) || "null"); return x && x.v ? x.v : ""; } catch (_) { return ""; } },
   };
 

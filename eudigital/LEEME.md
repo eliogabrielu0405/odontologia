@@ -331,6 +331,12 @@ Lo que ya hace la plataforma para gastar menos:
 - **Comprobantes de pago:** al abrir tu panel (una vez al día) se borran las capturas de los pagos ya revisados con más de 6 meses. El pago queda en el historial, sin la captura.
 - **Topes del registro:** en **Ajustes > Planes y precios** cambias cuántas cuentas se pueden crear por hora (100), por día (500) y desde una misma conexión al día (6). Si haces una campaña grande o una charla con muchos en el mismo wifi, súbelos ese día. Ver `sql/2026-11-26_capacidad.sql`.
 
+## «Hecho con Tiendo» e «Invita y gana»
+
+- **Marca al pie:** las páginas del plan Básico y de la prueba muestran «Hecho con Tiendo · Crea la página de tu negocio gratis», con enlace a la portada marcado con el usuario del negocio (`?origen=pagina-usuario&ref=usuario`). Las páginas **Premium no la llevan**. Lo decide la base de datos (`eu_sitios.con_marca`, cambia sola con el plan; el dueño no la puede quitar).
+- **Referidos:** en el panel, **Compartir → Invita a otro negocio y gana un mes gratis**, con su enlace (`/registro/?ref=usuario`), botón de WhatsApp y cuántos invitó y cuántos meses ganó. Cuando apruebas el **primer pago** de un invitado, la base de datos le suma **1 mes** al que lo invitó (una vez por invitado; si estaba suspendido, vuelve a quedar en línea). En la ficha del cliente se ve «Llegó por: pagina-…» o «referido».
+- Ver `sql/2026-12-03_marca_referidos.sql`.
+
 ## Google Analytics y píxel de Meta (medir la publicidad)
 
 `core/medir.js` se carga solo en la portada y el registro (nunca en las páginas de los negocios ni en el panel). Está apagado hasta que pongas los códigos en `core/config.js`: `ga4: "G-…"` y `metaPixel: "…"`.
