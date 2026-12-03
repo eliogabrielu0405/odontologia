@@ -3,7 +3,8 @@
    - EU.agenda.libre(inicio, fin, recurso, cupo): ¿cabe una cita ahí? Un turno por profesional:
      si eligen a alguien, esa persona no puede tener otra cita encima; en total no puede haber más
      citas a la vez que profesionales; un bloqueo del dueño ocupa a esa persona o a todo el negocio.
-   - EU.agenda.reservar(datos): aparta la hora (la base de datos lo vuelve a revisar con candado).
+   - EU.agenda.reservar(datos): aparta la hora (la base de datos lo vuelve a revisar con candado) y le
+     pide a la función eu-avisos que le avise al dueño en su teléfono (si activó los avisos en su panel).
    Solo funciona en páginas publicadas: en las demos y en la vista previa del panel no se guarda nada. */
 (function () {
   "use strict";
@@ -27,6 +28,18 @@
     try { d = t ? JSON.parse(t) : null; } catch (_) { d = null; }
     if (!r.ok) { const e = new Error((d && (d.message || d.hint)) || "No se pudo conectar"); e.status = r.status; e.red = r.status >= 500; throw e; }
     return d;
+  }
+
+  // «Nueva cita: Ana Pérez · mar 1 dic, 10:00 am» en el teléfono del dueño. Si falla, la cita igual quedó.
+  function avisarDueno(id) {
+    if (!C.avisos || !id) return;
+    try {
+      fetch(BASE + "/functions/v1/eu-avisos", {
+        method: "POST", keepalive: true,
+        headers: { apikey: C.supabaseKey, Authorization: "Bearer " + C.supabaseKey, "Content-Type": "application/json" },
+        body: JSON.stringify({ accion: "cita", cita: String(id) }),
+      }).catch(() => { /* sin aviso */ });
+    } catch (_) { /* sin aviso */ }
   }
 
   EU.agenda = {
@@ -56,6 +69,7 @@
     reservar(datos) {
       return rpc("eu_reservar_cita", datos).then((id) => {
         ocupadas.push({ ini: Date.parse(datos.p_inicio), fin: Date.parse(datos.p_fin), recurso: datos.p_recurso || "", bloqueo: false });
+        avisarDueno(id);
         return id;
       });
     },

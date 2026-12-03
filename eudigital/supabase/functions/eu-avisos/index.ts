@@ -1,12 +1,14 @@
-// EU Digital: avisos al teléfono del administrador (Web Push).
-// Cuando un cliente reporta un pago, su panel llama a esta función y ella le manda una
-// notificación a cada dispositivo donde el administrador activó los avisos.
+// EU Digital: avisos al teléfono (Web Push).
+// - Al administrador: cuando un cliente reporta un pago o alguien se registra (dispositivos rol 'admin').
+// - Al dueño de una página con agenda: cuando le apartan una cita desde su página (rol 'dueno').
 //
-// Acciones (POST, con la sesión de quien llama):
-//   { accion: "clave" }            solo admin: la clave pública para suscribir un dispositivo
-//   { accion: "prueba" }           solo admin: manda un aviso de prueba a sus dispositivos
-//   { accion: "pago", pago: id }   dueño de la página o admin: avisa de ese pago (una sola vez)
-//   { accion: "registro" }         quien se acaba de registrar: avisa de su cuenta nueva (una sola vez)
+// Acciones (POST):
+//   { accion: "clave" }                  con sesión: la clave pública para suscribir un dispositivo
+//   { accion: "prueba", para?, idioma? } con sesión: aviso de prueba a sus dispositivos (para: "dueno" en el panel)
+//   { accion: "pago", pago: id }         dueño de la página o admin: avisa al admin de ese pago (una sola vez)
+//   { accion: "registro" }               quien se acaba de registrar: avisa al admin de su cuenta nueva (una sola vez)
+//   { accion: "cita", cita: id }         sin sesión (la página del negocio): avisa al dueño de esa cita recién
+//                                        apartada desde la página (una sola vez, solo en los 30 minutos siguientes)
 //
 // No usa librerías: el cifrado (RFC 8291, aes128gcm) y la firma VAPID (RFC 8292) van con WebCrypto.
 
@@ -18,8 +20,16 @@ const CONTACTO = Deno.env.get("EU_AVISOS_CONTACTO") || "https://eu-digital-solut
 
 const txt = new TextEncoder();
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const PLANTILLAS = { pizzeria: "Pizzería", arepera: "Arepera", burgers: "Burgers y perros", sushi: "Sushi bar", boutique: "Boutique" };
+const PLANTILLAS = { pizzeria: "Pizzería", arepera: "Arepera", burgers: "Burgers y perros", sushi: "Sushi bar", boutique: "Boutique", delicias: "Delicias", licoreria: "Licorería", consultorio: "Consultorio", barberia: "Barbería", lavadoras: "Alquiler de lavadoras" };
 const PLANES = { basico: "Básico", premium: "Premium" };
+// Avisos al dueño en el idioma de su panel (eu_cuentas.idioma); el admin los recibe en español
+const IDIOMAS = {
+  es: { loc: "es-VE", cita: "Nueva cita: ", reserva: "Nueva reserva: ", alguien: "un cliente", con: "con ", activados: "Avisos activados", prueba: "Así te va a llegar cada cita que te aparten en tu página." },
+  en: { loc: "en-US", cita: "New appointment: ", reserva: "New booking: ", alguien: "a customer", con: "with ", activados: "Notifications on", prueba: "This is how you'll get every appointment booked on your page." },
+  pt: { loc: "pt-BR", cita: "Novo agendamento: ", reserva: "Nova reserva: ", alguien: "um cliente", con: "com ", activados: "Avisos ativados", prueba: "É assim que vai chegar cada horário marcado na sua página." },
+  it: { loc: "it-IT", cita: "Nuovo appuntamento: ", reserva: "Nuova prenotazione: ", alguien: "un cliente", con: "con ", activados: "Avvisi attivati", prueba: "Così ti arriverà ogni appuntamento prenotato sulla tua pagina." },
+};
+const idiomaDe = (id) => IDIOMAS[String(id || "").slice(0, 2)] || IDIOMAS.es;
 const SERVICIOS = /(^|\.)(fcm\.googleapis\.com|push\.services\.mozilla\.com|push\.apple\.com|notify\.windows\.com|push\.samsungosp\.com)$/;
 
 export const b64 = {
@@ -162,19 +172,46 @@ export async function atender(req) {
   if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS });
   if (req.method !== "POST") return responder({ error: "Solo POST" }, 405);
   try {
-    const uid = await quienLlama(req);
-    if (!uid) return responder({ error: "Sesión no válida" }, 401);
     const b = (await req.json().catch(() => null)) || {};
-    const esAdmin = (await db("eu_admins?select=user_id&user_id=eq." + uid)).length > 0;
 
-    if (b.accion === "clave") {
-      if (!esAdmin) return responder({ error: "No autorizado" }, 403);
-      return responder({ clave: (await claveAvisos()).publica });
+    // La página del negocio avisa al dueño de la cita que acaba de apartar un cliente (sin sesión)
+    if (b.accion === "cita") {
+      const id = String(b.cita || "");
+      if (!UUID.test(id)) return responder({ error: "Falta la cita" }, 400);
+      const c = (await db("eu_citas?select=id,sitio_id,inicio,recurso_nombre,servicio,cliente,origen,avisado,creado&id=eq." + id))[0];
+      if (!c) return responder({ error: "Esa cita no existe" }, 404);
+      // Solo citas apartadas desde la página, recién hechas, y una sola vez
+      if (c.origen !== "pagina" || c.avisado || Date.now() - Date.parse(c.creado) > 30 * 60000) return responder({ enviados: 0, repetido: true });
+      const marcado = await db("eu_citas?id=eq." + id + "&avisado=is.null&select=id", { method: "PATCH", headers: { Prefer: "return=representation" }, body: JSON.stringify({ avisado: new Date().toISOString() }) });
+      if (!marcado.length) return responder({ enviados: 0, repetido: true });
+      const [s, cuenta] = await Promise.all([
+        db("eu_sitios?select=nombre,dueno,plantilla&id=eq." + c.sitio_id).then((f) => f[0]),
+        db("eu_cuentas?select=idioma&sitio_id=eq." + c.sitio_id).then((f) => f[0]),
+      ]);
+      if (!s || !s.dueno) return responder({ enviados: 0 });
+      const L = idiomaDe(cuenta && cuenta.idioma);
+      const cuando = new Date(c.inicio).toLocaleString(L.loc, { weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit", timeZone: "America/Caracas" });
+      const texto = [cuando, c.servicio, c.recurso_nombre ? L.con + c.recurso_nombre : ""].filter(Boolean).join(" · ");
+      const subs = await db("eu_avisos?select=id,endpoint,p256dh,auth&rol=eq.dueno&user_id=eq." + s.dueno);
+      const quien = String(c.cliente || "").trim().slice(0, 60) || L.alguien;
+      return responder(await repartir(subs, { titulo: (s.plantilla === "barberia" ? L.reserva : L.cita) + quien, texto, url: "/panel/#agenda", tag: "cita-" + id }));
     }
 
+    const uid = await quienLlama(req);
+    if (!uid) return responder({ error: "Sesión no válida" }, 401);
+    const esAdmin = (await db("eu_admins?select=user_id&user_id=eq." + uid)).length > 0;
+
+    // La clave pública no es secreta: la piden el admin y los dueños para suscribir sus dispositivos
+    if (b.accion === "clave") return responder({ clave: (await claveAvisos()).publica });
+
     if (b.accion === "prueba") {
+      if (b.para === "dueno") {
+        const subs = await db("eu_avisos?select=id,endpoint,p256dh,auth&rol=eq.dueno&user_id=eq." + uid);
+        const L = idiomaDe(b.idioma);
+        return responder(await repartir(subs, { titulo: L.activados, texto: L.prueba, url: "/panel/#agenda", tag: "eu-prueba" }));
+      }
       if (!esAdmin) return responder({ error: "No autorizado" }, 403);
-      const subs = await db("eu_avisos?select=id,endpoint,p256dh,auth&user_id=eq." + uid);
+      const subs = await db("eu_avisos?select=id,endpoint,p256dh,auth&rol=eq.admin&user_id=eq." + uid);
       return responder(await repartir(subs, { titulo: "Avisos activados", texto: "Así te va a llegar cada pago que te reporten.", url: "/admin/", tag: "eu-prueba" }));
     }
 
@@ -194,7 +231,7 @@ export async function atender(req) {
         : "$" + Number(p.monto).toFixed(2);
       const tiempo = p.ciclo === "anual" ? "1 año" : p.meses + (Number(p.meses) === 1 ? " mes" : " meses");
       const texto = [monto + " por " + p.metodo, p.referencia ? "Ref. " + p.referencia : "", (PLANES[p.plan] ? "Plan " + PLANES[p.plan] + ", " : "") + tiempo].filter(Boolean).join(" · ");
-      const subs = await db("eu_avisos?select=id,endpoint,p256dh,auth");
+      const subs = await db("eu_avisos?select=id,endpoint,p256dh,auth&rol=eq.admin");
       return responder(await repartir(subs, { titulo: "Pago reportado: " + s.nombre, texto, url: "/admin/#pagos", tag: "pago-" + id }));
     }
 
@@ -208,7 +245,7 @@ export async function atender(req) {
       if (!marcado.length) return responder({ enviados: 0, repetido: true });
       const hasta = c.vence ? new Date(c.vence + "T12:00:00Z").toLocaleDateString("es-VE", { day: "numeric", month: "long", timeZone: "UTC" }) : "";
       const texto = [PLANTILLAS[s.plantilla] || s.plantilla, "Usuario " + s.slug, hasta ? "Prueba gratis hasta el " + hasta : "Prueba gratis"].join(" · ");
-      const subs = await db("eu_avisos?select=id,endpoint,p256dh,auth");
+      const subs = await db("eu_avisos?select=id,endpoint,p256dh,auth&rol=eq.admin");
       return responder(await repartir(subs, { titulo: "Nuevo registro: " + s.nombre, texto, url: "/admin/#clientes", tag: "registro-" + s.id }));
     }
 

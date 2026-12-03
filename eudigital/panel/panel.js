@@ -168,6 +168,7 @@
       revisarCodigo();
       cargarCitas(true);
       cargarStock(true);
+      if (location.hash === "#agenda" && S.P.agenda) { history.replaceState(null, "", location.pathname + location.search); irA("agenda"); }
       avisarRegistro();
       if (params.get("bienvenida")) { quitarParametro("bienvenida"); bienvenida(); }
     } catch (err) {
@@ -805,6 +806,7 @@
         h("button", { class: "btn btn-plano btn-chico", type: "button", onclick: () => cargarCitas(true) }, "Actualizar")),
       seg,
       h("p", { class: "ayuda" }, "Las citas que piden en tu página se apartan solas y esa hora ya no le sale a nadie más. Confírmalas para avisarle al cliente por WhatsApp.")));
+    out.push(tarjetaAvisosCitas());
     if (S.citasError) out.push(h("p", { class: "banda rojo" }, "No pudimos cargar tu agenda. " + S.citasError));
     if (S.citas === undefined || (filtro === "pasadas" && !S.citasPasadas)) { out.push(h("section", { class: "hoja" }, h("p", { class: "suave" }, h("span", { class: "punto-carga" }), "Cargando tu agenda"))); return out; }
     let lista = filtro === "pasadas" ? S.citasPasadas : S.citas;
@@ -927,6 +929,116 @@
         setTimeout(() => cliente.focus(), 50);
       },
     });
+  }
+
+  if ("serviceWorker" in navigator) {
+    navigator.serviceWorker.addEventListener("message", (e) => {
+      if (!e.data || e.data.eu !== "aviso" || !S.sitio || !S.P || !S.P.agenda) return;
+      if (String(e.data.url || "").includes("#agenda")) { irA("agenda"); cargarCitas(true); }
+    });
+  }
+
+  /* ---------- Avisos de citas nuevas al teléfono del dueño (Web Push) ----------
+     El dueño los activa en cada teléfono o computadora; la suscripción se guarda en eu_avisos con rol
+     'dueno'. Cuando un cliente aparta una cita en la página, la página le pide a la función eu-avisos
+     que avise (una sola vez por cita). El aviso abre el panel en la Agenda (panel/sw.js). */
+  const AVC = {
+    soportado: "serviceWorker" in navigator && "PushManager" in window && "Notification" in window,
+    ios: /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1),
+    instalada: matchMedia("(display-mode: standalone)").matches || navigator.standalone === true,
+    activo: null, // null: todavía no se revisó este dispositivo
+  };
+  const bytesB64u = (b64u) => {
+    const t = String(b64u).replace(/-/g, "+").replace(/_/g, "/");
+    return Uint8Array.from(atob(t + "=".repeat((4 - (t.length % 4)) % 4)), (c) => c.charCodeAt(0));
+  };
+  function nombreDispositivo() {
+    const u = navigator.userAgent;
+    const so = /Android/.test(u) ? "Android" : AVC.ios ? "iPhone o iPad" : /Windows/.test(u) ? "Windows" : /Mac OS X/.test(u) ? "Mac" : /Linux/.test(u) ? "Linux" : "Otro equipo";
+    const nav = /Edg\//.test(u) ? "Edge" : /OPR\//.test(u) ? "Opera" : /SamsungBrowser/.test(u) ? "Samsung Internet" : /Firefox\//.test(u) ? "Firefox" : /Chrome\//.test(u) ? "Chrome" : /Safari\//.test(u) ? "Safari" : "navegador";
+    return so + " · " + nav;
+  }
+  async function suscripcionCitas() {
+    const reg = await navigator.serviceWorker.getRegistration("/panel/");
+    return reg ? reg.pushManager.getSubscription() : null;
+  }
+  async function revisarAvisosCitas() {
+    AVC.activo = false;
+    if (!AVC.soportado) return;
+    try { AVC.activo = Notification.permission === "granted" && !!(await suscripcionCitas()); } catch (_) { /* sin avisos */ }
+  }
+  async function activarAvisosCitas() {
+    const permiso = await Notification.requestPermission();
+    if (permiso !== "granted") {
+      throw new Error(permiso === "denied"
+        ? "Este navegador tiene bloqueados los avisos del panel. Toca el candado junto a la dirección, permite las notificaciones y prueba de nuevo."
+        : "No diste permiso para los avisos.");
+    }
+    const reg = await navigator.serviceWorker.register("/panel/sw.js", { scope: "/panel/" });
+    await navigator.serviceWorker.ready;
+    const { clave } = await api.funcion("eu-avisos", { accion: "clave" });
+    const llave = bytesB64u(clave);
+    let sub = await reg.pushManager.getSubscription();
+    // Una suscripción hecha con otra clave ya no sirve: se rehace
+    const vieja = sub && sub.options && sub.options.applicationServerKey ? new Uint8Array(sub.options.applicationServerKey) : null;
+    if (sub && vieja && (vieja.length !== llave.length || vieja.some((b, i) => b !== llave[i]))) { await sub.unsubscribe(); sub = null; }
+    if (!sub) {
+      try { sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: llave }); }
+      catch (_) { throw new Error("Este navegador no pudo conectarse al servicio de avisos. Revisa tu internet o prueba con Chrome."); }
+    }
+    const j = sub.toJSON();
+    await api.guardarFila("eu_avisos", { endpoint: j.endpoint, p256dh: j.keys.p256dh, auth: j.keys.auth, dispositivo: nombreDispositivo(), rol: "dueno" }, "endpoint");
+    AVC.activo = true;
+  }
+  async function desactivarAvisosCitas() {
+    const sub = await suscripcionCitas();
+    if (sub) {
+      await api.borrar("eu_avisos", "endpoint=eq." + encodeURIComponent(sub.endpoint)).catch(() => { /* ya no estaba */ });
+      await sub.unsubscribe();
+    }
+    AVC.activo = false;
+  }
+  function tarjetaAvisosCitas() {
+    if (!C.avisos || !S.P || !S.P.agenda) return null;
+    const caja = h("section", { class: "hoja avisos-citas" });
+    const boton = (texto, clase, accion) => {
+      const b = h("button", { class: "btn btn-chico " + (clase || ""), type: "button" }, texto);
+      b.addEventListener("click", async () => {
+        b.disabled = true;
+        try { await accion(); } catch (err) { EU.aviso(err.message || "No se pudo.", true); }
+        b.disabled = false;
+        pintar();
+      });
+      return b;
+    };
+    const pintar = () => {
+      if (!AVC.soportado) {
+        caja.replaceChildren(h("h2", {}, "Avisos de citas nuevas"),
+          h("p", { class: "banda ambar" }, AVC.ios && !AVC.instalada
+            ? "En iPhone, primero agrega este panel a tu pantalla de inicio: toca Compartir y luego «Agregar a inicio». Ábrelo desde ese ícono y vuelve a la Agenda para activar los avisos."
+            : "Este navegador no puede recibir avisos. Abre tu panel con Chrome para activarlos."));
+        return;
+      }
+      if (AVC.activo) {
+        caja.replaceChildren(h("div", { class: "hoja-fila" },
+          h("p", { class: "avisos-ok" }, "🔔 ", h("span", {}, "Avisos de citas nuevas activados en este teléfono.")),
+          h("div", { class: "acciones" },
+            boton("Mandarme una prueba", "btn-sec", async () => {
+              const r = await api.funcion("eu-avisos", { accion: "prueba", para: "dueno", idioma: EU.idioma || "es" });
+              if (r && r.enviados > 0) EU.aviso("Aviso de prueba enviado. Te llega en unos segundos.");
+              else if (r && !r.dispositivos) { AVC.activo = false; EU.aviso("Este teléfono ya no tenía los avisos. Actívalos de nuevo.", true); }
+              else EU.aviso("El servicio de avisos no aceptó el envío. Desactívalos y vuelve a activarlos.", true);
+            }),
+            boton("Desactivar", "btn-plano", async () => { await desactivarAvisosCitas(); EU.aviso("Avisos desactivados en este teléfono."); }))));
+        return;
+      }
+      caja.replaceChildren(
+        h("div", { class: "hoja-cab" }, h("h2", {}, "Entérate al momento de cada cita nueva"),
+          h("p", {}, "Activa los avisos y te llega una notificación a este teléfono cada vez que un cliente aparta una cita en tu página, aunque tengas el panel cerrado.")),
+        h("div", { class: "acciones" }, boton("Activar avisos", "", async () => { await activarAvisosCitas(); EU.aviso("Listo: te avisaremos de cada cita nueva en este teléfono."); })));
+    };
+    if (AVC.activo === null) revisarAvisosCitas().then(pintar); else pintar();
+    return caja;
   }
 
   /* ---------- Stock (todas las plantillas que venden productos) ----------

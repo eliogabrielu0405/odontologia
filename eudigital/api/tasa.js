@@ -55,7 +55,8 @@ export default async function handler() {
 
 const hoy = () => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Caracas" }).format(new Date());
 function conTiempo(promesa, ms) {
-  return Promise.race([promesa, new Promise((_, no) => setTimeout(() => no(new Error("tiempo")), ms))]);
+  let reloj;
+  return Promise.race([promesa, new Promise((_, no) => { reloj = setTimeout(() => no(new Error("tiempo")), ms); })]).finally(() => clearTimeout(reloj));
 }
 function responder(datos, estado, cache) {
   return new Response(JSON.stringify(datos), {

@@ -1,0 +1,154 @@
+/* Páginas públicas y admin: tasa del BCV, «Hecho con Tiendo», entrada por el subdominio (la portada),
+   registro de fallas, portada en dos idiomas, registro con campaña e invitación, y la sección Fallas. */
+"use strict";
+const { contexto, supabase, errores, sesionAdmin, afirmar, igual, sinErrores } = require("./lib/comun");
+
+// Abre una página de negocio con su contenido y lo que devuelve la base
+async function abrirNegocio(base, url, contenido, extra, opCtx) {
+  const ctx = await contexto(opCtx);
+  const consultas = [], pedidos = [], fallas = [];
+  await supabase(ctx, ({ url: u, cuerpo }) => {
+    if (u.includes("/rpc/eu_registrar_pedido")) { pedidos.push(cuerpo); return { status: 204, body: "" }; }
+    if (u.includes("/rpc/eu_reportar_falla")) { fallas.push(cuerpo); return { status: 204, body: "" }; }
+    if (u.includes("/rpc/")) return { body: null };
+    if (u.includes("eu_sitios")) { consultas.push(u.split("select=")[1].split("&")[0]); return { body: [Object.assign({ id: "s-1", slug: "prueba", nombre: "Prueba", plantilla: "sushi", contenido, actualizado: "2026-12-01" }, extra)] }; }
+    return { body: [] };
+  });
+  const p = await ctx.newPage(), errs = errores(p);
+  await p.goto(base + url, { waitUntil: "networkidle" }); await p.waitForTimeout(900);
+  return { ctx, p, errs, consultas, pedidos, fallas };
+}
+
+module.exports = [
+  {
+    nombre: "Tasa: usa la del BCV, respeta la tasa a mano y, si el BCV no responde, usa la del dueño",
+    async fn(base) {
+      let x = await abrirNegocio(base, "/t/sushi/?n=prueba", { negocio: { whatsapp: "584141234567" }, tasa: { valor: 40, fecha: "2026-11-01" } }, { con_marca: true, eu_stock: [] });
+      igual(await x.p.evaluate(() => EU.tasa()), 52.3421, "tasa automática del BCV");
+      afirmar(/Bs 418,74/.test(await x.p.locator(".precio small").first().textContent()), "precio en bolívares con la tasa del BCV");
+      sinErrores(x.errs); await x.ctx.close();
+      x = await abrirNegocio(base, "/t/sushi/?n=prueba", { negocio: { whatsapp: "584141234567" }, tasa: { valor: 40, fecha: "2026-11-01", auto: false } }, { con_marca: true, eu_stock: [] });
+      igual(await x.p.evaluate(() => EU.tasa()), 40, "tasa a mano");
+      await x.ctx.close();
+      x = await abrirNegocio(base, "/t/sushi/?n=prueba", { negocio: { whatsapp: "584141234567" }, tasa: { valor: 41.5, fecha: "2026-11-01" } }, { con_marca: true, eu_stock: [] }, { tasa: null });
+      igual(await x.p.evaluate(() => EU.tasa()), 41.5, "sin BCV: la del dueño");
+      await x.ctx.close();
+    },
+  },
+  {
+    nombre: "«Hecho con Tiendo»: sale en Básico y prueba, no en Premium",
+    async fn(base) {
+      for (const [marca, esperado] of [[true, 1], [false, 0]]) {
+        const x = await abrirNegocio(base, "/t/pizzeria/?n=prueba", { negocio: { whatsapp: "584141234567" } }, { plantilla: "pizzeria", con_marca: marca, eu_stock: [] });
+        igual(await x.p.locator(".eu-hecho").count(), esperado, "pie con con_marca=" + marca);
+        if (esperado) igual(await x.p.locator(".eu-hecho a").getAttribute("href"), "https://tiendo.store/?origen=pagina-prueba&ref=prueba", "enlace con el usuario del negocio");
+        sinErrores(x.errs); await x.ctx.close();
+      }
+    },
+  },
+  {
+    nombre: "Entrada por el subdominio (la portada): pasa la marca y el stock a la plantilla en una sola consulta",
+    async fn(base) {
+      const x = await abrirNegocio(base, "/?n=prueba", { negocio: { whatsapp: "584141234567" } }, { con_marca: false, eu_stock: [{ clave: "catalogo.productos|r1", cantidad: 0 }] });
+      await x.p.waitForTimeout(600);
+      afirmar(x.p.url().endsWith("/t/sushi/?n=prueba"), "lleva a la plantilla: " + x.p.url());
+      igual(x.consultas, ["id,slug,nombre,plantilla,contenido,actualizado,con_marca,eu_stock(clave,cantidad)"], "una sola consulta, completa");
+      igual(await x.p.locator(".eu-hecho").count(), 0, "Premium sin la marca");
+      afirmar(await x.p.evaluate(() => !!(EU.sitio.c.catalogo.productos.find((i) => i.id === "r1") || {}).agotado), "stock aplicado");
+      sinErrores(x.errs); await x.ctx.close();
+    },
+  },
+  {
+    nombre: "Fallas: se anotan solas, sin el ruido de la red y sin datos de la dirección",
+    async fn(base) {
+      const x = await abrirNegocio(base, "/t/sushi/?n=prueba&prueba=Juan+Perez", {}, { con_marca: true, eu_stock: [] });
+      await x.p.evaluate(() => {
+        setTimeout(() => { const o = undefined; o.precio; }, 0);
+        Promise.reject(new TypeError("Failed to fetch"));
+        setTimeout(() => { throw new Error("ResizeObserver loop limit exceeded"); }, 20);
+        Promise.reject(Object.assign(new Error("Tu sesión venció"), { status: 401 }));
+        Promise.reject(new Error("Algo raro en una promesa"));
+      });
+      await x.p.waitForTimeout(800);
+      const msjs = x.fallas.map((f) => f.p_mensaje).sort();
+      igual(msjs, ["Algo raro en una promesa", "Uncaught TypeError: Cannot read properties of undefined (reading 'precio')"], "solo las fallas reales");
+      x.fallas.forEach((f) => { igual(f.p_url.split("8")[0] !== "", true, "url"); afirmar(!/prueba=/.test(f.p_url), "la dirección no lleva datos: " + f.p_url); igual([f.p_donde, f.p_plantilla, f.p_sitio], ["pagina", "sushi", "s-1"], "dónde pasó"); });
+      await x.ctx.close();
+    },
+  },
+  {
+    nombre: "Portada en español e inglés, con el botón de WhatsApp y la oferta «Te la armamos»",
+    async fn(base) {
+      for (const [idioma, titulo] of [["es-VE", "Tu negocio en línea, con los pedidos y las citas directo a tu WhatsApp"], ["en-US", "Your business online, with orders and appointments straight to your WhatsApp"]]) {
+        const ctx = await contexto({ idioma });
+        await supabase(ctx, () => ({ body: null }));
+        const p = await ctx.newPage(), errs = errores(p);
+        await p.goto(base + "/" + (idioma === "en-US" ? "?lang=en" : ""), { waitUntil: "networkidle" }); await p.waitForTimeout(600);
+        igual(await p.locator("h1").innerText(), titulo, "título");
+        afirmar((await p.locator(".ld-flotante").getAttribute("href")).startsWith("https://wa.me/"), "botón flotante de WhatsApp");
+        afirmar((await p.locator("[data-wa-texto]").getAttribute("href")).includes("armen"), "«Te la armamos» con mensaje");
+        afirmar(/≈ Bs/.test(await p.locator("#boletos").innerText()), "precios de los planes en bolívares");
+        sinErrores(errs, "la portada " + idioma);
+        await ctx.close();
+      }
+    },
+  },
+  {
+    nombre: "Registro: guarda de qué anuncio llegó y quién lo invitó",
+    async fn(base) {
+      const ctx = await contexto();
+      const rpcs = [];
+      await supabase(ctx, ({ url, cuerpo }) => {
+        if (url.includes("/rpc/")) rpcs.push(url.split("/rpc/")[1].split("?")[0] + (cuerpo && (cuerpo.p_campana || cuerpo.p_ref) ? " " + (cuerpo.p_campana || cuerpo.p_ref) : ""));
+        if (url.includes("eu_usuario_libre")) return { body: true };
+        if (url.includes("eu_planes_publicos")) return { body: null };
+        if (url.includes("/auth/v1/token")) return { body: { access_token: "x", refresh_token: "y", expires_in: 3600, user: { id: "u1", email: "a@clientes.eudigital.invalid" } } };
+        return { body: {} };
+      });
+      const p = await ctx.newPage(), errs = errores(p);
+      await p.goto(base + "/?origen=instagram&ref=donjuan", { waitUntil: "networkidle" });
+      await p.locator('a[href^="/registro/"]').first().click(); await p.waitForURL(/registro/); await p.waitForTimeout(800);
+      await p.locator("input[name=plantilla]").first().check({ force: true });
+      await p.fill("#nombre", "Arepas Mary"); await p.fill("#usuario", "arepasmary"); await p.fill("#whatsapp", "04141234567"); await p.fill("#clave", "clave-segura-123");
+      await p.waitForTimeout(500);
+      await p.getByRole("button", { name: /Crear mi página/ }).click(); await p.waitForTimeout(2500);
+      afirmar(rpcs.includes("eu_registrarse"), "se registró");
+      afirmar(rpcs.includes("eu_marcar_campana instagram"), "guarda la campaña: " + rpcs.join(", "));
+      afirmar(rpcs.includes("eu_marcar_referido donjuan"), "guarda quién lo invitó: " + rpcs.join(", "));
+      sinErrores(errs, "el registro");
+      await ctx.close();
+    },
+  },
+  {
+    nombre: "Admin: aviso de fallas en el resumen, sección Fallas y «Ya está resuelta»",
+    async fn(base) {
+      const ctx = await contexto({ escritorio: true });
+      const borradas = [], ahora = Date.now();
+      const FALLAS = [
+        { id: 1, donde: "pagina", plantilla: "sushi", sitio_id: "s1", mensaje: "Cannot read properties of undefined (reading 'precio')", detalle: "TypeError\n    at pintar (https://tiendo.store/t/sushi/app.js:120:15)", url: "https://tiendo.store/t/sushi/?n=prueba", navegador: "Chrome 131 · Android", veces: 14, primera: new Date(ahora - 3 * 86400000).toISOString(), ultima: new Date(ahora - 3600000).toISOString() },
+        { id: 2, donde: "panel", plantilla: null, sitio_id: null, mensaje: "Algo raro", detalle: null, url: "https://tiendo.store/panel/", navegador: "Safari 17 · iPhone/iPad", veces: 1, primera: new Date(ahora - 5 * 86400000).toISOString(), ultima: new Date(ahora - 5 * 86400000).toISOString() },
+      ];
+      await supabase(ctx, ({ url, metodo }) => {
+        if (url.includes("/rpc/eu_es_admin")) return { body: true };
+        if (url.includes("/rpc/")) return { body: [] };
+        if (url.includes("eu_fallas") && metodo === "DELETE") { borradas.push(url.split("eu_fallas?")[1]); return { body: [] }; }
+        if (url.includes("eu_fallas")) return { body: FALLAS };
+        if (url.includes("eu_sitios")) return { body: [{ id: "s1", slug: "prueba", nombre: "Prueba", plantilla: "sushi", estado: "activo", creado: new Date(ahora - 20 * 86400000).toISOString(), actualizado: new Date().toISOString() }] };
+        if (url.includes("eu_ajustes")) return { body: [{ id: "eu", datos: { registroAbierto: true } }] };
+        return { body: [] };
+      });
+      const a = await ctx.newPage(), errs = errores(a);
+      await sesionAdmin(a);
+      await a.goto(base + "/admin/", { waitUntil: "networkidle" }); await a.waitForTimeout(1200);
+      afirmar(/Fallas\s*1/.test(await a.locator(".adm-nav-in").innerText()), "número en la pestaña Fallas");
+      afirmar(await a.locator('section.hoja:has-text("1 falla en las últimas 24 horas")').count(), "aviso en el resumen");
+      await a.getByRole("button", { name: "Ver las fallas" }).click(); await a.waitForTimeout(500);
+      igual(await a.locator(".falla").count(), 2, "dos fallas");
+      await a.locator(".falla").first().getByRole("button", { name: "Ya está resuelta" }).click(); await a.waitForTimeout(500);
+      igual(borradas, ["id=eq.1"], "se borra la resuelta");
+      igual(await a.locator(".falla").count(), 1, "queda una");
+      sinErrores(errs, "el admin");
+      await ctx.close();
+    },
+  },
+];

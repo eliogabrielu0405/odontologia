@@ -251,6 +251,7 @@ Las plantillas con citas apartan la hora de verdad, así dos clientes no toman l
 - **En la página:** el cliente elige servicio, profesional (o «el que esté libre»), día y hora, escribe su nombre y su teléfono y toca **«Apartar mi hora»**. Las horas ocupadas salen tachadas y los días llenos no se ofrecen. Cada profesional atiende una cita a la vez y, en total, no se aparta más de una cita por profesional a la misma hora. Si dos personas tocan la misma hora a la vez, la base de datos deja pasar solo a una; a la otra le dice «Esa hora ya se ocupó» y le vuelve a mostrar las libres. Después puede avisar por WhatsApp con un botón.
 - **Topes contra abusos:** hasta 10 citas por hora desde una misma conexión y 3 citas activas por teléfono en cada página; nada en el pasado, ni a más de 120 días, ni de más de 8 horas.
 - **En el panel (pestaña Agenda):** las citas por día (Hoy, Mañana…) con Próximas, Por confirmar y Pasadas (60 días). Cada cita trae el teléfono, el servicio, el profesional, la nota y, en el consultorio, la cédula y si es primera vez. Botones: **Confirmar por WhatsApp** (abre el mensaje listo para el cliente), **Recordarle**, **Ya vino**, **Cancelar** (la hora vuelve a quedar libre) y **Avisarle** si la cancelaste. El número rojo en la pestaña son las citas por confirmar, y en «Hoy» sale la **Agenda de hoy**. Se actualiza sola cada minuto mientras está abierta.
+- **Aviso al teléfono de cada cita nueva:** arriba de la Agenda, el dueño toca **Activar avisos** en cada teléfono donde los quiera. Cada vez que un cliente aparta una hora en la página le llega una notificación, aunque tenga el panel cerrado: «Nueva cita: Ana Pérez», con «vie, 4 dic., 10:00 a. m. · Limpieza dental · con Dra. Salas» debajo (en la Barbería dice «Nueva reserva»). Al tocarla se abre la Agenda. Avisa solo de las citas apartadas desde la página (no de las que agrega el dueño) y una sola vez por cita, en el idioma del panel. Ahí mismo puede mandarse una prueba o desactivarlos. En Android, con Chrome; en iPhone, primero hay que agregar el panel a la pantalla de inicio (Compartir → «Agregar a inicio») y abrirlo desde ese ícono.
 - **Agregar una cita:** para las que te piden por teléfono o en persona (quedan confirmadas). Avisa si ya hay algo a esa hora.
 - **Bloquear horas:** almuerzo, una diligencia o vacaciones, para un profesional o para todo el negocio, uno o varios días (hasta 31), por horas o «Todo el día» según el horario. En esas horas la página no ofrece citas.
 - Si el dueño apaga «Recibir solicitudes de cita» o la página está en una demo o en la vista previa del panel, no se aparta nada y el botón vuelve a abrir WhatsApp.
@@ -288,7 +289,9 @@ Te llega una notificación al teléfono o a la computadora, aunque tengas el pan
 
 Para recibirlas, entra a tu panel desde cada dispositivo donde las quieras y toca **Activar avisos** (está en **Resumen** y en **Ajustes > Avisos de pagos**). Ahí mismo puedes mandarte un aviso de prueba y desactivarlos. En el teléfono usa Chrome; en iPhone hay que agregar primero el panel a la pantalla de inicio.
 
-Cómo está hecho: la función `eu-avisos` de Supabase (`supabase/functions/eu-avisos/`) manda las notificaciones; los dispositivos se guardan en la tabla `eu_avisos`. Se encienden con `avisos: true` en `core/config.js` (ya están encendidos).
+Los dueños de Consultorio y Barbería reciben, a su vez, el aviso de cada cita nueva en sus teléfonos (ver **Agenda de horas**). Cada quien recibe solo lo suyo: los pagos y registros van a tus dispositivos, y las citas, a los del dueño de esa página.
+
+Cómo está hecho: la función `eu-avisos` de Supabase (`supabase/functions/eu-avisos/`) manda las notificaciones; los dispositivos se guardan en la tabla `eu_avisos` (columna `rol`: `admin` para ti, `dueno` para los dueños). La página llama a la función justo después de apartar la cita; la función revisa que la cita sea de la página, reciente y no avisada, y la marca para no repetir. Se encienden con `avisos: true` en `core/config.js` (ya están encendidos). Ver `sql/2026-12-03_avisos_citas.sql`.
 
 ## Pagos y suspensiones
 
@@ -388,6 +391,15 @@ Todos los días a las 3:17 am, GitHub copia la base de datos (`.github/workflows
 - **Abrir una copia:** `gpg -d respaldo-AAAA-MM-DD.sql.gz.gpg | gunzip > respaldo.sql`.
 - Copia las tablas, las cuentas y la lista de fotos; las fotos en sí siguen en Supabase Storage.
 
+## Pruebas automáticas (GitHub → Actions → Pruebas)
+
+Cada vez que se sube un cambio a `main`, GitHub abre todas las plantillas, el panel, el admin, el registro y la portada en un Chrome de verdad y revisa que todo funcione (unos 4 minutos): pedidos, stock, citas, avisos, reportes con sus PDF y Excel, tasa del BCV, «Hecho con Tiendo», registro de fallas, idiomas y más. No tocan la base real: Supabase y la tasa del BCV se simulan dentro de cada prueba.
+
+- **Si sale en rojo,** GitHub te manda un correo y en **Actions → Pruebas** se ve cuál falló y por qué. La página se publica igual en Vercel (las pruebas no la frenan): pide que la revisen y se corrige.
+- **Correrlas en tu computadora** (necesita Node 22): una vez, `cd pruebas && npm install && npx playwright install chromium`; después, desde la carpeta principal, `node pruebas/correr.js` (todas) o `node pruebas/correr.js stock` (solo las de un archivo).
+- Están en `pruebas/`: `plantillas` (las 10 abren sin fallas), `stock`, `agenda` (citas y avisos), `panel` (tasa, stock y Ventas con descargas), `paginas` (tasa, marca, subdominio, fallas, portada, registro y admin) y `unidades` (lector de la tasa, Excel, PDF y la función de avisos con su cifrado).
+- Al agregar algo nuevo, conviene sumarle su prueba: cada archivo `*.test.js` es una lista de `{ nombre, fn }`.
+
 ## Supabase
 
 El plan gratis pausa el proyecto si pasa una semana sin visitas y no guarda copias de seguridad. Con clientes usando sus páginas no se pausa, pero si un día ves todo caído, entra a Supabase y toca **Restore**. Cuando tengas varios clientes pagando, conviene el plan Pro.
@@ -404,3 +416,5 @@ El plan gratis pausa el proyecto si pasa una semana sin visitas y no guarda copi
 - `supabase/functions/`: las funciones que corren en Supabase (ya están instaladas allá); no se publican en Vercel.
 - `t/boutique/vendor/`: el motor de la vista 360 (three.js 0.169, licencia MIT), guardado en la propia página para no depender de otro servicio.
 - `tools/`: herramientas internas; no se publican.
+- `pruebas/`: las pruebas automáticas; no se publican.
+- `.github/workflows/`: las tareas de GitHub (copia de seguridad diaria y pruebas).

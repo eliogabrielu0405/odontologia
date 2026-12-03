@@ -1,0 +1,11 @@
+{
+  "name": "tiendo-pruebas",
+  "private": true,
+  "description": "Pruebas automáticas de Tiendo: abren las páginas en Chrome con la base simulada",
+  "scripts": {
+    "test": "node correr.js"
+  },
+  "devDependencies": {
+    "playwright": "1.63.0"
+  }
+}

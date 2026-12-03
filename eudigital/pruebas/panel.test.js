@@ -1,0 +1,184 @@
+/* Panel del dueño: la tasa del BCV en «Hoy», el stock, los reportes de ventas (con sus descargas) y las
+   pestañas que corresponden a cada plantilla. La hora del navegador queda fija. */
+"use strict";
+const fs = require("fs");
+const os = require("os");
+const path = require("path");
+const { contexto, supabase, errores, sesionPanel, basePanel, afirmar, igual, sinErrores } = require("./lib/comun");
+const { leerZip } = require("./lib/zip");
+
+const AHORA = Date.parse("2026-12-03T17:30:00-04:00"); // jueves
+
+// Pedidos simulados de 40 días y un reporte calculado como lo hace la base (eu_reporte)
+function datosDeVentas() {
+  let semilla = 7;
+  const rnd = () => (semilla = (semilla * 16807) % 2147483647) / 2147483647;
+  const MENU = [["Reina pepiada", 4], ["Pelúa", 4.5], ["Dominó", 3.5], ["Malta", 1.5], ["Jugo de parchita", 2], ["Tequeños (6)", 5]];
+  const PAGOS = ["Pago Móvil", "Pago Móvil", "Efectivo", "Zelle", null], TIPOS = ["Delivery", "Para llevar", "Comer aquí"];
+  const pedidos = [];
+  let id = 1;
+  for (let d = 40; d >= 0; d--) {
+    const dia = new Date(AHORA - d * 86400000 - 4 * 3600000).toISOString().slice(0, 10);
+    for (let j = 0, k = 3 + Math.floor(rnd() * 8); j < k; j++) {
+      const creado = Date.parse(dia + "T00:00:00-04:00") + ((8 + Math.floor(rnd() * 13)) * 60 + Math.floor(rnd() * 60)) * 60000;
+      if (creado > AHORA) continue;
+      const items = [];
+      for (let i = 0, n = 1 + Math.floor(rnd() * 3); i < n; i++) { const m = MENU[Math.floor(rnd() * MENU.length)]; items.push({ nombre: m[0], cantidad: 1 + Math.floor(rnd() * 3), precio: m[1] }); }
+      pedidos.push({ id: id++, sitio_id: "s1", creado: new Date(creado).toISOString(), total: Math.round(items.reduce((s, x) => s + x.cantidad * x.precio, 0) * 100) / 100,
+        tipo: TIPOS[Math.floor(rnd() * TIPOS.length)], pago: PAGOS[Math.floor(rnd() * PAGOS.length)], items,
+        estado: d === 0 ? "nuevo" : rnd() < 0.08 ? "cancelado" : "listo", tasa: d > 35 ? null : 50 + (40 - d) * 0.08 });
+    }
+  }
+  const local = (iso) => new Date(Date.parse(iso) - 4 * 3600000);
+  function reporte(a) {
+    const d0 = Date.parse(a.p_desde), d1 = Date.parse(a.p_hasta);
+    const base = pedidos.filter((p) => Date.parse(p.creado) >= d0 && Date.parse(p.creado) < d1), v = base.filter((p) => p.estado !== "cancelado");
+    const grupo = (f) => { const m = new Map(); v.forEach((p) => { const k = f(p), x = m.get(k) || { n: 0, t: 0, bs: 0, con_tasa: 0 }; x.n++; x.t += p.total; if (p.tasa) { x.bs += p.total * p.tasa; x.con_tasa++; } m.set(k, x); }); return [...m]; };
+    const top = new Map();
+    v.forEach((p) => p.items.forEach((it) => { const x = top.get(it.nombre) || { cantidad: 0, t: 0 }; x.cantidad += it.cantidad; x.t += it.cantidad * it.precio; top.set(it.nombre, x); }));
+    const ant = a.p_ant_desde ? pedidos.filter((p) => p.estado !== "cancelado" && Date.parse(p.creado) >= Date.parse(a.p_ant_desde) && Date.parse(p.creado) < Date.parse(a.p_ant_hasta)) : [];
+    return {
+      total: Math.round(v.reduce((s, p) => s + p.total, 0) * 100) / 100, pedidos: v.length, bs: v.reduce((s, p) => s + (p.tasa ? p.total * p.tasa : 0), 0), con_tasa: v.filter((p) => p.tasa).length,
+      cancelados: base.filter((p) => p.estado === "cancelado").length, pendientes: base.filter((p) => p.estado === "nuevo").length, entregados: base.filter((p) => p.estado === "listo").length,
+      serie: grupo((p) => (a.p_por === "hora" ? String(local(p.creado).getUTCHours()) : local(p.creado).toISOString().slice(0, 10))).map(([k, x]) => ({ k, n: x.n, t: x.t })),
+      pagos: grupo((p) => p.pago || "Sin indicar").map(([pago, x]) => ({ pago, n: x.n, t: x.t, bs: x.bs, con_tasa: x.con_tasa })).sort((x, y) => y.t - x.t),
+      tipos: grupo((p) => p.tipo || "Sin indicar").map(([tipo, x]) => ({ tipo, n: x.n, t: x.t })),
+      top: [...top].map(([nombre, x]) => ({ nombre, cantidad: x.cantidad, t: x.t })).sort((x, y) => y.cantidad - x.cantidad).slice(0, 10),
+      visitas: 120, visitas_dias: {}, anterior: { total: ant.reduce((s, p) => s + p.total, 0), pedidos: ant.length }, hay_pedidos: true,
+    };
+  }
+  return { pedidos, reporte };
+}
+
+module.exports = [
+  {
+    nombre: "Hoy: la tasa del BCV automática (y a mano al apagarla)",
+    async fn(base) {
+      const ctx = await contexto();
+      await supabase(ctx, (q) => basePanel(q, "sushi"));
+      const p = await ctx.newPage(), errs = errores(p);
+      await sesionPanel(p);
+      await p.goto(base + "/panel/", { waitUntil: "networkidle" }); await p.waitForTimeout(1200);
+      const campo = p.locator(".tasa-campo");
+      afirmar(/\$1 = Bs 52,34 · BCV/.test(await campo.innerText()), "muestra la tasa del BCV: " + (await campo.innerText()));
+      afirmar(await campo.locator(".tasa-manual").isHidden(), "con la tasa automática no se pide tasa a mano");
+      await campo.locator('input[role="switch"]').click(); await p.waitForTimeout(200);
+      afirmar(await campo.locator(".tasa-manual").isVisible(), "al apagarla aparece la tasa a mano");
+      igual(await campo.locator(".tasa-manual input").inputValue(), "52,34", "arranca con la tasa de hoy");
+      afirmar(/cambios sin guardar/i.test(await p.locator(".pnl-guardar").innerText()), "queda para guardar");
+      sinErrores(errs, "el panel");
+      await ctx.close();
+    },
+  },
+  {
+    nombre: "Stock: cantidades que se guardan solas, «sin límite» y el ajuste de descontar",
+    async fn(base) {
+      const ctx = await contexto();
+      let stock = [{ clave: "catalogo.productos|r1", cantidad: 0 }, { clave: "catalogo.productos|r2", cantidad: 3 }];
+      const log = [];
+      await supabase(ctx, (q) => {
+        const { url, metodo, cuerpo } = q;
+        if (url.includes("eu_stock")) {
+          if (metodo === "GET") return { body: stock };
+          if (metodo === "POST") { log.push("guardar " + cuerpo.clave + "=" + cuerpo.cantidad + (url.includes("on_conflict=sitio_id,clave") ? "" : " SIN on_conflict")); stock = stock.filter((x) => x.clave !== cuerpo.clave).concat([cuerpo]); return { body: [cuerpo] }; }
+          if (metodo === "DELETE") { const k = /clave=eq\.([^&]+)/.exec(url)[1]; log.push("borrar " + k); stock = stock.filter((x) => x.clave !== k); return { body: [] }; }
+        }
+        if (url.includes("eu_sitios") && metodo === "PATCH" && cuerpo && cuerpo.contenido && cuerpo.contenido.stock) log.push("guardar página descontar=" + cuerpo.contenido.stock.descontar);
+        return basePanel(q, "sushi");
+      });
+      const p = await ctx.newPage(), errs = errores(p);
+      await sesionPanel(p);
+      await p.goto(base + "/panel/", { waitUntil: "networkidle" }); await p.waitForTimeout(1200);
+      afirmar(/California Roll[\s\S]*Agotado[\s\S]*Philadelphia Roll[\s\S]*Quedan 3/.test(await p.locator('section.hoja:has(h2:text-is("Stock bajo"))').innerText()), "tarjeta «Stock bajo» en Hoy");
+      await p.locator(".pnl-nav-in button").filter({ hasText: /^Stock$/ }).first().click(); await p.waitForTimeout(600);
+      const filas = p.locator(".stock-fila");
+      afirmar((await filas.count()) > 10, "lista de productos del menú");
+      await filas.nth(0).locator("input").fill("12"); await p.waitForTimeout(1000);
+      await filas.nth(1).locator("button").last().click(); await filas.nth(1).locator("button").last().click(); await p.waitForTimeout(1000);
+      await filas.nth(2).locator("input").fill("1"); await p.waitForTimeout(100); await filas.nth(2).locator("button").first().click(); await p.waitForTimeout(1000);
+      igual(await filas.nth(2).locator(".chip-estado").innerText(), "Agotado", "en 0 dice agotado");
+      await filas.nth(0).locator("input").fill(""); await p.waitForTimeout(1000);
+      await p.locator('label.interruptor:has-text("Descontar con cada pedido") input').click();
+      await p.getByRole("button", { name: "Guardar" }).click(); await p.waitForTimeout(1200);
+      igual(log.filter((x) => !x.includes("descontar=true")), ["guardar catalogo.productos|r1=12", "guardar catalogo.productos|r2=5", "guardar catalogo.productos|r3=0", "borrar catalogo.productos|r1", "guardar página descontar=false"], "lo que se guardó");
+      sinErrores(errs, "el panel");
+      await ctx.close();
+    },
+  },
+  {
+    nombre: "Ventas: día, semana y mes, cierre por forma de pago, estados de los pedidos y descargas PDF y Excel",
+    async fn(base) {
+      const { pedidos, reporte } = datosDeVentas();
+      const ctx = await contexto();
+      const log = [];
+      await supabase(ctx, (q) => {
+        const { url, cuerpo } = q;
+        if (url.includes("/rpc/eu_reporte")) return { body: reporte(cuerpo) };
+        if (url.includes("/rpc/eu_pedido_estado")) { log.push(cuerpo.p_id + "→" + cuerpo.p_estado); pedidos.find((x) => x.id === cuerpo.p_id).estado = cuerpo.p_estado; return { body: null }; }
+        if (url.includes("eu_pedidos")) { const g = /creado=gte\.([^&]+)&creado=lt\.([^&]+)/.exec(url); return { body: pedidos.filter((x) => Date.parse(x.creado) >= Date.parse(g[1]) && Date.parse(x.creado) < Date.parse(g[2])).sort((a, b) => b.creado.localeCompare(a.creado)) }; }
+        return basePanel(q, "arepera");
+      });
+      const p = await ctx.newPage(), errs = errores(p);
+      await p.clock.setFixedTime(new Date(AHORA));
+      await sesionPanel(p);
+      await p.goto(base + "/panel/", { waitUntil: "networkidle" }); await p.waitForTimeout(1300);
+      const hoy = pedidos.filter((x) => x.creado >= "2026-12-03T04:00:00.000Z" && x.estado !== "cancelado");
+      const totalHoy = "$" + hoy.reduce((s, x) => s + x.total, 0).toFixed(2);
+      afirmar((await p.locator("section.resumen-hoy").innerText()).includes(totalHoy), "«Ventas de hoy» con " + totalHoy);
+      await p.locator(".pnl-nav-in button").filter({ hasText: /^Ventas$/ }).first().click(); await p.waitForTimeout(1200);
+      afirmar(/Hoy, jueves, 3 de diciembre/i.test(await p.locator(".rep-titulo").innerText()), "título del día");
+      const cifras = await p.locator(".rep-cifras").innerText();
+      afirmar(cifras.includes(totalHoy) && cifras.includes(hoy.length + " por atender"), "cifras del día: " + cifras.replace(/\n/g, " | "));
+      afirmar(/que ayer a esta hora/.test(cifras), "compara con ayer a esta hora");
+      await p.locator(".rep-col").nth(4).click(); await p.waitForTimeout(200);
+      afirmar(/\$/.test(await p.locator(".rep-tip").innerText()), "al tocar una barra sale el detalle");
+      const cierre = p.locator('section.hoja:has(h2:text-is("Cierre del día"))');
+      afirmar((await cierre.locator(".rep-fila").count()) >= 1 && (await cierre.locator(".rep-total").innerText()).includes(totalHoy), "cierre del día por forma de pago con el total " + totalHoy);
+      // Marcar pedidos: uno entregado y otro que no se concretó
+      await p.locator(".rep-pedido.estado-nuevo button.btn-verde").first().click(); await p.waitForTimeout(800);
+      await p.locator(".rep-pedido.estado-nuevo button.btn-plano").first().click(); await p.waitForTimeout(800);
+      afirmar(/Entregados \(1\)/.test(await p.locator(".rep-filtros").innerText()) && /No se concretaron \(1\)/.test(await p.locator(".rep-filtros").innerText()), "filtros con los estados");
+      igual(log.map((x) => x.split("→")[1]), ["listo", "cancelado"], "estados guardados");
+      // Semana y mes
+      await p.getByRole("button", { name: "Semana", exact: true }).click(); await p.waitForTimeout(900);
+      afirmar(/Esta semana/.test(await p.locator(".rep-titulo").innerText()), "vista semanal");
+      igual(await p.locator(".rep-col").count(), 7, "siete barras en la semana");
+      await p.getByRole("button", { name: "Mes", exact: true }).click(); await p.waitForTimeout(900);
+      igual(await p.locator(".rep-col").count(), 31, "31 barras en diciembre");
+      await p.getByRole("button", { name: "Anterior" }).click(); await p.waitForTimeout(900);
+      afirmar(/noviembre de 2026/i.test(await p.locator(".rep-titulo").innerText()), "mes anterior");
+      // Descargas del mes anterior
+      const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "eu-rep-"));
+      const [dx] = await Promise.all([p.waitForEvent("download"), p.getByRole("button", { name: "Descargar Excel" }).click()]);
+      igual(dx.suggestedFilename(), "reporte-prueba-2026-11.xlsx", "nombre del Excel");
+      await dx.saveAs(path.join(tmp, "r.xlsx"));
+      const z = leerZip(new Uint8Array(fs.readFileSync(path.join(tmp, "r.xlsx"))));
+      const nov = pedidos.filter((x) => x.creado >= "2026-11-01T04:00:00.000Z" && x.creado < "2026-12-01T04:00:00.000Z").length;
+      igual((z["xl/worksheets/sheet2.xml"].match(/<row /g) || []).length, nov + 1, "la hoja Pedidos trae todos los pedidos de noviembre");
+      const [dp] = await Promise.all([p.waitForEvent("download", { timeout: 60000 }), p.getByRole("button", { name: "Descargar PDF" }).click()]);
+      await dp.saveAs(path.join(tmp, "r.pdf"));
+      const pdf = fs.readFileSync(path.join(tmp, "r.pdf")).toString("latin1");
+      afirmar(pdf.startsWith("%PDF-1.4") && Number(/\/Count (\d+)/.exec(pdf)[1]) >= 2, "PDF de varias páginas");
+      fs.rmSync(tmp, { recursive: true, force: true });
+      sinErrores(errs, "el panel");
+      await ctx.close();
+    },
+  },
+  {
+    nombre: "Pestañas según la plantilla: Pizzería con Ventas y Stock, Consultorio con Agenda y sin Stock",
+    async fn(base) {
+      for (const [plantilla, debe, noDebe] of [["pizzeria", ["Ventas", "Stock"], ["Agenda"]], ["consultorio", ["Agenda", "Estadísticas"], ["Stock"]]]) {
+        const ctx = await contexto();
+        await supabase(ctx, (q) => basePanel(q, plantilla));
+        const p = await ctx.newPage(), errs = errores(p);
+        await sesionPanel(p);
+        await p.goto(base + "/panel/", { waitUntil: "networkidle" }); await p.waitForTimeout(1000);
+        const nav = (await p.locator(".pnl-nav-in").innerText()).split("\n").map((x) => x.replace(/\d+$/, "").trim());
+        debe.forEach((x) => afirmar(nav.includes(x), plantilla + " debía tener «" + x + "»: " + nav.join(", ")));
+        noDebe.forEach((x) => afirmar(!nav.includes(x), plantilla + " no debía tener «" + x + "»"));
+        sinErrores(errs, plantilla);
+        await ctx.close();
+      }
+    },
+  },
+];

@@ -519,3 +519,5 @@ dialog.modal::backdrop { background: rgba(25, 32, 43, .5); }
 .falla-detalle summary { cursor: pointer; font-weight: 700; font-size: 14px; }
 .falla-detalle pre { margin: 8px 0 0; padding: 10px 12px; border-radius: 10px; background: var(--papel-2); font-size: 12px; white-space: pre-wrap; overflow-wrap: anywhere; max-height: 260px; overflow: auto; }
 .btn-enlace { padding: 0; border: 0; background: none; color: var(--carbon); font: inherit; font-weight: 700; text-decoration: underline; cursor: pointer; }
+/* Avisos de citas nuevas */
+.avisos-citas .avisos-ok { margin: 0; font-weight: 700; }
