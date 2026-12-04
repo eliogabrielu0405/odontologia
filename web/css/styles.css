@@ -1223,3 +1223,53 @@ tr.clickable { cursor: pointer; }
 .muted-row td { opacity: .6; }
 dd.wrap { word-break: break-all; }
 .ref-actions { display: flex; align-items: center; gap: 8px; justify-content: flex-end; }
+
+/* ---------- Récipe médico ---------- */
+.head-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.rx-templates { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.rx-templates .label { font-size: 12px; font-weight: 700; color: var(--muted); letter-spacing: .04em; }
+.rx-rows { display: grid; gap: 10px; }
+.rx-row { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, .8fr) minmax(0, 2.2fr) auto; gap: 8px; align-items: end; padding: 10px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface-2, transparent); }
+.rx-row .rx-del { align-self: end; margin-bottom: 2px; }
+.rx-add { justify-self: start; }
+@media (max-width: 640px) {
+  .rx-row { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; }
+  .rx-row .rx-name { grid-column: 1 / -1; }
+  .rx-row .rx-how { grid-column: 1 / 3; grid-row: 3; }
+  .rx-row .rx-qty { grid-column: 1 / 3; }
+  .rx-row .rx-del { grid-column: 3; grid-row: 2 / 4; align-self: center; }
+}
+.tl-rx h4 { display: flex; align-items: center; gap: 6px; }
+.tl-rx h4 svg { width: 16px; height: 16px; color: var(--primary); }
+.rx-summary { margin: 4px 0 8px; padding-left: 18px; color: var(--text-2); }
+.rx-summary li { margin: 2px 0; }
+.rx-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 6px; }
+.doc .rx-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 20px; }
+.doc .rx-cols section { border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px; }
+.doc .rx-title { margin: 0 0 8px; font-size: 18px; font-weight: 800; color: var(--accent-text); }
+.doc .rx-list { margin: 0; padding-left: 20px; display: grid; gap: 10px; }
+.doc .rx-list li strong { display: block; }
+.doc .rx-list li span { display: block; color: var(--text-2); }
+.doc .rx-extra { margin: 12px 0 0; padding-top: 10px; border-top: 1px dashed var(--border); white-space: pre-wrap; }
+.doc .rx-sign { margin-top: 36px; }
+.doc .rx-line { width: 260px; max-width: 80%; border-bottom: 1px solid currentColor; height: 40px; }
+
+/* ---------- Avance del plan en el odontograma ---------- */
+.odo-progress { margin: 10px 0 12px; padding: 12px 14px; border: 1px solid var(--border); border-radius: 14px; display: grid; gap: 8px; }
+.odo-progress-top { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; font-size: 13.5px; }
+.odo-progress-top span { color: var(--muted); font-weight: 600; font-variant-numeric: tabular-nums; }
+.odo-bar { height: 10px; border-radius: 999px; background: var(--border); overflow: hidden; }
+.odo-bar i { display: block; height: 100%; background: #1d4ed8; border-radius: inherit; transition: width .3s; }
+.odo-progress-money { display: flex; gap: 18px; flex-wrap: wrap; font-size: 13px; color: var(--text-2); }
+.odo-progress-money .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 6px; }
+.odo-progress-money .dot.done { background: #1d4ed8; }
+.odo-progress-money .dot.todo { background: #ef4444; }
+.odo-color-key { display: flex; gap: 16px; flex-wrap: wrap; font-size: 12.5px; color: var(--muted); margin: 8px 0 0; }
+.odo-color-key i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+.b-done { background: #dbeafe; color: #1e3a8a; }
+.done-btn { white-space: nowrap; display: inline-flex; align-items: center; gap: 5px; }
+.done-btn svg { width: 14px; height: 14px; }
+button.badge.done-btn { border: 0; cursor: pointer; font: inherit; font-size: 12px; font-weight: 700; padding: 4px 10px; min-height: 30px; }
+tr.odo-done td { background: rgba(29, 78, 216, .05); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .b-done { background: rgba(59, 130, 246, .2); color: #bfdbfe; } }
+:root[data-theme="dark"] .b-done { background: rgba(59, 130, 246, .2); color: #bfdbfe; }
