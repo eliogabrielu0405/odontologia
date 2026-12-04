@@ -355,6 +355,7 @@
     + '.doc-meta{display:grid;grid-template-columns:110px 1fr;gap:6px 12px;margin:0}.doc-meta dt{color:#5d7370}.doc-meta dd{margin:0;font-weight:600}'
     + 'table{width:100%;border-collapse:collapse}th,td{padding:9px;border-bottom:1px solid #dce6e4;text-align:left}th{background:#f5f8f8;font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:#5d7370}'
     + '.num{text-align:right}.doc-total{text-align:right;display:grid;gap:4px;justify-items:end}.doc-total strong{font-size:22px;color:#0f766e}'
+    + '.rx-cols{display:grid;grid-template-columns:1fr 1fr;gap:20px}.rx-cols section{border:1px solid #dce6e4;border-radius:12px;padding:14px 16px}.rx-title{margin:0 0 8px;font-size:18px;color:#0f766e}.rx-list{margin:0;padding-left:20px;display:grid;gap:10px}.rx-list strong,.rx-list span{display:block}.rx-list span{color:#3c4f4c}.rx-extra{margin:12px 0 0;padding-top:10px;border-top:1px dashed #dce6e4;white-space:pre-wrap}.rx-sign{margin-top:36px}.rx-line{width:260px;border-bottom:1px solid #10201e;height:40px}@media (max-width:560px){.rx-cols{grid-template-columns:1fr}}'
     + '.doc-amount{font-size:34px;font-weight:800;color:#0f766e}.doc-foot{color:#5d7370;font-size:12.5px;margin:0}p{margin:0}.table-wrap{overflow:visible}@media print{body{padding:0}}';
 
   const clinicLine = (s) => [s.address, s.phone, s.email, s.rif ? `RIF ${s.rif}` : ''].filter(Boolean).map(esc).join(' · ');
@@ -525,6 +526,188 @@
   };
   const showBudget = (b) => b && showDocument(`Presupuesto #${b.number}`, `presupuesto-${b.number}.html`, budgetDoc(b));
   const showReceipt = (pay) => pay && showDocument(`Recibo ${pay.receipt}`, `recibo-${pay.receipt}.html`, receiptDoc(pay));
+
+  /* ---------- Récipe médico ---------- */
+  // Plantillas de partida: el odontólogo revisa y ajusta dosis y medicamentos para cada paciente.
+  const RECIPE_TEMPLATES = [
+    { key: 'extraccion', label: 'Post-extracción', meds: [
+      { name: 'Ibuprofeno 400 mg tabletas', qty: 'N.º 9', how: '1 tableta cada 8 horas por 3 días, después de comer.' },
+    ], indications: 'Morder la gasa por 30 a 45 minutos. No enjuagar, escupir ni usar pajilla durante las primeras 24 horas. Aplicar hielo por fuera de la cara 15 minutos cada hora el primer día. Dieta blanda y fría por 2 días. No fumar. Cepillarse con cuidado sin tocar la zona. Si el sangrado no se detiene, llamar al consultorio.' },
+    { key: 'endodoncia', label: 'Post-endodoncia', meds: [
+      { name: 'Ibuprofeno 400 mg tabletas', qty: 'N.º 9', how: '1 tableta cada 8 horas por 3 días, después de comer.' },
+    ], indications: 'Es normal una molestia leve por 2 o 3 días. Evitar masticar alimentos duros del lado tratado hasta colocar la restauración definitiva. Acudir a la cita para la restauración final.' },
+    { key: 'infeccion', label: 'Infección / absceso', meds: [
+      { name: 'Amoxicilina 500 mg cápsulas', qty: 'N.º 21', how: '1 cápsula cada 8 horas por 7 días.' },
+      { name: 'Ibuprofeno 400 mg tabletas', qty: 'N.º 9', how: '1 tableta cada 8 horas por 3 días, después de comer.' },
+    ], indications: 'Completar el antibiótico aunque desaparezcan las molestias. Si aumenta la inflamación, hay fiebre o cuesta tragar o abrir la boca, acudir de inmediato.' },
+    { key: 'infeccion-alergico', label: 'Infección (alérgico a penicilina)', meds: [
+      { name: 'Clindamicina 300 mg cápsulas', qty: 'N.º 21', how: '1 cápsula cada 8 horas por 7 días.' },
+      { name: 'Ibuprofeno 400 mg tabletas', qty: 'N.º 9', how: '1 tableta cada 8 horas por 3 días, después de comer.' },
+    ], indications: 'Completar el antibiótico aunque desaparezcan las molestias. Suspender y avisar si hay diarrea intensa. Si aumenta la inflamación o hay fiebre, acudir de inmediato.' },
+    { key: 'dolor', label: 'Dolor leve', meds: [
+      { name: 'Acetaminofén 500 mg tabletas', qty: 'N.º 12', how: '1 tableta cada 6 horas si hay dolor. No pasar de 4 tabletas al día.' },
+    ], indications: '' },
+    { key: 'encias', label: 'Encías / higiene', meds: [
+      { name: 'Clorhexidina 0,12 % enjuague bucal', qty: '1 frasco', how: 'Enjuagar con 15 ml por 30 segundos cada 12 horas por 10 días, después del cepillado.' },
+    ], indications: 'No comer ni beber durante 30 minutos después del enjuague. Cepillado 3 veces al día y uso de hilo dental.' },
+  ];
+  const plain = (t) => String(t || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+  // Familias de medicamentos: si la alergia nombra la familia o cualquiera de sus miembros, se avisa.
+  const DRUG_FAMILIES = [
+    { name: 'penicilinas', allergy: /penicil|amoxi|ampicil|betalact|augment|clavul/, drug: /penicil|amoxi|ampicil|augment|clavul|dicloxacil|oxacil|sultamicil/ },
+    { name: 'antiinflamatorios (AINE)', allergy: /\baine|antiinflam|ibupro|aspirin|acido acetilsal|diclofe|ketorol|naproxe|nimesul|meloxi|ketopro/, drug: /ibupro|aspirin|acido acetilsal|diclofe|ketorol|naproxe|nimesul|meloxi|ketopro|celecox|etoricox/ },
+    { name: 'sulfas', allergy: /sulfa|trimetoprim|cotrimox/, drug: /sulfa|trimetoprim|cotrimox/ },
+    { name: 'acetaminofén', allergy: /acetamin|paracetam/, drug: /acetamin|paracetam/ },
+    { name: 'macrólidos', allergy: /eritromic|azitromic|claritromic|macrolid/, drug: /eritromic|azitromic|claritromic/ },
+    { name: 'clindamicina', allergy: /clindami|lincosami/, drug: /clindami/ },
+    { name: 'metronidazol', allergy: /metronid/, drug: /metronid/ },
+    { name: 'cefalosporinas', allergy: /cef|cefalospor/, drug: /\bcef/ },
+    { name: 'anestésicos locales', allergy: /lidoca|mepivaca|articai|prilocai|anestesi/, drug: /lidoca|mepivaca|articai|prilocai|benzocai/ },
+  ];
+  /** Medicamentos del récipe que chocan con las alergias anotadas del paciente. */
+  const allergyConflicts = (p, meds) => {
+    const allergy = plain(p && p.allergies);
+    if (!allergy.trim() || /^(ninguna|no|niega|negativo)\b/.test(allergy.trim())) return [];
+    const words = allergy.split(/[^a-z0-9]+/).filter((w) => w.length >= 5);
+    const out = [];
+    meds.forEach((m) => {
+      const drug = plain(m.name);
+      if (!drug.trim()) return;
+      const fam = DRUG_FAMILIES.find((f) => f.allergy.test(allergy) && f.drug.test(drug));
+      const word = words.find((w) => drug.includes(w));
+      if (fam || word) out.push({ med: m.name, why: fam ? fam.name : word });
+    });
+    return out;
+  };
+  /** Datos del profesional (COV y MPPS) del último récipe que hizo, para no escribirlos cada vez. */
+  const doctorIds = (dentistId) => {
+    const last = DB.all('history').filter((h) => h.kind === 'recipe' && h.dentistId === dentistId && (h.cov || h.mpps))
+      .sort((a, b) => `${b.date}${b.createdAt || ''}`.localeCompare(`${a.date}${a.createdAt || ''}`))[0];
+    return last ? { cov: last.cov || '', mpps: last.mpps || '' } : { cov: '', mpps: '' };
+  };
+  const recipeDoc = (r) => {
+    const s = DB.settings(); const p = patientById(r.patientId);
+    const age = ageOf(p);
+    return `
+      <header class="doc-head"><div><strong class="doc-brand">${esc(s.clinicName)}</strong><small>${clinicLine(s)}</small></div>
+        <div class="doc-num"><span>Récipe</span><strong>${esc(userName(r.dentistId))}</strong><small>${[r.cov ? `COV ${esc(r.cov)}` : '', r.mpps ? `MPPS ${esc(r.mpps)}` : ''].filter(Boolean).join(' · ')}</small></div></header>
+      <dl class="doc-meta"><dt>Paciente</dt><dd>${esc(fullName(p))}${p ? ` · ${esc(idLine(p))}` : ''}${age !== null ? ` · ${age} años` : ''}</dd><dt>Fecha</dt><dd>${fmtDate(r.date)}</dd></dl>
+      <div class="rx-cols">
+        <section><h3 class="rx-title">Rp/</h3><ol class="rx-list">${(r.meds || []).map((m) => `<li><strong>${esc(m.name)}</strong>${m.qty ? `<span>${esc(m.qty)}</span>` : ''}</li>`).join('')}</ol></section>
+        <section><h3 class="rx-title">Indicaciones</h3><ol class="rx-list">${(r.meds || []).map((m) => `<li><strong>${esc(m.name)}</strong><span>${esc(m.how)}</span></li>`).join('')}</ol>
+          ${r.indications ? `<p class="rx-extra">${esc(r.indications)}</p>` : ''}</section>
+      </div>
+      <div class="doc-sign rx-sign"><div class="rx-line"></div><div>${esc(userName(r.dentistId))}</div><small>${[r.cov ? `COV ${esc(r.cov)}` : '', r.mpps ? `MPPS ${esc(r.mpps)}` : ''].filter(Boolean).join(' · ') || 'Odontólogo'}</small></div>`;
+  };
+  const recipeText = (r) => {
+    const p = patientById(r.patientId); const s = DB.settings();
+    return [`*Récipe · ${s.clinicName || 'Consultorio'}*`, `Paciente: ${fullName(p)}`, `Fecha: ${fmtDate(r.date)}`, '',
+      ...(r.meds || []).map((m, i) => `${i + 1}. *${m.name}*${m.qty ? ` (${m.qty})` : ''}\n   ${m.how}`),
+      ...(r.indications ? ['', `Indicaciones: ${r.indications}`] : []), '',
+      `${userName(r.dentistId)}${r.cov ? ` · COV ${r.cov}` : ''}${r.mpps ? ` · MPPS ${r.mpps}` : ''}`].join('\n');
+  };
+  const showRecipe = (r) => r && showDocument(`Récipe · ${fullName(patientById(r.patientId))}`, `recipe-${r.date}-${r.id}.html`, recipeDoc(r));
+
+  /** Nuevo récipe (o editar uno). Se guarda en la historia clínica del paciente. */
+  const recipeModal = (p, r, after) => {
+    const me = App.user();
+    const dentistId = r ? r.dentistId : (me && isDentist(me) ? me.id : (dentists()[0] || {}).id || '');
+    const ids = r ? { cov: r.cov || '', mpps: r.mpps || '' } : doctorIds(dentistId);
+    const medRow = (m = {}) => `<div class="rx-row">
+        <label class="field rx-name"><span>Medicamento y presentación</span><input name="med_name" value="${esc(m.name)}" placeholder="Ej: Amoxicilina 500 mg cápsulas" list="rx-common"></label>
+        <label class="field rx-qty"><span>Cantidad</span><input name="med_qty" value="${esc(m.qty)}" placeholder="N.º 21"></label>
+        <label class="field rx-how"><span>Cómo tomarlo</span><input name="med_how" value="${esc(m.how)}" placeholder="1 cada 8 horas por 7 días"></label>
+        <button type="button" class="icon-btn rx-del" data-rx-del title="Quitar" aria-label="Quitar medicamento">${icon('trash')}</button>
+      </div>`;
+    const alerts = [p.allergies && `Alergia: ${p.allergies}`, ...anamnesisAlerts(p), p.medications && `Toma: ${p.medications}`].filter(Boolean);
+    const age = ageOf(p);
+    openModal({
+      title: r ? 'Editar récipe' : 'Nuevo récipe', size: 'lg',
+      body: `<div class="stack">
+        ${alerts.length ? `<div class="banner banner-warn">${icon('alert')}<div class="grow"><strong>Antes de recetar:</strong> ${alerts.map(esc).join(' · ')}</div></div>` : ''}
+        ${age !== null && age < 12 ? `<p class="hint">${esc(p.firstName)} tiene ${age} años: ajusta las dosis según su peso.</p>` : ''}
+        <div class="rx-templates" role="group" aria-label="Plantillas"><span class="label">Plantillas:</span>${RECIPE_TEMPLATES.map((t) => `<button type="button" class="chip" data-rx-tpl="${t.key}">${esc(t.label)}</button>`).join('')}</div>
+        <div class="form-grid">
+          <label class="field">Fecha<input type="date" name="date" value="${r ? r.date : isoDate()}" required></label>
+          <label class="field">Profesional<select name="dentistId" required data-rx-dentist>${options(dentists(), dentistId, (u) => `${u.firstName} ${u.lastName}`)}</select></label>
+          <label class="field">N.º COV<input name="cov" value="${esc(ids.cov)}" inputmode="numeric" placeholder="Colegio de Odontólogos"></label>
+          <label class="field">N.º MPPS<input name="mpps" value="${esc(ids.mpps)}" inputmode="numeric" placeholder="Ministerio de Salud"></label>
+        </div>
+        <div class="rx-rows" data-rx-rows>${(r && r.meds && r.meds.length ? r.meds : [{}]).map(medRow).join('')}</div>
+        <button type="button" class="btn btn-sm rx-add" data-rx-add>${icon('plus')}Agregar otro medicamento</button>
+        <datalist id="rx-common">${['Amoxicilina 500 mg cápsulas', 'Amoxicilina + ácido clavulánico 875/125 mg tabletas', 'Clindamicina 300 mg cápsulas', 'Azitromicina 500 mg tabletas', 'Metronidazol 500 mg tabletas', 'Ibuprofeno 400 mg tabletas', 'Ibuprofeno 600 mg tabletas', 'Acetaminofén 500 mg tabletas', 'Ketorolaco 10 mg tabletas', 'Diclofenac potásico 50 mg tabletas', 'Nimesulida 100 mg tabletas', 'Clorhexidina 0,12 % enjuague bucal', 'Dexametasona 4 mg tabletas'].map((x) => `<option value="${esc(x)}">`).join('')}</datalist>
+        <label class="field"><span>Indicaciones generales</span><textarea name="indications" rows="3" placeholder="Cuidados después del tratamiento, dieta, señales de alarma…">${esc(r && r.indications)}</textarea></label>
+        <div class="banner banner-danger" data-rx-warn hidden></div>
+        <label class="field inline" data-rx-ack hidden><input type="checkbox" name="ack"> Lo revisé: emitir el récipe de todas formas</label>
+        <p class="hint">Las plantillas son un punto de partida: revisa medicamentos y dosis para cada paciente. El récipe queda guardado en la historia clínica.</p>
+      </div>`,
+      submitLabel: r ? 'Guardar récipe' : 'Crear récipe',
+      onMount: (form) => {
+        const rows = form.querySelector('[data-rx-rows]');
+        const readMeds = () => [...rows.querySelectorAll('.rx-row')].map((row) => ({
+          name: row.querySelector('[name="med_name"]').value.trim(), qty: row.querySelector('[name="med_qty"]').value.trim(), how: row.querySelector('[name="med_how"]').value.trim(),
+        }));
+        const check = () => {
+          const conflicts = allergyConflicts(p, readMeds());
+          const warn = form.querySelector('[data-rx-warn]');
+          warn.hidden = !conflicts.length;
+          form.querySelector('[data-rx-ack]').hidden = !conflicts.length;
+          warn.innerHTML = conflicts.length ? `${icon('alert')}<div class="grow"><strong>Cuidado: ${esc(fullName(p))} tiene alergia anotada (${esc(p.allergies)}).</strong> ${conflicts.map((c) => `${esc(c.med)} (${esc(c.why)})`).join(' · ')}</div>` : '';
+        };
+        form._rxMeds = readMeds;
+        form._rxConflicts = () => allergyConflicts(p, readMeds());
+        form.addEventListener('input', (e) => { if (e.target.name === 'med_name') check(); });
+        form.addEventListener('change', (e) => {
+          if (e.target.matches('[data-rx-dentist]')) {
+            const next = doctorIds(e.target.value);
+            form.querySelector('[name="cov"]').value = next.cov;
+            form.querySelector('[name="mpps"]').value = next.mpps;
+          }
+        });
+        form.addEventListener('click', (e) => {
+          const tpl = e.target.closest('[data-rx-tpl]');
+          if (tpl) {
+            const t = RECIPE_TEMPLATES.find((x) => x.key === tpl.dataset.rxTpl);
+            const current = readMeds().filter((m) => m.name);
+            // Si no hay nada escrito se reemplaza; si ya hay medicamentos, la plantilla se suma.
+            rows.innerHTML = [...current, ...t.meds.filter((m) => !current.some((c) => plain(c.name) === plain(m.name)))].map(medRow).join('');
+            const ind = form.querySelector('[name="indications"]');
+            if (!current.length) ind.value = t.indications;
+            else if (t.indications && !ind.value.includes(t.indications)) ind.value = [ind.value.trim(), t.indications].filter(Boolean).join('\n');
+            check();
+            return;
+          }
+          if (e.target.closest('[data-rx-add]')) { rows.insertAdjacentHTML('beforeend', medRow()); rows.lastElementChild.querySelector('input').focus(); return; }
+          const del = e.target.closest('[data-rx-del]');
+          if (del) {
+            if (rows.children.length > 1) del.closest('.rx-row').remove();
+            else del.closest('.rx-row').querySelectorAll('input').forEach((i) => { i.value = ''; });
+            check();
+          }
+        });
+        check();
+      },
+      onSubmit: (data, form) => {
+        const meds = form._rxMeds().filter((m) => m.name);
+        if (!meds.length) { toast('Agrega al menos un medicamento.', 'err'); return false; }
+        const missing = meds.find((m) => !m.how);
+        if (missing) { toast(`Falta decir cómo tomar ${missing.name}.`, 'err'); return false; }
+        if (form._rxConflicts().length && !data.ack) { toast('Revisa la alerta de alergia y marca la casilla para continuar.', 'err'); return false; }
+        const record = {
+          kind: 'recipe', date: data.date, dentistId: data.dentistId, cov: String(data.cov || '').trim(), mpps: String(data.mpps || '').trim(),
+          meds, indications: String(data.indications || '').trim(), title: 'Récipe médico',
+          notes: meds.map((m) => `${m.name}${m.qty ? ` (${m.qty})` : ''}: ${m.how}`).join('\n') + (data.indications ? `\n${String(data.indications).trim()}` : ''),
+        };
+        let saved;
+        if (r) { DB.update('history', r.id, record, `Récipe de ${fullName(p)} editado`); saved = { ...r, ...record }; }
+        else saved = DB.insert('history', { ...record, patientId: p.id }, `Récipe para ${fullName(p)}`);
+        toast('Récipe guardado en la historia clínica');
+        if (after) after();
+        if (saved) setTimeout(() => showRecipe(saved), 0);
+        return undefined;
+      },
+    });
+  };
 
   /* =====================================================================
      INICIO
@@ -769,8 +952,10 @@
           return '<div class="card card-pad"><h3 class="section-title">Odontograma digital</h3><div data-odo></div></div>';
         case 'historia': {
           const list = DB.all('history').filter((h) => h.patientId === p.id).sort((a, b) => b.date.localeCompare(a.date));
-          return `${anamnesisCard(p)}<div class="card"><div class="card-head"><h3>Historia clínica${p.record ? ` <span class="record-tag">N.º ${esc(p.record)}</span>` : ''}</h3>${can('clinical') ? `<button class="btn btn-primary btn-sm" data-new-h>${icon('plus')}Nueva evolución</button>` : ''}</div>
-            <div class="card-body">${list.length ? `<div class="timeline">${list.map((h) => `<div class="tl-item"><div class="date">${fmtDate(h.date)} · ${esc(userName(h.dentistId))}</div><h4>${esc(h.title)}</h4><p>${esc(h.notes)}</p>
+          return `${anamnesisCard(p)}<div class="card"><div class="card-head"><h3>Historia clínica${p.record ? ` <span class="record-tag">N.º ${esc(p.record)}</span>` : ''}</h3>${can('clinical') ? `<div class="head-actions"><button class="btn btn-sm" data-new-rx>${icon('file')}Récipe</button><button class="btn btn-primary btn-sm" data-new-h>${icon('plus')}Nueva evolución</button></div>` : ''}</div>
+            <div class="card-body">${list.length ? `<div class="timeline">${list.map((h) => `<div class="tl-item${h.kind === 'recipe' ? ' tl-rx' : ''}"><div class="date">${fmtDate(h.date)} · ${esc(userName(h.dentistId))}</div><h4>${h.kind === 'recipe' ? `${icon('file')}` : ''}${esc(h.title)}</h4>
+              ${h.kind === 'recipe' ? `<ul class="rx-summary">${(h.meds || []).map((m) => `<li><strong>${esc(m.name)}</strong> · ${esc(m.how)}</li>`).join('')}</ul>
+                <div class="rx-actions"><button type="button" class="btn btn-sm" data-show-rx="${h.id}">${icon('print')}Ver e imprimir</button>${contactPhone(p) ? `<a class="btn btn-sm" target="_blank" rel="noopener" href="${esc(U.waLink(contactPhone(p), recipeText(h)))}">${icon('whatsapp')}Enviar por WhatsApp</a>` : ''}</div>` : `<p>${esc(h.notes)}</p>`}
               ${can('clinical') ? `<div class="act"><button data-edit-h="${h.id}" title="Editar" aria-label="Editar">${icon('edit')}</button>${can('delete') ? `<button class="del" data-del-h="${h.id}" title="Eliminar" aria-label="Eliminar">${icon('trash')}</button>` : ''}</div>` : ''}</div>`).join('')}</div>` : `<div class="empty">Todavía no hay evoluciones en la historia clínica.${can('clinical') ? '' : ' Solo los odontólogos pueden agregarlas.'}</div>`}</div></div>`;
         }
         case 'fotos': {
@@ -884,6 +1069,15 @@
             notes: `Según los hallazgos del odontograma del ${fmtDate(isoDate())}.`,
           }, () => App.go(patientHref(p.id, 'pagos').slice(1))),
           onEditPrices: can('settings') ? () => findingPricesModal(render) : null,
+          // Cada tratamiento que se marca como hecho queda anotado en la historia clínica.
+          onDone: (row) => {
+            DB.insert('history', {
+              patientId: p.id, date: isoDate(), dentistId: me && isDentist(me) ? me.id : '', kind: 'plan',
+              title: `${row.name} · pieza ${row.num}${row.loc === 'pieza' ? '' : ` (${row.where.toLowerCase()})`}`,
+              notes: `Tratamiento realizado según el plan del odontograma (${row.what.toLowerCase()}${row.loc === 'pieza' ? '' : `, cara ${row.where.toLowerCase()}`}).`,
+            }, `${fullName(p)} · ${row.name} pieza ${row.num} realizado`);
+            toast('Marcado como hecho y anotado en la historia clínica');
+          },
           onCatalogPrices: can('catalog') ? () => catalogPricesModal(render) : null,
           onCatalogPrice: can('catalog') ? (t, price) => {
             DB.update('treatments', t.id, { price }, `Precio de "${t.name}": ${money(price)} (desde el odontograma)`);
@@ -1051,7 +1245,9 @@
       if ('editP' in d) openPatientModal(p, render);
       if ('newH' in d) historyModal(null);
       if ('editAnam' in d) anamnesisModal(p, render);
-      if (d.editH) historyModal(DB.get('history', d.editH));
+      if (d.editH) { const h = DB.get('history', d.editH); if (h && h.kind === 'recipe') recipeModal(p, h, render); else historyModal(h); }
+      if ('newRx' in d) recipeModal(p, null, render);
+      if (d.showRx) showRecipe(DB.get('history', d.showRx));
       if (d.delH) confirmDialog('¿Eliminar esta evolución de la historia clínica?', () => { DB.remove('history', d.delH, `Evolución de ${fullName(p)} eliminada`); toast('Evolución eliminada'); render(); });
       if ('newC' in d) consentModal(p, render);
       if (d.showC) showConsent(DB.get('consents', d.showC));

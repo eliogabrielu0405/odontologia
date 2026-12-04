@@ -16,6 +16,17 @@
     { key: 'ausente', label: 'Ausente', color: '#94a3b8' },
   ];
   const STATE = Object.fromEntries(STATES.map((s) => [s.key, s]));
+  // Lo que ya se hizo del plan se pinta en azul (convención: rojo = por hacer, azul = realizado).
+  const DONE_COLOR = '#1d4ed8';
+  // Hallazgos que describen lo que ya está en boca: no son trabajo por hacer.
+  const NOT_WORK = ['obturacion', 'ausente', 'sano'];
+  /** Fecha en que se hizo el hallazgo `loc` de una pieza ('' si sigue pendiente). */
+  const doneOf = (tooth, loc) => {
+    if (!tooth) return '';
+    const state = loc === 'pieza' ? tooth.whole : (tooth.faces || {})[loc];
+    const plan = (tooth.plan || {})[loc];
+    return state && plan && plan.state === state && plan.done ? plan.done : '';
+  };
 
   const UPPER = [18, 17, 16, 15, 14, 13, 12, 11, 21, 22, 23, 24, 25, 26, 27, 28];
   const LOWER = [48, 47, 46, 45, 44, 43, 42, 41, 31, 32, 33, 34, 35, 36, 37, 38];
@@ -62,25 +73,26 @@
 
     const faceFill = (f) => {
       if (whole === 'ausente') return 'var(--tooth-absent)';
-      if (faces[f]) return STATE[faces[f]].color;
+      if (faces[f]) return doneOf(data, f) ? DONE_COLOR : STATE[faces[f]].color;
       if (whole === 'corona') return 'var(--crown-fill)';
       return 'var(--tooth)';
     };
     let overlay = '';
+    const wc = (key) => (doneOf(data, 'pieza') ? DONE_COLOR : STATE[key].color);
     const cx = 20; const cy = crownY + 20;
-    if (whole === 'extraccion') overlay = `<path d="M${cx - 17},${cy - 17} L${cx + 17},${cy + 17} M${cx + 17},${cy - 17} L${cx - 17},${cy + 17}" stroke="${STATE.extraccion.color}" stroke-width="3.5" stroke-linecap="round"/>`;
+    if (whole === 'extraccion') overlay = `<path d="M${cx - 17},${cy - 17} L${cx + 17},${cy + 17} M${cx + 17},${cy - 17} L${cx - 17},${cy + 17}" stroke="${wc(whole)}" stroke-width="3.5" stroke-linecap="round"/>`;
     if (whole === 'ausente') overlay = `<path d="M${cx - 17},${cy - 17} L${cx + 17},${cy + 17} M${cx + 17},${cy - 17} L${cx - 17},${cy + 17}" style="stroke:var(--tooth-line)" stroke-width="2" stroke-linecap="round"/>`;
-    if (whole === 'corona') overlay = `<circle cx="${cx}" cy="${cy}" r="21" fill="none" stroke="${STATE.corona.color}" stroke-width="3"/>`;
-    if (whole === 'protesis') overlay = `<path d="M-2,${upper ? crownY - 3 : crownY + 43} L42,${upper ? crownY - 3 : crownY + 43}" stroke="${STATE.protesis.color}" stroke-width="3.5" stroke-linecap="round"/>`;
-    if (whole === 'fractura') overlay = `<path d="M8,${crownY + 6} L18,${crownY + 18} L13,${crownY + 22} L32,${crownY + 34}" stroke="${STATE.fractura.color}" stroke-width="3" fill="none" stroke-linecap="round"/>`;
+    if (whole === 'corona') overlay = `<circle cx="${cx}" cy="${cy}" r="21" fill="none" stroke="${wc(whole)}" stroke-width="3"/>`;
+    if (whole === 'protesis') overlay = `<path d="M-2,${upper ? crownY - 3 : crownY + 43} L42,${upper ? crownY - 3 : crownY + 43}" stroke="${wc(whole)}" stroke-width="3.5" stroke-linecap="round"/>`;
+    if (whole === 'fractura') overlay = `<path d="M8,${crownY + 6} L18,${crownY + 18} L13,${crownY + 22} L32,${crownY + 34}" stroke="${wc(whole)}" stroke-width="3" fill="none" stroke-linecap="round"/>`;
 
     let rootExtra = '';
     if (whole === 'endodoncia') rootExtra = upper
-      ? `<path d="M20,3 L20,16" stroke="${STATE.endodoncia.color}" stroke-width="3.5" stroke-linecap="round"/>`
-      : `<path d="M20,40 L20,53" stroke="${STATE.endodoncia.color}" stroke-width="3.5" stroke-linecap="round"/>`;
+      ? `<path d="M20,3 L20,16" stroke="${wc(whole)}" stroke-width="3.5" stroke-linecap="round"/>`
+      : `<path d="M20,40 L20,53" stroke="${wc(whole)}" stroke-width="3.5" stroke-linecap="round"/>`;
     if (whole === 'implante') {
       const ys = upper ? [4, 8, 12] : [44, 48, 52];
-      rootExtra = ys.map((y) => `<path d="M14,${y} L26,${y}" stroke="${STATE.implante.color}" stroke-width="2.5" stroke-linecap="round"/>`).join('');
+      rootExtra = ys.map((y) => `<path d="M14,${y} L26,${y}" stroke="${wc('implante')}" stroke-width="2.5" stroke-linecap="round"/>`).join('');
     }
 
     const rootFill = whole === 'implante' ? 'var(--implant-root)' : whole === 'ausente' ? 'var(--tooth-absent)' : '';
@@ -100,8 +112,8 @@
     const rows = [];
     Object.keys(data).map(Number).sort((a, b) => a - b).forEach((num) => {
       const t = data[num];
-      if (t.whole) rows.push({ num, loc: 'pieza', state: t.whole, what: STATE[t.whole].label, color: STATE[t.whole].color, where: 'Pieza completa' });
-      Object.entries(t.faces || {}).forEach(([f, s]) => rows.push({ num, loc: f, state: s, what: STATE[s].label, color: STATE[s].color, where: faceName(num, f) }));
+      if (t.whole) rows.push({ num, loc: 'pieza', state: t.whole, what: STATE[t.whole].label, color: STATE[t.whole].color, where: 'Pieza completa', done: doneOf(t, 'pieza'), work: !NOT_WORK.includes(t.whole) });
+      Object.entries(t.faces || {}).forEach(([f, s]) => rows.push({ num, loc: f, state: s, what: STATE[s].label, color: STATE[s].color, where: faceName(num, f), done: doneOf(t, f), work: !NOT_WORK.includes(s) }));
     });
     return rows;
   };
@@ -193,6 +205,22 @@
       const priced = findings.map((f) => ({ ...f, plan: planFor(data, f, opts) }));
       const charged = priced.filter((f) => f.plan.charged);
       const total = U.cents(charged.reduce((sum, f) => sum + f.plan.price, 0));
+      const work = priced.filter((f) => f.work);
+      const doneRows = work.filter((f) => f.done);
+      const doneMoney = U.cents(doneRows.reduce((sum, f) => sum + (f.plan.charged ? f.plan.price : 0), 0));
+      const pct = work.length ? Math.round((doneRows.length / work.length) * 100) : 0;
+      const progress = work.length ? `<div class="odo-progress" data-odo-progress>
+          <div class="odo-progress-top"><strong>Avance del tratamiento</strong><span>${doneRows.length} de ${work.length} ${work.length === 1 ? 'hecho' : 'hechos'} · ${pct}%</span></div>
+          <div class="odo-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}" aria-label="Avance del tratamiento"><i style="width:${pct}%"></i></div>
+          <div class="odo-progress-money"><span><i class="dot done"></i>Hecho: <strong>${money(doneMoney)}</strong></span><span><i class="dot todo"></i>Falta por hacer: <strong>${money(U.cents(total - doneMoney))}</strong></span></div>
+        </div>` : '';
+      const doneCell = (f) => {
+        if (!f.work) return '<span class="muted">—</span>';
+        if (readOnly) return f.done ? `<span class="badge b-done">Hecho · ${U.fmtDate(f.done)}</span>` : '<span class="badge b-warn">Pendiente</span>';
+        return f.done
+          ? `<button type="button" class="badge b-done done-btn" data-undone="${f.num}:${f.loc}" title="Tocar para volver a pendiente" aria-label="Hecho el ${U.fmtDate(f.done)}. Tocar para volver a pendiente">${icon('check')}Hecho · ${U.fmtDate(f.done)}</button>`
+          : `<button type="button" class="btn btn-sm done-btn" data-done="${f.num}:${f.loc}" aria-label="Marcar como hecho: pieza ${f.num}, ${esc(f.where)}">${icon('check')}Marcar hecho</button>`;
+      };
       container.innerHTML = `
         ${readOnly ? '<p class="odo-notes" style="margin:0 0 12px">Solo lectura: los odontólogos de la clínica pueden editar el odontograma.</p>' : `
         <div class="odo-toolbar">
@@ -217,14 +245,16 @@
           <div class="odo-arch-label" style="margin-top:8px">ARCADA INFERIOR</div>
         </div>
         ${hasTemporal(data) ? '' : `<div class="odo-temp-toggle"><button type="button" class="btn btn-sm" data-odo-temp>${showTemporal ? 'Ocultar dentición temporal' : 'Mostrar dentición temporal (5 · 6 · 7 · 8)'}</button></div>`}
+        ${work.length ? `<div class="odo-color-key"><span><i style="background:#ef4444"></i>Por hacer (color del hallazgo)</span><span><i style="background:${DONE_COLOR}"></i>Hecho</span></div>` : ''}
         <div class="odo-notes"><strong>Caras:</strong> Superior/Inferior = Vestibular · Palatina/Lingual &nbsp;|&nbsp; Laterales = Mesial · Distal &nbsp;|&nbsp; Centro = Oclusal/Incisal</div>
         <div class="odo-findings">
           <div class="odo-findings-head">
             <h4>Hallazgos registrados (${findings.length})</h4>
             ${charged.length ? `<span class="odo-total-pill">Total <strong data-odo-total-top>${money(total)}</strong></span>` : ''}
           </div>
-          ${findings.length ? `<div class="table-wrap"><table><thead><tr><th>Pieza</th><th>Hallazgo</th><th>Ubicación</th><th>Tratamiento que se cobra</th><th class="num">Precio</th></tr></thead><tbody>
-            ${priced.map((f) => `<tr class="${f.plan.charged ? '' : 'odo-free'}">
+          ${progress}
+          ${findings.length ? `<div class="table-wrap"><table><thead><tr><th>Pieza</th><th>Hallazgo</th><th>Ubicación</th><th>Tratamiento que se cobra</th><th class="num">Precio</th><th>Avance</th></tr></thead><tbody>
+            ${priced.map((f) => `<tr class="${f.plan.charged ? '' : 'odo-free'}${f.done ? ' odo-done' : ''}">
               <td><strong>${f.num}</strong></td>
               <td><span class="badge" style="background:${f.color}1a;color:${f.color}">${esc(f.what)}</span></td>
               <td>${esc(f.where)}</td>
@@ -239,9 +269,10 @@
                   const value = f.plan.charged && (f.plan.customPrice || f.plan.price > 0) ? f.plan.price : '';
                   return `<input type="number" min="0" step="0.01" inputmode="decimal" class="cell-input${needsPrice ? ' needs-price' : ''}" data-plan-p="${f.num}:${f.loc}" data-default="${f.plan.treatment ? Number(f.plan.treatment.price) || 0 : ''}" value="${value}" placeholder="${needsPrice ? 'Sin precio' : '0'}" aria-label="Precio para la pieza ${f.num}, ${esc(f.where)}">`;
                 })()}</td>
+              <td>${doneCell(f)}</td>
             </tr>`).join('')}
           </tbody>
-          <tfoot><tr><td colspan="4"><strong>Total</strong> <span class="muted">· ${charged.length} ${charged.length === 1 ? 'hallazgo se cobra' : 'hallazgos se cobran'}</span></td><td class="num"><strong data-odo-total>${money(total)}</strong></td></tr></tfoot>
+          <tfoot><tr><td colspan="4"><strong>Total</strong> <span class="muted">· ${charged.length} ${charged.length === 1 ? 'hallazgo se cobra' : 'hallazgos se cobran'}</span></td><td class="num"><strong data-odo-total>${money(total)}</strong></td><td></td></tr></tfoot>
           </table></div>` : '<div class="empty">Sin hallazgos. Todas las piezas sanas.</div>'}
           ${findings.length && !treatments.length ? '<p class="odo-hint">Para cobrar los hallazgos, primero carga tu catálogo en <a href="#tratamientos">Tratamientos</a>.</p>' : ''}
           ${charged.some((f) => !f.plan.price) ? `<p class="odo-hint">Hay tratamientos sin precio. ${opts.onCatalogPrices
@@ -352,6 +383,19 @@
       if (e.target.closest('[data-odo-catalog]') && opts.onCatalogPrices) { opts.onCatalogPrices(); return; }
       if (e.target.closest('[data-odo-temp]')) { showTemporal = !showTemporal; render(); return; }
       if (readOnly) return;
+      const doneBtn = e.target.closest('[data-done], [data-undone]');
+      if (doneBtn) {
+        const key = doneBtn.dataset.done || doneBtn.dataset.undone;
+        const marking = !!doneBtn.dataset.done;
+        const [numText, loc] = key.split(':');
+        const row = summarize(data).find((r) => String(r.num) === numText && r.loc === loc);
+        if (!row) return;
+        const plan = planFor(data, row, opts);
+        const name = plan.treatment ? plan.treatment.name : row.what;
+        setPlan(key, { done: marking ? U.isoDate() : undefined }, `${placeOf(key)}: ${marking ? `${name} hecho` : `${name} vuelve a pendiente`}`);
+        if (marking && opts.onDone) opts.onDone({ ...row, name, price: plan.charged ? plan.price : 0 });
+        return;
+      }
       const modeBtn = e.target.closest('[data-mode]');
       if (modeBtn) { mode = modeBtn.dataset.mode; render(); return; }
       const stBtn = e.target.closest('[data-state]');
