@@ -25,7 +25,7 @@ EU.alListo(function (sitio) {
   const LOCALE = (EU.idiomaInfo && EU.idiomaInfo.locale) || "es-VE";
   const limpiar = (t, max) => String(t == null ? "" : t).replace(/\s+/g, " ").trim().slice(0, max);
   const redondo = (n) => Math.round((+n || 0) * 100) / 100;
-  const money = (n) => "$" + redondo(n).toFixed(2).replace(/\.00$/, "");
+  const money = (n) => EU.dineroCorto(redondo(n)); // en la moneda del país: $8, $8.50, $8.500, 8 €
 
   textosPropios();
 
@@ -138,8 +138,10 @@ EU.alListo(function (sitio) {
   });
   (Array.isArray(T.extras) ? T.extras : []).filter((p) => Array.isArray(p) && limpiar(p[0], 60) && limpiar(p[1], 30)).forEach((p) => {
     const v = limpiar(p[1], 30);
-    const n = /^\$?\s*\d+([.,]\d+)?$/.test(v) ? Number(v.replace(/[$\s]/g, "").replace(",", ".")) : null;
-    filas.push(fila(limpiar(p[0], 60), "", n != null ? money(n) : v, n != null ? EU.bs(n) : ""));
+    // Un monto («5», «$5.50», «8.500» en pesos, «8,50 €») sale con el formato de la moneda; un texto, tal cual
+    const n = /^(?:US)?\$?\s*\d[\d.,]*\s*€?$/.test(v) ? EU.leerDinero(v) : NaN;
+    const esMonto = Number.isFinite(n);
+    filas.push(fila(limpiar(p[0], 60), "", esMonto ? money(n) : v, esMonto ? EU.bs(n) : ""));
   });
   $("#precios").innerHTML = filas.join("");
 
@@ -492,13 +494,13 @@ EU.alListo(function (sitio) {
     };
     const col = EU.idiomaCol;
     const PAT = [
-      [/^Lavadora en tu casa por (\$[\d.]+) la hora$/, ["A washer at your home for $1 an hour", "Lavadora na sua casa por $1 a hora", "Lavatrice a casa tua a $1 l'ora"]],
-      [/^Mínimo (\d+) horas?, desde (\$[\d.]+)$/, ["Minimum $1 hours, from $2", "Mínimo de $1 horas, a partir de $2", "Minimo $1 ore, da $2"]],
+      [/^Lavadora en tu casa por (\$[\d.,]+|[\d.,]+ €) la hora$/, ["A washer at your home for $1 an hour", "Lavadora na sua casa por $1 a hora", "Lavatrice a casa tua a $1 l'ora"]],
+      [/^Mínimo (\d+) horas?, desde (\$[\d.,]+|[\d.,]+ €)$/, ["Minimum $1 hours, from $2", "Mínimo de $1 horas, a partir de $2", "Minimo $1 ore, da $2"]],
       [/^Mínimo (\d+) horas$/, ["Minimum $1 hours", "Mínimo de $1 horas", "Minimo $1 ore"]],
       [/^Hora de noche en (.+)$/, ["Night hour in $1", "Hora noturna em $1", "Ora notturna a $1"]],
       [/^Noche en (.+)$/, ["Night in $1", "Noite em $1", "Notte a $1"]],
       [/^De (\d+ [ap]m) a (\d+ [ap]m)$/, ["From $1 to $2", "Das $1 às $2", "Dalle $1 alle $2"]],
-      [/^desde (\$[\d.]+)$/, ["from $1", "a partir de $1", "da $1"]],
+      [/^desde (\$[\d.,]+|[\d.,]+ €)$/, ["from $1", "a partir de $1", "da $1"]],
       [/^noche en (.+): a convenir$/, ["night in $1: to be agreed", "noite em $1: a combinar", "notte a $1: da concordare"]],
       [/^se cobra el mínimo de (\d+) h$/, ["the $1 h minimum applies", "cobra-se o mínimo de $1 h", "si paga il minimo di $1 h"]],
       [/^(\d+) h de noche en (.+)$/, ["$1 h at night in $2", "$1 h de noite em $2", "$1 h di notte a $2"]],
@@ -506,7 +508,7 @@ EU.alListo(function (sitio) {
       [/^de día en (.+)$/, ["daytime in $1", "de dia em $1", "di giorno a $1"]],
       [/^(\d+) productos?$/, (m) => m[1] + " " + (m[1] === "1" ? ["product", "produto", "prodotto"] : ["products", "produtos", "prodotti"])[EU.idiomaCol]],
       [/^Entrega: (.+)$/, ["Delivery: $1", "Entrega: $1", "Consegna: $1"]],
-      [/^Te los llevamos a tu casa\. La entrega cuesta (\$[\d.]+)\.$/, ["We bring them to your home. Delivery costs $1.", "Levamos até sua casa. A entrega custa $1.", "Te li portiamo a casa. La consegna costa $1."]],
+      [/^Te los llevamos a tu casa\. La entrega cuesta (\$[\d.,]+|[\d.,]+ €)\.$/, ["We bring them to your home. Delivery costs $1.", "Levamos até sua casa. A entrega custa $1.", "Te li portiamo a casa. La consegna costa $1."]],
       [/^Alquiler \((\d+) h\)$/, ["Rental ($1 h)", "Aluguel ($1 h)", "Noleggio ($1 h)"]],
       [/^(Agregar|Uno menos|Uno más): (.+)$/, (m) => EU.t(m[1]) + ": " + m[2]],
       [/^La retiramos (.+)$/, ["We pick it up $1", "Retiramos $1", "La ritiriamo $1"]],

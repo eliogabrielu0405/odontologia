@@ -74,6 +74,8 @@ EU.alListo(function (sitio) {
     whatsapp: EU.whatsapp(),
     whatsappVisible: EU.telefonoVisible(),
     moneda: "$",
+    // En la moneda del país del negocio: $25, $24.000 (pesos), 25 € (EU.dineroCorto, core/sitio.js)
+    formatoPrecio: (x) => EU.dineroCorto(x),
     destacado: productos.some((p) => p.id === (c.portada && c.portada.destacado)) ? c.portada.destacado : productos[0].id,
     clave: "eu:boutique:" + (sitio.slug || "demo"),
     tasaInicial: { valor: EU.tasa(), fecha: (c.tasa && c.tasa.fecha) || "" },

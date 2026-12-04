@@ -99,7 +99,7 @@ module.exports = [
     },
   },
   {
-    nombre: "Función de avisos: cita nueva al dueño (una sola vez), prueba del dueño y pagos solo al admin",
+    nombre: "Función de avisos: cita nueva al dueño (una sola vez, con la hora de su país), prueba del dueño y pagos solo al admin",
     async fn() {
       // La función es TypeScript sin tipos: se copia como módulo y se corre con un Deno de mentira
       const tmp = path.join(os.tmpdir(), "eu-avisos-" + process.pid + ".mjs");
@@ -114,7 +114,8 @@ module.exports = [
         citas: { "11111111-1111-4111-8111-111111111111": { id: "11111111-1111-4111-8111-111111111111", sitio_id: "s1", inicio: "2026-12-04T14:00:00Z", recurso_nombre: "Dra. Salas", servicio: "Limpieza dental", cliente: "Ana Pérez", origen: "pagina", avisado: null, creado: new Date(ahora - 60000).toISOString() },
           "22222222-2222-4222-8222-222222222222": { id: "22222222-2222-4222-8222-222222222222", sitio_id: "s1", inicio: "2026-12-04T15:00:00Z", cliente: "Luis", origen: "pagina", avisado: null, creado: new Date(ahora - 3600000).toISOString() },
           "33333333-3333-4333-8333-333333333333": { id: "33333333-3333-4333-8333-333333333333", sitio_id: "s1", inicio: "2026-12-04T16:00:00Z", cliente: "Pedro", origen: "panel", avisado: null, creado: new Date(ahora - 60000).toISOString() },
-          "66666666-6666-4666-8666-666666666666": { id: "66666666-6666-4666-8666-666666666666", sitio_id: "s2", inicio: "2026-12-04T22:30:00Z", servicio: "Corte", cliente: "", origen: "pagina", avisado: null, creado: new Date(ahora - 120000).toISOString() } },
+          "66666666-6666-4666-8666-666666666666": { id: "66666666-6666-4666-8666-666666666666", sitio_id: "s2", inicio: "2026-12-04T22:30:00Z", servicio: "Corte", cliente: "", origen: "pagina", avisado: null, creado: new Date(ahora - 120000).toISOString() },
+          "77777777-7777-4777-8777-777777777777": { id: "77777777-7777-4777-8777-777777777777", sitio_id: "s3", inicio: "2026-12-04T22:30:00Z", servicio: "Corte", cliente: "Juan", origen: "pagina", avisado: null, creado: new Date(ahora - 60000).toISOString() } },
         clave: null, consultas: [], envios: [],
       };
       const original = globalThis.fetch;
@@ -138,12 +139,17 @@ module.exports = [
             if (metodo === "PATCH") { if (!c || c.avisado) return new Response("[]"); c.avisado = JSON.parse(op.body).avisado; return new Response(JSON.stringify([{ id }])); }
             return new Response(JSON.stringify(c ? [c] : []));
           }
-          if (ruta.startsWith("eu_sitios")) return new Response(JSON.stringify([/id=eq\.s2/.test(ruta) ? { nombre: "Barber Bros", dueno: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", plantilla: "barberia" } : { nombre: "Clínica Sonrisa", dueno: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", plantilla: "consultorio" }]));
+          if (ruta.startsWith("eu_sitios") && /dueno=eq\./.test(ruta)) return new Response(JSON.stringify([{ id: "s3", nombre: "Barbería Bogotá", slug: "barberiabogota", plantilla: "barberia", pais: "CO" }]));
+          if (ruta.startsWith("eu_sitios")) return new Response(JSON.stringify([/id=eq\.s2/.test(ruta) ? { nombre: "Barber Bros", dueno: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", plantilla: "barberia" }
+            : /id=eq\.s3/.test(ruta) ? { nombre: "Barbería Bogotá", dueno: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", plantilla: "barberia", pais: "CO", zona: null }
+            : { nombre: "Clínica Sonrisa", dueno: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", plantilla: "consultorio" }]));
+          if (ruta.startsWith("eu_cuentas") && metodo === "PATCH") return new Response(JSON.stringify([{ sitio_id: "s3" }]));
+          if (ruta.startsWith("eu_cuentas?select=origen")) return new Response(JSON.stringify([{ origen: "registro", aviso_alta: null, vence: "2026-12-19" }]));
           if (ruta.startsWith("eu_cuentas")) return new Response(JSON.stringify([{ idioma: /sitio_id=eq\.s2/.test(ruta) ? "en" : "es" }]));
           if (ruta.startsWith("eu_pagos?select")) return new Response(JSON.stringify([{ id: "44444444-4444-4444-8444-444444444444", sitio_id: "s1", monto: 10, moneda: "USD", metodo: "Zelle", meses: 1, plan: "basico", ciclo: "mensual", estado: "pendiente", avisado: null }]));
           if (ruta.startsWith("eu_pagos?id")) return new Response(JSON.stringify([{ id: "x" }]));
           if (ruta.startsWith("eu_avisos")) {
-            const dueno = /rol=eq\.dueno/.test(ruta) && /user_id=eq\.aaaaaaaa/.test(ruta);
+            const dueno = (/rol=eq\.dueno/.test(ruta) && /user_id=eq\.aaaaaaaa/.test(ruta)) || (DB.admin && /rol=eq\.admin/.test(ruta));
             return new Response(JSON.stringify(dueno ? [{ id: "55555555-5555-4555-8555-555555555555", endpoint: "https://fcm.googleapis.com/fcm/send/telefono-dueno", p256dh: b64u(pubCliente), auth: b64u(secreto) }] : []));
           }
           return new Response("[]");
@@ -195,6 +201,21 @@ module.exports = [
         igual(ingles.texto.replace(/\s/g, " "), "Fri, Dec 4, 6:30 PM · Corte", "fecha en inglés y hora de Venezuela");
         r = await (await pedir({ accion: "prueba", para: "dueno", idioma: "pt" }, "token-dueno")).json();
         igual((await descifrar(DB.envios[3].body, par.privateKey, pubCliente, secreto)).titulo, "Avisos ativados", "prueba en portugués");
+        // 8) Un negocio de Colombia: la hora de la cita en su zona horaria (una hora menos que Caracas)
+        r = await (await pedir({ accion: "cita", cita: "77777777-7777-4777-8777-777777777777" })).json();
+        igual(r.enviados, 1, "aviso de la barbería de Colombia");
+        const bogota = (await descifrar(DB.envios[4].body, par.privateKey, pubCliente, secreto)).texto;
+        afirmar(/5:30/.test(bogota) && !/6:30/.test(bogota), "hora de Bogotá: " + bogota);
+        const { zonaDe } = await import(pathToFileURL(tmp).href + "?v=" + Date.now());
+        igual([zonaDe("US", "America/Chicago"), zonaDe("US", "Europe/Madrid"), zonaDe("es", "Atlantic/Canary"), zonaDe(null, null)],
+          ["America/Chicago", "America/New_York", "Atlantic/Canary", "America/Caracas"], "zona horaria de cada negocio");
+        // 9) Un registro nuevo de Colombia: el aviso al admin trae la plantilla y el país
+        DB.admin = true;
+        r = await (await pedir({ accion: "registro" }, "token-dueno")).json();
+        igual(r.enviados, 1, "aviso de registro al admin");
+        const alta = await descifrar(DB.envios[5].body, par.privateKey, pubCliente, secreto);
+        igual(alta.titulo, "Nuevo registro: Barbería Bogotá", "título del registro");
+        afirmar(alta.texto.startsWith("Barbería · Colombia · Usuario barberiabogota · Prueba gratis hasta el"), "con la plantilla y el país: " + alta.texto);
       } finally { globalThis.fetch = original; delete globalThis.Deno; fs.rmSync(tmp, { force: true }); }
     },
   },

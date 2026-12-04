@@ -66,7 +66,7 @@ EU.alListo(function (sitio) {
   $("#descripcion").hidden = !c.negocio.descripcion;
   const logo = (EU.miniatura || EU.url)(c.negocio.logo); // el logo sale pequeño: versión chica
   if (logo) { $("#logo").src = logo; $("#logo").alt = "Logo de " + sitio.nombre; $("#logo").hidden = false; }
-  $("#tamanosTxt").textContent = "Precios en dólares" + (SIZES.length > 1 ? " · " + SIZES.map((s) => s.name + (s.cm ? " " + s.cm : "")).join(" · ") : "");
+  $("#tamanosTxt").textContent = "Precios en " + EU.pais.monedaNombre + (SIZES.length > 1 ? " · " + SIZES.map((s) => s.name + (s.cm ? " " + s.cm : "")).join(" · ") : "");
   const conDosTam = DRINKS.some((d) => d.precios["1l"] > 0 && d.precios["2l"] > 0);
   $("#bebidasTxt").textContent = conDosTam ? `En ${DRINK_SIZES[0].name} y ${DRINK_SIZES[1].name}.` : "";
   $("#info").innerHTML = EU.htmlInfo();

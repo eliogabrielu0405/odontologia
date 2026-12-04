@@ -389,7 +389,7 @@ EU.alListo(function (sitio) {
     const pasoDia = h("div", { class: "paso" }, h("p", { class: "paso-t" }, h("span", { class: "n" }, String(n++)), tr("Elige el día")), refs.mes, refs.dias);
     const pasoHora = h("div", { class: "paso" }, h("p", { class: "paso-t" }, h("span", { class: "n" }, String(n++)), tr("Elige la hora")), refs.horas);
     refs.nombre = h("input", { class: "entrada", id: "c-nombre", type: "text", autocomplete: "name", maxlength: 80, placeholder: tr("Nombre y apellido"), value: g.nombre || rec.nombre || "" });
-    refs.telefono = h("input", { class: "entrada", id: "c-telefono", type: "tel", inputmode: "tel", autocomplete: "tel", maxlength: 20, placeholder: tr("Ej: 0414 123 4567"), value: g.telefono || "" });
+    refs.telefono = h("input", { class: "entrada", id: "c-telefono", type: "tel", inputmode: "tel", autocomplete: "tel", maxlength: 20, placeholder: tr("Ej: " + EU.pais.ejemploTel), value: g.telefono || "" });
     refs.nota = h("textarea", { class: "entrada", id: "c-nota", maxlength: 300, placeholder: tr("Ej: quiero el fade bajo con raya al lado") });
     [refs.nombre, refs.telefono].forEach((el) => el.addEventListener("input", () => { el.classList.remove("error"); ocultarError(); }));
     refs.resumen = h("div", null);
@@ -487,7 +487,8 @@ EU.alListo(function (sitio) {
     if (!cita.dia) { error("No hay horas disponibles en los próximos días. Escríbenos por WhatsApp y te buscamos un espacio."); return true; }
     if (cita.hora == null) { error("Elige la hora de tu cita."); refs.horas.scrollIntoView({ block: "center", behavior: sinMovimiento() ? "auto" : "smooth" }); return true; }
     if (limpiar(refs.nombre.value, 80).length < 2) { error("Escribe tu nombre.", refs.nombre); return true; }
-    if (refs.telefono.value.replace(/\D/g, "").length < 10) { error("Escribe tu teléfono completo, por ejemplo 0414 123 4567.", refs.telefono); return true; }
+    // Completo como se escribe en el país del negocio (en Venezuela, 0414 123 4567)
+    if (refs.telefono.value.replace(/\D/g, "").length < EU.pais.digitosTel) { error("Escribe tu teléfono completo, por ejemplo " + EU.pais.ejemploTel + ".", refs.telefono); return true; }
     return false;
   }
   function recordarCliente() {
@@ -610,9 +611,9 @@ EU.alListo(function (sitio) {
       [/^Con (.+)$/, ["With $1", "Com $1", "Con $1"]],
       [/^Foto (\d+)$/, ["Photo $1", "Foto $1", "Foto $1"]],
       [/^Ver foto (\d+)$/, ["View photo $1", "Ver foto $1", "Vedi foto $1"]],
-      [/^Reservar · (desde )?(\$[\d.,]+)$/, (m) => ["Book · ", "Reservar · ", "Prenota · "][EU.idiomaCol] + (m[1] ? ["from ", "a partir de ", "da "][EU.idiomaCol] : "") + m[2]],
+      [/^Reservar · (desde )?(\$[\d.,]+|[\d.,]+ €)$/, (m) => ["Book · ", "Reservar · ", "Prenota · "][EU.idiomaCol] + (m[1] ? ["from ", "a partir de ", "da "][EU.idiomaCol] : "") + m[2]],
       [/^(\d+) servicios?( · \d+ min)?$/, (m) => m[1] + " " + (m[1] === "1" ? ["service", "serviço", "servizio"] : ["services", "serviços", "servizi"])[EU.idiomaCol] + (m[2] || "")],
-      [/^desde (\$[\d.,]+)$/, ["from $1", "a partir de $1", "da $1"]],
+      [/^desde (\$[\d.,]+|[\d.,]+ €)$/, ["from $1", "a partir de $1", "da $1"]],
       [/^Total( desde)? · (\d+) min$/, (m) => (m[1] ? ["Total from", "Total a partir de", "Totale da"] : ["Total", "Total", "Totale"])[EU.idiomaCol] + " · " + m[2] + " min"],
       [/^Ver todos los servicios \((\d+)\)$/, ["See all services ($1)", "Ver todos os serviços ($1)", "Vedi tutti i servizi ($1)"]],
       [/^Tasa del día: (.+)$/, ["Today's rate: $1", "Taxa do dia: $1", "Tasso del giorno: $1"]],

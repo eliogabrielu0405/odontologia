@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#E9EDF3">
 <title>Tiendo: tu página de pedidos por WhatsApp</title>
-<meta name="description" content="Páginas de pedidos para restaurantes y tiendas en Venezuela. Pruébala 15 días gratis: precios en dólares y bolívares, pedidos directo a tu WhatsApp y un panel para cambiar todo desde el teléfono.">
+<meta name="description" content="Páginas de pedidos y citas para restaurantes, tiendas y negocios de Latinoamérica, España y Estados Unidos. Pruébala 15 días gratis: precios en tu moneda, pedidos directo a tu WhatsApp y un panel para cambiar todo desde el teléfono.">
 <link rel="icon" href="/img/favicon.svg" type="image/svg+xml">
 <link rel="manifest" href="/panel/manifest.webmanifest">
 <link rel="apple-touch-icon" href="/img/icono-192.png">
@@ -30,6 +30,13 @@ html { scroll-behavior: smooth; }
 .ld-hero h1 { font-size: clamp(34px, 7.4vw, 60px); line-height: 1.02; letter-spacing: -.025em; }
 .ld-hero .sub { margin-top: 14px; font-size: 18px; color: var(--suave); max-width: 46ch; }
 .ld-hero .acciones { margin-top: 22px; }
+/* ¿Dónde está tu negocio? La página, los precios y los ejemplos se ponen en la moneda de ese país */
+.ld-pais { margin-top: 20px; }
+.ld-pais-t { font-weight: 700; margin-bottom: 8px; }
+.ld-pais-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.ld-pais-chips .mira-chip span { min-height: 38px; padding: 0 12px; font-size: 14px; gap: 6px; }
+.ld-pais-chips .mira-chip i { font-style: normal; }
+.ld-pais-nota { margin-top: 8px; font-size: 14px; color: var(--suave); max-width: 52ch; }
 .ld-nota { margin-top: 12px; font-size: 15px; color: var(--suave); }
 .btn-grande { min-height: 52px; padding: 0 22px; font-size: 17px; }
 .ticket { position: relative; justify-self: center; width: min(360px, 100%); padding: 30px 22px 74px; background: var(--papel); border-radius: 6px; transform: rotate(1.6deg);
@@ -215,7 +222,12 @@ html { scroll-behavior: smooth; }
     <section class="ld-hero">
       <div>
         <h1>Tu negocio en línea, con los pedidos y las citas directo a tu WhatsApp</h1>
-        <p class="sub">Elige una plantilla, ponle tus precios y tus fotos, y compártela. Tus clientes arman el pedido o apartan su cita y te llega listo al WhatsApp, con el total en dólares y en bolívares. Sin comisiones.</p>
+        <p class="sub" id="hero-sub">Elige una plantilla, ponle tus precios y tus fotos, y compártela. Tus clientes arman el pedido o apartan su cita y te llega listo al WhatsApp, con el total en dólares y en bolívares. Sin comisiones.</p>
+        <div class="ld-pais" id="ld-pais" hidden>
+          <p class="ld-pais-t" id="ld-pais-t">¿Dónde está tu negocio?</p>
+          <div class="ld-pais-chips" id="ld-pais-chips" role="radiogroup" aria-labelledby="ld-pais-t"></div>
+          <p class="ld-pais-nota" id="ld-pais-nota" aria-live="polite"></p>
+        </div>
         <div class="acciones">
           <a class="btn btn-wa btn-grande" data-cta="registro" href="/registro/"><span>Probar gratis <span data-dias>15</span> días</span></a>
           <a class="btn btn-sec btn-grande" href="#planes">Ver planes y precios</a>
@@ -223,7 +235,7 @@ html { scroll-behavior: smooth; }
         <p class="ld-nota" id="nota-hero">Sin tarjeta y sin contrato. Tu página queda en línea apenas te registras.</p>
       </div>
       <div class="ticket-sombra">
-        <figure class="ticket" aria-label="Así te llega un pedido al WhatsApp">
+        <figure class="ticket" id="ticket" aria-label="Así te llega un pedido al WhatsApp">
           <div class="de"><i></i>WhatsApp, hace un momento</div>
           <div><b>Nuevo pedido: Arepera Doña Rosa</b></div>
           <div>Cliente: María G.</div>
@@ -279,7 +291,7 @@ html { scroll-behavior: smooth; }
       <h2>Lo que ganas con tu propia página</h2>
       <ul class="ld-ventajas">
         <li><span aria-hidden="true">💸</span><h3>Cero comisión por pedido</h3><p>Muchas apps de delivery se quedan con una parte de cada venta. Aquí pagas tu plan y todo lo que vendes es tuyo.</p></li>
-        <li><span aria-hidden="true">💬</span><h3>Pedidos claros, sin ir y venir</h3><p>El pedido llega completo a tu WhatsApp: productos, total en $ y Bs, entrega y forma de pago.</p></li>
+        <li><span aria-hidden="true">💬</span><h3>Pedidos claros, sin ir y venir</h3><p id="v-pedido">El pedido llega completo a tu WhatsApp: productos, total en $ y Bs, entrega y forma de pago.</p></li>
         <li><span aria-hidden="true">📦</span><h3>Stock y agotados</h3><p>Pones cuántas unidades tienes y cada pedido las descuenta. Lo que se acaba sale agotado solo.</p></li>
         <li><span aria-hidden="true">📅</span><h3>Agenda que no se cruza</h3><p>Barberías y consultorios: el cliente aparta su hora y nadie más la puede tomar.</p></li>
         <li><span aria-hidden="true">📱</span><h3>Tu enlace y tu código QR</h3><p>Ponlo en tu Instagram, tus estados y tus mesas. Tu panel se instala como app en tu teléfono.</p></li>
@@ -311,7 +323,7 @@ html { scroll-behavior: smooth; }
       <h2>Cómo funciona</h2>
       <ol class="ld-pasos">
         <li><h3>Te registras</h3><p>Eliges la plantilla y pones el nombre de tu negocio y tu WhatsApp. Tu página queda en línea con un menú de muestra.</p></li>
-        <li><h3>La pruebas <span data-dias>15</span> días</h3><p>Cambias precios, fotos y la tasa del día desde tu panel, y la compartes con tus clientes.</p></li>
+        <li><h3>La pruebas <span data-dias>15</span> días</h3><p id="paso-prueba">Cambias precios, fotos y la tasa del día desde tu panel, y la compartes con tus clientes.</p></li>
         <li><h3>Eliges tu plan y pagas</h3><p>Básico o Premium, por mes o por año. Reportas el pago en tu panel y lo confirmamos.</p></li>
       </ol>
     </section>
@@ -320,14 +332,14 @@ html { scroll-behavior: smooth; }
       <h2>Cómo pagas</h2>
       <div class="ld-pago">
         <div class="ld-pago-txt">
-          <p>Pagas en dólares o en bolívares a la tasa del día. Los datos para pagar están en tu panel, en <b>Mi suscripción</b>: los copias con un toque, pagas y reportas la referencia o la captura.</p>
+          <p id="pagar-txt">Pagas en dólares o en bolívares a la tasa del día. Los datos para pagar están en tu panel, en <b>Mi suscripción</b>: los copias con un toque, pagas y reportas la referencia o la captura.</p>
           <p>Lo revisamos y tu plan queda al día. Si pagas el año completo, te ahorras dos meses o más.</p>
           <p class="suave">¿Dudas con el pago? Escríbenos al <a data-wa href="#" target="_blank" rel="noopener"><span data-wa-visible>0414-474-1237</span></a>.</p>
         </div>
         <div class="recibo-ld">
           <h3>Formas de pago</h3>
           <ul id="metodos"></ul>
-          <p>Los montos en bolívares se calculan con la tasa del día.</p>
+          <p id="nota-bs">Los montos en bolívares se calculan con la tasa del día.</p>
         </div>
       </div>
     </section>
@@ -354,7 +366,7 @@ html { scroll-behavior: smooth; }
       <h2>Lo que cambias tú mismo</h2>
       <ul class="ld-lista">
         <li>Precios, fotos y descripciones de tus productos</li>
-        <li>La tasa del día, para mostrar los precios en bolívares</li>
+        <li id="li-tasa">La tasa del día, para mostrar los precios en bolívares</li>
         <li>Lo que se acabó hoy, con un toque</li>
         <li>Horario, dirección, redes y formas de pago</li>
         <li>Colores, letras y la mascota que baila</li>
@@ -383,6 +395,7 @@ html { scroll-behavior: smooth; }
         <details><summary>¿Puedo tener varias páginas?</summary><p>Con Premium tienes <span data-max>2</span> incluidas y puedes sumar más por <span data-extra>$10</span> al mes cada una: una por sucursal, marca o línea de productos, cada una con su enlace y su plantilla.</p></details>
         <details><summary>¿Sirve para barberías, consultorios y tiendas de ropa?</summary><p>Sí. Hay plantillas para comida, licorerías, boutiques, barberías, consultorios odontológicos y alquiler de lavadoras. Las de citas apartan la hora sola y la ves en tu panel.</p></details>
         <details><summary>¿Puedo llevar el inventario?</summary><p>Sí. En tu panel pones cuántas unidades tienes de cada producto (o de cada talla). Cada pedido las descuenta y lo que se acaba sale agotado.</p></details>
+        <details><summary>¿En qué países funciona?</summary><p>En Venezuela, Colombia, Panamá, Ecuador, El Salvador, Chile, Argentina, España y Estados Unidos. Tu página trabaja con la moneda y el código de teléfono de tu país; en Venezuela, también con los precios en bolívares a la tasa del BCV.</p></details>
         <details><summary>¿Puedo usar mi propio dominio?</summary><p>Sí. Si tienes o compras un dominio (por ejemplo minegocio.com), escríbenos y tu página se ve ahí.</p></details>
       </div>
     </section>

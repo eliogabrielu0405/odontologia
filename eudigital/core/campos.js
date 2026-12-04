@@ -10,6 +10,34 @@
   const nuevoId = (p) => (p || "c") + "-" + (++contadorId) + "-" + Math.random().toString(36).slice(2, 6);
   const FLECHA = '<svg class="flecha" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>';
 
+  /* País del negocio (EU.pais, core/util.js). Los textos de ayuda están escritos para Venezuela: en
+     otro país, «en dólares» y los montos de ejemplo ($20) pasan a su moneda (core/catalogos.js). */
+  EU.textoPais = function (t) {
+    const p = EU.pais;
+    if (!p || p.id === "VE" || typeof t !== "string") return t;
+    const x = K.textoDelPais(t, p);
+    if (x !== t && EU.idiomaComo) EU.idiomaComo(t, x, (s) => K.textoDelPais(s, p));
+    return x;
+  };
+  const TEXTOS_DEF = ["etiqueta", "ayuda", "placeholder", "placeholderA", "placeholderB", "texto"];
+  const delPais = new WeakMap();
+  function alPais(def) {
+    const p = EU.pais;
+    if (!p || p.id === "VE" || !def || typeof def !== "object") return def;
+    const c = delPais.get(def);
+    if (c && c._pais === p.id) return c;
+    const x = Object.assign({}, def, { _pais: p.id });
+    TEXTOS_DEF.forEach((k) => { if (typeof def[k] === "string") x[k] = EU.textoPais(def[k]); });
+    delPais.set(def, x);
+    return x;
+  }
+  // Donde el punto separa los miles (pesos y euros), «5.000» es cinco mil
+  const conMiles = () => !!EU.pais && (EU.pais.decimales === 0 || EU.pais.moneda === "EUR");
+  const leerNumero = (v) => {
+    const s = String(v == null ? "" : v).trim();
+    return conMiles() && /^-?\d{1,3}(\.\d{3})+$/.test(s) ? Number(s.replace(/\./g, "")) : EU.numero(s);
+  };
+
   /* ---------- Avisos y ventanas ---------- */
   let avisoT;
   EU.aviso = function (texto, mal) {
@@ -99,15 +127,18 @@
 
       telefono(def, obj) {
         const b = enlace(def, obj);
-        const inp = h("input", { class: "entrada num", type: "tel", inputmode: "tel", id: idDe(def), value: b.get() || "", maxlength: 20, placeholder: def.placeholder || "584141234567", autocomplete: "off" });
+        // Ejemplo con el código del país del negocio: 584141234567, 56912345678, 5491123456789…
+        const p = EU.pais || K.pais("VE");
+        const ejemplo = K.telefono(p.ejemploTel, p);
+        const inp = h("input", { class: "entrada num", type: "tel", inputmode: "tel", id: idDe(def), value: b.get() || "", maxlength: 20, placeholder: def.placeholder || ejemplo, autocomplete: "off" });
         const ver = h("p", { class: "equivale" });
         const el = caja(def, inp);
         el.insertBefore(ver, el.querySelector(".ayuda") || el.lastChild);
         const pintar = () => {
           const d = EU.soloNumeros(inp.value);
           if (!d) { ver.textContent = ""; return; }
-          if (d.startsWith("0")) { ver.textContent = "Quítale el 0 del principio y ponle el código del país. Ej: 58 414 1234567."; return; }
-          ver.textContent = "Los pedidos llegan a: +" + d + (d.startsWith("58") && d.length === 12 ? " (" + EU.telefonoVisible(d) + ")" : "");
+          if (d.startsWith("0")) { ver.textContent = "Quítale el 0 del principio y ponle el código del país. Ej: " + (p.id === "VE" ? "58 414 1234567" : p.prefijo + " " + ejemplo.slice(p.prefijo.length)) + "."; return; }
+          ver.textContent = "Los pedidos llegan a: " + (d.startsWith("58") && d.length === 12 ? "+" + d + " (" + EU.telefonoVisible(d) + ")" : EU.telefonoVisible(d));
         };
         inp.addEventListener("input", () => { b.set(EU.soloNumeros(inp.value)); pintar(); cambio(def); });
         inp.addEventListener("blur", () => { inp.value = EU.soloNumeros(inp.value); });
@@ -129,26 +160,35 @@
         return el;
       },
 
+      /* Un monto en la moneda del país del negocio: $8.50 (dólares), $8.500 (pesos, sin decimales),
+         8,50 € (euros). Con def.usd va siempre en dólares (lo que se le paga a Tiendo). */
       dinero(def, obj) {
         const b = enlace(def, obj);
-        const v0 = Number(b.get()) || 0;
-        const inp = h("input", { type: "text", inputmode: "decimal", id: idDe(def), value: v0.toFixed(2), autocomplete: "off" });
+        const p = EU.pais || K.pais("VE");
+        const enUsd = !!def.usd || p.moneda === "USD";
+        const pesos = !enUsd && p.decimales === 0, euros = !enUsd && p.moneda === "EUR";
+        const simbolo = enUsd ? (p.moneda === "USD" ? "$" : "US$") : p.simbolo;
+        const mostrar = (n) => { n = Number(n) || 0; return pesos ? String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ".") : euros ? n.toFixed(2).replace(".", ",") : n.toFixed(2); };
+        const leer = (v) => (enUsd ? EU.numero(v) : K.leerDinero(v, p));
+        const redondear = (n) => (pesos ? Math.round(n) : Math.round(n * 100) / 100);
+        const inp = h("input", { type: "text", inputmode: pesos ? "numeric" : "decimal", id: idDe(def), value: mostrar(b.get()), autocomplete: "off" });
         const equiv = h("p", { class: "equivale" });
+        // Los bolívares, solo en Venezuela
         const pintarBs = () => {
-          const t = Number(EU.obtener(raiz(), "tasa.valor")) || 0;
+          const t = p.bcv && !def.usd ? Number(EU.obtener(raiz(), "tasa.valor")) || 0 : 0;
           const n = Number(b.get()) || 0;
           equiv.textContent = t > 0 && n > 0 ? "Bs " + EU.fmtBs.format(n * t) + " con la tasa de hoy" : "";
         };
         inp.addEventListener("input", () => {
-          const n = EU.numero(inp.value);
+          const n = leer(inp.value);
           const ok = inp.value.trim() === "" || (Number.isFinite(n) && n >= 0);
           inp.setAttribute("aria-invalid", String(!ok));
-          if (ok) { b.set(inp.value.trim() === "" ? 0 : Math.round(n * 100) / 100); pintarBs(); cambio(def); }
+          if (ok) { b.set(inp.value.trim() === "" ? 0 : redondear(n)); pintarBs(); cambio(def); }
         });
-        inp.addEventListener("blur", () => { if (inp.getAttribute("aria-invalid") !== "true") inp.value = (Number(b.get()) || 0).toFixed(2); });
-        inp.addEventListener("focus", () => { if (Number(EU.numero(inp.value)) === 0) inp.select(); });
+        inp.addEventListener("blur", () => { if (inp.getAttribute("aria-invalid") !== "true") inp.value = mostrar(b.get()); });
+        inp.addEventListener("focus", () => { if (Number(leer(inp.value)) === 0) inp.select(); });
         pintarBs();
-        const el = caja(def, h("div", { class: "con-prefijo" }, h("span", {}, "$"), inp));
+        const el = caja(def, euros ? h("div", { class: "con-prefijo" }, inp, h("span", { class: "der" }, "€")) : h("div", { class: "con-prefijo" }, h("span", {}, simbolo), inp));
         el.insertBefore(equiv, el.querySelector(".ayuda") || el.lastChild);
         return el;
       },
@@ -158,7 +198,7 @@
         const inp = h("input", { type: "text", inputmode: def.decimal ? "decimal" : "numeric", id: idDe(def), value: String(b.get() == null ? "" : b.get()), autocomplete: "off" });
         const limitar = (n) => Math.min(def.max == null ? Infinity : def.max, Math.max(def.min == null ? -Infinity : def.min, n));
         inp.addEventListener("input", () => {
-          const n = EU.numero(inp.value);
+          const n = leerNumero(inp.value);
           const ok = Number.isFinite(n);
           inp.setAttribute("aria-invalid", String(!ok && inp.value.trim() !== ""));
           if (ok) { b.set(def.decimal ? n : Math.round(n)); cambio(def); }
@@ -623,6 +663,8 @@
           const a = items();
           if (def.maximo && a.length >= def.maximo) return;
           const it = EU.clonar(def.nuevo || {});
+          // El precio de muestra del elemento nuevo, en la moneda del país ($5 → $4.500 en Colombia)
+          if (EU.pais && EU.pais.factor !== 1) K.escalarPrecios(it, K.rutasDeCampos(def.campos), EU.pais);
           let id;
           do { id = (def.prefijoId || "i") + "-" + EU.claveAzar(5); } while (a.some((x) => x.id === id));
           it.id = id;
@@ -688,6 +730,7 @@
     }
 
     function campo(def, obj) {
+      def = alPais(def);
       const f = TIPOS[def.tipo];
       if (!f) return h("p", { class: "ayuda" }, "Campo desconocido: " + def.tipo);
       const el = f(def, obj);

@@ -99,6 +99,19 @@
     "Pasos": ["Steps", "Etapas", "Passaggi"],
     "Ir a": ["Go to", "Ir para", "Vai a"],
     "Precios en dólares": ["Prices in US dollars", "Preços em dólares", "Prezzi in dollari"],
+    "Las bandejas se arman con la pieza del día.": ["Platters are made with the catch of the day.", "As bandejas são montadas com o peixe do dia.", "I vassoi si compongono con il pesce del giorno."],
+    // Países y monedas (core/catalogos.js: cada página trabaja con la moneda de su país)
+    "dólares": ["US dollars", "dólares", "dollari"],
+    "pesos argentinos": ["Argentine pesos", "pesos argentinos", "pesos argentini"],
+    "pesos chilenos": ["Chilean pesos", "pesos chilenos", "pesos cileni"],
+    "pesos colombianos": ["Colombian pesos", "pesos colombianos", "pesos colombiani"],
+    "euros": ["euros", "euros", "euro"],
+    "España": ["Spain", "Espanha", "Spagna"],
+    "Estados Unidos": ["United States", "Estados Unidos", "Stati Uniti"],
+    "Panamá": ["Panama", "Panamá", "Panama"],
+    "Colombia": ["Colombia", "Colômbia", "Colombia"],
+    "Ecuador": ["Ecuador", "Equador", "Ecuador"],
+    "Chile": ["Chile", "Chile", "Cile"],
     "Pedidos": ["Orders", "Pedidos", "Ordini"],
     "Nuevo": ["New", "Novo", "Nuovo"],
     "De la casa": ["House special", "Da casa", "Della casa"],
@@ -432,13 +445,13 @@
     [/^Sabor de la casa para la mitad (\d)$/, ["House flavor for half $1", "Sabor da casa para a metade $1", "Gusto della casa per la metà $1"]],
     [/^(.+) agregada$/, ["$1 added", "$1 adicionada", "$1 aggiunta"]],
     [/^¡(.+) al pedido!$/, ["$1 added to your order!", "$1 no pedido!", "$1 nell'ordine!"]],
-    [/^Tu (.+) de (\$[\d.,]+) incluye (\d+) de aquí\. Cada uno de más suma (\$[\d.,]+)\.$/, ["Your $1 for $2 includes $3 from here. Each extra one adds $4.", "Sua $1 de $2 inclui $3 daqui. Cada um a mais soma $4.", "La tua $1 da $2 include $3 di questi. Ognuno in più costa $4."]],
-    [/^Tu (.+) de (\$[\d.,]+) incluye (\d+) de aquí\. Los demás no tienen costo\.$/, ["Your $1 for $2 includes $3 from here. The rest are free.", "Sua $1 de $2 inclui $3 daqui. Os demais não têm custo.", "La tua $1 da $2 include $3 di questi. Gli altri sono gratis."]],
-    [/^Cada uno suma (\$[\d.,]+)\.$/, ["Each one adds $1.", "Cada um soma $1.", "Ognuno costa $1."]],
-    [/^Cada uno de más suma (\$[\d.,]+)\.$/, ["Each extra one adds $1.", "Cada um a mais soma $1.", "Ognuno in più costa $1."]],
-    [/^(\$[\d.,]+) c\/u$/, ["$1 each", "$1 cada", "$1 l'uno"]],
+    [/^Tu (.+) de (\$[\d.,]+|[\d.,]+ €) incluye (\d+) de aquí\. Cada uno de más suma (\$[\d.,]+|[\d.,]+ €)\.$/, ["Your $1 for $2 includes $3 from here. Each extra one adds $4.", "Sua $1 de $2 inclui $3 daqui. Cada um a mais soma $4.", "La tua $1 da $2 include $3 di questi. Ognuno in più costa $4."]],
+    [/^Tu (.+) de (\$[\d.,]+|[\d.,]+ €) incluye (\d+) de aquí\. Los demás no tienen costo\.$/, ["Your $1 for $2 includes $3 from here. The rest are free.", "Sua $1 de $2 inclui $3 daqui. Os demais não têm custo.", "La tua $1 da $2 include $3 di questi. Gli altri sono gratis."]],
+    [/^Cada uno suma (\$[\d.,]+|[\d.,]+ €)\.$/, ["Each one adds $1.", "Cada um soma $1.", "Ognuno costa $1."]],
+    [/^Cada uno de más suma (\$[\d.,]+|[\d.,]+ €)\.$/, ["Each extra one adds $1.", "Cada um a mais soma $1.", "Ognuno in più costa $1."]],
+    [/^(\$[\d.,]+|[\d.,]+ €) c\/u$/, ["$1 each", "$1 cada", "$1 l'uno"]],
     [/^Arepa con (.+)$/, ["Arepa with $1", "Arepa com $1", "Arepa con $1"]],
-    [/^Total (\$[\d.,]+)$/, ["Total $1", "Total $1", "Totale $1"]],
+    [/^Total (\$[\d.,]+|[\d.,]+ €)$/, ["Total $1", "Total $1", "Totale $1"]],
     [/^Se abrió WhatsApp con tu pedido\. Si no se abrió, cópialo y envíalo al (.+)\.$/, ["WhatsApp opened with your order. If it didn't, copy it and send it to $1.", "O WhatsApp abriu com seu pedido. Se não abriu, copie e envie para $1.", "WhatsApp si è aperto con il tuo ordine. Se non si è aperto, copialo e invialo al $1."]],
     [/^Agrega al menos una (.+) o una bebida\.$/, ["Add at least one $1 or a drink.", "Adicione pelo menos uma $1 ou uma bebida.", "Aggiungi almeno una $1 o una bevanda."]],
     [/^Resultados para “(.+)”$/, ["Results for “$1”", "Resultados para “$1”", "Risultati per “$1”"]],
@@ -453,13 +466,13 @@
     [/^Cupón (\S+) \((.+)\)$/, ["Coupon $1 ($2)", "Cupom $1 ($2)", "Coupon $1 ($2)"]],
     [/^Descuento (.+)$/, ["Discount $1", "Desconto $1", "Sconto $1"]],
     [/^aplicado: (.+)$/, ["applied: $1", "aplicado: $1", "applicato: $1"]],
-    [/^aplica en pedidos desde (\$[\d.,]+)\. Te faltan (\$[\d.,]+)\.$/, ["applies to orders from $1. You need $2 more.", "vale para pedidos a partir de $1. Faltam $2.", "vale per ordini da $1. Ti mancano $2."]],
-    [/^(.+?) de descuento en tu pedido(?: desde (\$[\d.,]+))?(?:, hasta el (.+))?$/, (m) => {
+    [/^aplica en pedidos desde (\$[\d.,]+|[\d.,]+ €)\. Te faltan (\$[\d.,]+|[\d.,]+ €)\.$/, ["applies to orders from $1. You need $2 more.", "vale para pedidos a partir de $1. Faltam $2.", "vale per ordini da $1. Ti mancano $2."]],
+    [/^(.+?) de descuento en tu pedido(?: desde (\$[\d.,]+|[\d.,]+ €))?(?:, hasta el (.+))?$/, (m) => {
       const [, cuanto, desde, hasta] = m;
       const t = [[" off your order", " from ", ", until "], [" de desconto no seu pedido", " a partir de ", ", até "], [" di sconto sul tuo ordine", " da ", ", fino al "]][COL[id]];
       return cuanto + t[0] + (desde ? t[1] + desde : "") + (hasta ? t[2] + hasta : "");
     }],
-    [/^El delivery cuesta (\$[\d.,]+)\.$/, ["Delivery costs $1.", "A entrega custa $1.", "La consegna costa $1."]],
+    [/^El delivery cuesta (\$[\d.,]+|[\d.,]+ €)\.$/, ["Delivery costs $1.", "A entrega custa $1.", "La consegna costa $1."]],
     [/^El delivery depende de la distancia: (.+)\.$/, (m) => {
       const h = ["up to ", "até ", "fino a "][COL[id]];
       return ["Delivery depends on the distance: ", "A entrega depende da distância: ", "La consegna dipende dalla distanza: "][COL[id]] + m[1].replace(/hasta /g, h) + ".";
@@ -476,6 +489,10 @@
     [/^Quedan (\d+) en talla (.+)\.$/, ["$1 left in size $2.", "Restam $1 no tamanho $2.", "Ne restano $1 nella taglia $2."]],
     [/^Queda 1 en talla (.+)\.$/, ["1 left in size $1.", "Resta 1 no tamanho $1.", "Ne resta 1 nella taglia $1."]],
     [/^(.+) talla (\S+)$/, ["$1 size $2", "$1 tamanho $2", "$1 taglia $2"]],
+    // Países: la moneda y el teléfono de ejemplo del país del negocio
+    [/^Precios en ([^.·]+)(\.?)$/, ["Prices in $1$2", "Preços em $1$2", "Prezzi in $1$2"]],
+    [/^Escribe tu teléfono completo, por ejemplo ([\d ]+)\.$/, ["Enter your full phone number, e.g. $1.", "Escreva seu telefone completo, por exemplo $1.", "Scrivi il tuo numero completo, ad esempio $1."]],
+    [/^Ej: (.+)$/, ["E.g. $1", "Ex.: $1", "Es.: $1"]],
   ];
 
   /* ---------- Traducir un texto ---------- */
@@ -516,6 +533,12 @@
     Object.assign(D, dic || {});
     (patrones || []).forEach((x) => P.push(x));
     if (id !== "es" && EU.traducirPagina && document.body) EU.traducirPagina(document.body);
+  };
+  /* Un texto armado a partir de otro (los textos de Venezuela llevados a otro país, core/catalogos.js):
+     se traduce como el original, con el mismo cambio hecho en cada idioma. */
+  EU.idiomaComo = function (original, nuevo, cambiar) {
+    if (id === "es" || original === nuevo || D[nuevo] || !D[original]) return;
+    D[nuevo] = D[original].map((x) => (typeof x === "string" ? cambiar(x) : x));
   };
   // La columna del idioma actual en el diccionario (0 inglés, 1 portugués, 2 italiano)
   EU.idiomaCol = COL[id];

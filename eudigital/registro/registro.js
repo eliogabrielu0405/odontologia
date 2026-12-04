@@ -9,13 +9,25 @@
   const app = document.getElementById("app");
   const ORDEN = ["pizzeria", "arepera", "burgers", "delicias", "sushi", "boutique", "licoreria", "consultorio", "barberia", "lavadoras"];
   const PL = window.EU_PLANTILLAS || {};
+  const K = window.EU_CATALOGOS;
   const params = new URLSearchParams(location.search);
   const WA = EU.soloNumeros(C.whatsappMarca);
   const waEU = (texto) => "https://wa.me/" + WA + "?text=" + encodeURIComponent(texto);
   let planes = EU.planes.leer();
   // Si viene de "Mira tu negocio aquí" en la portada, el nombre llega ya escrito
   const nombreTraido = String(params.get("nombre") || "").replace(/[\u0000-\u001f\u007f]/g, "").replace(/\s+/g, " ").trim().slice(0, 80);
-  const d = { plantilla: ORDEN.includes(params.get("plantilla")) ? params.get("plantilla") : "", nombre: nombreTraido, usuario: EU.slug(nombreTraido), whatsapp: "", contacto: "", clave: "", codigo: "" };
+  /* País del negocio: el que llega en el enlace (?pais=) o el que eligió en la portada; si no, el de la
+     zona horaria de su teléfono. Con él trabaja su página: la moneda, el código del WhatsApp y la hora. */
+  const zonaTel = (() => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || ""; } catch (_) { return ""; } })();
+  const esPais = (x) => K.paises.some((p) => p.id === x);
+  const paisInicial = (() => {
+    const q = String(params.get("pais") || "").toUpperCase();
+    if (esPais(q)) return q;
+    try { const g = localStorage.getItem("eu:pais"); if (esPais(g)) return g; } catch (_) { /* sin almacenamiento */ }
+    return K.paisPorZona(zonaTel) || "VE";
+  })();
+  const d = { plantilla: ORDEN.includes(params.get("plantilla")) ? params.get("plantilla") : "", nombre: nombreTraido, usuario: EU.slug(nombreTraido), whatsapp: "", contacto: "", clave: "", codigo: "",
+    pais: paisInicial, zona: K.zonaDe(paisInicial, zonaTel) };
   // Código de creador: llega en el enlace (?codigo=) o desde la portada, y se recuerda en la pestaña
   const limpiarCodigo = (t) => String(t || "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 20);
   try { d.codigo = limpiarCodigo(params.get("codigo") || params.get("ref") || sessionStorage.getItem("eu:codigo")); if (d.codigo) sessionStorage.setItem("eu:codigo", d.codigo); } catch (_) { d.codigo = limpiarCodigo(params.get("codigo")); }
@@ -29,14 +41,17 @@
     if (b) {
       ["plantilla", "nombre", "usuario", "whatsapp", "contacto", "codigo"].forEach((k) => { if (typeof b[k] === "string" && b[k]) d[k] = b[k]; });
       if (b.usuarioTocado) usuarioTocado = true;
+      if (esPais(b.pais)) { d.pais = b.pais; d.zona = K.zonaDe(b.pais, b.zona); }
     }
   } catch (_) { /* sin almacenamiento */ }
   const cambiarIdioma = (nuevo) => {
-    try { sessionStorage.setItem(BORRADOR, JSON.stringify({ plantilla: d.plantilla, nombre: d.nombre, usuario: d.usuario, whatsapp: d.whatsapp, contacto: d.contacto, codigo: d.codigo, usuarioTocado })); } catch (_) { /* sin almacenamiento */ }
+    try { sessionStorage.setItem(BORRADOR, JSON.stringify({ plantilla: d.plantilla, nombre: d.nombre, usuario: d.usuario, whatsapp: d.whatsapp, contacto: d.contacto, codigo: d.codigo, pais: d.pais, zona: d.zona, usuarioTocado })); } catch (_) { /* sin almacenamiento */ }
     EU.idiomaCambiar(nuevo);
   };
+  // Los precios de los planes van en dólares: «US$» donde el $ es de los pesos o se paga en euros
+  EU.ponerPais(d.pais, d.zona);
 
-  const telefono = (t) => { let n = EU.soloNumeros(t); if (/^0[24]\d{9}$/.test(n)) n = "58" + n.slice(1); return n; };
+  const telefono = (t) => K.telefono(t, d.pais);
   const usuarioValido = (u) => /^[a-z0-9][a-z0-9-]{1,38}[a-z0-9]$/.test(u);
   const dias = () => planes.diasPrueba + (planes.diasPrueba === 1 ? " día" : " días");
 
@@ -105,9 +120,35 @@
     const nombre = h("input", { class: "entrada", type: "text", maxlength: 80, autocomplete: "organization", placeholder: "Ej: Arepera Doña Rosa" });
     const usuario = h("input", { class: "entrada", type: "text", maxlength: 40, autocomplete: "username", autocapitalize: "none", spellcheck: false, placeholder: "Ej: arepera-rosa" });
     nombre.value = d.nombre; usuario.value = d.usuario;
-    const whatsapp = h("input", { class: "entrada", type: "tel", inputmode: "tel", autocomplete: "tel", maxlength: 22, placeholder: "Ej: 0414 123 4567" });
+    const whatsapp = h("input", { class: "entrada", type: "tel", inputmode: "tel", autocomplete: "tel", maxlength: 22, placeholder: "Ej: " + K.pais(d.pais).ejemploTel });
     const contacto = h("input", { class: "entrada", type: "text", maxlength: 80, autocomplete: "name" });
     whatsapp.value = d.whatsapp; contacto.value = d.contacto;
+
+    /* El país (y la zona horaria, en los países que tienen varias) */
+    const selPais = h("select", { class: "entrada", autocomplete: "country" }, K.paises.map((p) => h("option", { value: p.id }, K.nombrePais(p))));
+    selPais.value = d.pais;
+    const selZona = h("select", { class: "entrada" });
+    const notaPais = h("p", { class: "ayuda", id: "a-pais" });
+    let cajaZona;
+    function pintarPais() {
+      const p = K.pais(d.pais);
+      notaPais.textContent = p.bcv ? "Tu página muestra los precios en dólares y en bolívares, con la tasa del BCV de cada día."
+        : "Tu página trabaja en " + p.monedaNombre + " (" + p.moneda + "). Lo puedes cambiar después.";
+      whatsapp.placeholder = "Ej: " + p.ejemploTel;
+      selZona.replaceChildren(...(p.zonas || []).map(([id, nombre]) => h("option", { value: id }, nombre)));
+      if (p.zonas) selZona.value = d.zona;
+      if (cajaZona) cajaZona.hidden = !p.zonas;
+    }
+    selPais.addEventListener("change", () => {
+      d.pais = selPais.value;
+      d.zona = K.zonaDe(d.pais, zonaTel);
+      EU.ponerPais(d.pais, d.zona);
+      try { localStorage.setItem("eu:pais", d.pais); } catch (_) { /* sin almacenamiento */ }
+      pintarPais(); pintarLetra();
+      // Si ya escribió el WhatsApp, se vuelve a revisar con el código del país nuevo
+      if (refs.whatsapp) { refs.whatsapp.entrada.removeAttribute("aria-invalid"); refs.whatsapp.err.hidden = true; }
+    });
+    selZona.addEventListener("change", () => { d.zona = K.zonaDe(d.pais, selZona.value); EU.ponerPais(d.pais, d.zona); });
     const codigo = h("input", { class: "entrada", type: "text", maxlength: 20, autocomplete: "off", autocapitalize: "characters", spellcheck: false, placeholder: "Ej: MARIA10", style: "text-transform:uppercase" });
     codigo.value = d.codigo;
     const notaCodigo = h("p", { class: "ayuda", id: "a-codigo" }, "Si un creador te recomendó, escribe su código y tienes descuento en tus pagos.");
@@ -190,6 +231,8 @@
           EU.selectorIdiomas ? h("div", { class: "campo" }, h("span", { class: "etq", style: "font-weight:700" }, "El idioma de tu panel"),
             EU.selectorIdiomas({ alCambiar: cambiarIdioma }),
             h("p", { class: "ayuda" }, "Tu panel y los avisos te salen en este idioma. Lo puedes cambiar después.")) : null,
+          campo("pais", "País de tu negocio", selPais, notaPais),
+          cajaZona = campo("zona", "Zona horaria", selZona, "Para tu horario de atención, tus reportes del día y tu agenda."),
           campo("nombre", "Nombre del negocio", nombre),
           campo("usuario", "Usuario", usuario, h("div", { style: "display:flex;flex-direction:column;gap:6px" }, estado, enlace, h("p", { class: "ayuda", id: "a-usuario" }, "Con este usuario entras a tu panel y es el final del enlace de tu página."))),
           campo("whatsapp", "WhatsApp donde recibes los pedidos", whatsapp, "Ahí te llega cada pedido. Lo puedes cambiar después."),
@@ -210,14 +253,13 @@
       if (!d.plantilla) faltas.push(["plantilla", "Elige una plantilla."]);
       if (d.nombre.trim().length < 2) faltas.push(["nombre", "Escribe el nombre de tu negocio."]);
       if (!usuarioValido(d.usuario)) faltas.push(["usuario", "El usuario lleva de 3 a 40 letras minúsculas, números o guiones."]);
-      const tel = telefono(d.whatsapp);
-      if (tel.length < 10 || tel.length > 15) faltas.push(["whatsapp", "Escribe tu WhatsApp completo. Ej: 0414 123 4567."]);
+      if (!K.telefonoCompleto(telefono(d.whatsapp), d.pais)) faltas.push(["whatsapp", "Escribe tu WhatsApp completo. Ej: " + K.pais(d.pais).ejemploTel + "."]);
       if (d.clave.length < 8) faltas.push(["clave", "La contraseña debe tener al menos 8 letras o números."]);
       return faltas;
     }
     function campoDeMensaje(m) {
       m = String(m || "").toLowerCase();
-      return m.includes("whatsapp") ? "whatsapp" : m.includes("contraseña") ? "clave" : m.includes("usuario") ? "usuario" : m.includes("nombre") ? "nombre" : m.includes("plantilla") ? "plantilla" : m.includes("código") ? "codigo" : "";
+      return m.includes("whatsapp") ? "whatsapp" : m.includes("contraseña") ? "clave" : m.includes("usuario") ? "usuario" : m.includes("nombre") ? "nombre" : m.includes("plantilla") ? "plantilla" : m.includes("código") ? "codigo" : m.includes("país") ? "pais" : "";
     }
 
     form.addEventListener("submit", async (e) => {
@@ -239,7 +281,9 @@
         await api.rpc("eu_registrarse", {
           p_usuario: usuarioFinal, p_clave: d.clave, p_nombre: d.nombre.trim(), p_plantilla: d.plantilla,
           p_whatsapp: telefono(d.whatsapp), p_contacto: d.contacto.trim() || null, p_codigo: d.codigo || null,
+          p_pais: d.pais, p_zona: d.zona,
         });
+        try { localStorage.setItem("eu:pais", d.pais); } catch (_) { /* sin almacenamiento */ }
       } catch (err) {
         const texto = err.status === 404 ? "El registro todavía no está disponible. Escríbenos por WhatsApp y te creamos tu página." : err.message || "No se pudo crear tu página. Intenta de nuevo.";
         const id = campoDeMensaje(texto);
@@ -249,7 +293,7 @@
         return;
       }
       boton.textContent = "Abriendo tu panel";
-      if (EU.medir) EU.medir.evento("registro", { plantilla: d.plantilla });
+      if (EU.medir) EU.medir.evento("registro", { plantilla: d.plantilla, pais: d.pais });
       try {
         await api.entrar(usuarioFinal, d.clave);
         const campana = EU.medir ? EU.medir.campana() : "";
@@ -268,7 +312,7 @@
       titulo.textContent = "Crea tu página y pruébala " + dias() + " gratis";
       sub.textContent = "Eliges una plantilla, pones los datos de tu negocio y tu página queda en línea de una vez, con su menú de muestra listo para que lo cambies. Sin tarjeta.";
     };
-    pintarTitulo(); pintarLetra(); pintarEnlace(); pintarVista();
+    pintarTitulo(); pintarLetra(); pintarEnlace(); pintarVista(); pintarPais();
     if (d.usuario) revisarUsuario();
     app.replaceChildren(h("div", { class: "rg" }, cabecera(),
       h("main", {},

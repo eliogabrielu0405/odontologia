@@ -18,8 +18,21 @@
   EU.miniatura = (u) => { const x = EU.url(u); return RE_GRANDE.test(x) ? x.replace(RE_GRANDE, "-p.$1") : x; };
   EU.color = (h) => (K && K.color.valido(h)) || "";
   EU.soloNumeros = (s) => String(s || "").replace(/\D+/g, "");
+  /* País del negocio (core/catalogos.js): su moneda, el código de su teléfono y su zona horaria. El
+     panel lo pone al abrir la página del cliente (EU.ponerPais); mientras tanto, Venezuela. */
+  EU.ponerPais = function (id, zona) {
+    EU.pais = K.pais(id);
+    EU.zona = K.zonaDe(EU.pais, zona);
+    return EU.pais;
+  };
+  EU.ponerPais("VE");
   EU.fmtBs = new Intl.NumberFormat("es-VE", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-  EU.usd = (n) => "$" + (Number(n) || 0).toFixed(2);
+  // Dinero del negocio, en la moneda de su país: $8.50, $8.500 (pesos), 8,50 €
+  EU.usd = (n) => K.dinero(n, EU.pais);
+  EU.dinero = EU.usd;
+  EU.leerDinero = (v) => K.leerDinero(v, EU.pais);
+  // Lo que se le paga a Tiendo va siempre en dólares («US$» donde el $ es de los pesos)
+  EU.dolares = (n) => (EU.pais.moneda !== "USD" ? "US$" : "$") + (Number(n) || 0).toFixed(2);
   EU.numero = (v) => {
     // Acepta "3,50", "3.50", "1.234,56" y "1,234.56"
     let s = String(v == null ? "" : v).trim().replace(/[^\d.,-]/g, "");
@@ -35,12 +48,9 @@
     const ap = a >= 12 ? "pm" : "am", hh = a % 12 || 12;
     return hh + (b ? ":" + String(b).padStart(2, "0") : "") + " " + ap;
   };
-  EU.telefonoVisible = (w) => {
-    w = EU.soloNumeros(w);
-    return w.startsWith("58") && w.length === 12 ? "0" + w.slice(2, 5) + "-" + w.slice(5) : w;
-  };
+  EU.telefonoVisible = (w) => K.telefonoVisible(w);
 
-  /* Fechas: el negocio vive en Venezuela, así que "hoy" es hoy en Caracas */
+  /* Fechas: "hoy" es hoy donde está el negocio (EU.zona: Caracas, Santiago, Madrid…) */
   // Tasa del BCV de hoy (api/tasa.js, compartida por todos). Se recuerda 20 minutos en la pestaña.
   EU.pedirTasaBCV = function () {
     try { const g = JSON.parse(sessionStorage.getItem("eu:tasa-bcv") || "null"); if (g && g.valor > 0 && Date.now() - g.t < 20 * 60000) return Promise.resolve(g); } catch (_) { /* nada */ }
@@ -51,18 +61,38 @@
       return t;
     }).catch(() => null);
   };
-  EU.hoyISO = () => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Caracas" }).format(new Date());
+  EU.hoyISO = () => new Intl.DateTimeFormat("en-CA", { timeZone: EU.zona }).format(new Date());
+  // Día (AAAA-MM-DD) en la zona del negocio de un momento cualquiera
+  EU.diaDe = (momento) => new Intl.DateTimeFormat("en-CA", { timeZone: EU.zona }).format(new Date(momento));
+  // Minutos que la zona del negocio está adelante (+) o atrás (-) de UTC en ese momento (con horario de verano)
+  EU.desfase = function (momento) {
+    const d = new Date(momento == null ? Date.now() : momento);
+    const x = {};
+    new Intl.DateTimeFormat("en-US", { timeZone: EU.zona, hourCycle: "h23", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" })
+      .formatToParts(d).forEach((p) => { x[p.type] = p.value; });
+    const enZona = Date.UTC(+x.year, +x.month - 1, +x.day, +x.hour % 24, +x.minute);
+    return Math.round((enZona - (d.getTime() - d.getUTCSeconds() * 1000 - d.getUTCMilliseconds())) / 60000);
+  };
+  // El instante en que empieza ese día (AAAA-MM-DD) en la zona del negocio
+  EU.inicioDia = function (iso) {
+    const [y, m, d] = String(iso).slice(0, 10).split("-").map(Number);
+    const medianoche = Date.UTC(y, m - 1, d);
+    let t = medianoche - EU.desfase(medianoche) * 60000;
+    t = medianoche - EU.desfase(t) * 60000; // por si ese día cambia la hora
+    return new Date(t);
+  };
   EU.fecha = (iso, conAnio) => {
     if (!iso) return "";
-    const d = new Date(String(iso).length === 10 ? iso + "T12:00:00" : iso);
+    const soloDia = String(iso).length === 10;
+    const d = new Date(soloDia ? iso + "T12:00:00Z" : iso);
     if (Number.isNaN(d.getTime())) return "";
-    return d.toLocaleDateString("es-VE", { day: "numeric", month: "long", year: conAnio ? "numeric" : undefined, timeZone: "America/Caracas" });
+    return d.toLocaleDateString("es-VE", { day: "numeric", month: "long", year: conAnio ? "numeric" : undefined, timeZone: soloDia ? "UTC" : EU.zona });
   };
   EU.fechaHora = (iso) => {
     const d = new Date(iso);
     if (Number.isNaN(d.getTime())) return "";
-    return d.toLocaleDateString("es-VE", { day: "numeric", month: "short", timeZone: "America/Caracas" }) + ", " +
-      d.toLocaleTimeString("es-VE", { hour: "numeric", minute: "2-digit", timeZone: "America/Caracas" });
+    return d.toLocaleDateString("es-VE", { day: "numeric", month: "short", timeZone: EU.zona }) + ", " +
+      d.toLocaleTimeString("es-VE", { hour: "numeric", minute: "2-digit", timeZone: EU.zona });
   };
   EU.diasHasta = (iso) => {
     if (!iso) return null;

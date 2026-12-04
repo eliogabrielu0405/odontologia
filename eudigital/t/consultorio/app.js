@@ -443,8 +443,10 @@ EU.alListo(function (sitio) {
 
     // 5. Datos del paciente
     refsCita.nombre = h("input", { class: "entrada", id: "c-nombre", type: "text", autocomplete: "name", maxlength: 80, placeholder: tr("Nombre y apellido"), value: g.nombre || recordado.nombre || "" });
-    refsCita.telefono = h("input", { class: "entrada", id: "c-telefono", type: "tel", inputmode: "tel", autocomplete: "tel", maxlength: 20, placeholder: tr("Ej: 0414 123 4567"), value: g.telefono || "" });
-    refsCita.cedula = CITA.cedula !== false ? h("input", { class: "entrada", id: "c-cedula", type: "text", inputmode: "numeric", autocomplete: "off", maxlength: 12, placeholder: tr("Ej: 12345678"), value: g.cedula || "" }) : null;
+    // El teléfono y el documento de identidad como se usan en el país del consultorio (EU.pais)
+    refsCita.telefono = h("input", { class: "entrada", id: "c-telefono", type: "tel", inputmode: "tel", autocomplete: "tel", maxlength: 20, placeholder: tr("Ej: " + EU.pais.ejemploTel), value: g.telefono || "" });
+    refsCita.cedula = CITA.cedula !== false ? h("input", { class: "entrada", id: "c-cedula", type: "text", inputmode: EU.pais.docNumerico ? "numeric" : "text", autocomplete: "off",
+      maxlength: EU.pais.docNumerico ? 12 : 20, placeholder: tr("Ej: " + EU.pais.docEjemplo), value: g.cedula || "" }) : null;
     refsCita.nota = h("textarea", { class: "entrada", id: "c-nota", maxlength: 300, placeholder: tr("Ej: me duele una muela del lado derecho") });
     if (cita.notaExtra) refsCita.nota.value = cita.notaExtra;
     const primera = h("div", { class: "segmento", role: "group", "aria-label": tr("¿Es tu primera vez con nosotros?") },
@@ -459,7 +461,7 @@ EU.alListo(function (sitio) {
       h("div", { class: "paso" }, h("p", { class: "paso-t" }, h("span", { class: "n" }, String(n++)), tr("Tus datos")),
         h("div", { class: "campo" }, h("label", { for: "c-nombre" }, tr("Nombre del paciente")), refsCita.nombre),
         h("div", { class: "campo" }, h("label", { for: "c-telefono" }, tr("Teléfono (WhatsApp)")), refsCita.telefono),
-        refsCita.cedula ? h("div", { class: "campo" }, h("label", { for: "c-cedula" }, tr("Cédula")), refsCita.cedula) : null,
+        refsCita.cedula ? h("div", { class: "campo" }, h("label", { for: "c-cedula" }, tr(EU.pais.documento)), refsCita.cedula) : null,
         h("div", { class: "campo" }, h("span", { class: "lb" }, tr("¿Es tu primera vez con nosotros?")), primera),
         h("div", { class: "campo" }, h("label", { for: "c-nota" }, tr("Nota para el doctor"), " ", h("span", { class: "opc" }, tr("(opcional)"))), refsCita.nota)),
       refsCita.resumen);
@@ -521,7 +523,7 @@ EU.alListo(function (sitio) {
     if (cita.apartada) m += "✅ *Ya aparté esta hora en la agenda de la página.*\n\n";
     m += "*Paciente:* " + limpiar(refsCita.nombre.value, 80) + "\n";
     if (limpiar(refsCita.telefono && refsCita.telefono.value, 20)) m += "*Teléfono:* " + limpiar(refsCita.telefono.value, 20) + "\n";
-    if (refsCita.cedula && limpiar(refsCita.cedula.value, 14)) m += "*Cédula:* " + limpiar(refsCita.cedula.value, 14) + "\n";
+    if (refsCita.cedula && limpiar(refsCita.cedula.value, 20)) m += "*" + EU.pais.documento + ":* " + limpiar(refsCita.cedula.value, 20) + "\n";
     if (cita.primera) m += "*Primera vez:* " + (cita.primera === "si" ? "Sí" : "No") + "\n";
     m += "*Motivo:* " + nombreTrat(cita.trat) + (t ? " (" + (t.desde ? "desde " : "") + usd(precio(t)) + ")" : "") + "\n";
     if (DOCS.length > 1) m += "*Con:* " + (doc ? doc.nombre : "Quien esté disponible") + "\n";
@@ -547,10 +549,15 @@ EU.alListo(function (sitio) {
     if (!cita.dia) { errorCita("No hay horas disponibles en los próximos días. Escríbenos por WhatsApp y te buscamos un espacio."); return true; }
     if (cita.hora == null) { errorCita("Elige la hora de tu cita."); refsCita.horas.scrollIntoView({ block: "center", behavior: sinMovimiento() ? "auto" : "smooth" }); return true; }
     if (limpiar(refsCita.nombre.value, 80).length < 3) { errorCita("Escribe el nombre del paciente.", refsCita.nombre); return true; }
-    if (refsCita.telefono.value.replace(/\D/g, "").length < 10) { errorCita("Escribe tu teléfono completo, por ejemplo 0414 123 4567.", refsCita.telefono); return true; }
-    if (refsCita.cedula) {
+    if (refsCita.telefono.value.replace(/\D/g, "").length < EU.pais.digitosTel) { errorCita("Escribe tu teléfono completo, por ejemplo " + EU.pais.ejemploTel + ".", refsCita.telefono); return true; }
+    if (refsCita.cedula && EU.pais.id === "VE") {
       const ced = limpiar(refsCita.cedula.value, 14).replace(/^[VEJvej][-\s.]*/, "").replace(/\./g, "");
       if (!/^\d{5,10}$/.test(ced)) { errorCita(ced ? "Revisa la cédula: escribe solo los números." : "Escribe la cédula del paciente.", refsCita.cedula); return true; }
+    } else if (refsCita.cedula) {
+      // DNI, RUT (con su K), DUI, NIE, pasaporte…: sin puntos, guiones ni espacios
+      const doc = limpiar(refsCita.cedula.value, 20).replace(/[\s.\-]/g, "");
+      const ok = EU.pais.docNumerico ? /^\d{5,12}$/.test(doc) : /^[0-9A-Za-z]{4,20}$/.test(doc);
+      if (!ok) { errorCita(!doc ? "Escribe el documento de identidad del paciente." : EU.pais.docNumerico ? "Revisa el documento: escribe solo los números." : "Revisa el documento de identidad del paciente.", refsCita.cedula); return true; }
     }
     return false;
   }
@@ -558,7 +565,7 @@ EU.alListo(function (sitio) {
     const t = buscar(cita.trat);
     EU.registrarPedido({ items: [{ nombre: "Cita: " + nombreTrat(cita.trat), cantidad: 1, precio: t ? precio(t) : 0 }], total: t ? precio(t) : 0, tipo: "Cita" });
     memoria.recordar({ nombre: refsCita.nombre.value });
-    guardar({ nombre: limpiar(refsCita.nombre.value, 80), telefono: limpiar(refsCita.telefono.value, 20), cedula: refsCita.cedula ? limpiar(refsCita.cedula.value, 14) : "" });
+    guardar({ nombre: limpiar(refsCita.nombre.value, 80), telefono: limpiar(refsCita.telefono.value, 20), cedula: refsCita.cedula ? limpiar(refsCita.cedula.value, 20) : "" });
   }
   function enviarCita(e) {
     if (faltaAlgo()) { e.preventDefault(); return; }
@@ -581,7 +588,7 @@ EU.alListo(function (sitio) {
         p_sitio: sitio.id, p_inicio: ini.toISOString(), p_fin: fin.toISOString(), p_recurso: cita.doc || "", p_recurso_nombre: doc ? doc.nombre : "",
         p_servicio: nombreTrat(cita.trat), p_cliente: limpiar(refsCita.nombre.value, 80), p_telefono: limpiar(refsCita.telefono.value, 20),
         p_nota: limpiar(refsCita.nota.value, 300), p_capacidad: CUPO,
-        p_datos: { cedula: refsCita.cedula ? limpiar(refsCita.cedula.value, 14) : "", primera: cita.primera, precio: t ? precio(t) : null, desde: !!(t && t.desde), minutos: duracionCita() },
+        p_datos: { cedula: refsCita.cedula ? limpiar(refsCita.cedula.value, 20) : "", primera: cita.primera, precio: t ? precio(t) : null, desde: !!(t && t.desde), minutos: duracionCita() },
       });
       cita.apartada = true;
       recordarPaciente();
@@ -803,6 +810,13 @@ EU.alListo(function (sitio) {
       "Escribe el nombre del paciente.": ["Enter the patient's name.", "Escreva o nome do paciente.", "Scrivi il nome del paziente."],
       "Escribe la cédula del paciente.": ["Enter the patient's ID number.", "Escreva o documento do paciente.", "Scrivi il documento del paziente."],
       "Revisa la cédula: escribe solo los números.": ["Check the ID: numbers only.", "Confira o documento: só números.", "Controlla il documento: solo numeri."],
+      // El documento de identidad en cada país (EU.pais.documento)
+      "DNI o NIE": ["DNI or NIE", "DNI ou NIE", "DNI o NIE"],
+      "Documento de identidad": ["ID document", "Documento de identidade", "Documento d'identità"],
+      "licencia o pasaporte": ["driver's license or passport", "carteira de motorista ou passaporte", "patente o passaporto"],
+      "Escribe el documento de identidad del paciente.": ["Enter the patient's ID document.", "Escreva o documento de identidade do paciente.", "Scrivi il documento d'identità del paziente."],
+      "Revisa el documento: escribe solo los números.": ["Check the ID: numbers only.", "Confira o documento: só números.", "Controlla il documento: solo numeri."],
+      "Revisa el documento de identidad del paciente.": ["Check the patient's ID document.", "Confira o documento de identidade do paciente.", "Controlla il documento d'identità del paziente."],
       "¡Solicitud lista!": ["Request ready!", "Pedido pronto!", "Richiesta pronta!"],
       "Te abrimos WhatsApp con tu solicitud. Envíala y te confirmamos la cita lo antes posible.": ["We opened WhatsApp with your request. Send it and we'll confirm your appointment as soon as possible.", "Abrimos o WhatsApp com seu pedido. Envie e confirmamos a consulta o quanto antes.", "Ti abbiamo aperto WhatsApp con la richiesta. Inviala e ti confermiamo la visita al più presto."],
       "Abrir WhatsApp otra vez": ["Open WhatsApp again", "Abrir o WhatsApp de novo", "Apri di nuovo WhatsApp"],
@@ -833,7 +847,7 @@ EU.alListo(function (sitio) {
       [/^Agendar con (.+)$/, ["Book with $1", "Agendar com $1", "Prenota con $1"]],
       [/^Foto (\d+)$/, ["Photo $1", "Foto $1", "Foto $1"]],
       [/^Ver foto (\d+)$/, ["View photo $1", "Ver foto $1", "Vedi foto $1"]],
-      [/^Desde (\$[\d.,]+.*)$/, ["From $1", "A partir de $1", "Da $1"]],
+      [/^Desde ((?:\$[\d.,]+|[\d.,]+ €).*)$/, ["From $1", "A partir de $1", "Da $1"]],
       [/^Ver tu presupuesto: (.+)$/, ["See your estimate: $1", "Ver seu orçamento: $1", "Vedi il tuo preventivo: $1"]],
       [/^Tasa del día: (.+)$/, ["Today's rate: $1", "Taxa do dia: $1", "Tasso del giorno: $1"]],
     ];

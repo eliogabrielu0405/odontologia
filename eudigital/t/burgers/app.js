@@ -321,7 +321,7 @@ EU.alListo(function (sitio) {
       ...(delivery() ? [`- Delivery - ${usd(delivery())}`] : []),
       ...ofertas.lineas(subtotal()),
       LINEA,
-      `*Total a pagar:* ${usd(total())} USD`,
+      `*Total a pagar:* ${EU.conMoneda(total())}`,
       ...EU.pagos.lineas(pago, total()),
       ...(tipo === "delivery" && !EU.costoDelivery() ? ["_(más costo de delivery)_"] : []),
       LINEA,

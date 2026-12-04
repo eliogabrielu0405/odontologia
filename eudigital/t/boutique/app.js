@@ -809,7 +809,7 @@ const normalizar = (t) => String(t).normalize('NFD').replace(/[̀-ͯ]/g, '').toL
 for (const p of PRODUCTOS) {
   p._texto = normalizar([p.nombre, nombreCategoria[p.categoria], p.descripcion, ...p.colores.map((c) => c.nombre), ...(p.etiquetas || [])].join(' '));
 }
-const precio = (n) => CONFIG.moneda + (Number.isInteger(n) ? String(n) : n.toFixed(2));
+const precio = (n) => (CONFIG.formatoPrecio ? CONFIG.formatoPrecio(n) : CONFIG.moneda + (Number.isInteger(n) ? String(n) : n.toFixed(2)));
 
 function leer(clave, def) { try { const v = localStorage.getItem(clave); return v ? JSON.parse(v) : def; } catch { return def; } }
 function guardar(clave, v) { try { localStorage.setItem(clave, JSON.stringify(v)); } catch { /* sin almacenamiento: no pasa nada */ } }

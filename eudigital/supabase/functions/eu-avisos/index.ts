@@ -30,6 +30,18 @@ const IDIOMAS = {
   it: { loc: "it-IT", cita: "Nuovo appuntamento: ", reserva: "Nuova prenotazione: ", alguien: "un cliente", con: "con ", activados: "Avvisi attivati", prueba: "Così ti arriverà ogni appuntamento prenotato sulla tua pagina." },
 };
 const idiomaDe = (id) => IDIOMAS[String(id || "").slice(0, 2)] || IDIOMAS.es;
+// Zona horaria del negocio (como eu_priv.zona_pais y core/catalogos.js): la que eligió si es de su país;
+// si no, la principal de su país. Las páginas sin país son de Venezuela.
+const ZONAS = {
+  VE: ["America/Caracas"], AR: ["America/Argentina/Buenos_Aires"], CL: ["America/Santiago"], CO: ["America/Bogota"],
+  EC: ["America/Guayaquil"], SV: ["America/El_Salvador"], ES: ["Europe/Madrid", "Atlantic/Canary"], PA: ["America/Panama"],
+  US: ["America/New_York", "America/Chicago", "America/Denver", "America/Phoenix", "America/Los_Angeles", "America/Puerto_Rico", "America/Anchorage", "Pacific/Honolulu"],
+};
+export const zonaDe = (pais, zona) => {
+  const z = ZONAS[String(pais || "VE").toUpperCase()] || ZONAS.VE;
+  return z.includes(String(zona || "")) ? String(zona) : z[0];
+};
+const PAISES = { VE: "Venezuela", AR: "Argentina", CL: "Chile", CO: "Colombia", EC: "Ecuador", SV: "El Salvador", ES: "España", US: "Estados Unidos", PA: "Panamá" };
 const SERVICIOS = /(^|\.)(fcm\.googleapis\.com|push\.services\.mozilla\.com|push\.apple\.com|notify\.windows\.com|push\.samsungosp\.com)$/;
 
 export const b64 = {
@@ -185,12 +197,13 @@ export async function atender(req) {
       const marcado = await db("eu_citas?id=eq." + id + "&avisado=is.null&select=id", { method: "PATCH", headers: { Prefer: "return=representation" }, body: JSON.stringify({ avisado: new Date().toISOString() }) });
       if (!marcado.length) return responder({ enviados: 0, repetido: true });
       const [s, cuenta] = await Promise.all([
-        db("eu_sitios?select=nombre,dueno,plantilla&id=eq." + c.sitio_id).then((f) => f[0]),
+        db("eu_sitios?select=nombre,dueno,plantilla,pais:contenido->negocio->>pais,zona:contenido->negocio->>zona&id=eq." + c.sitio_id).then((f) => f[0]),
         db("eu_cuentas?select=idioma&sitio_id=eq." + c.sitio_id).then((f) => f[0]),
       ]);
       if (!s || !s.dueno) return responder({ enviados: 0 });
       const L = idiomaDe(cuenta && cuenta.idioma);
-      const cuando = new Date(c.inicio).toLocaleString(L.loc, { weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit", timeZone: "America/Caracas" });
+      // La hora de la cita, en la zona horaria del negocio
+      const cuando = new Date(c.inicio).toLocaleString(L.loc, { weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit", timeZone: zonaDe(s.pais, s.zona) });
       const texto = [cuando, c.servicio, c.recurso_nombre ? L.con + c.recurso_nombre : ""].filter(Boolean).join(" · ");
       const subs = await db("eu_avisos?select=id,endpoint,p256dh,auth&rol=eq.dueno&user_id=eq." + s.dueno);
       const quien = String(c.cliente || "").trim().slice(0, 60) || L.alguien;
@@ -237,14 +250,14 @@ export async function atender(req) {
 
     if (b.accion === "registro") {
       // Solo la cuenta de quien llama, y solo si se registró sola desde la portada
-      const s = (await db("eu_sitios?select=id,nombre,slug,plantilla&principal=is.null&dueno=eq." + uid + "&limit=1"))[0];
+      const s = (await db("eu_sitios?select=id,nombre,slug,plantilla,pais:contenido->negocio->>pais&principal=is.null&dueno=eq." + uid + "&limit=1"))[0];
       if (!s) return responder({ error: "No encontramos tu cuenta" }, 404);
       const c = (await db("eu_cuentas?select=origen,aviso_alta,vence&sitio_id=eq." + s.id))[0];
       if (!c || c.origen !== "registro" || c.aviso_alta) return responder({ enviados: 0, repetido: true });
       const marcado = await db("eu_cuentas?sitio_id=eq." + s.id + "&aviso_alta=is.null&select=sitio_id", { method: "PATCH", headers: { Prefer: "return=representation" }, body: JSON.stringify({ aviso_alta: new Date().toISOString() }) });
       if (!marcado.length) return responder({ enviados: 0, repetido: true });
       const hasta = c.vence ? new Date(c.vence + "T12:00:00Z").toLocaleDateString("es-VE", { day: "numeric", month: "long", timeZone: "UTC" }) : "";
-      const texto = [PLANTILLAS[s.plantilla] || s.plantilla, "Usuario " + s.slug, hasta ? "Prueba gratis hasta el " + hasta : "Prueba gratis"].join(" · ");
+      const texto = [PLANTILLAS[s.plantilla] || s.plantilla, PAISES[String(s.pais || "VE").toUpperCase()] || "Venezuela", "Usuario " + s.slug, hasta ? "Prueba gratis hasta el " + hasta : "Prueba gratis"].join(" · ");
       const subs = await db("eu_avisos?select=id,endpoint,p256dh,auth&rol=eq.admin");
       return responder(await repartir(subs, { titulo: "Nuevo registro: " + s.nombre, texto, url: "/admin/#clientes", tag: "registro-" + s.id }));
     }

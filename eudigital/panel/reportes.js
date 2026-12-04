@@ -11,29 +11,39 @@
 (function () {
   "use strict";
   const EU = window.EU;
+  const K = window.EU_CATALOGOS;
   const h = EU.h;
   const tr = (x) => (EU.t ? EU.t(x) : x);
 
-  /* ---------- Fechas (Venezuela no cambia de hora: siempre UTC-4) ---------- */
-  const isoVE = (dia) => dia + "T00:00:00-04:00";
-  const hoyVE = () => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Caracas" }).format(new Date());
+  /* ---------- Fechas: los días y las horas son los de la zona del negocio (EU.zona, con su horario de verano) ---------- */
+  const inicio = (dia) => EU.inicioDia(dia).toISOString(); // el instante en que empieza ese día donde está el negocio
+  const hoyVE = () => EU.hoyISO();
   const sumarDias = (dia, n) => { const d = new Date(dia + "T12:00:00Z"); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
   const sumarMeses = (dia, n) => { const d = new Date(dia.slice(0, 8) + "01T12:00:00Z"); d.setUTCMonth(d.getUTCMonth() + n); return d.toISOString().slice(0, 10); };
   const locale = () => (EU.idioma && EU.idioma !== "es" && EU.idiomaInfo ? EU.idiomaInfo.locale : "es-VE");
   const fecha = (dia, op) => new Date(dia + "T12:00:00Z").toLocaleDateString(locale(), Object.assign({ timeZone: "UTC" }, op));
-  const diaDe = (iso) => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Caracas" }).format(new Date(iso));
+  const diaDe = (iso) => EU.diaDe(iso);
   const horaDe = (iso) => {
-    if (locale() === "es-VE" && EU.hora) return EU.hora(new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit", hour12: false, timeZone: "America/Caracas" }).format(new Date(iso)));
-    return new Date(iso).toLocaleTimeString(locale(), { hour: "numeric", minute: "2-digit", timeZone: "America/Caracas" });
+    if (locale() === "es-VE" && EU.hora) return EU.hora(new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit", hour12: false, timeZone: EU.zona }).format(new Date(iso)));
+    return new Date(iso).toLocaleTimeString(locale(), { hour: "numeric", minute: "2-digit", timeZone: EU.zona });
   };
   const horaCorta = (hh) => (EU.hora ? EU.hora(String(hh).padStart(2, "0") + ":00") : hh + ":00");
 
-  /* ---------- Números ---------- */
+  /* ---------- Números: en la moneda del país (dólares, pesos o euros); los bolívares, solo en Venezuela ---------- */
   const fmtUsd = new Intl.NumberFormat("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-  const dolares = (n) => "$" + fmtUsd.format(Number(n) || 0);
+  const enDolares = () => !EU.pais || EU.pais.moneda === "USD";
+  const dolares = (n) => (enDolares() ? "$" + fmtUsd.format(Number(n) || 0) : K.dinero(Number(n) || 0, EU.pais));
   const bolivares = (n) => "Bs " + EU.fmtBs.format(Number(n) || 0);
+  const conBs = () => !!(EU.pais && EU.pais.bcv);
   const entero = (n) => new Intl.NumberFormat(locale()).format(Number(n) || 0);
-  const compacto = (n) => (n >= 1000 ? (Math.round(n / 100) / 10).toLocaleString(locale()) + "k" : entero(Math.round(n)));
+  const compacto = (n) => (n >= 1e6 ? (Math.round(n / 1e5) / 10).toLocaleString(locale()) + "M" : n >= 1000 ? (Math.round(n / 100) / 10).toLocaleString(locale()) + "k" : entero(Math.round(n)));
+  // Monto corto para los ejes y la barra más alta: $1,2k, $3,5M, 1,2k €
+  const cortoDinero = (n) => (EU.pais && EU.pais.moneda === "EUR" ? compacto(n) + " €" : "$" + compacto(n));
+  // Símbolo para los títulos de columnas y botones: $ (dólares y pesos) o €
+  const simbolo = () => (EU.pais ? EU.pais.simbolo : "$");
+  // Nombre de la moneda en las columnas del Excel y el PDF: «Dólares» o el código (COP, CLP, ARS, EUR)
+  const nombreMoneda = () => (enDolares() ? "Dólares" : EU.pais.moneda);
+  const conCodigo = (t) => t + " (" + (enDolares() ? "$" : EU.pais.moneda) + ")";
   const escalaBonita = (max) => {
     if (!(max > 0)) return 1;
     const p = Math.pow(10, Math.floor(Math.log10(max))), m = max / p;
@@ -56,7 +66,7 @@
       const dow = new Date(ref + "T12:00:00Z").getUTCDay(); // la semana va de lunes a domingo
       desde = sumarDias(ref, -((dow + 6) % 7)); hasta = sumarDias(desde, 7); ant = sumarDias(desde, -7);
     } else { desde = ref.slice(0, 8) + "01"; hasta = sumarMeses(desde, 1); ant = sumarMeses(desde, -1); }
-    const d0 = Date.parse(isoVE(desde)), d1 = Date.parse(isoVE(hasta)), a0 = Date.parse(isoVE(ant)), ahora = Date.now();
+    const d0 = Date.parse(inicio(desde)), d1 = Date.parse(inicio(hasta)), a0 = Date.parse(inicio(ant)), ahora = Date.now();
     // Se compara con el mismo tramo del período anterior (hoy hasta esta hora contra ayer hasta esta hora)
     const corrido = Math.max(0, Math.min(d1, ahora) - d0);
     return { vista, ref, desde, hasta, ant, antHasta: new Date(Math.min(a0 + corrido, d0)).toISOString(), enCurso: ahora >= d0 && ahora < d1 };
@@ -86,8 +96,8 @@
     const c = S.repCache[clave];
     if (!forzar && c && Date.now() - c.t < (p.enCurso ? 45000 : 600000)) return c;
     const r = await ctx.api.rpc("eu_reporte", {
-      p_sitio: S.sitio.id, p_desde: isoVE(p.desde), p_hasta: isoVE(p.hasta), p_por: p.vista === "dia" ? "hora" : "dia",
-      p_ant_desde: isoVE(p.ant), p_ant_hasta: p.antHasta,
+      p_sitio: S.sitio.id, p_desde: inicio(p.desde), p_hasta: inicio(p.hasta), p_por: p.vista === "dia" ? "hora" : "dia",
+      p_ant_desde: inicio(p.ant), p_ant_hasta: p.antHasta,
     });
     const x = { r: r || {}, t: Date.now(), pedidos: c && !forzar ? c.pedidos : null };
     // En el día, la lista de pedidos va siempre (es el cierre); en la semana y el mes, al pedirla
@@ -97,7 +107,7 @@
   }
   async function traerPedidos(ctx, p) {
     return (await ctx.api.select("eu_pedidos", "select=id,creado,total,tipo,pago,items,estado,tasa&sitio_id=eq." + ctx.S.sitio.id +
-      "&creado=gte." + encodeURIComponent(isoVE(p.desde)) + "&creado=lt." + encodeURIComponent(isoVE(p.hasta)) + "&order=creado.desc&limit=3000")) || [];
+      "&creado=gte." + encodeURIComponent(inicio(p.desde)) + "&creado=lt." + encodeURIComponent(inicio(p.hasta)) + "&order=creado.desc&limit=3000")) || [];
   }
 
   /* ---------- Serie para la gráfica ---------- */
@@ -123,7 +133,7 @@
       // Que las etiquetas de abajo no queden vacías si el rango empieza en una hora impar
       if (out.length && !out.some((x) => x.etiqueta)) out[0].etiqueta = horaCorta(out[0].k);
     } else {
-      const dias = p.vista === "semana" ? 7 : Math.round((Date.parse(isoVE(p.hasta)) - Date.parse(isoVE(p.desde))) / 86400000);
+      const dias = p.vista === "semana" ? 7 : Math.round((Date.parse(inicio(p.hasta)) - Date.parse(inicio(p.desde))) / 86400000);
       for (let i = 0; i < dias; i++) {
         const d = sumarDias(p.desde, i), v = valores[d] || { t: 0, n: 0 }, num = Number(d.slice(8));
         const etiqueta = p.vista === "semana" ? fecha(d, { weekday: "short" }).replace(".", "") + " " + num
@@ -161,7 +171,7 @@
       const v = val(x), alto = max > 0 ? (v / tope) * 100 : 0;
       const col = h("button", { class: "rep-col" + (x.futuro ? " futuro" : ""), type: "button", "aria-label": x.largo + ": " + fmt(v) + (metrica === "n" ? "" : ", " + cuantos(x.n, w)) },
         v > 0 ? h("i", { style: "height:" + Math.max(1.5, alto) + "%" }) : null,
-        i === iMax ? h("span", { class: "rep-max", style: "bottom:calc(" + alto + "% + 4px)" }, metrica === "n" ? entero(v) : v >= 1000 ? "$" + compacto(v) : dolares(v)) : null);
+        i === iMax ? h("span", { class: "rep-max", style: "bottom:calc(" + alto + "% + 4px)" }, metrica === "n" ? entero(v) : v >= 1000 ? cortoDinero(v) : dolares(v)) : null);
       col.addEventListener("pointerenter", () => mostrar(x, col));
       col.addEventListener("focus", () => mostrar(x, col));
       col.addEventListener("click", () => mostrar(x, col));
@@ -170,7 +180,7 @@
     });
     marco.addEventListener("pointerleave", ocultar);
     cols.addEventListener("focusout", (e) => { if (!cols.contains(e.relatedTarget)) ocultar(); });
-    const ejeY = h("div", { class: "rep-ejey", "aria-hidden": "true" }, [1, 0.5, 0].map((f) => h("span", {}, metrica === "n" ? entero(tope * f) : "$" + compacto(tope * f))));
+    const ejeY = h("div", { class: "rep-ejey", "aria-hidden": "true" }, [1, 0.5, 0].map((f) => h("span", {}, metrica === "n" ? entero(tope * f) : cortoDinero(tope * f))));
     marco.append(ejeY, h("div", { class: "rep-plot" }, h("div", { class: "rep-rejilla", "aria-hidden": "true" }, h("i"), h("i"), h("i")), cols), h("span"), ejeX, tip);
     return marco;
   }
@@ -279,7 +289,7 @@
         // Gráfica
         const puntos = serieDe(ctx, p, r);
         const metr = h("div", { class: "segmento rep-metrica", role: "group", "aria-label": tr("Qué ver en la gráfica") },
-          [["t", w.ventas === "Ventas" ? "Ventas $" : "Valor $"], ["n", w.pedidos]].map(([id, t]) => h("button", { type: "button", "aria-pressed": String(R.metrica === id),
+          [["t", (w.ventas === "Ventas" ? "Ventas " : "Valor ") + simbolo()], ["n", w.pedidos]].map(([id, t]) => h("button", { type: "button", "aria-pressed": String(R.metrica === id),
             onclick: (e) => { R.metrica = id; const s = e.currentTarget.closest("section"); s.querySelector(".rep-graf").replaceWith(grafica(puntos, R.metrica, w)); s.querySelectorAll(".rep-metrica button").forEach((b, i) => b.setAttribute("aria-pressed", String(["t", "n"][i] === id))); } }, tr(t))));
         out.push(h("section", { class: "hoja" },
           h("div", { class: "hoja-fila" }, h("h2", {}, tr(p.vista === "dia" ? w.porHora : w.porDia)), metr),
@@ -292,7 +302,7 @@
         }));
         out.push(h("section", { class: "hoja" },
           h("div", { class: "hoja-cab" }, h("h2", {}, tr(p.vista === "dia" ? w.cierre : "Cómo te pagaron")),
-            h("p", {}, tr("Lo que suma cada forma de pago. Los bolívares usan la tasa del momento de cada pedido."))),
+            h("p", {}, tr(conBs() ? "Lo que suma cada forma de pago. Los bolívares usan la tasa del momento de cada pedido." : "Lo que suma cada forma de pago."))),
           filas(pagos, total),
           h("div", { class: "rep-total" }, h("b", {}, tr("Total")), h("span", {}, h("b", {}, dolares(total)), bs > 0 ? h("span", { class: "suave" }, bolivares(bs)) : null))));
         // Lo más vendido
@@ -307,7 +317,9 @@
       }
       // Pedidos con su estado
       out.push(seccionPedidos(p, d));
-      out.push(h("p", { class: "suave chico rep-nota" }, tr("Cuentan los pedidos que tus clientes mandaron desde tu página. Si uno no llegó a tu WhatsApp o se canceló, márcalo «No se concretó» y sale de las cuentas. Se guardan los productos, el total, la forma de pago y la tasa, no los datos del cliente.")));
+      out.push(h("p", { class: "suave chico rep-nota" }, tr(conBs()
+        ? "Cuentan los pedidos que tus clientes mandaron desde tu página. Si uno no llegó a tu WhatsApp o se canceló, márcalo «No se concretó» y sale de las cuentas. Se guardan los productos, el total, la forma de pago y la tasa, no los datos del cliente."
+        : "Cuentan los pedidos que tus clientes mandaron desde tu página. Si uno no llegó a tu WhatsApp o se canceló, márcalo «No se concretó» y sale de las cuentas. Se guardan los productos, el total y la forma de pago, no los datos del cliente.")));
       return out;
     }
 
@@ -409,42 +421,44 @@
     const S = ctx.S, w = palabras(S), r = d.r;
     const E = (v) => ({ v: tr(v), e: "encabezado" });
     const ESTADO = { nuevo: tr("Por atender"), listo: tr(w.listo), cancelado: tr("No se concretó") };
+    // Fuera de Venezuela no hay bolívares ni tasa: esas columnas no salen
+    const bsSi = conBs(), M = nombreMoneda(), Mc = enDolares() ? "$" : EU.pais.moneda;
     const resumen = [
       [{ v: S.nombre || S.sitio.nombre, e: "titulo" }],
       [tr("Reporte"), titulo(p)],
-      [tr("Generado"), new Date().toLocaleString(locale(), { timeZone: "America/Caracas" })],
+      [tr("Generado"), new Date().toLocaleString(locale(), { timeZone: EU.zona })],
       [],
       [E("Resumen"), E("Valor")],
-      [tr(w.ventas) + " ($)", { v: Number(r.total) || 0, e: "dinero" }],
-      [tr(w.ventas) + " (Bs)", { v: Math.round((Number(r.bs) || 0) * 100) / 100, e: "dinero" }],
+      [conCodigo(tr(w.ventas)), { v: Number(r.total) || 0, e: "dinero" }],
+      ...(bsSi ? [[tr(w.ventas) + " (Bs)", { v: Math.round((Number(r.bs) || 0) * 100) / 100, e: "dinero" }]] : []),
       [tr(w.pedidos), Number(r.pedidos) || 0],
-      [tr("Ticket promedio") + " ($)", { v: Number(r.pedidos) ? Math.round((Number(r.total) / Number(r.pedidos)) * 100) / 100 : 0, e: "dinero" }],
+      [conCodigo(tr("Ticket promedio")), { v: Number(r.pedidos) ? Math.round((Number(r.total) / Number(r.pedidos)) * 100) / 100 : 0, e: "dinero" }],
       [tr("Por atender"), Number(r.pendientes) || 0],
       [tr("No se concretaron"), Number(r.cancelados) || 0],
       [tr("Visitas"), Number(r.visitas) || 0],
       [],
-      [E("Forma de pago"), E(w.pedidos), E("Dólares"), E("Bolívares")],
-      ...(r.pagos || []).map((x) => [x.pago === "Sin indicar" ? tr("Sin indicar") : x.pago, Number(x.n) || 0, { v: Number(x.t) || 0, e: "dinero" }, { v: Math.round((Number(x.bs) || 0) * 100) / 100, e: "dinero" }]),
-      [{ v: tr("Total"), e: "negrita" }, Number(r.pedidos) || 0, { v: Number(r.total) || 0, e: "dineroNegrita" }, { v: Math.round((Number(r.bs) || 0) * 100) / 100, e: "dineroNegrita" }],
+      [E("Forma de pago"), E(w.pedidos), E(M), ...(bsSi ? [E("Bolívares")] : [])],
+      ...(r.pagos || []).map((x) => [x.pago === "Sin indicar" ? tr("Sin indicar") : x.pago, Number(x.n) || 0, { v: Number(x.t) || 0, e: "dinero" }, ...(bsSi ? [{ v: Math.round((Number(x.bs) || 0) * 100) / 100, e: "dinero" }] : [])]),
+      [{ v: tr("Total"), e: "negrita" }, Number(r.pedidos) || 0, { v: Number(r.total) || 0, e: "dineroNegrita" }, ...(bsSi ? [{ v: Math.round((Number(r.bs) || 0) * 100) / 100, e: "dineroNegrita" }] : [])],
       [],
-      [E(w.top), E("Cantidad"), E("Dólares")],
+      [E(w.top), E("Cantidad"), E(M)],
       ...(r.top || []).map((x) => [x.nombre, Number(x.cantidad) || 0, { v: Number(x.t) || 0, e: "dinero" }]),
       [],
-      [E("Cómo te piden"), E(w.pedidos), E("Dólares")],
+      [E("Cómo te piden"), E(w.pedidos), E(M)],
       ...(r.tipos || []).map((x) => [x.tipo === "Sin indicar" ? tr("Sin indicar") : x.tipo, Number(x.n) || 0, { v: Number(x.t) || 0, e: "dinero" }]),
       [],
-      [E(p.vista === "dia" ? "Hora" : "Día"), E(w.pedidos), E("Dólares")],
+      [E(p.vista === "dia" ? "Hora" : "Día"), E(w.pedidos), E(M)],
       ...serieDe(ctx, p, r).map((x) => [x.largo, x.n, { v: x.t, e: "dinero" }]),
     ];
     const ordenados = d.pedidos.slice().sort((a, b) => String(a.creado).localeCompare(String(b.creado)));
     const pedidos = [
-      [E("Fecha"), E("Hora"), E("Productos"), E("Artículos"), E("Entrega"), E("Forma de pago"), E("Estado"), E("Total $"), E("Tasa"), E("Total Bs")],
+      [E("Fecha"), E("Hora"), E("Productos"), E("Artículos"), E("Entrega"), E("Forma de pago"), E("Estado"), E("Total " + Mc), ...(bsSi ? [E("Tasa"), E("Total Bs")] : [])],
       ...ordenados.map((x) => [fecha(diaDe(x.creado), { day: "2-digit", month: "2-digit", year: "numeric" }), horaDe(x.creado),
         (x.items || []).map((it) => it.cantidad + " " + it.nombre).join(", "), (x.items || []).reduce((s, it) => s + (Number(it.cantidad) || 0), 0),
         x.tipo || "", x.pago || "", ESTADO[x.estado || "nuevo"], { v: Number(x.total) || 0, e: "dinero" },
-        x.tasa > 0 ? Number(x.tasa) : null, x.tasa > 0 ? { v: Math.round(Number(x.total) * Number(x.tasa) * 100) / 100, e: "dinero" } : null]),
+        ...(bsSi ? [x.tasa > 0 ? Number(x.tasa) : null, x.tasa > 0 ? { v: Math.round(Number(x.total) * Number(x.tasa) * 100) / 100, e: "dinero" } : null] : [])]),
     ];
-    const productos = [[E("Fecha"), E("Hora"), E("Producto"), E("Cantidad"), E("Precio $"), E("Subtotal $"), E("Estado")]];
+    const productos = [[E("Fecha"), E("Hora"), E("Producto"), E("Cantidad"), E("Precio " + Mc), E("Subtotal " + Mc), E("Estado")]];
     ordenados.forEach((x) => (x.items || []).forEach((it) => productos.push([fecha(diaDe(x.creado), { day: "2-digit", month: "2-digit", year: "numeric" }), horaDe(x.creado), it.nombre,
       Number(it.cantidad) || 0, { v: Number(it.precio) || 0, e: "dinero" }, { v: Math.round((Number(it.cantidad) || 0) * (Number(it.precio) || 0) * 100) / 100, e: "dinero" }, ESTADO[x.estado || "nuevo"]])));
     return [
@@ -497,7 +511,7 @@
     const marca = (window.EU_CONFIG && window.EU_CONFIG.marca) || "Tiendo";
     texto(marca, W - M, y + 30, { tam: 22, peso: 700, color: C.carbon, alinear: "right" });
     texto(tr("Reporte de ventas") + " · " + titulo(p), M, y + 92, { tam: 28, color: C.tinta, max: ANCHO });
-    texto(tr("Generado el") + " " + new Date().toLocaleString(locale(), { timeZone: "America/Caracas", day: "numeric", month: "long", year: "numeric", hour: "numeric", minute: "2-digit" }), M, y + 128, { tam: 20, color: C.suave });
+    texto(tr("Generado el") + " " + new Date().toLocaleString(locale(), { timeZone: EU.zona, day: "numeric", month: "long", year: "numeric", hour: "numeric", minute: "2-digit" }), M, y + 128, { tam: 20, color: C.suave });
     y += 160; rect(M, y, ANCHO, 3, C.carbon); y += 34;
 
     // Cifras
@@ -535,7 +549,7 @@
       [0, 0.5, 1].forEach((f) => {
         const yy = y + altoG - f * altoG;
         rect(x0, yy, anchoG, f === 0 ? 2 : 1, f === 0 ? "#C9D1DD" : C.linea);
-        texto("$" + compacto(tope * f), x0 - 12, yy + 7, { tam: 18, color: C.suave, alinear: "right" });
+        texto(cortoDinero(tope * f), x0 - 12, yy + 7, { tam: 18, color: C.suave, alinear: "right" });
       });
       const banda = anchoG / puntos.length, ancho = Math.max(4, Math.min(36, banda - 4));
       const iMax = max > 0 ? puntos.findIndex((x) => x.t === max) : -1;
@@ -588,13 +602,16 @@
     };
     if (n) {
       const pct = (v) => (total > 0 ? Math.round((v / total) * 100) + "%" : "");
+      // Fuera de Venezuela no hay columna de bolívares: la de la moneda se queda con su espacio
+      const bsSi = conBs(), Mn = tr(nombreMoneda());
       tabla(tr(p.vista === "dia" ? w.cierre : "Cómo te pagaron"),
-        [{ t: tr("Forma de pago"), w: 380 }, { t: tr(w.pedidos), w: 150, der: true }, { t: tr("Dólares"), w: 190, der: true }, { t: tr("Bolívares"), w: 240, der: true }, { t: "%", w: ANCHO - 960, der: true }],
-        (r.pagos || []).map((x) => ({ celdas: [x.pago === "Sin indicar" ? tr("Sin indicar") : x.pago, entero(x.n), dolares(x.t), Number(x.bs) > 0 ? bolivares(x.bs) : "—", pct(Number(x.t) || 0)] }))
-          .concat([{ total: true, celdas: [tr("Total"), entero(n), dolares(total), Number(r.bs) > 0 ? bolivares(r.bs) : "—", "100%"] }]));
-      tabla(tr(w.top), [{ t: tr("Producto"), w: ANCHO - 400 }, { t: tr("Cantidad"), w: 180, der: true }, { t: tr("Dólares"), w: 220, der: true }],
+        bsSi ? [{ t: tr("Forma de pago"), w: 380 }, { t: tr(w.pedidos), w: 150, der: true }, { t: Mn, w: 190, der: true }, { t: tr("Bolívares"), w: 240, der: true }, { t: "%", w: ANCHO - 960, der: true }]
+          : [{ t: tr("Forma de pago"), w: 420 }, { t: tr(w.pedidos), w: 170, der: true }, { t: Mn, w: 280, der: true }, { t: "%", w: ANCHO - 870, der: true }],
+        (r.pagos || []).map((x) => ({ celdas: [x.pago === "Sin indicar" ? tr("Sin indicar") : x.pago, entero(x.n), dolares(x.t), ...(bsSi ? [Number(x.bs) > 0 ? bolivares(x.bs) : "—"] : []), pct(Number(x.t) || 0)] }))
+          .concat([{ total: true, celdas: [tr("Total"), entero(n), dolares(total), ...(bsSi ? [Number(r.bs) > 0 ? bolivares(r.bs) : "—"] : []), "100%"] }]));
+      tabla(tr(w.top), [{ t: tr("Producto"), w: ANCHO - 400 }, { t: tr("Cantidad"), w: 180, der: true }, { t: Mn, w: 220, der: true }],
         (r.top || []).map((x) => ({ celdas: [x.nombre, entero(x.cantidad), dolares(x.t)] })));
-      if ((r.tipos || []).length > 1) tabla(tr("Cómo te piden"), [{ t: tr("Entrega"), w: ANCHO - 400 }, { t: tr(w.pedidos), w: 180, der: true }, { t: tr("Dólares"), w: 220, der: true }],
+      if ((r.tipos || []).length > 1) tabla(tr("Cómo te piden"), [{ t: tr("Entrega"), w: ANCHO - 400 }, { t: tr(w.pedidos), w: 180, der: true }, { t: Mn, w: 220, der: true }],
         r.tipos.map((x) => ({ celdas: [x.tipo === "Sin indicar" ? tr("Sin indicar") : x.tipo, entero(x.n), dolares(x.t)] })));
     }
     // Lista de pedidos (en orden de llegada)
@@ -607,7 +624,7 @@
       { t: tr("Entrega"), w: 140 },
       { t: tr("Pago"), w: 150 },
       { t: tr("Estado"), w: 160, color: (f, v) => (v === ESTADO.cancelado ? C.rojo : v === ESTADO.nuevo ? C.ambar : C.verde) },
-      { t: "$", w: 100, der: true },
+      { t: simbolo(), w: 100, der: true },
     ]);
     const restante = ANCHO - colsP.reduce((s, col) => s + col.w, 0);
     colsP[colsP.length - 1].w += restante;

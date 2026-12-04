@@ -154,8 +154,7 @@
       S.planes = EU.planes.leer(S.ajustes);
       S.P = (window.EU_PLANTILLAS || {})[S.sitio.plantilla];
       if (!S.P) throw new Error("No encontramos la plantilla de tu página. Escríbele a Tiendo.");
-      S.borrador = K.combinar(S.P.defaults, S.sitio.contenido || {});
-      ponerMascota(S.borrador, S.P);
+      S.borrador = borradorGuardado();
       S.nombre = S.sitio.nombre;
       S.guardado = firma();
       S.resumen = null; S.resumenT = 0; S.subidas = new Set(); S.pago = null;
@@ -282,10 +281,11 @@
   function secciones() {
     const P = S.P;
     const TX = P.textosPanel || {}; // textos propios de la plantilla (un consultorio recibe citas, no pedidos)
+    const PAIS = EU.pais; // el país del negocio: su moneda, su teléfono y, solo en Venezuela, la tasa del BCV
     const hoy = {
       id: "hoy", titulo: "Hoy", intro: "Lo que cambias casi todos los días.",
       hojas: [
-        { titulo: "Tasa del día", campos: [{ tipo: "tasa", ruta: "tasa", etiqueta: "Bolívares por dólar", ayuda: "Con la tasa, tus clientes ven los precios también en bolívares. Cada pedido guarda la tasa de ese momento para tus reportes." }] },
+        ...(PAIS.bcv ? [{ titulo: "Tasa del día", campos: [{ tipo: "tasa", ruta: "tasa", etiqueta: "Bolívares por dólar", ayuda: "Con la tasa, tus clientes ven los precios también en bolívares. Cada pedido guarda la tasa de ese momento para tus reportes." }] }] : []),
         { titulo: "Avisos", campos: [
           { tipo: "interruptor", ruta: "hoy.cerrado", etiqueta: TX.cerrado || "Hoy no abrimos", peligro: true, ayuda: "Mientras esté encendido, la página avisa que hoy no hay servicio. Apágalo cuando vuelvas a abrir." },
           { tipo: "area", ruta: "hoy.aviso", etiqueta: "Aviso del día", max: 160, filas: 2, placeholder: "Ej: Hoy tenemos 2x1 en perros calientes", ayuda: "Sale en una franja amarilla arriba de tu página. Déjalo vacío para quitarlo." },
@@ -326,9 +326,15 @@
           { tipo: "area", ruta: "negocio.descripcion", etiqueta: "Descripción", max: 240, filas: 3 },
           { tipo: "foto", ruta: "negocio.logo", etiqueta: "Logo", forma: "redonda", cubre: true, max: 600, ayuda: "Mejor cuadrado. Sale arriba en tu página." },
         ] },
+        { titulo: "País y moneda", campos: [
+          { tipo: "selector", ruta: "negocio.pais", etiqueta: "País de tu negocio", lista: true, opciones: K.paises.map((p) => ({ id: p.id, nombre: K.nombrePais(p) })),
+            ayuda: "Tu página trabaja con su moneda, el código de su teléfono y su hora. Si lo cambias, revisa tus precios: no se convierten solos." },
+          ...K.paises.filter((p) => p.zonas).map((p) => ({ tipo: "selector", ruta: "negocio.zona", etiqueta: "Zona horaria", lista: true, si: { ruta: "negocio.pais", igual: p.id },
+            opciones: p.zonas.map(([id, nombre]) => ({ id, nombre })), ayuda: "Para tu horario de atención, tus reportes del día y tu agenda." })),
+        ] },
         { titulo: "Contacto", campos: [
-          { tipo: "telefono", ruta: "negocio.whatsapp", etiqueta: TX.whatsapp || "WhatsApp que recibe los pedidos", ayuda: "Con el código del país y sin el 0. Ej: 584141234567." },
-          { tipo: "texto", ruta: "negocio.telefono", etiqueta: "Teléfono que se muestra (opcional)", max: 30, placeholder: "Ej: 0414-123-4567" },
+          { tipo: "telefono", ruta: "negocio.whatsapp", etiqueta: TX.whatsapp || "WhatsApp que recibe los pedidos", ayuda: "Con el código del país y sin el 0. Ej: " + K.telefono(PAIS.ejemploTel, PAIS) + "." },
+          { tipo: "texto", ruta: "negocio.telefono", etiqueta: "Teléfono que se muestra (opcional)", max: 30, placeholder: PAIS.id === "VE" ? "Ej: 0414-123-4567" : "Ej: " + PAIS.ejemploTel },
         ] },
         { titulo: "Redes sociales", campos: [
           { tipo: "nota", texto: "Escribe tu usuario o pega el enlace de tu perfil. Las que dejes vacías no salen en tu página." },
@@ -369,25 +375,26 @@
           nuevo: { nombre: "Nueva forma de pago", datos: [], nota: "", delivery: true, local: true, bs: false },
           campos: [
             { tipo: "texto", clave: "nombre", etiqueta: "Nombre", max: 30, requerido: true },
-            { tipo: "pares", clave: "datos", etiqueta: "Datos para pagar", max: 6, placeholderA: "Ej: Banco", placeholderB: "Ej: 0102 Venezuela" },
+            { tipo: "pares", clave: "datos", etiqueta: "Datos para pagar", max: 6, placeholderA: "Ej: Banco", placeholderB: "Ej: " + PAIS.banco },
             { tipo: "texto", clave: "nota", etiqueta: "Nota", max: 140, placeholder: "Ej: Envía la captura por WhatsApp" },
             ...(P.sinTipos ? [] : [
               { tipo: "interruptor", clave: "delivery", etiqueta: "Se acepta en delivery" },
               { tipo: "interruptor", clave: "local", etiqueta: "Se acepta en el local y para llevar" },
             ]),
-            { tipo: "interruptor", clave: "bs", etiqueta: "Se cobra en bolívares", ayuda: "Muestra el monto en Bs con la tasa del día." },
+            ...(PAIS.bcv ? [{ tipo: "interruptor", clave: "bs", etiqueta: "Se cobra en bolívares", ayuda: "Muestra el monto en Bs con la tasa del día." }] : []),
           ],
         }] },
       ],
     };
-    const TIPOS_DESC = [{ id: "porcentaje", nombre: "Porcentaje (%)" }, { id: "monto", nombre: "Monto fijo ($)" }];
+    const TIPOS_DESC = [{ id: "porcentaje", nombre: "Porcentaje (%)" }, { id: "monto", nombre: EU.textoPais("Monto fijo ($)") }];
+    const MAX_DESC = 100000 * Math.max(1, PAIS.factor); // un monto fijo en pesos lleva más cifras
     const promos = {
       id: "promos", titulo: "Promociones", intro: "Descuentos para todos y cupones para tus clientes.",
       hojas: [
         { titulo: "Descuento para todos", campos: [
           { tipo: "interruptor", ruta: "promos.auto.activa", etiqueta: "Activar el descuento", ayuda: "Se aplica solo, sin código, y sale anunciado arriba de tu página. Ej: 10% en pedidos desde $20." },
           { tipo: "selector", ruta: "promos.auto.tipo", etiqueta: "Tipo de descuento", opciones: TIPOS_DESC },
-          { tipo: "numero", ruta: "promos.auto.valor", etiqueta: "Cuánto descuentas", decimal: true, min: 0, max: 100000, ayuda: "Si es porcentaje, de 1 a 100. Si es monto fijo, en dólares." },
+          { tipo: "numero", ruta: "promos.auto.valor", etiqueta: "Cuánto descuentas", decimal: true, min: 0, max: MAX_DESC, ayuda: "Si es porcentaje, de 1 a 100. Si es monto fijo, en dólares." },
           { tipo: "dinero", ruta: "promos.auto.minimo", etiqueta: "Compra mínima", ayuda: "Déjalo en 0 para que aplique a cualquier pedido." },
           { tipo: "fecha", ruta: "promos.auto.hasta", etiqueta: "Último día de la promoción", ayuda: "Opcional. Después de ese día se apaga sola." },
         ] },
@@ -398,7 +405,7 @@
           campos: [
             { tipo: "texto", clave: "codigo", etiqueta: "Código", max: 20, requerido: true, placeholder: "Ej: AMIGO10", ayuda: "Letras y números, sin espacios. No importa si el cliente lo escribe en mayúsculas o minúsculas." },
             { tipo: "selector", clave: "tipo", etiqueta: "Tipo de descuento", opciones: TIPOS_DESC },
-            { tipo: "numero", clave: "valor", etiqueta: "Cuánto descuenta", decimal: true, min: 0, max: 100000 },
+            { tipo: "numero", clave: "valor", etiqueta: "Cuánto descuenta", decimal: true, min: 0, max: MAX_DESC },
             { tipo: "dinero", clave: "minimo", etiqueta: "Compra mínima", ayuda: "0 = cualquier pedido." },
             { tipo: "fecha", clave: "hasta", etiqueta: "Vence", ayuda: "Opcional. Después de ese día el cupón deja de funcionar." },
             { tipo: "interruptor", clave: "activo", etiqueta: "Cupón activo" },
@@ -454,6 +461,34 @@
       { id: "suscripcion", titulo: "Mi suscripción", intro: "Tu plan, cómo pagar y tu contraseña.", especial: "suscripcion" },
       { id: "ayuda", titulo: "Fallas y sugerencias", intro: "Avísanos si algo no funciona o cuéntanos cómo mejorar la app.", especial: "ayuda" },
     ];
+  }
+  /* Lo guardado encima de los valores de fábrica de la plantilla, ya llevados al país del negocio
+     (precios de muestra en su moneda, sus formas de pago). Las páginas de antes no tienen país: Venezuela. */
+  function borradorGuardado() {
+    const neg = (S.sitio.contenido && S.sitio.contenido.negocio) || {};
+    EU.ponerPais(neg.pais || "VE", neg.zona);
+    const b = K.combinar(K.defaultsDelPais(S.P, S.P.defaults || K.contenidoBase, EU.pais), S.sitio.contenido || {});
+    b.negocio = b.negocio || {};
+    b.negocio.pais = EU.pais.id;
+    if (EU.pais.zonas) b.negocio.zona = EU.zona;
+    ponerMascota(b, S.P);
+    return b;
+  }
+  /* El dueño cambia el país (o la zona horaria) en «Mi negocio»: lo que sigue de fábrica pasa al país
+     nuevo (K.migrarPais) y el panel se vuelve a pintar con su moneda. */
+  function cambiarPais() {
+    const neg = S.borrador.negocio || {};
+    const nuevo = K.pais(neg.pais), antes = EU.pais;
+    if (nuevo.id !== antes.id) {
+      S.borrador = K.migrarPais(S.P, S.borrador, antes.id, nuevo.id);
+      S.borrador.negocio.pais = nuevo.id;
+    }
+    S.borrador.negocio.zona = K.zonaDe(nuevo, nuevo.id === antes.id ? neg.zona : "");
+    EU.ponerPais(nuevo.id, S.borrador.negocio.zona);
+    if (nuevo.id !== antes.id) {
+      pintarSeccion();
+      EU.aviso(nuevo.bcv ? "Listo: tu página trabaja en dólares y bolívares." : "Listo: tu página trabaja en " + nuevo.monedaNombre + ". Revisa tus precios.");
+    }
   }
   // El personaje guardado manda. Las páginas de antes solo tenían un interruptor: se traduce a la lista nueva.
   function ponerMascota(b, P) {
@@ -572,7 +607,12 @@
     return h("div", { class: "banda ambar" },
       h("p", { style: "margin-bottom:8px" }, "Tienes cambios de la última vez que no guardaste."),
       h("div", { class: "acciones" },
-        h("button", { class: "btn btn-chico", type: "button", onclick: () => { S.borrador = S.respaldo.c; S.nombre = S.respaldo.n; S.respaldo = null; refs.nombre.textContent = S.nombre; pintarSeccion(); pintarBarra(); recargarVista(); } }, "Recuperarlos"),
+        h("button", { class: "btn btn-chico", type: "button", onclick: () => {
+          S.borrador = S.respaldo.c; S.nombre = S.respaldo.n; S.respaldo = null; refs.nombre.textContent = S.nombre;
+          const neg = S.borrador.negocio || {};
+          EU.ponerPais(neg.pais || "VE", neg.zona); // por si en esos cambios estaba otro país
+          pintarNav(); pintarSeccion(); pintarBarra(); recargarVista();
+        } }, "Recuperarlos"),
         h("button", { class: "btn btn-sec btn-chico", type: "button", onclick: () => { S.respaldo = null; try { localStorage.removeItem(llaveBorrador()); } catch (_) { /* nada */ } pintarSeccion(); } }, "Descartarlos")));
   }
 
@@ -580,6 +620,7 @@
   let vistaT;
   function alCambiar(def, extra) {
     const ruta = (def && (def.ruta || "")) || "";
+    if (ruta === "negocio.pais" || ruta === "negocio.zona") cambiarPais();
     if (ruta.startsWith("tema.") || (def && def.tipo === "temas")) enviarTema();
     else if (!(extra && extra.vivo)) recargarVista();
     if (ruta === "animaciones.baile") document.querySelectorAll(".mascotas").forEach((c) => c._repintar && c._repintar());
@@ -659,8 +700,7 @@
 
   function descartar() {
     if (!confirm("¿Descartar los cambios que no has guardado?")) return;
-    S.borrador = K.combinar(S.P.defaults, S.sitio.contenido || {});
-    ponerMascota(S.borrador, S.P);
+    S.borrador = borradorGuardado();
     S.nombre = S.sitio.nombre;
     refs.nombre.textContent = S.nombre;
     try { localStorage.removeItem(llaveBorrador()); } catch (_) { /* nada */ }
@@ -722,7 +762,8 @@
   const claveDe = (d) => d.getFullYear() + "-" + pad2(d.getMonth() + 1) + "-" + pad2(d.getDate());
   // La fecha en el idioma del panel; «es» la deja en español (para los mensajes al cliente)
   const diaLargo = (d, es) => d.toLocaleDateString(!es && EU.idioma && EU.idioma !== "es" && EU.idiomaInfo ? EU.idiomaInfo.locale : "es-VE", { weekday: "long", day: "numeric", month: "long" });
-  const telWa = (t) => { let d = EU.soloNumeros(t); if (d.startsWith("0")) d = "58" + d.slice(1); return d; };
+  // El teléfono del cliente con el código del país del negocio, como lo pide WhatsApp
+  const telWa = (t) => K.telefono(t, EU.pais);
   const equipoAgenda = () => ((S.borrador && S.borrador.equipo && (S.borrador.equipo.doctores || S.borrador.equipo.barberos)) || []).filter((x) => x && x.id && String(x.nombre || "").trim());
   const citasPorConfirmar = () => (S.citas || []).filter((c) => c.estado === "pendiente" && new Date(c.fin) > new Date()).length;
   let agendaReloj = null, citasEnCamino = null;
@@ -778,7 +819,7 @@
     else if (ci.estado === "confirmada") acciones = [pasada ? boton("Ya vino", () => cambiar("atendida"), "") : enlace("Recordarle por WhatsApp", wa(msj.recordar)), !pasada ? boton("Ya vino", () => cambiar("atendida")) : null, boton("Cancelar", cancelar, "btn-plano")];
     else if (ci.estado === "cancelada") acciones = [enlace("Avisarle por WhatsApp", wa(msj.cancelar))];
     const d = ci.datos || {};
-    const extras = [d.cedula ? "Cédula " + d.cedula : "", d.primera === "si" ? "Primera vez" : d.primera === "no" ? "Ya es paciente" : "", d.precio != null && d.precio !== "" ? (d.desde ? "desde " : "") + EU.usd(d.precio) : d.total ? (d.desde ? "desde " : "") + EU.usd(d.total) : ""].filter(Boolean);
+    const extras = [d.cedula ? EU.pais.documento + " " + d.cedula : "", d.primera === "si" ? "Primera vez" : d.primera === "no" ? "Ya es paciente" : "", d.precio != null && d.precio !== "" ? (d.desde ? "desde " : "") + EU.usd(d.precio) : d.total ? (d.desde ? "desde " : "") + EU.usd(d.total) : ""].filter(Boolean);
     return h("article", { class: "cita-fila estado-" + ci.estado },
       h("div", { class: "cita-hora" }, h("b", {}, horaDe(ini)), h("span", {}, horaDe(fin))),
       h("div", { class: "cita-txt" },
@@ -853,7 +894,7 @@
       titulo: bloqueo ? "Bloquear horas" : "Agregar una cita",
       construir(m) {
         const cliente = h("input", { class: "entrada", id: "ag-cliente", maxlength: 80, placeholder: bloqueo ? "Ej: Almuerzo, vacaciones, curso" : "Nombre y apellido" });
-        const telefono = bloqueo ? null : h("input", { class: "entrada", id: "ag-tel", type: "tel", inputmode: "tel", maxlength: 20, placeholder: "Ej: 0414 123 4567" });
+        const telefono = bloqueo ? null : h("input", { class: "entrada", id: "ag-tel", type: "tel", inputmode: "tel", maxlength: 20, placeholder: "Ej: " + EU.pais.ejemploTel });
         const servicio = bloqueo ? null : h("select", { class: "entrada", id: "ag-serv" }, h("option", { value: "" }, "Elige el servicio (opcional)"), servicios.map((x) => h("option", { value: x.id }, x.nombre)));
         const quien = equipo.length > 1 || (bloqueo && equipo.length) ? h("select", { class: "entrada", id: "ag-quien" },
           h("option", { value: "" }, bloqueo ? "Todo el negocio" : "El que esté libre"), equipo.map((x) => h("option", { value: x.id }, x.nombre))) : null;
@@ -1208,7 +1249,10 @@
     }, 120);
   }
   function pasosPagina() {
-    const P = S.P, b = S.borrador, d = P.defaults || {}, TX = P.textosPanel || {};
+    // Se compara con los ejemplos de la plantilla tal como llegan al país del negocio (precios en su moneda)
+    const P = S.P, b = S.borrador, d = K.defaultsDelPais(P, P.defaults || K.contenidoBase, EU.pais) || {}, TX = P.textosPanel || {};
+    const pagosEjemplo = K.pagosDe(EU.pais).filter((m) => m.datos.length).slice(0, 2)
+      .map((m) => (/^Transferencia/.test(m.nombre) ? "t" + m.nombre.slice(1) : m.nombre)).join(", ");
     const ob = (o, r) => EU.obtener(o, r);
     const n = b.negocio || {}, dn = d.negocio || {};
     // Lo esencial de una lista (nombres y precios), para saber si cambió los ejemplos de la plantilla
@@ -1230,7 +1274,7 @@
       { id: "logo", hecho: !!EU.url(n.logo) || vistos.includes("logo"), manual: true, titulo: "Sube tu logo",
         texto: "Sale arriba en tu página y cuando compartes tu enlace por WhatsApp.", boton: "Subirlo", ir: () => irAlCampo("negocio", "Logo") },
       { id: "pagos", hecho: pagosLlenos || nombresPagos(b) !== nombresPagos(d) || vistos.includes("pagos"), manual: true, titulo: "Pon tus formas de pago",
-        texto: "Tus datos de Pago Móvil, Zelle o lo que aceptes, para que tus clientes te paguen sin preguntarte.", boton: "Ponerlas", ir: () => irA("pedidos") },
+        texto: "Tus datos de " + (EU.pais.bcv ? "Pago Móvil, Zelle" : pagosEjemplo) + " o lo que aceptes, para que tus clientes te paguen sin preguntarte.", boton: "Ponerlas", ir: () => irA("pedidos") },
       { id: "horario", hecho: JSON.stringify(n.horario || {}) !== JSON.stringify(dn.horario || {}) || (String(n.direccion || "").trim() && n.direccion !== dn.direccion) || vistos.includes("horario"), manual: true,
         titulo: "Revisa tu horario y dirección", texto: "Así tus clientes saben cuándo atiendes y cómo llegar.", boton: "Revisarlos", ir: () => irAlCampo("negocio", "Días y horas de atención") },
       { id: "codigo", hecho: S.codigoCreado !== null, titulo: "Guarda tu código para recuperar la contraseña",
@@ -1433,7 +1477,8 @@
     const extras = Number(p.extras) || 0;
     return (p.plan ? "Plan " + (EU.planes.nombres[p.plan] || p.plan) + (extras ? " + " + extras + (extras === 1 ? " página adicional" : " páginas adicionales") : "") + ", " : "") + tiempo;
   };
-  const montoPago = (p) => (p.moneda === "VES" ? "Bs " + EU.fmtBs.format(p.monto) : EU.usd(p.monto));
+  // Lo que se le paga a Tiendo va en dólares (o en bolívares, en Venezuela), no en la moneda de la página
+  const montoPago = (p) => (p.moneda === "VES" ? "Bs " + EU.fmtBs.format(p.monto) : EU.dolares(p.monto));
 
   // Los dos planes, por mes o por año. Al elegir uno se llena el reporte de pago con ese plan.
   function hojaPlanes() {
@@ -1499,7 +1544,7 @@
 
     out.push(hojaPlanes());
 
-    const metodos = (S.ajustes.pagos || []).filter((m) => m && m.metodo);
+    const metodos = EU.planes.metodosDelPais((S.ajustes.pagos || []).filter((m) => m && m.metodo), EU.pais);
     out.push(h("section", { class: "hoja" },
       h("div", { class: "hoja-cab" }, h("h2", {}, "Cómo pagar"), h("p", {}, "Paga por cualquiera de estas vías y luego repórtalo aquí abajo.")),
       metodos.length ? h("div", { class: "campos" }, metodos.map((m) => h("div", { class: "metodo-eu" }, h("h3", {}, m.metodo),
@@ -1554,7 +1599,7 @@
 
   function formularioPago(pendientes) {
     const pl = S.planes, actual = plan();
-    const metodos = (S.ajustes.pagos || []).filter((m) => m && m.metodo).map((m) => m.metodo);
+    const metodos = EU.planes.metodosDelPais((S.ajustes.pagos || []).filter((m) => m && m.metodo), EU.pais).map((m) => m.metodo);
     const pre = S.pago || {};
     const d = {
       plan: premiumEnUso().length ? "premium" : pre.plan || (actual === "premium" ? "premium" : "basico"), ciclo: pre.ciclo || (actual === "prueba" ? "mensual" : ciclo()),
@@ -1596,7 +1641,10 @@
       });
       cajaCodigo.append(h("label", {}, "Código de creador (opcional)"), h("div", { class: "fila-agregar" }, inp, ok), msg);
     }
-    const defMonto = { tipo: "dinero", ruta: "monto", etiqueta: "Monto que pagaste", ayuda: "Si pagaste en bolívares, escribe el monto en bolívares y elige Bolívares abajo." };
+    // En dólares; en Venezuela también se puede pagar en bolívares
+    const conBs = !!EU.pais.bcv;
+    const defMonto = { tipo: "dinero", ruta: "monto", usd: true, etiqueta: "Monto que pagaste",
+      ayuda: conBs ? "Si pagaste en bolívares, escribe el monto en bolívares y elige Bolívares abajo." : "En dólares, como el precio del plan. Si pagaste en otra moneda, cuéntanos en la nota." };
     const pintarResumen = () => {
       const tiempo = d.ciclo === "anual" ? "1 año" : d.meses + (String(d.meses) === "1" ? " mes" : " meses");
       resumen.textContent = "Plan " + EU.planes.nombres[d.plan] + (nExtras() ? " con " + nExtras() + (nExtras() === 1 ? " página adicional" : " páginas adicionales") : "") + " por " + tiempo + ": " + EU.planes.dinero(total()) + "." + (descuento() ? " Incluye " + pctDesc() + "% de descuento por el código " + codigoCuenta() + " (−" + EU.planes.dinero(descuento()) + ")." : "");
@@ -1606,13 +1654,13 @@
       if (["plan", "ciclo", "meses", "extras"].includes(def.ruta)) {
         d.monto = total(); d.moneda = "USD";
         montoCampo.replaceWith(montoCampo = ed.campo(defMonto));
-        monedaCampo.replaceWith(monedaCampo = ed.campo(defMoneda));
+        if (monedaCampo) monedaCampo.replaceWith(monedaCampo = ed.campo(defMoneda));
         pintarResumen();
       }
     } });
     const defMoneda = { tipo: "selector", ruta: "moneda", etiqueta: "Moneda", opciones: [{ id: "USD", nombre: "Dólares" }, { id: "VES", nombre: "Bolívares" }] };
     let montoCampo = ed.campo(defMonto);
-    let monedaCampo = ed.campo(defMoneda);
+    let monedaCampo = conBs ? ed.campo(defMoneda) : null;
     pintarResumen();
     const archivo = h("input", { type: "file", accept: "image/*,application/pdf", id: "comprobante" });
     const error = h("p", { class: "banda rojo", role: "alert", hidden: true });
@@ -1788,7 +1836,8 @@
             h("div", { class: "campo" }, h("label", { for: "np-nombre" }, "Nombre de la página"), nombre),
             h("div", { class: "campo" }, h("label", { for: "np-slug" }, "Enlace"), slug, enlace)),
           h("div", { class: "campo" }, h("p", { class: "etq" }, "Plantilla"), tarjetasPlantilla("", (P) => { d.plantilla = P.id; detalle.replaceChildren(detallePlantilla(P)); error.hidden = true; }), detalle),
-          h("p", { class: "suave chico" }, "La página nueva arranca con el contacto, la tasa y las formas de pago de tu página principal, y con el menú de muestra de la plantilla."),
+          h("p", { class: "suave chico" }, EU.pais.bcv ? "La página nueva arranca con el contacto, la tasa y las formas de pago de tu página principal, y con el menú de muestra de la plantilla."
+            : "La página nueva arranca con el país, el contacto y las formas de pago de tu página principal, y con el menú de muestra de la plantilla."),
           error);
         const ok = h("button", { class: "btn", type: "button" }, "Crear página");
         ok.addEventListener("click", async () => {
@@ -1826,7 +1875,8 @@
         const detalle = h("div", {}, detallePlantilla((window.EU_PLANTILLAS || {})[elegida]));
         const ok = h("button", { class: "btn", type: "button", disabled: true }, "Cambiar plantilla");
         m.cuerpo.append(
-          h("p", { class: "banda azul" }, "Se conservan el nombre, el contacto, la dirección, el horario, las formas de pago y la tasa. El menú y los colores pasan a ser los de la plantilla nueva; los de ahora quedan guardados por si vuelves a esta plantilla."),
+          h("p", { class: "banda azul" }, (EU.pais.bcv ? "Se conservan el nombre, el contacto, la dirección, el horario, las formas de pago y la tasa." : "Se conservan el nombre, el país, el contacto, la dirección, el horario y las formas de pago.") +
+            " El menú y los colores pasan a ser los de la plantilla nueva; los de ahora quedan guardados por si vuelves a esta plantilla."),
           tarjetasPlantilla(elegida, (P) => { elegida = P.id; detalle.replaceChildren(detallePlantilla(P)); ok.disabled = elegida === s.plantilla; }),
           detalle);
         ok.addEventListener("click", async () => {
@@ -1895,7 +1945,8 @@
           h("p", {}, "Ya tiene su enlace y un menú de muestra para que veas cómo queda. Ahora ponle lo tuyo:"),
           h("ol", { class: "pasos-app" },
             h("li", {}, "Cambia el menú de muestra por tus productos, con tus precios y tus fotos."),
-            h("li", {}, "Tus clientes ven los precios en bolívares con la tasa del BCV de cada día (o la tuya, si la cambias en «Hoy»)."),
+            h("li", {}, EU.pais.bcv ? "Tus clientes ven los precios en bolívares con la tasa del BCV de cada día (o la tuya, si la cambias en «Hoy»)."
+              : "Tu página trabaja en " + EU.pais.monedaNombre + " (" + EU.pais.moneda + "). Si tu negocio está en otro país, cámbialo en «Mi negocio»."),
             h("li", {}, "Comparte tu enlace y tu código QR desde la sección Compartir.")),
           h("p", { class: "enlace-caja" }, enlace.replace(/^https?:\/\//, "")),
           h("p", { class: "suave" }, estadoCuenta().texto + " No te pedimos tarjeta: al final eliges un plan o tu página se pausa."),

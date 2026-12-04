@@ -4,7 +4,7 @@ Una sola web con todo adentro:
 
 | Dirección | Qué es |
 |---|---|
-| `/` | Tu portada para vender: las 7 plantillas con su descripción, los planes y precios, cómo pagar, instalar la app y el botón de prueba gratis |
+| `/` | Tu portada para vender: el país del negocio (con su moneda), las plantillas con su descripción, los planes y precios, cómo pagar, instalar la app y el botón de prueba gratis |
 | `/registro/` | Donde un negocio crea su cuenta solo y prueba su página gratis |
 | `/?n=usuario` | La página de un cliente (por ejemplo `/?n=pizzeria-luigi`) |
 | `/panel/` | El panel de tus clientes: precios, fotos, tasa, agotados, colores, sus pedidos, su código QR, sus páginas y el pago de su plan. Se puede instalar como app |
@@ -43,7 +43,7 @@ La sesión del panel de administración se cierra sola al cerrar la pestaña.
 
 ## Registro propio
 
-Cualquiera puede crear su página desde la portada o desde `/registro/`: elige la plantilla, pone el nombre del negocio, su usuario, su WhatsApp y una contraseña, y entra directo a su panel con la página ya en línea (con el menú de muestra).
+Cualquiera puede crear su página desde la portada o desde `/registro/`: elige la plantilla y el país de su negocio, pone el nombre del negocio, su usuario, su WhatsApp y una contraseña, y entra directo a su panel con la página ya en línea (con el menú de muestra en la moneda de su país). Ver **Países y monedas**.
 
 - Te llega un aviso al teléfono ("Nuevo registro: …") y la cuenta aparece en **Resumen > Registros nuevos** y en **Clientes > En prueba**. Escríbele mientras prueba: el botón de WhatsApp de su ficha ya trae el mensaje.
 - Para que no abusen: una prueba por número de WhatsApp, hasta 6 registros al día desde una misma conexión y hasta 40 por hora en total.
@@ -60,7 +60,7 @@ Justo debajo de la presentación, la portada tiene un recuadro donde la persona 
 
 ## Crear un cliente tú mismo
 
-1. En tu panel, **Nuevo cliente**: nombre del negocio, usuario (sale solo), plantilla, WhatsApp donde recibe pedidos, con qué plan empieza (prueba gratis, Básico o Premium) y hasta cuándo está pagado.
+1. En tu panel, **Nuevo cliente**: nombre del negocio, usuario (sale solo), país del negocio (su moneda y su código de teléfono), plantilla, WhatsApp donde recibe pedidos, con qué plan empieza (prueba gratis, Básico o Premium) y hasta cuándo está pagado.
 2. Al crear, te sale la ficha con el enlace de su página, el enlace del panel, el usuario y la contraseña. Mándasela por WhatsApp con el botón.
 3. El cliente entra a `/panel/`, cambia su menú, sus fotos y su tasa, y toca **Guardar**.
 
@@ -285,7 +285,7 @@ La hamburguesa que se abre al bajar tiene una pared al fondo. Ahí sale escrito 
 Te llega una notificación al teléfono o a la computadora, aunque tengas el panel cerrado:
 
 - Cuando un cliente reporta un pago ("Pago reportado: Pizzería Luigi, $20.00 por Zelle, Plan Premium, 1 año"). Al tocarla se abre tu panel en **Pagos**. Al cliente, además, le sale el botón **Avisar por WhatsApp** con los datos del pago ya escritos.
-- Cuando alguien se registra solo ("Nuevo registro: …"). Al tocarla se abre **Clientes > En prueba**.
+- Cuando alguien se registra solo ("Nuevo registro: …", con su plantilla y su país). Al tocarla se abre **Clientes > En prueba**.
 
 Para recibirlas, entra a tu panel desde cada dispositivo donde las quieras y toca **Activar avisos** (está en **Resumen** y en **Ajustes > Avisos de pagos**). Ahí mismo puedes mandarte un aviso de prueba y desactivarlos. En el teléfono usa Chrome; en iPhone hay que agregar primero el panel a la pantalla de inicio.
 
@@ -334,22 +334,46 @@ Lo que ya hace la plataforma para gastar menos:
 - **Comprobantes de pago:** al abrir tu panel (una vez al día) se borran las capturas de los pagos ya revisados con más de 6 meses. El pago queda en el historial, sin la captura.
 - **Topes del registro:** en **Ajustes > Planes y precios** cambias cuántas cuentas se pueden crear por hora (100), por día (500) y desde una misma conexión al día (6). Si haces una campaña grande o una charla con muchos en el mismo wifi, súbelos ese día. Ver `sql/2026-11-26_capacidad.sql`.
 
+## Países y monedas
+
+Tiendo trabaja con negocios de **Venezuela, Argentina, Chile, Colombia, Ecuador, El Salvador, España, Estados Unidos y Panamá**. Cada página trabaja con el país de su negocio:
+
+| País | Moneda de la página | Formas de pago de muestra |
+|---|---|---|
+| Venezuela | Dólares y también bolívares, con la tasa del BCV | Pago Móvil, efectivo, Zelle y punto de venta |
+| Argentina | Pesos argentinos (ARS), sin centavos | Mercado Pago, transferencia, efectivo y tarjeta |
+| Chile | Pesos chilenos (CLP), sin centavos | Transferencia, efectivo y tarjeta |
+| Colombia | Pesos colombianos (COP), sin centavos | Nequi, Daviplata, transferencia, efectivo y tarjeta |
+| Ecuador, El Salvador y Panamá | Dólares | Transferencia, Deuna (Ecuador), Yappy (Panamá), efectivo y tarjeta |
+| España | Euros (8,50 €) | Bizum, tarjeta, efectivo y transferencia |
+| Estados Unidos | Dólares | Zelle, Cash App, Venmo, efectivo y tarjeta |
+
+- **Al entrar se elige el país.** La portada pregunta «¿Dónde está tu negocio?» con los 9 países. De entrada marca el que eligió la última vez o, si es la primera, el de la zona horaria de su teléfono; `?pais=CL` en el enlace lo fija (sirve para la publicidad de cada país). Con eso cambian el pedido de muestra, los precios y los textos, y el registro y las demos de las plantillas se abren con ese país.
+- **El registro** trae el mismo país (y la zona horaria en España y Estados Unidos, que tienen varias), revisa que el WhatsApp esté completo con el código del país y los guarda en la página (`contenido.negocio.pais` y `contenido.negocio.zona`).
+- **Los bolívares y la tasa del BCV solo salen en Venezuela:** en la portada, el registro, las páginas y el panel. Fuera de Venezuela no se pide la tasa ni se ofrece Pago Móvil.
+- **Lo que cambia con el país:** la moneda de los precios (los de muestra ya vienen convertidos y redondeados: $8.50 pasa a $8.100 en Chile), el total del mensaje de WhatsApp («$8.100 CLP»), el código del teléfono, las formas de pago y la ciudad de muestra, el documento que pide el Consultorio (cédula, DNI, RUT…) y la hora: el horario de atención, la agenda, los reportes del día y los avisos de citas van con la hora local del negocio.
+- **Cambiar de país:** en el panel, **Mi negocio → País y moneda**. Lo que sigue igual que de fábrica pasa al país nuevo; los precios que el dueño ya cambió **no se convierten** (el panel le avisa que los revise).
+- **Lo que pagan a Tiendo** sigue en dólares en todos los países (fuera de los países con dólar se muestra «US$10»). Tus formas de cobro que solo sirven en Venezuela (Pago Móvil, bolívares) no se le muestran a un negocio de otro país.
+- Las páginas de antes de los países no tienen país guardado: son de Venezuela y siguen igual.
+- **En tu admin:** cada cliente lleva su bandera y su país en la ficha; al crear un cliente a mano eliges su país; e **Inicio → Registros nuevos → ¿De qué país?** cuenta los registros y los que ya pagan por país.
+- **Para sumar un país:** agrégalo en `core/catalogos.js` (`K.paises` y sus formas de pago), en `eu_priv.zona_pais` (Supabase) y en `ZONAS` de `supabase/functions/eu-avisos/index.ts`. Ver `sql/2026-12-04_paises.sql`.
+
 ## Tasa del BCV automática
 
-Las páginas usan sola la tasa oficial del BCV (encendida de entrada en **Hoy → Tasa del día**). La consulta la hace `api/tasa.js` (una función de Vercel): primero DolarApi (`ve.dolarapi.com/v1/dolares/oficial`, que la toma del BCV) y, si falla, la página del BCV. La respuesta queda en el caché de Vercel 30 minutos, así que todas las páginas comparten una sola consulta.
+Solo para los negocios de Venezuela (ver **Países y monedas**). Las páginas usan sola la tasa oficial del BCV (encendida de entrada en **Hoy → Tasa del día**). La consulta la hace `api/tasa.js` (una función de Vercel): primero DolarApi (`ve.dolarapi.com/v1/dolares/oficial`, que la toma del BCV) y, si falla, la página del BCV. La respuesta queda en el caché de Vercel 30 minutos, así que todas las páginas comparten una sola consulta.
 
 - Si el dueño apaga «Usar la tasa del BCV», pone la suya a mano (como antes).
 - Si el BCV no responde, la página usa la última tasa que vio ese teléfono (hasta 3 días) o la que el dueño puso a mano.
 - Cada pedido guarda la tasa de ese momento, para el cierre en bolívares de los reportes.
-- La portada muestra el precio de los planes también en bolívares, a la tasa de hoy.
+- La portada muestra el precio de los planes también en bolívares, a la tasa de hoy, a quien elige Venezuela.
 
 ## Reportes de ventas (panel → Ventas)
 
 La pestaña **Ventas** (antes «Mis pedidos»; en Consultorio y Barbería, «Estadísticas») tiene **Día / Semana / Mes**, flechas para ir hacia atrás y **Volver a hoy**:
 
-- **Cifras:** ventas en $ y Bs, pedidos (y cuántos faltan por atender), ticket promedio y visitas («8 de cada 100 pidieron»), comparadas con el mismo tramo del período anterior (hoy hasta esta hora contra ayer hasta esta hora).
+- **Cifras:** ventas en la moneda del negocio (en Venezuela, en $ y Bs), pedidos (y cuántos faltan por atender), ticket promedio y visitas («8 de cada 100 pidieron»), comparadas con el mismo tramo del período anterior (hoy hasta esta hora contra ayer hasta esta hora).
 - **Gráfica:** por hora en el día y por día en la semana y el mes; se cambia entre ventas y pedidos, y al tocar una barra sale el detalle.
-- **Cierre del día / Cómo te pagaron:** cada forma de pago en $ y en Bs (con la tasa de cada pedido). **Lo más vendido** y **Cómo te piden** (delivery, para llevar…).
+- **Cierre del día / Cómo te pagaron:** cada forma de pago (en Venezuela, en $ y en Bs, con la tasa de cada pedido). **Lo más vendido** y **Cómo te piden** (delivery, para llevar…).
 - **Pedidos:** la lista con su estado. El dueño marca cada uno **Entregado** o **No se concretó** (este sale de las cuentas) y lo puede deshacer. En «Hoy» sale la tarjeta **Ventas de hoy** con los que faltan por atender. El día de hoy se actualiza solo cada minuto.
 - **Descargar:** **PDF** (reporte listo para imprimir o mandar por WhatsApp, con gráfica, cierre, lo más vendido y todos los pedidos) y **Excel** (.xlsx con las hojas Resumen, Pedidos y Productos). En el teléfono se abre «Compartir». Los arma el propio teléfono, sin servicios externos (`core/descargas.js`).
 - Los pedidos se guardan 13 meses. Ver `sql/2026-12-03_reportes.sql` y `panel/reportes.js`.
@@ -378,7 +402,7 @@ Si algo se rompe en una página de un negocio, el panel, la portada, el registro
 `core/medir.js` se carga solo en la portada y el registro (nunca en las páginas de los negocios ni en el panel). Está apagado hasta que pongas los códigos en `core/config.js`: `ga4: "G-…"` y `metaPixel: "…"`.
 
 - **Eventos:** `crear_pagina` (tocó «Crear»; en Meta: Lead), `ver_demo`, `whatsapp` (Contact) y `sign_up` (se registró; en Meta: CompleteRegistration).
-- **De dónde vienen:** si el enlace trae `?origen=instagram` (o `utm_source`, o viene de un anuncio de Facebook/Google), se recuerda 30 días y queda guardado en la cuenta al registrarse. En el admin, **Inicio → Registros nuevos → ¿De dónde vienen?** muestra cuántos se registraron y cuántos ya pagan por cada origen. Ver `sql/2026-12-02_campanas.sql`.
+- **De dónde vienen:** si el enlace trae `?origen=instagram` (o `utm_source`, o viene de un anuncio de Facebook/Google), se recuerda 30 días y queda guardado en la cuenta al registrarse. En el admin, **Inicio → Registros nuevos → ¿De dónde vienen?** muestra cuántos se registraron y cuántos ya pagan por cada origen, y **¿De qué país?**, lo mismo por país (para saber qué anuncio de qué país funciona). Ver `sql/2026-12-02_campanas.sql`.
 
 ## Copia de seguridad diaria (gratis, con GitHub)
 
@@ -393,11 +417,11 @@ Todos los días a las 3:17 am, GitHub copia la base de datos (`.github/workflows
 
 ## Pruebas automáticas (GitHub → Actions → Pruebas)
 
-Cada vez que se sube un cambio a `main`, GitHub abre todas las plantillas, el panel, el admin, el registro y la portada en un Chrome de verdad y revisa que todo funcione (unos 4 minutos): pedidos, stock, citas, avisos, reportes con sus PDF y Excel, tasa del BCV, «Hecho con Tiendo», registro de fallas, idiomas y más. No tocan la base real: Supabase y la tasa del BCV se simulan dentro de cada prueba.
+Cada vez que se sube un cambio a `main`, GitHub abre todas las plantillas, el panel, el admin, el registro y la portada en un Chrome de verdad y revisa que todo funcione (unos 4 minutos): pedidos, stock, citas, avisos, reportes con sus PDF y Excel, tasa del BCV, países y monedas, «Hecho con Tiendo», registro de fallas, idiomas y más. No tocan la base real: Supabase y la tasa del BCV se simulan dentro de cada prueba.
 
 - **Si sale en rojo,** GitHub te manda un correo y en **Actions → Pruebas** se ve cuál falló y por qué. La página se publica igual en Vercel (las pruebas no la frenan): pide que la revisen y se corrige.
 - **Correrlas en tu computadora** (necesita Node 22): una vez, `cd pruebas && npm install && npx playwright install chromium`; después, desde la carpeta principal, `node pruebas/correr.js` (todas) o `node pruebas/correr.js stock` (solo las de un archivo).
-- Están en `pruebas/`: `plantillas` (las 10 abren sin fallas), `stock`, `agenda` (citas y avisos), `panel` (tasa, stock y Ventas con descargas), `paginas` (tasa, marca, subdominio, fallas, portada, registro y admin) y `unidades` (lector de la tasa, Excel, PDF y la función de avisos con su cifrado).
+- Están en `pruebas/`: `plantillas` (las 10 abren sin fallas), `stock`, `agenda` (citas y avisos), `panel` (tasa, stock y Ventas con descargas), `paginas` (tasa, marca, subdominio, fallas, portada, registro y admin), `paises` (dinero y teléfonos de cada país, portada, registro, páginas y panel sin bolívares fuera de Venezuela, y las 10 demos en Chile y España) y `unidades` (lector de la tasa, Excel, PDF y la función de avisos con su cifrado).
 - Al agregar algo nuevo, conviene sumarle su prueba: cada archivo `*.test.js` es una lista de `{ nombre, fn }`.
 
 ## Supabase

@@ -95,7 +95,7 @@
               { tipo: "foto", clave: "foto", etiqueta: "Foto", max: 800, galeria: true, ayuda: "Mejor cuadrada. Se recorta al centro." },
               { tipo: "texto", clave: "nombre", etiqueta: "Nombre", max: 60, requerido: true },
               { tipo: "selector", clave: "cat", etiqueta: "Categoría", opciones: { desde: "catalogo.categorias" } },
-              { tipo: "pares", clave: "presentaciones", etiqueta: "Presentaciones y precios", max: 8, boton: "Agregar presentación", placeholderA: "Ej: Botella 1 L", placeholderB: "Precio en $, ej: 12.5",
+              { tipo: "pares", clave: "presentaciones", dinero: true, etiqueta: "Presentaciones y precios", max: 8, boton: "Agregar presentación", placeholderA: "Ej: Botella 1 L", placeholderB: "Precio en $, ej: 12.5",
                 ayuda: "Cada presentación con su precio (lata, botella, caja de 24…). El cliente elige una. Si no pones ninguna, se usa el precio de abajo." },
               { tipo: "dinero", clave: "precio", etiqueta: "Precio (si no tiene presentaciones)", ayuda: "Si tiene presentaciones, la página muestra «desde» el precio más bajo." },
               { tipo: "area", clave: "desc", etiqueta: "Descripción", max: 240 },

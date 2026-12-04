@@ -37,8 +37,19 @@
     },
     // Lo que se ahorra pagando el año de una vez en lugar de 12 meses
     ahorro(pl, plan) { return Math.max(0, Math.round((EU.planes.precio(pl, plan, "mensual") * 12 - EU.planes.precio(pl, plan, "anual")) * 100) / 100); },
-    // "$10" o "$10.50": sin decimales cuando no hacen falta
-    dinero(n) { n = Number(n) || 0; return "$" + (Math.round(n * 100) % 100 === 0 ? String(Math.round(n)) : n.toFixed(2)); },
+    // "$10" o "$10.50": sin decimales cuando no hacen falta. Los planes van siempre en dólares: donde el $
+    // es de los pesos (Colombia, Chile, Argentina) o se paga en euros, se escribe "US$10".
+    dinero(n) {
+      n = Number(n) || 0;
+      const simbolo = EU.pais && EU.pais.moneda !== "USD" ? "US$" : "$";
+      return simbolo + (Math.round(n * 100) % 100 === 0 ? String(Math.round(n)) : n.toFixed(2));
+    },
+    // Formas de pagarle a Tiendo que solo sirven en Venezuela (en bolívares): fuera de Venezuela no se muestran.
+    // «lista» puede ser de nombres o de { metodo, datos }.
+    soloVenezuela: (m) => /pago\s*m[óo]vil|bol[íi]var|\bbs\b|\bves\b|biopago/i.test(String(m || "")),
+    metodosDelPais(lista, pais) {
+      return (lista || []).filter((m) => !pais || pais.bcv || !EU.planes.soloVenezuela(m && typeof m === "object" ? m.metodo : m));
+    },
     // "Básico, por mes" / "Premium, por año" / "Prueba gratis"
     etiqueta(plan, ciclo) {
       if (plan === "prueba") return "Prueba gratis";
@@ -49,7 +60,9 @@
       pl = pl || EU.planes.leer();
       return [
         { id: "basico", nombre: "Básico", para: "Para un negocio con una sola página.",
-          puntos: ["Una página con la plantilla que elijas (menos las Premium)", "Pedidos directo a tu WhatsApp, sin comisión", "Panel para cambiar precios, fotos y la tasa del día", "Código QR, tarjeta para compartir y tus pedidos en cifras", "Stock de tus productos o agenda de citas, según la plantilla"] },
+          puntos: ["Una página con la plantilla que elijas (menos las Premium)", "Pedidos directo a tu WhatsApp, sin comisión",
+            EU.pais && !EU.pais.bcv ? "Panel para cambiar precios, fotos y horarios" : "Panel para cambiar precios, fotos y la tasa del día",
+            "Código QR, tarjeta para compartir y tus pedidos en cifras", "Stock de tus productos o agenda de citas, según la plantilla"] },
         { id: "premium", nombre: "Premium", para: "Para varios negocios, sucursales o líneas de productos.",
           puntos: ["Todo lo del plan Básico", pl.maxPaginas + (pl.maxPaginas === 1 ? " página incluida" : " páginas incluidas") + ", cada una con su enlace. Más páginas por " + EU.planes.dinero(EU.planes.precio(pl, "extra", "mensual")) + " al mes cada una", "Todas las plantillas, también las Premium como Delicias y Licorería", "Cambia de plantilla sin perder tu menú", "Sin el «Hecho con Tiendo» al pie de tu página"] },
       ];

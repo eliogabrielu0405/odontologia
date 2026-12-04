@@ -5,11 +5,27 @@
   "use strict";
   const C = window.EU_CONFIG;
   const EU = window.EU;
+  const K = window.EU_CATALOGOS;
   const P = window.EU_PLANTILLAS || {};
   const ORDEN = ["pizzeria", "arepera", "burgers", "delicias", "sushi", "boutique", "licoreria", "consultorio", "barberia", "lavadoras"];
   const METODOS_BASE = ["Pago Móvil", "Zelle", "Binance", "Efectivo"];
   let pl = EU.planes.leer();
   let ciclo = "mensual";
+
+  /* ---------- País de quien la mira ----------
+     El que llega en el enlace (?pais=CO, para los anuncios de cada país), el que eligió antes o el de
+     la zona horaria de su teléfono. Cambia los ejemplos y los textos a su moneda; los precios de los
+     planes van siempre en dólares. Los bolívares y la tasa del BCV solo salen para Venezuela. */
+  const esPais = (x) => K.paises.some((p) => p.id === x);
+  let pais = K.pais((() => {
+    const q = String(new URLSearchParams(location.search).get("pais") || "").toUpperCase();
+    if (esPais(q)) { try { localStorage.setItem("eu:pais", q); } catch (_) { /* sin almacenamiento */ } return q; }
+    try { const g = localStorage.getItem("eu:pais"); if (esPais(g)) return g; } catch (_) { /* sin almacenamiento */ }
+    let zona = "";
+    try { zona = Intl.DateTimeFormat().resolvedOptions().timeZone || ""; } catch (_) { /* sin zona */ }
+    return K.paisPorZona(zona) || "VE";
+  })());
+  EU.pais = pais;
 
   function el(tag, props, ...hijos) {
     const e = document.createElement(tag);
@@ -26,10 +42,11 @@
   const dinero = EU.planes.dinero;
   const waNumero = () => pl.whatsapp || String(C.whatsappMarca || "").replace(/\D+/g, "");
   const enlaceWa = (texto) => "https://wa.me/" + waNumero() + "?text=" + encodeURIComponent(texto);
+  // El WhatsApp de Tiendo: 0414-474-1237 en Venezuela; desde otro país, con el código (+58 414-474-1237)
   const telVisible = () => {
-    let d = waNumero();
-    if (/^58\d{10}$/.test(d)) d = "0" + d.slice(2);
-    return d.length === 11 ? d.slice(0, 4) + "-" + d.slice(4, 7) + "-" + d.slice(7) : d;
+    const d = waNumero();
+    if (/^58\d{10}$/.test(d)) { const n = d.slice(2); return (pais.bcv ? "0" + n.slice(0, 3) : "+58 " + n.slice(0, 3)) + "-" + n.slice(3, 6) + "-" + n.slice(6); }
+    return d.length === 11 && d.startsWith("0") ? d.slice(0, 4) + "-" + d.slice(4, 7) + "-" + d.slice(7) : K.telefonoVisible(d);
   };
   // Con el registro abierto, los botones llevan al registro; cerrado, a escribirnos por WhatsApp
   const destino = (plantilla, nombre) => {
@@ -38,7 +55,8 @@
       if (plantilla) q.set("plantilla", plantilla);
       if (nombre) q.set("nombre", nombre);
       if (codigoCreador) q.set("codigo", codigoCreador);
-      return { href: "/registro/" + (q.toString() ? "?" + q : ""), target: null };
+      q.set("pais", pais.id);
+      return { href: "/registro/?" + q, target: null };
     }
     return { href: enlaceWa("Hola, quiero una página de pedidos para " + (nombre ? "mi negocio " + nombre : "mi negocio") + (plantilla && P[plantilla] ? " con la plantilla " + P[plantilla].nombre : "") + "."), target: "_blank" };
   };
@@ -50,7 +68,8 @@
   })();
   // Nombre que la persona escribió en "Mira tu negocio aquí": las demos y los botones lo llevan
   let nombreMira = "";
-  const demo = (k) => "/t/" + k + "/" + (nombreMira ? "?prueba=" + encodeURIComponent(nombreMira) : "");
+  // Las demos se ven con los precios y las formas de pago del país elegido
+  const demo = (k) => "/t/" + k + "/?" + (nombreMira ? "prueba=" + encodeURIComponent(nombreMira) + "&" : "") + "pais=" + pais.id;
 
   /* ---------- Plantillas ---------- */
   function pintarPlantillas() {
@@ -111,33 +130,41 @@
     }
     form.addEventListener("submit", (e) => { e.preventDefault(); ver(true); });
     foto();
+    // Si ya está viendo su página y cambia de país, se vuelve a abrir con la moneda nueva
+    recargarMira = () => { if (viva) ver(false); };
   }
+  let recargarMira = () => {};
 
   /* ---------- Planes ---------- */
-  // Precio en bolívares a la tasa del BCV de hoy (si responde; si no, solo en dólares)
-  let tasaHoy = 0;
+  // En Venezuela, el precio también en bolívares a la tasa del BCV de hoy (si responde; si no, solo en dólares)
+  let tasaHoy = 0, tasaPedida = false;
   const fmtBs = new Intl.NumberFormat("es-VE", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-  fetch("/api/tasa", { headers: { accept: "application/json" } }).then((r) => (r.ok ? r.json() : null))
-    .then((t) => { if (t && Number(t.valor) > 0) { tasaHoy = Number(t.valor); pintarPlanes(false); } }).catch(() => { /* solo en dólares */ });
-  const enBs = (usd) => (tasaHoy > 0 ? "≈ Bs " + fmtBs.format(Math.round(usd * tasaHoy * 100) / 100) : "");
+  function pedirTasa() {
+    if (tasaPedida || !pais.bcv) return;
+    tasaPedida = true;
+    fetch("/api/tasa", { headers: { accept: "application/json" } }).then((r) => (r.ok ? r.json() : null))
+      .then((t) => { if (t && Number(t.valor) > 0) { tasaHoy = Number(t.valor); pintarPlanes(false); } }).catch(() => { /* solo en dólares */ });
+  }
+  const conBs = () => pais.bcv && tasaHoy > 0;
+  const enBs = (usd) => (conBs() ? "≈ Bs " + fmtBs.format(Math.round(usd * tasaHoy * 100) / 100) : "");
   function boleto(id, animar) {
     const premium = id === "premium";
     const d = destino();
     let precio, unidad, equiv = "", sello = null, para, puntos;
     if (id === "prueba") {
       precio = "Gratis"; unidad = "por " + pl.diasPrueba + " días"; para = "Para conocerla con tu menú, sin pagar nada.";
-      puntos = ["Una plantilla de tu elección", "Tu página en línea con su propio enlace", "El panel completo: precios, fotos y tasa del día", "Sin tarjeta: al terminar eliges tu plan"];
+      puntos = ["Una plantilla de tu elección", "Tu página en línea con su propio enlace", pais.bcv ? "El panel completo: precios, fotos y tasa del día" : "El panel completo: precios, fotos y horarios", "Sin tarjeta: al terminar eliges tu plan"];
     } else {
       const info = EU.planes.lista(pl).find((x) => x.id === id);
       const mes = EU.planes.precio(pl, id, "mensual"), anio = EU.planes.precio(pl, id, "anual"), ahorro = EU.planes.ahorro(pl, id);
       para = info.para; puntos = info.puntos;
       if (ciclo === "anual") {
         precio = dinero(anio); unidad = "al año";
-        equiv = "Te queda en " + dinero(Math.round((anio / 12) * 100) / 100) + " al mes." + (tasaHoy > 0 ? " " + enBs(anio) + " al año, a la tasa BCV de hoy." : "");
+        equiv = "Te queda en " + dinero(Math.round((anio / 12) * 100) / 100) + " al mes." + (conBs() ? " " + enBs(anio) + " al año, a la tasa BCV de hoy." : "");
         if (ahorro > 0) sello = el("span", { class: "sello verde" + (animar ? " golpe" : "") }, "Ahorras " + dinero(ahorro));
       } else {
         precio = dinero(mes); unidad = "al mes";
-        equiv = (tasaHoy > 0 ? enBs(mes) + " al mes, a la tasa BCV de hoy. " : "") + (ahorro > 0 ? "O " + dinero(anio) + " pagando el año." : "");
+        equiv = (conBs() ? enBs(mes) + " al mes, a la tasa BCV de hoy. " : "") + (ahorro > 0 ? "O " + dinero(anio) + " pagando el año." : "");
       }
     }
     return el("div", { class: "boleto-sombra" },
@@ -167,10 +194,82 @@
     pintarPlanes(ciclo === "anual");
   }));
 
-  /* ---------- Formas de pago ---------- */
+  /* ---------- Formas de pago (las de pagarle a Tiendo; Pago Móvil y los bolívares, solo en Venezuela) ---------- */
   function pintarMetodos() {
-    const lista = pl.metodos.length ? pl.metodos : METODOS_BASE;
+    const lista = EU.planes.metodosDelPais(pl.metodos.length ? pl.metodos : METODOS_BASE, pais);
     document.getElementById("metodos").replaceChildren(...lista.map((m) => el("li", {}, el("span", {}, m), el("span", {}, "Aceptado"))));
+    const nota = document.getElementById("nota-bs");
+    if (nota) nota.hidden = !pais.bcv;
+  }
+
+  /* ---------- Lo que cambia con el país ---------- */
+  // El pedido de ejemplo del encabezado: en Venezuela, la arepera con su total en bolívares;
+  // en los demás, una hamburguesería con los precios en su moneda y su forma de pago más común.
+  function pintarTicket() {
+    const t = document.getElementById("ticket");
+    if (!t) return;
+    const ve = !!pais.bcv;
+    const x = ve ? { negocio: "Arepera Doña Rosa", items: [["Reina pepiada", 2, 4], ["Malta", 1, 1.5]], pago: "Pago Móvil" }
+      : { negocio: "Hamburguesas La Esquina", items: [["Hamburguesa clásica", 2, 6], ["Papas fritas", 1, 2.5]], pago: (K.pagosDe(pais).find((m) => m.datos.length) || { nombre: "Efectivo" }).nombre };
+    const monto = (usd) => K.precioMuestra(usd, pais);
+    const lineas = x.items.map(([n, c, u]) => [c + " x " + n, monto(u) * c]).concat([["Delivery", monto(2)]]);
+    const total = lineas.reduce((s, l) => s + l[1], 0);
+    const linea = (a, b, fuerte) => el("div", { class: "linea" + (fuerte ? " total" : "") }, fuerte ? el("b", {}, a) : el("span", {}, a), fuerte ? el("b", {}, b) : el("span", {}, b));
+    t.replaceChildren(...[
+      el("div", { class: "de" }, el("i", {}), "WhatsApp, hace un momento"),
+      el("div", {}, el("b", {}, "Nuevo pedido: " + x.negocio)),
+      el("div", {}, "Cliente: María G."),
+      el("div", {}, "Tipo: Delivery"),
+      el("hr", {}),
+      ...lineas.map(([a, b]) => linea(a, K.dinero(b, pais))),
+      el("hr", {}),
+      linea("Total", K.dinero(total, pais), true),
+      el("div", {}, "Pago: " + x.pago),
+      ve ? el("div", {}, "En bolívares: Bs 419,75") : null,
+      el("span", { class: "sello verde grande" }, "Recibido"),
+    ].filter(Boolean));
+  }
+  const PAGAR_VE = "Pagas en dólares o en bolívares a la tasa del día. Los datos para pagar están en tu panel, en ";
+  const PAGAR_OTRO = "Pagas el plan en dólares. Los datos para pagar están en tu panel, en ";
+  function pintarPais() {
+    const ve = !!pais.bcv;
+    const poner = (id, texto) => { const x = document.getElementById(id); if (x && x.dataset.es !== texto) { x.textContent = texto; x.dataset.es = texto; } };
+    poner("hero-sub", "Elige una plantilla, ponle tus precios y tus fotos, y compártela. Tus clientes arman el pedido o apartan su cita y te llega listo al WhatsApp, con el total en " +
+      (ve ? "dólares y en bolívares" : pais.monedaNombre) + ". Sin comisiones.");
+    poner("ld-pais-nota", ve ? "Tu página muestra los precios en dólares y en bolívares, con la tasa del BCV de cada día."
+      : "Tu página trabaja en " + pais.monedaNombre + " (" + pais.moneda + "). Lo puedes cambiar después.");
+    poner("v-pedido", ve ? "El pedido llega completo a tu WhatsApp: productos, total en $ y Bs, entrega y forma de pago." : "El pedido llega completo a tu WhatsApp: productos, total, entrega y forma de pago.");
+    poner("paso-prueba", ve ? "Cambias precios, fotos y la tasa del día desde tu panel, y la compartes con tus clientes." : "Cambias precios, fotos y horarios desde tu panel, y la compartes con tus clientes.");
+    const li = document.getElementById("li-tasa");
+    if (li) li.hidden = !ve;
+    // «Cómo pagas»: solo cambia la primera frase (lo demás lleva «Mi suscripción» en negrita)
+    const pagar = document.getElementById("pagar-txt");
+    if (pagar && pagar.firstChild && pagar.firstChild.nodeType === 3) {
+      const texto = ve ? PAGAR_VE : PAGAR_OTRO;
+      if (pagar.dataset.es !== texto) { pagar.firstChild.nodeValue = texto; pagar.dataset.es = texto; }
+    }
+    pintarTicket();
+    document.querySelectorAll('#ld-pais-chips input').forEach((r) => { r.checked = r.value === pais.id; });
+  }
+  // ¿Dónde está tu negocio? Las 9 banderas en el encabezado
+  function selectorPais() {
+    const caja = document.getElementById("ld-pais");
+    if (!caja) return;
+    document.getElementById("ld-pais-chips").replaceChildren(...K.paises.map((p) =>
+      el("label", { class: "mira-chip" },
+        el("input", { type: "radio", name: "ld-pais", value: p.id, onchange: () => elegirPais(p.id) }),
+        el("span", {}, el("i", { "aria-hidden": "true" }, p.bandera), p.nombre))));
+    caja.hidden = false;
+  }
+  function elegirPais(id) {
+    if (id === pais.id) return;
+    pais = K.pais(id);
+    EU.pais = pais;
+    try { localStorage.setItem("eu:pais", id); } catch (_) { /* sin almacenamiento */ }
+    if (EU.medir) EU.medir.evento("elegir_pais", { pais: id });
+    pedirTasa();
+    pintarTodo(false);
+    recargarMira();
   }
 
   /* ---------- Textos que dependen de los ajustes ---------- */
@@ -200,12 +299,15 @@
   }));
 
   function pintarTodo(animar) {
+    pintarPais();
     pintarTextos();
     pintarPlantillas();
     pintarPlanes(animar);
     pintarMetodos();
   }
+  selectorPais();
   pintarTodo(false);
+  pedirTasa();
   mira();
   // Selector de idioma de la plataforma (core/idiomas.js) en el encabezado
   const nav = document.querySelector(".ld-cab nav");

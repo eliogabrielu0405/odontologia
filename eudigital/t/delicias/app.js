@@ -1031,7 +1031,7 @@ EU.alListo(function (sitio) {
       lineas().reduce((a, l) => a.concat(["- " + l.cant + "x " + nombreLinea(l) + " - " + usd(l.cant * l.unitario)], textoExtras(l) ? ["   " + textoExtras(l)] : []), []),
       env ? ["- Delivery - " + usd(env)] : [],
       ofertas.lineas(subtotal()),
-      [LINEA, "*Total a pagar:* " + usd(total()) + " USD"],
+      [LINEA, "*Total a pagar:* " + EU.conMoneda(total())],
       EU.pagos.lineas(cliente.pago, total()),
       cliente.tipo === "delivery" && !EU.costoDelivery() ? ["_(más costo de delivery)_"] : [],
       [LINEA],

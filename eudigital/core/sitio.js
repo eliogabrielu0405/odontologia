@@ -44,10 +44,47 @@
   EU.color = (h) => K.color.valido(h) || "";
   EU.soloNumeros = (s) => String(s || "").replace(/\D+/g, "");
 
+  /* ---------- País del negocio ----------
+     Cada página trabaja con el país de su negocio (negocio.pais, core/catalogos.js): la moneda, el
+     teléfono y la zona horaria. Las muestras usan el país de quien las mira: ?pais=, el que eligió en
+     la portada o el de la zona horaria de su teléfono. Solo Venezuela usa bolívares y la tasa del BCV. */
+  const zonaTel = (() => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || ""; } catch (_) { return ""; } })();
+  const esPais = (id) => K.paises.some((p) => p.id === id);
+  EU.paisVisitante = function () {
+    const q = String(params.get("pais") || "").toUpperCase();
+    if (esPais(q)) return q;
+    try { const g = localStorage.getItem("eu:pais"); if (esPais(g)) return g; } catch (_) { /* sin almacenamiento */ }
+    return K.paisPorZona(zonaTel) || "VE";
+  };
+  EU.pais = K.pais("VE");
+  EU.zona = EU.pais.zona;
+  // Día de la semana y minutos del día donde está el negocio (el horario es de su hora local)
+  const SEMANA = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+  EU.ahora = function () {
+    try {
+      const x = {};
+      new Intl.DateTimeFormat("en-US", { timeZone: EU.zona, hourCycle: "h23", weekday: "short", hour: "2-digit", minute: "2-digit" })
+        .formatToParts(new Date()).forEach((p) => { x[p.type] = p.value; });
+      const dia = SEMANA.indexOf(x.weekday);
+      if (dia >= 0) return { dia, min: (Number(x.hour) % 24) * 60 + Number(x.minute) };
+    } catch (_) { /* zona desconocida: la hora del teléfono */ }
+    const d = new Date();
+    return { dia: d.getDay(), min: d.getHours() * 60 + d.getMinutes() };
+  };
+  EU.hoyISO = () => { try { return new Intl.DateTimeFormat("en-CA", { timeZone: EU.zona }).format(new Date()); } catch (_) { return new Date().toISOString().slice(0, 10); } };
+
   /* ---------- Dinero ---------- */
   const fmtBs = new Intl.NumberFormat("es-VE", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-  EU.usd = (n) => "$" + (Number(n) || 0).toFixed(2);
-  EU.tasa = () => { const t = EU.sitio && Number(EU.sitio.c.tasa && EU.sitio.c.tasa.valor); return t > 0 ? t : 0; };
+  // En la moneda del país del negocio: $8.50, $8.500 (pesos), 8,50 €. Se llama usd por costumbre.
+  EU.usd = (n) => K.dinero(n, EU.pais);
+  EU.dinero = EU.usd;
+  // Con el código de la moneda, para el total del mensaje: «$8.50 USD», «$8.500 CLP», «8,50 €»
+  EU.conMoneda = (n) => EU.usd(n) + (EU.pais.moneda === "EUR" ? "" : " " + EU.pais.moneda);
+  // Sin centavos cuando el monto es entero: $8, $8.50, $8.500, 8 €
+  EU.dineroCorto = (n) => K.dinero(n, EU.pais, true);
+  // Un monto escrito por el dueño en un texto («8.500» en pesos es ocho mil quinientos)
+  EU.leerDinero = (v) => K.leerDinero(v, EU.pais);
+  EU.tasa = () => { if (!EU.pais.bcv) return 0; const t = EU.sitio && Number(EU.sitio.c.tasa && EU.sitio.c.tasa.valor); return t > 0 ? t : 0; };
   EU.bs = (n) => (EU.tasa() > 0 ? "Bs " + fmtBs.format((Number(n) || 0) * EU.tasa()) : "");
   EU.bsNumero = (n) => fmtBs.format((Number(n) || 0) * EU.tasa());
   EU.fmtBs = fmtBs;
@@ -62,9 +99,7 @@
   };
   EU.telefonoVisible = () => {
     const n = EU.sitio.c.negocio;
-    if (n.telefono) return n.telefono;
-    const w = EU.whatsapp();
-    return w.startsWith("58") ? "0" + w.slice(2, 5) + "-" + w.slice(5) : w;
+    return n.telefono || K.telefonoVisible(EU.whatsapp());
   };
 
   /* ---------- Horario ---------- */
@@ -82,7 +117,7 @@
     if (c.hoy.cerrado) return { abierto: false, texto: "Cerrado por hoy" };
     const H = c.negocio.horario || {};
     const dia = (d) => { const v = H[d] || H[String(d)]; return Array.isArray(v) && v.length === 2 && v[0] && v[1] ? v : null; };
-    const ahora = new Date(), d = ahora.getDay(), m = ahora.getHours() * 60 + ahora.getMinutes();
+    const ahora = EU.ahora(), d = ahora.dia, m = ahora.min;
     const ayer = dia((d + 6) % 7);
     if (ayer && aMin(ayer[1]) <= aMin(ayer[0]) && m < aMin(ayer[1])) return { abierto: true, texto: "Abierto hasta las " + EU.hora(ayer[1]) };
     const hoy = dia(d);
@@ -118,7 +153,7 @@
       const filas = [];
       if (total > 0) {
         if (m.bs && EU.tasa() > 0) filas.push(["Monto", EU.bs(total), EU.bsNumero(total)]);
-        else filas.push(["Monto", EU.usd(total) + (EU.tasa() > 0 && id === "efectivo" ? " · " + EU.bs(total) : ""), id === "efectivo" ? null : (Number(total) || 0).toFixed(2)]);
+        else filas.push(["Monto", EU.usd(total) + (EU.tasa() > 0 && id === "efectivo" ? " · " + EU.bs(total) : ""), id === "efectivo" ? null : K.montoSimple(total, EU.pais)]);
       }
       conDatos(m).forEach((d) => filas.push([d[0], d[1], d[1]]));
       return `<div class="eu-pago-detalle"><b>${EU.esc(m.nombre)}</b>` +
@@ -355,8 +390,7 @@
      código. Al cliente se le aplica el que más le convenga (no se suman). Cada plantilla pide el
      descuento con EU.promos.calcular(subtotal), lo resta del total, lo muestra en el pedido y lo
      agrega al mensaje con EU.promos.lineas(subtotal). La casilla del cupón la arma EU.promos.caja. */
-  const hoyVE = () => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Caracas" }).format(new Date());
-  const vigente = (x) => x && (!/^\d{4}-\d{2}-\d{2}$/.test(String(x.hasta || "")) || String(x.hasta) >= hoyVE());
+  const vigente = (x) => x && (!/^\d{4}-\d{2}-\d{2}$/.test(String(x.hasta || "")) || String(x.hasta) >= EU.hoyISO());
   const normCodigo = (v) => String(v || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 20);
   const redondo = (n) => Math.round(n * 100) / 100;
   const claveCupon = () => "eu:cupon:" + ((EU.sitio && EU.sitio.slug) || "demo-" + PLANTILLA);
@@ -483,7 +517,7 @@
     try {
       if (!s || s.demo || !s.id || enPanel) return;
       if (localStorage.getItem("eu:panel")) return;
-      const hoy = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Caracas" }).format(new Date());
+      const hoy = EU.hoyISO();
       const clave = "eu:visita:" + s.id;
       if (localStorage.getItem(clave) === hoy) return;
       localStorage.setItem(clave, hoy);
@@ -647,7 +681,7 @@
   /* ---------- Bloque "El local": horario, dirección, redes y pagos ---------- */
   EU.htmlInfo = function ({ titulo = "El local", redes: conRedes = true } = {}) {
     const c = EU.sitio.c, n = c.negocio, est = EU.estado();
-    const hoy = new Date().getDay();
+    const hoy = EU.ahora().dia;
     const H = n.horario || {};
     const filasHorario = [1, 2, 3, 4, 5, 6, 0].map((d) => {
       const v = H[d] || H[String(d)];
@@ -990,7 +1024,7 @@
         "@context": "https://schema.org", "@type": P.tipoNegocio || "LocalBusiness",
         name: sitio.nombre, description: desc, url: location.origin + "/",
         image: EU.url(n.logo) || undefined, telephone: tel ? "+" + tel : undefined,
-        address: n.direccion || n.ciudad ? { "@type": "PostalAddress", streetAddress: n.direccion || undefined, addressLocality: n.ciudad || undefined, addressCountry: "VE" } : undefined,
+        address: n.direccion || n.ciudad ? { "@type": "PostalAddress", streetAddress: n.direccion || undefined, addressLocality: n.ciudad || undefined, addressCountry: EU.pais.id } : undefined,
         openingHoursSpecification: horas.length ? horas : undefined,
         sameAs: ["instagram", "tiktok", "facebook"].map((r) => n[r]).filter((x) => /^https?:\/\//.test(String(x || ""))) || undefined,
       };
@@ -1024,7 +1058,8 @@
 
   async function iniciar() {
     let datos;
-    const tasaBCV = pedirTasaBCV(); // va en paralelo con la carga del negocio
+    // La tasa del BCV va en paralelo con la carga del negocio cuando quien mira está en Venezuela
+    let tasaBCV = zonaTel === "America/Caracas" ? pedirTasaBCV() : null;
     try { datos = await cargar(); }
     catch (_) { pantalla("sin-red"); return; }
     if (datos === null) { pantalla("no-disponible"); return; }
@@ -1035,10 +1070,16 @@
       location.replace("/t/" + encodeURIComponent(sitio.plantilla) + "/" + location.search);
       return;
     }
-    sitio.c = K.combinar(P.defaults || K.contenidoBase, sitio.contenido || {});
+    // El país del negocio (las páginas de antes de los países son de Venezuela); la muestra, el de quien la mira
+    const neg = (sitio.contenido && sitio.contenido.negocio) || {};
+    EU.pais = K.pais(sitio.demo && !enPanel ? EU.paisVisitante() : neg.pais || "VE");
+    EU.zona = K.zonaDe(EU.pais, neg.zona);
+    document.documentElement.dataset.pais = EU.pais.id;
+    // Los datos de muestra de la plantilla, en la moneda y con las formas de pago del país
+    sitio.c = K.combinar(K.defaultsDelPais(P, P.defaults || K.contenidoBase, EU.pais), sitio.contenido || {});
     if (!sitio.demo) aplicarStock(sitio.c, sitio.eu_stock);
-    if (sitio.c.tasa && sitio.c.tasa.auto !== false) {
-      const t = (await Promise.race([tasaBCV, new Promise((ok) => setTimeout(() => ok(null), 2000))])) || ultimaTasaBCV();
+    if (EU.pais.bcv && sitio.c.tasa && sitio.c.tasa.auto !== false) {
+      const t = (await Promise.race([tasaBCV || pedirTasaBCV(), new Promise((ok) => setTimeout(() => ok(null), 2000))])) || ultimaTasaBCV();
       if (t) Object.assign(sitio.c.tasa, { valor: t.valor, fecha: t.fecha, bcv: true });
     }
     if (EU.traducirContenido) EU.traducirContenido(sitio.c); // nombres y descripciones que el dueño tradujo

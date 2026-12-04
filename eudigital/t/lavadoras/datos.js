@@ -93,7 +93,7 @@
               { tipo: "dinero", clave: "precioNoche", etiqueta: "Precio por hora de noche", si: { ruta: "noche", igual: "tarifa" } },
               { tipo: "texto", clave: "nota", etiqueta: "Nota (opcional)", max: 80, placeholder: "Ej: Llevamos y buscamos sin costo" },
             ] },
-          { tipo: "pares", ruta: "tarifas.extras", etiqueta: "Otros precios (opcional)", max: 6, boton: "Agregar precio", placeholderA: "Ej: Llevarla fuera de la ciudad", placeholderB: "Ej: 2 o «A convenir»",
+          { tipo: "pares", ruta: "tarifas.extras", dinero: true, etiqueta: "Otros precios (opcional)", max: 6, boton: "Agregar precio", placeholderA: "Ej: Llevarla fuera de la ciudad", placeholderB: "Ej: 2 o «A convenir»",
             ayuda: "Salen en la lista de precios. Escribe el monto en dólares o un texto." },
         ],
       },

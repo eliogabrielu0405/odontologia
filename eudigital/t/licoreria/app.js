@@ -89,7 +89,8 @@ EU.alListo(function (sitio) {
   const CAT_POR_ID = new Map(CATS.map((k) => [String(k.id), k]));
   /* Presentaciones: [["Botella 1 L", "18"], …] → [{ nombre, precio }]. Si hay, son las opciones del producto
      y su precio es el de la presentación elegida; la tarjeta muestra «desde» la más barata. */
-  const leerPrecio = (v) => { const n = Number(String(v == null ? "" : v).replace(/[^0-9.,]/g, "").replace(",", ".")); return isFinite(n) && n > 0 ? redondear(n) : 0; };
+  // En la moneda del país: «8.500» en pesos es ocho mil quinientos
+  const leerPrecio = (v) => { const n = typeof v === "number" ? v : EU.leerDinero(v); return isFinite(n) && n > 0 ? redondear(n) : 0; };
   const limpiarPres = (lista) => (Array.isArray(lista) ? lista : []).map((x) => (Array.isArray(x) ? { nombre: limpiar(x[0], 30), precio: leerPrecio(x[1]) } : null))
     .filter((x) => x && x.nombre && x.precio > 0).filter((x, i, a) => a.findIndex((y) => y.nombre === x.nombre) === i).slice(0, 8);
   const PRODUCTOS = (c.catalogo.productos || []).filter((p) => p && p.id && p.nombre && CAT_POR_ID.has(String(p.cat)))
@@ -1084,7 +1085,7 @@ EU.alListo(function (sitio) {
       lineas().reduce((a, l) => a.concat(["- " + l.cant + "x " + nombreLinea(l) + " - " + usd(l.cant * l.unitario)], textoExtras(l) ? ["   " + textoExtras(l)] : []), []),
       env ? ["- Delivery - " + usd(env)] : [],
       ofertas.lineas(subtotal()),
-      [LINEA, "*Total a pagar:* " + usd(total()) + " USD"],
+      [LINEA, "*Total a pagar:* " + EU.conMoneda(total())],
       EU.pagos.lineas(cliente.pago, total()),
       cliente.tipo === "delivery" && !EU.costoDelivery() ? ["_(más costo de delivery)_"] : [],
       [LINEA],

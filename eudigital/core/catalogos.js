@@ -126,4 +126,274 @@ window.EU_CATALOGOS = {
     // Stock (las cantidades van en la tabla eu_stock): descontar con cada pedido y desde cuántas unidades se ve «Quedan 3»
     stock: { descontar: true, aviso: 5 },
   };
+
+  /* ---------- Países ----------
+     Cada página trabaja con su país (negocio.pais y negocio.zona): la moneda y cómo se escribe el
+     dinero, el código de teléfono, la zona horaria, el documento de identidad y las formas de pago
+     que trae de entrada. Solo Venezuela usa bolívares y la tasa del BCV.
+     «factor» convierte los precios de muestra de las plantillas (escritos en dólares) a la moneda del
+     país, redondeados a valores de vitrina. Para sumar un país: agrégalo aquí y sus zonas horarias en
+     eu_priv.zona_pais (sql/2026-12-04_paises.sql) y en supabase/functions/eu-avisos (ZONAS). */
+  // digitosTel: los que tiene como mínimo un teléfono escrito como se usa en el país (para revisar que esté completo).
+  // docEjemplo y docNumerico: cómo se ve el documento de identidad y si lleva solo números (para el teclado).
+  // banco: ejemplo para los datos de una forma de pago en el panel.
+  const pais = (id, o) => Object.assign({ id, moneda: "USD", simbolo: "$", decimales: 2, factor: 1, monedaNombre: "dólares", bcv: false, zonas: null, digitosTel: 10, docNumerico: false }, o);
+  K.paises = [
+    pais("VE", { nombre: "Venezuela", bandera: "🇻🇪", prefijo: "58", zona: "America/Caracas", capital: "Caracas", documento: "Cédula", docEjemplo: "12345678", docNumerico: true, ejemploTel: "0414 123 4567", bcv: true, banco: "0102 Venezuela" }),
+    pais("AR", { nombre: "Argentina", bandera: "🇦🇷", moneda: "ARS", decimales: 0, factor: 1500, monedaNombre: "pesos argentinos", prefijo: "54", zona: "America/Argentina/Buenos_Aires", capital: "Buenos Aires", documento: "DNI", docEjemplo: "30123456", docNumerico: true, ejemploTel: "11 2345 6789", banco: "Banco Galicia" }),
+    pais("CL", { nombre: "Chile", bandera: "🇨🇱", moneda: "CLP", decimales: 0, factor: 950, monedaNombre: "pesos chilenos", prefijo: "56", zona: "America/Santiago", capital: "Santiago", documento: "RUT", docEjemplo: "12.345.678-5", ejemploTel: "9 1234 5678", digitosTel: 9, banco: "BancoEstado" }),
+    pais("CO", { nombre: "Colombia", bandera: "🇨🇴", moneda: "COP", decimales: 0, factor: 4000, monedaNombre: "pesos colombianos", prefijo: "57", zona: "America/Bogota", capital: "Bogotá", documento: "Cédula", docEjemplo: "1020304050", docNumerico: true, ejemploTel: "300 123 4567", banco: "Bancolombia" }),
+    pais("EC", { nombre: "Ecuador", bandera: "🇪🇨", prefijo: "593", zona: "America/Guayaquil", capital: "Quito", documento: "Cédula", docEjemplo: "0912345678", docNumerico: true, ejemploTel: "099 123 4567", digitosTel: 9, banco: "Banco Pichincha" }),
+    pais("SV", { nombre: "El Salvador", bandera: "🇸🇻", prefijo: "503", zona: "America/El_Salvador", capital: "San Salvador", documento: "DUI", docEjemplo: "01234567-8", ejemploTel: "7123 4567", digitosTel: 8, banco: "Banco Agrícola" }),
+    pais("ES", { nombre: "España", bandera: "🇪🇸", moneda: "EUR", simbolo: "€", monedaNombre: "euros", prefijo: "34", zona: "Europe/Madrid", capital: "Madrid", documento: "DNI o NIE", docEjemplo: "12345678Z", ejemploTel: "612 34 56 78", digitosTel: 9, banco: "Santander",
+      zonas: [["Europe/Madrid", "Península y Baleares"], ["Atlantic/Canary", "Canarias"]] }),
+    pais("US", { nombre: "Estados Unidos", bandera: "🇺🇸", prefijo: "1", zona: "America/New_York", capital: "Miami", documento: "Documento de identidad", docEjemplo: "licencia o pasaporte", ejemploTel: "305 123 4567", banco: "Bank of America",
+      zonas: [["America/New_York", "Este (Nueva York, Florida)"], ["America/Chicago", "Centro (Texas, Chicago)"], ["America/Denver", "Montaña (Colorado, Utah)"], ["America/Phoenix", "Arizona"],
+        ["America/Los_Angeles", "Pacífico (California)"], ["America/Puerto_Rico", "Puerto Rico"], ["America/Anchorage", "Alaska"], ["Pacific/Honolulu", "Hawái"]] }),
+    pais("PA", { nombre: "Panamá", bandera: "🇵🇦", prefijo: "507", zona: "America/Panama", capital: "Ciudad de Panamá", documento: "Cédula", docEjemplo: "8-123-4567", ejemploTel: "6123 4567", digitosTel: 8, banco: "Banco General" }),
+  ];
+  // «🇨🇴 Colombia · pesos colombianos (COP)», para los selectores de país
+  K.nombrePais = (p) => { p = K.pais(p); return p.bandera + " " + p.nombre + " · " + p.monedaNombre + " (" + p.moneda + ")"; };
+  K.pais = (id) => (id && typeof id === "object" ? id : K.paises.find((p) => p.id === String(id || "").toUpperCase())) || K.paises[0];
+  // Zona horaria de un negocio: la que eligió, si es de su país; si no, la de su país
+  K.zonaDe = (p, zona) => { p = K.pais(p); return p.zonas && p.zonas.some((z) => z[0] === zona) ? zona : p.zona; };
+  // País probable de quien abre la portada o el registro, por la zona horaria de su teléfono
+  K.paisPorZona = function (zona) {
+    zona = String(zona || "");
+    for (const p of K.paises) if (p.zona === zona || (p.zonas && p.zonas.some((z) => z[0] === zona))) return p.id;
+    if (/^America\/Argentina\//.test(zona)) return "AR";
+    if (zona === "America/Punta_Arenas") return "CL";
+    if (zona === "Africa/Ceuta") return "ES";
+    if (/^America\/(Detroit|Indiana|Kentucky|Boise|North_Dakota|Juneau|Sitka|Nome|Menominee)/.test(zona) || zona === "America/Adak") return "US";
+    return "";
+  };
+
+  /* Dinero en la moneda del país: $8.50 (dólares), $8.500 (pesos), 8,50 € (euros).
+     corto: sin decimales cuando el monto es entero ($8 en vez de $8.00). */
+  const miles = (s) => s.replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+  K.dinero = function (n, p, corto) {
+    p = K.pais(p);
+    n = Number(n) || 0;
+    const signo = n < 0 ? "-" : "";
+    n = Math.abs(n);
+    if (p.decimales === 0) return signo + p.simbolo + miles(String(Math.round(n)));
+    const fijo = (Math.round(n * 100) / 100).toFixed(2);
+    const sinCentavos = corto && fijo.endsWith(".00");
+    if (p.moneda === "EUR") { const [a, b] = fijo.split("."); return signo + miles(a) + (sinCentavos ? "" : "," + b) + " €"; }
+    return signo + p.simbolo + (sinCentavos ? fijo.slice(0, -3) : fijo);
+  };
+  // El número tal como se escribe para copiarlo (Pago Móvil, transferencias): 8.50, 8500
+  K.montoSimple = (n, p) => { p = K.pais(p); n = Number(n) || 0; return p.decimales === 0 ? String(Math.round(n)) : p.moneda === "EUR" ? n.toFixed(2).replace(".", ",") : n.toFixed(2); };
+  // Lee un monto escrito por el dueño. En pesos no hay decimales: «8.500» es ocho mil quinientos.
+  K.leerDinero = function (v, p) {
+    p = K.pais(p);
+    let s = String(v == null ? "" : v).trim().replace(/[^\d.,-]/g, "");
+    if (!s) return NaN;
+    if (p.decimales === 0) {
+      s = s.replace(/\./g, "");
+      s = /,\d{3}$/.test(s) ? s.replace(/,/g, "") : s.replace(",", ".");
+      const n = Number(s);
+      return Number.isFinite(n) ? Math.round(n) : NaN;
+    }
+    // En euros el punto separa los miles: «1.200» es mil doscientos
+    if (p.moneda === "EUR" && /^-?\d{1,3}(\.\d{3})+$/.test(s)) return Number(s.replace(/\./g, ""));
+    const coma = s.lastIndexOf(","), punto = s.lastIndexOf(".");
+    if (coma > -1 && punto > -1) s = coma > punto ? s.replace(/\./g, "").replace(",", ".") : s.replace(/,/g, "");
+    else if (coma > -1) s = s.replace(",", ".");
+    return Number(s);
+  };
+  // Precio de muestra (en dólares) llevado a la moneda del país y redondeado: 8.5 → $8.100 en Chile
+  K.precioMuestra = function (n, p) {
+    p = K.pais(p);
+    n = Number(n) || 0;
+    if (!n || p.factor === 1) return n;
+    const x = n * p.factor;
+    const paso = x < 1000 ? 10 : x < 10000 ? 100 : x < 100000 ? 500 : 1000;
+    return Math.max(paso, Math.round(x / paso) * paso);
+  };
+
+  /* Teléfonos: lo que escribe la persona, con el código del país (como lo pide WhatsApp) */
+  K.telefono = function (t, p) {
+    p = K.pais(p);
+    const s = String(t || "").trim();
+    let d = s.replace(/\D+/g, "");
+    if (!d) return "";
+    if (p.id === "VE") return /^0[24]\d{9}$/.test(d) ? "58" + d.slice(1) : /^[24]\d{9}$/.test(d) ? "58" + d : d;
+    if (d.startsWith("00")) d = d.slice(2);
+    // Con + (o 00) delante ya trae su código: si es de otro país, queda como está
+    if ((s.startsWith("+") || s.startsWith("00")) && !d.startsWith(p.prefijo)) return d;
+    let local;
+    if (d.startsWith(p.prefijo) && d.length >= p.prefijo.length + 7) local = d.slice(p.prefijo.length);
+    else local = d.replace(/^0+/, "");
+    if (p.id === "AR") {
+      // WhatsApp en Argentina: 54 9 + código de área (sin 0) + número (sin 15)
+      if (local.startsWith("9") && local.length === 11) local = local.slice(1);
+      local = local.replace(/^0+/, "");
+      if (local.length === 12) for (const i of [2, 3, 4]) if (local.slice(i, i + 2) === "15") { local = local.slice(0, i) + local.slice(i + 2); break; }
+      return "549" + local;
+    }
+    return p.prefijo + local;
+  };
+  // ¿Está completo? (el número ya con su código, como lo da K.telefono). Uno de otro país, de 10 a 15 cifras.
+  K.telefonoCompleto = function (w, p) {
+    p = K.pais(p);
+    w = String(w || "").replace(/\D+/g, "");
+    const pre = p.id === "AR" ? "549" : p.prefijo;
+    if (w.length > 15) return false;
+    return w.startsWith(pre) ? w.length - pre.length >= p.digitosTel : w.length >= 10;
+  };
+  // Cómo se muestra un WhatsApp guardado: 0414-1234567 en Venezuela, +56 912345678 en los demás
+  K.telefonoVisible = function (w) {
+    w = String(w || "").replace(/\D+/g, "");
+    if (!w) return "";
+    if (w.startsWith("58") && w.length === 12) return "0" + w.slice(2, 5) + "-" + w.slice(5);
+    const p = K.paises.slice().sort((a, b) => b.prefijo.length - a.prefijo.length).find((x) => w.startsWith(x.prefijo));
+    return p ? "+" + p.prefijo + " " + w.slice(p.prefijo.length) : "+" + w;
+  };
+
+  /* Formas de pago que trae una página nueva según su país (el dueño las cambia en su panel) */
+  const fp = (id, nombre, datos, nota, extra) => Object.assign({ id, nombre, datos: datos.map((d) => [d, ""]), nota: nota || "", delivery: true, local: true, bs: false }, extra || {});
+  const CAPTURA = "Envía el comprobante por WhatsApp.";
+  const PAGOS = {
+    AR: [fp("mercadopago", "Mercado Pago", ["Alias", "CVU"], CAPTURA), fp("transferencia", "Transferencia", ["Alias o CBU", "Titular"], CAPTURA),
+      fp("efectivo", "Efectivo", [], "Si necesitas cambio, dinos con cuánto pagas."), fp("tarjeta", "Tarjeta", [], "Débito o crédito en el local.", { delivery: false })],
+    CL: [fp("transferencia", "Transferencia", ["Banco", "Tipo de cuenta", "Número de cuenta", "RUT", "Titular", "Correo"], CAPTURA),
+      fp("efectivo", "Efectivo", [], "Si necesitas vuelto, dinos con cuánto pagas."), fp("tarjeta", "Tarjeta", [], "Débito o crédito en el local.", { delivery: false })],
+    CO: [fp("nequi", "Nequi", ["Número"], CAPTURA), fp("daviplata", "Daviplata", ["Número"], CAPTURA),
+      fp("transferencia", "Transferencia", ["Banco", "Tipo de cuenta", "Número de cuenta", "Titular"], CAPTURA),
+      fp("efectivo", "Efectivo", [], "Si necesitas cambio, dinos con cuánto pagas."), fp("tarjeta", "Tarjeta", [], "Débito o crédito con datáfono en el local.", { delivery: false })],
+    EC: [fp("transferencia", "Transferencia", ["Banco", "Tipo de cuenta", "Número de cuenta", "Cédula", "Titular"], CAPTURA), fp("deuna", "Deuna", ["Teléfono"], CAPTURA),
+      fp("efectivo", "Efectivo", [], "Si necesitas cambio, dinos con cuánto pagas."), fp("tarjeta", "Tarjeta", [], "Débito o crédito en el local.", { delivery: false })],
+    SV: [fp("transferencia", "Transferencia", ["Banco", "Número de cuenta", "Titular"], CAPTURA),
+      fp("efectivo", "Efectivo", [], "Si necesitas cambio, dinos con cuánto pagas."), fp("tarjeta", "Tarjeta", [], "Débito o crédito en el local.", { delivery: false })],
+    ES: [fp("bizum", "Bizum", ["Teléfono"], CAPTURA), fp("tarjeta", "Tarjeta", [], "Pagas con tarjeta al recibir o en el local."),
+      fp("efectivo", "Efectivo", [], "Si necesitas cambio, dinos con cuánto pagas."), fp("transferencia", "Transferencia", ["IBAN", "Titular"], CAPTURA)],
+    US: [fp("zelle", "Zelle", ["Correo o teléfono", "Titular"], CAPTURA), fp("cashapp", "Cash App", ["$Cashtag"], CAPTURA), fp("venmo", "Venmo", ["Usuario"], CAPTURA),
+      fp("efectivo", "Efectivo", [], "Si necesitas cambio, dinos con cuánto pagas."), fp("tarjeta", "Tarjeta", [], "Débito o crédito en el local.", { delivery: false })],
+    PA: [fp("yappy", "Yappy", ["Teléfono o directorio"], CAPTURA), fp("transferencia", "Transferencia (ACH)", ["Banco", "Tipo de cuenta", "Número de cuenta", "Titular"], CAPTURA),
+      fp("efectivo", "Efectivo", [], "Si necesitas cambio, dinos con cuánto pagas."), fp("tarjeta", "Tarjeta", [], "Débito o crédito en el local.", { delivery: false })],
+  };
+  K.pagosDe = (p) => JSON.parse(JSON.stringify(PAGOS[K.pais(p).id] || K.contenidoBase.pagos));
+  // «Pago Móvil, efectivo, Zelle y punto de venta» → «Transferencia, efectivo y tarjeta»
+  const GENERICOS = ["efectivo", "tarjeta", "transferencia"];
+  K.textoPagos = function (p) {
+    const n = K.pagosDe(p).map((m, i) => (i && GENERICOS.includes(m.id) ? m.nombre.charAt(0).toLowerCase() + m.nombre.slice(1) : m.nombre));
+    return n.length > 1 ? n.slice(0, -1).join(", ") + " y " + n[n.length - 1] : n.join("");
+  };
+
+  /* Textos de ayuda del panel escritos para Venezuela, llevados al país: «en dólares» pasa a «en pesos
+     chilenos», «($)» al símbolo de la moneda y los montos de ejemplo ($20) a montos del país. También
+     sirve con sus traducciones («in dollars» pasa a «in CLP»). */
+  K.textoDelPais = function (t, p) {
+    p = K.pais(p);
+    if (p.id === "VE" || typeof t !== "string" || !/\$|d[óo]lar|c[ée]dula/i.test(t)) return t;
+    return t
+      .replace(/\bla cédula del paciente\b/g, p.documento === "Cédula" ? "la cédula del paciente" : "el documento de identidad del paciente")
+      .replace(/Precio en \$, ej: \d+(?:[.,]\d+)?/g, "Precio, ej: " + K.montoSimple(K.precioMuestra(12.5, p), p))
+      .replace(/\ben dólares\b/g, "en " + p.monedaNombre)
+      .replace(/\b(in|em) (dollars|dólares|dollari)\b/g, (_, a) => a + " " + p.moneda)
+      .replace(/\(\$\)/g, "(" + p.simbolo + ")")
+      .replace(/\$(\d+(?:[.,]\d+)?)/g, (_, n) => K.dinero(K.precioMuestra(Number(n.replace(",", ".")), p), p, true));
+  };
+
+  /* Los datos de muestra de una plantilla, llevados al país del negocio: precios en su moneda, sus
+     formas de pago, su capital y sin bolívares. Lo que el dueño ya guardó no se toca: esto solo
+     cambia los valores de fábrica que todavía no reemplazó. Venezuela queda igual. */
+  const RUTAS_COMUNES = ["pedidos.delivery", "pedidos.envio.tramos.*.precio", "promos.auto.minimo", "promos.cupones.*.minimo"];
+  function rutasDinero(campos, base, out) {
+    for (const f of campos || []) {
+      if (!f || typeof f !== "object") continue;
+      const abs = f.ruta != null ? String(f.ruta) : f.clave != null ? (base ? base + "." : "") + f.clave : null;
+      if (f.tipo === "dinero" && abs) out.push(abs);
+      else if (f.tipo === "pares" && f.dinero && abs) out.push(abs + ".*.1");
+      else if (f.tipo === "lista" && abs) rutasDinero(f.campos, abs + ".*", out);
+      else if (Array.isArray(f.campos)) rutasDinero(f.campos, base, out);
+    }
+    return out;
+  }
+  // Los montos dentro de un elemento de una lista (sus campos), con rutas relativas a ese elemento
+  K.rutasDeCampos = (campos) => Array.from(new Set(rutasDinero(campos, "", [])));
+  K.rutasDinero = function (plantilla) {
+    if (!plantilla) return RUTAS_COMUNES.slice();
+    if (!plantilla._rutasDinero) {
+      const out = RUTAS_COMUNES.slice();
+      (plantilla.secciones || []).forEach((s) => { rutasDinero(s.campos, "", out); (s.hojas || []).forEach((h) => rutasDinero(h.campos, "", out)); });
+      plantilla._rutasDinero = Array.from(new Set(out));
+    }
+    return plantilla._rutasDinero;
+  };
+  function cambiarEn(obj, partes, fn) {
+    if (obj == null || typeof obj !== "object") return;
+    const [k, ...resto] = partes;
+    if (k === "*") {
+      if (!Array.isArray(obj)) return;
+      obj.forEach((x, i) => { if (resto.length) cambiarEn(x, resto, fn); else obj[i] = fn(x); });
+      return;
+    }
+    if (!resto.length) { if (k in obj) obj[k] = fn(obj[k]); return; }
+    cambiarEn(obj[k], resto, fn);
+  }
+  // Pasa a la moneda del país los montos de un objeto con la forma del contenido (también sirve para
+  // un producto nuevo de una lista: rutas relativas a ese elemento)
+  K.escalarPrecios = function (obj, rutas, p) {
+    p = K.pais(p);
+    if (p.factor === 1 || !obj) return obj;
+    const fn = (v) => {
+      if (typeof v === "number") return K.precioMuestra(v, p);
+      if (typeof v === "string" && /^\s*\d+([.,]\d+)?\s*$/.test(v)) return String(K.precioMuestra(Number(v.replace(",", ".")), p));
+      return v;
+    };
+    rutas.forEach((r) => cambiarEn(obj, r.split("."), fn));
+    return obj;
+  };
+  const CACHE_PAIS = {};
+  K.defaultsDelPais = function (plantilla, defaults, p) {
+    p = K.pais(p);
+    if (p.id === "VE" || !defaults) return defaults;
+    const clave = (plantilla && plantilla.id) + "|" + p.id;
+    if (CACHE_PAIS[clave]) return CACHE_PAIS[clave];
+    const d = JSON.parse(JSON.stringify(defaults));
+    K.escalarPrecios(d, K.rutasDinero(plantilla), p);
+    d.pagos = K.pagosDe(p);
+    if (d.tasa) d.tasa = { valor: 0, fecha: "", auto: false };
+    if (d.negocio && d.negocio.ciudad === "Caracas") d.negocio.ciudad = p.capital;
+    // Textos de muestra que nombran la moneda o los pagos de Venezuela
+    const textoPagos = K.textoPagos(p);
+    const cambiarTextos = (o) => {
+      if (Array.isArray(o)) { o.forEach((x, i) => { if (typeof x === "string") o[i] = arreglar(x); else cambiarTextos(x); }); return; }
+      if (o && typeof o === "object") Object.keys(o).forEach((k) => { if (typeof o[k] === "string") o[k] = arreglar(o[k]); else cambiarTextos(o[k]); });
+    };
+    const arreglar = (t) => t
+      .replace(/Precios en dólares/g, "Precios en " + p.monedaNombre)
+      .replace(/Pago Móvil, efectivo, Zelle y punto de venta/g, textoPagos)
+      .replace(/Dólares o bolívares\.\s*/g, "");
+    cambiarTextos(d);
+    CACHE_PAIS[clave] = d;
+    return d;
+  };
+  /* El dueño cambia el país de su página: lo que sigue igual que de fábrica (precios de muestra, formas
+     de pago, la ciudad, los textos que nombran la moneda) pasa al país nuevo. Lo que ya cambió se queda
+     como lo dejó: sus precios no se convierten. */
+  K.migrarPais = function (plantilla, contenido, de, a) {
+    const base = (plantilla && plantilla.defaults) || K.contenidoBase;
+    const igual = (x, y) => JSON.stringify(x) === JSON.stringify(y);
+    const copia = (x) => (x === undefined ? x : JSON.parse(JSON.stringify(x)));
+    const pasar = (c, x, y) => {
+      if (igual(c, x)) return copia(y);
+      if (Array.isArray(c) && Array.isArray(x) && Array.isArray(y)) {
+        return c.map((v, i) => {
+          const conId = esObjeto(v) && v.id != null;
+          const vx = conId ? x.find((z) => z && z.id === v.id) : x[i], vy = conId ? y.find((z) => z && z.id === v.id) : y[i];
+          return vx !== undefined && vy !== undefined ? pasar(v, vx, vy) : v;
+        });
+      }
+      if (esObjeto(c) && esObjeto(x) && esObjeto(y)) {
+        const out = Object.assign({}, c);
+        Object.keys(c).forEach((k) => { if (k in x && k in y) out[k] = pasar(c[k], x[k], y[k]); });
+        return out;
+      }
+      return c;
+    };
+    return pasar(contenido, K.defaultsDelPais(plantilla, base, de), K.defaultsDelPais(plantilla, base, a));
+  };
 })(window.EU_CATALOGOS);

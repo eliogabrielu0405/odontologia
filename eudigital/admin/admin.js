@@ -3,6 +3,7 @@
   "use strict";
   const C = window.EU_CONFIG;
   const EU = window.EU;
+  const K = window.EU_CATALOGOS;
   const h = EU.h;
   const api = EU.crearApi({ llave: "eu:admin", almacen: "sesion" });
   const app = document.getElementById("app");
@@ -29,7 +30,9 @@
   const selloPlan = (s) => h("span", { class: "chip-plan chip-" + planDe(s) }, planDe(s) === "prueba" ? "Prueba" : EU.planes.nombres[planDe(s)]);
   const tiempoPago = (p) => { const n = Number(p.meses) || 1; return p.ciclo === "anual" || n === 12 ? "1 año" : n + (n === 1 ? " mes" : " meses"); };
   const extrasTxt = (n) => (Number(n) > 0 ? " + " + n + (Number(n) === 1 ? " página adicional" : " páginas adicionales") : "");
-  const SEL_SITIOS = "select=id,slug,nombre,plantilla,estado,dominio,creado,actualizado,dueno,principal&order=creado.desc";
+  // pais: el del negocio (contenido.negocio.pais); las páginas de antes de los países no lo tienen: Venezuela
+  const SEL_SITIOS = "select=id,slug,nombre,plantilla,estado,dominio,creado,actualizado,dueno,principal,pais:contenido->negocio->>pais&order=creado.desc";
+  const paisDe = (s) => K.pais(principalDe(s).pais || "VE");
   const enlaceSitio = (s) => (s.dominio ? "https://" + s.dominio : location.origin + "/?n=" + encodeURIComponent(s.slug));
   const enlacePanel = (s) => location.origin + "/panel/?u=" + encodeURIComponent(s.slug);
   const telWa = (t) => { let d = EU.soloNumeros(t); if (d.length === 11 && d.startsWith("0")) d = "58" + d.slice(1); return d; };
@@ -242,22 +245,28 @@
       deDondeVienen(cuentas));
   }
 
-  // Registros de los últimos 30 días según el enlace por el que llegaron (?origen=… o anuncios)
+  // Registros de los últimos 30 días según el enlace por el que llegaron (?origen=… o anuncios) y su país
   function deDondeVienen(cuentas) {
     const desde = sumarDias(EU.hoyISO(), -30);
-    const grupos = new Map();
-    cuentas.filter((s) => cuentaDe(s).origen === "registro" && String(s.creado).slice(0, 10) >= desde).forEach((s) => {
-      const k = cuentaDe(s).campana || "directo (sin enlace marcado)";
-      const g = grupos.get(k) || { n: 0, pagan: 0 };
-      g.n++; if (planDe(s) !== "prueba") g.pagan++;
-      grupos.set(k, g);
-    });
-    if (!grupos.size) return null;
-    return h("div", { class: "campanas" },
-      h("h3", {}, "¿De dónde vienen? (últimos 30 días)"),
-      h("table", { class: "tabla" },
-        h("thead", {}, h("tr", {}, h("th", {}, "Origen"), h("th", {}, "Se registraron"), h("th", {}, "Ya pagan"))),
-        h("tbody", {}, [...grupos].sort((a, b) => b[1].n - a[1].n).map(([k, g]) => h("tr", {}, h("td", {}, k), h("td", {}, String(g.n)), h("td", {}, String(g.pagan)))))));
+    const recientes = cuentas.filter((s) => cuentaDe(s).origen === "registro" && String(s.creado).slice(0, 10) >= desde);
+    if (!recientes.length) return null;
+    const tabla = (titulo, columna, clave) => {
+      const grupos = new Map();
+      recientes.forEach((s) => {
+        const k = clave(s);
+        const g = grupos.get(k) || { n: 0, pagan: 0 };
+        g.n++; if (planDe(s) !== "prueba") g.pagan++;
+        grupos.set(k, g);
+      });
+      return h("div", { class: "campanas" },
+        h("h3", {}, titulo),
+        h("table", { class: "tabla" },
+          h("thead", {}, h("tr", {}, h("th", {}, columna), h("th", {}, "Se registraron"), h("th", {}, "Ya pagan"))),
+          h("tbody", {}, [...grupos].sort((a, b) => b[1].n - a[1].n).map(([k, g]) => h("tr", {}, h("td", {}, k), h("td", {}, String(g.n)), h("td", {}, String(g.pagan)))))));
+    };
+    return h("div", {},
+      tabla("¿De dónde vienen? (últimos 30 días)", "Origen", (s) => cuentaDe(s).campana || "directo (sin enlace marcado)"),
+      tabla("¿De qué país? (últimos 30 días)", "País", (s) => paisDe(s).bandera + " " + paisDe(s).nombre));
   }
 
   function recordatorio(s) {
@@ -278,7 +287,7 @@
     const est = estadoDe(s), c = cuentaDe(s), extra = paginasDe(s).length;
     const prueba = planDe(s) === "prueba";
     return h("button", { class: "ficha", type: "button", onclick: () => abrirCliente(s) },
-      h("span", {}, h("b", {}, s.nombre), h("br"), h("span", { class: "suave" }, s.slug + ", " + nombrePlantilla(s.plantilla) + (extra ? " y " + extra + (extra === 1 ? " página más" : " páginas más") : ""))),
+      h("span", {}, h("b", {}, s.nombre), h("br"), h("span", { class: "suave" }, paisDe(s).bandera + " " + s.slug + ", " + nombrePlantilla(s.plantilla) + (extra ? " y " + extra + (extra === 1 ? " página más" : " páginas más") : ""))),
       h("span", { class: "sello " + est.tono }, est.sello),
       h("span", { class: "suave", style: "grid-column:1/-1;display:flex;gap:8px;align-items:center;flex-wrap:wrap" }, selloPlan(s),
         c.idioma && c.idioma !== "es" ? h("span", { class: "sello azul", title: "Idioma que eligió al registrarse" }, "🌐 " + ({ en: "Inglés", pt: "Portugués", it: "Italiano" }[c.idioma] || c.idioma)) : null,
@@ -449,7 +458,7 @@
     const origen = (c.origen === "registro" ? " Se registró solo el " + EU.fecha(String(c.creado || s.creado).slice(0, 10)) + "." : "") + (c.campana ? " Llegó por: " + c.campana + "." : "");
     m.cuerpo.replaceChildren(
       h("div", { class: "hoja-fila" },
-        h("div", {}, h("p", { class: "suave" }, "Usuario " + s.slug + ". Plantilla " + nombrePlantilla(s.plantilla) + "." + origen
+        h("div", {}, h("p", { class: "suave" }, "Usuario " + s.slug + ". Plantilla " + nombrePlantilla(s.plantilla) + ". País: " + paisDe(s).bandera + " " + paisDe(s).nombre + "." + origen
             + " Idioma: " + ({ es: "español", en: "inglés", pt: "portugués", it: "italiano" }[c.idioma || "es"] || c.idioma) + "."),
           h("p", { class: "linea-plan" }, selloPlan(s), planDe(s) === "prueba" ? "Todavía no ha pagado."
             : (cicloDe(s) === "anual" ? "Paga por año: " + EU.usd(precioDe(s)) + "." : "Paga por mes: " + EU.usd(precioDe(s)) + ".")),
@@ -745,7 +754,7 @@
   function nuevoCliente() {
     const hoy = EU.hoyISO();
     const pl = PL();
-    const d = { nombre: "", slug: "", clave: EU.claveAzar(10), plantilla: "", whatsapp: "", contacto: "", telefono: "", plan: "basico", ciclo: "mensual" };
+    const d = { nombre: "", slug: "", clave: EU.claveAzar(10), plantilla: "", pais: "VE", whatsapp: "", contacto: "", telefono: "", plan: "basico", ciclo: "mensual" };
     let slugTocado = false;
     const venceSugerido = () => (d.plan === "prueba" ? sumarDias(hoy, pl.diasPrueba) : EU.sumarMeses(hoy, d.ciclo === "anual" ? 12 : 1));
     const precioTxt = h("p", { class: "ayuda" });
@@ -777,7 +786,9 @@
           ed.campo({ tipo: "texto", ruta: "nombre", etiqueta: "Nombre del negocio", max: 80 }),
           campoSlug,
           ed.campo({ tipo: "texto", ruta: "clave", etiqueta: "Contraseña del panel", max: 60, ayuda: "Ya va una al azar. Puedes cambiarla; mínimo 8 caracteres." }),
-          ed.campo({ tipo: "telefono", ruta: "whatsapp", etiqueta: "WhatsApp donde recibe los pedidos", ayuda: "El cliente lo puede cambiar luego en su panel." }))),
+          ed.campo({ tipo: "selector", ruta: "pais", etiqueta: "País del negocio", lista: true, opciones: K.paises.map((p) => ({ id: p.id, nombre: K.nombrePais(p) })),
+            ayuda: "Su página trabaja con la moneda y el código de teléfono de ese país (los bolívares y la tasa del BCV, solo en Venezuela)." }),
+          ed.campo({ tipo: "telefono", ruta: "whatsapp", etiqueta: "WhatsApp donde recibe los pedidos", ayuda: "Si no le pones el código del país, se le pone solo. El cliente lo puede cambiar luego en su panel." }))),
       h("section", { class: "hoja" }, h("div", { class: "hoja-cab" }, h("h2", {}, "Plantilla"), h("p", {}, "La de su página principal. Con Premium puede crear más páginas desde su panel.")), tarjetas),
       h("section", { class: "hoja" }, h("div", { class: "hoja-cab" }, h("h2", {}, "Plan")),
         h("div", { class: "campos" },
@@ -804,7 +815,8 @@
       boton.disabled = true; boton.textContent = "Creando";
       try {
         // la página arranca con el menú de muestra, pero sin la dirección ni las redes de la muestra
-        const contenido = { negocio: { whatsapp: EU.soloNumeros(d.whatsapp), direccion: "", referencia: "", ciudad: "", mapa: "", instagram: "", tiktok: "", facebook: "" } };
+        const pais = K.pais(d.pais);
+        const contenido = { negocio: { pais: pais.id, zona: pais.zona, whatsapp: K.telefono(d.whatsapp, pais), direccion: "", referencia: "", ciudad: "", mapa: "", instagram: "", tiktok: "", facebook: "" } };
         const id = await api.rpc("eu_admin_crear_cliente", {
           p_slug: slug, p_nombre: d.nombre.trim(), p_plantilla: d.plantilla, p_clave: d.clave, p_contenido: contenido,
           p_precio: EU.planes.precio(pl, d.plan === "premium" ? "premium" : "basico", "mensual"), p_vence: vence.value || null,
