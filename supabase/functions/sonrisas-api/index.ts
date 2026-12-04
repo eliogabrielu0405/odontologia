@@ -210,6 +210,11 @@ const actions: Record<string, (body: Body, req: Request) => Promise<unknown>> = 
     if (clinicName.length < 2) throw new Fail(400, 'Escribe el nombre de tu consultorio o clínica.');
     const guard = await guardSignup(req, email, true);
     const { data: settings } = await db.from('platform_settings').select('trial_days').eq('id', 1).single();
+    // Programa de referidos: código de quien lo recomendó (influencer o consultorio). Uno inválido se ignora.
+    const refCode = clean(body.ref, 20).toUpperCase().replace(/[^A-Z0-9]/g, '');
+    const { data: referrer } = refCode.length >= 4
+      ? await db.from('referrers').select('id').eq('code', refCode).eq('active', true).maybeSingle()
+      : { data: null };
     let user;
     try {
       user = await createUser(email, password, { first_name: who.firstName, last_name: who.lastName });
@@ -221,6 +226,7 @@ const actions: Record<string, (body: Body, req: Request) => Promise<unknown>> = 
       const { data: clinic, error: clinicError } = await db.from('clinics').insert({
         name: clinicName, phone: who.phone, owner_id: user.id, status: 'activa', trial: true,
         paid_until: addDays(todayVE(), Number(settings?.trial_days ?? 7)),
+        ...(referrer ? { referred_by: referrer.id, referred_at: new Date().toISOString() } : {}),
       }).select('id').single();
       if (clinicError || !clinic) throw clinicError;
       const { error: profileError } = await db.from('profiles').insert({
