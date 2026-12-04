@@ -213,6 +213,12 @@
       if (EU.envio.porDistancia()) return "El delivery depende de la distancia: " + EU.envio.tabla() + ".";
       return fijoDelivery() ? "El delivery cuesta " + EU.usd(fijoDelivery()) + "." : String(EU.sitio.c.pedidos.notaDelivery || "");
     },
+    /* Delivery gratis desde un monto (pedidos.gratisDesde; lo ofrecen las plantillas con P.deliveryGratis).
+       Cuenta lo que suman los productos, antes de descuentos. Fuera de la zona de delivery no aplica:
+       ese costo se confirma por WhatsApp. */
+    gratisDesde() { return Math.max(0, Number(EU.sitio && EU.sitio.c.pedidos && EU.sitio.c.pedidos.gratisDesde) || 0); },
+    esGratis(subtotal) { const g = EU.envio.gratisDesde(); return g > 0 && (Number(subtotal) || 0) >= g && !EU.envio.estado().fuera; },
+    faltaParaGratis(subtotal) { const g = EU.envio.gratisDesde(); return g > 0 ? Math.max(0, Math.round((g - (Number(subtotal) || 0)) * 100) / 100) : 0; },
     // Líneas para el mensaje de WhatsApp
     lineas() {
       const u = EU.envio.ubicacion();
@@ -268,7 +274,8 @@
       return caja;
     },
   };
-  EU.costoDelivery = () => EU.envio.estado().precio;
+  // Con el subtotal de los productos, aplica el delivery gratis (si el negocio lo tiene)
+  EU.costoDelivery = (subtotal) => (subtotal != null && EU.envio.esGratis(subtotal) ? 0 : EU.envio.estado().precio);
 
   /* ---------- Registro de pedidos para las estadísticas del panel del dueño ----------
      Cada plantilla lo llama justo antes de abrir WhatsApp. Solo guarda productos, total,

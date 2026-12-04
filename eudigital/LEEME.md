@@ -9,7 +9,7 @@ Una sola web con todo adentro:
 | `/?n=usuario` | La página de un cliente (por ejemplo `/?n=pizzeria-luigi`) |
 | `/panel/` | El panel de tus clientes: precios, fotos, tasa, agotados, colores, sus pedidos, su código QR, sus páginas y el pago de su plan. Se puede instalar como app |
 | `/admin/` | Tu panel: clientes, pagos, planes, suspensiones y tus ajustes |
-| `/t/pizzeria/`, `/t/arepera/`, `/t/burgers/`, `/t/delicias/`, `/t/sushi/`, `/t/boutique/`, `/t/licoreria/` | Las demos de cada plantilla (los pedidos de prueba llegan a tu WhatsApp) |
+| `/t/pizzeria/`, `/t/arepera/`, `/t/burgers/`, `/t/delicias/`, `/t/sushi/`, `/t/boutique/`, `/t/licoreria/`, `/t/bodegon/`, `/t/consultorio/`, `/t/barberia/`, `/t/lavadoras/` | Las demos de cada plantilla (los pedidos de prueba llegan a tu WhatsApp) |
 
 Los datos viven en Supabase (proyecto **eudigital**).
 
@@ -241,6 +241,7 @@ En el panel, la pestaña **Stock** (después de «Mis pedidos») lista los produ
   - **Arepera:** las bebidas (las arepas se arman; los rellenos se marcan agotados en «Hoy»).
   - **Boutique:** por talla de cada prenda (todas las combinaciones de color de esa talla cuentan juntas).
   - **Lavadoras:** los productos (jabón, suavizante…); las lavadoras se alquilan y siguen con «ocupadas ahora».
+  - **Bodegón:** cada producto; si tiene tamaños (¼ kg, ½ kg, 1 kg; cartón de 15 o de 30…), por tamaño.
 - **Contra abusos:** una misma conexión descuenta stock en hasta 8 pedidos por hora en cada negocio; nunca baja de 0.
 - Para otra plantilla nueva: en su `datos.js` va `stock: [{ ruta, titulo, variantes? }]`, y en su `app.js` se usa `EU.stock.alcanza(clave, cantidad, nombre)` al sumar, `EU.stock.etiqueta(clave)` para el «Quedan 3», `EU.stock.revisar(usos)` antes de enviar y `stock: usos` en `EU.registrarPedido`. Ver `sql/2026-11-30_stock.sql` y el bloque «Stock de productos» de `core/sitio.js`.
 
@@ -270,6 +271,17 @@ Hecha a partir de la página de clientes de CopoExpress (sin su panel ni su base
 - **Cómo funciona** (3 pasos con dibujo), **condiciones**, formas de pago con botón de copiar, y horario y contacto.
 - Horario de 24 horas: la página dice «Abierto las 24 horas» (sirve para cualquier plantilla con un día de 00:00 a 00:00).
 - Ver `sql/2026-11-30_plantilla_lavadoras.sql`. La app original de CopoExpress (con su panel) sigue aparte en `copoexpress/` de la rama donde está.
+
+## Plantilla Bodegón (víveres y abasto, plan Básico)
+
+Pensada para que el cliente compre rápido desde el teléfono, como en el pasillo de un bodegón. 4 temas: Bodega (rojo y amarillo), Mercado, Azul y Noche.
+
+- **Portada** roja con el nombre, el «hablador» amarillo de **«Delivery gratis en compras desde $10»**, horario y una **repisa dibujada** con los productos (se apaga en Apariencia, donde también se cambian el aviso de la portada, el buscador y el título de las ofertas).
+- **Pasillos** (Víveres, Charcutería, Lácteos y huevos, Panadería, Bebidas, Chucherías, Limpieza, Cuidado personal…) en una barra fija con buscador. El dueño agrega, quita o renombra pasillos y elige el dibujo de cada uno.
+- **Productos** con precio de anaquel (etiqueta amarilla), **precio de antes** tachado con su «-14 %», precio en bolívares, y **dibujo** (35 para elegir: harina, arroz, aceite, refresco, queso, huevos, jabón, pañales…) o foto. Con varios **tamaños y precios** (¼ kg, ½ kg, 1 kg) el cliente toca «Elegir tamaño» y los agrega desde una hoja. Los marcados en «Ofertas de la semana» salen en una fila arriba.
+- **Delivery gratis desde un monto:** en el panel, **Entregas y pagos → «Delivery gratis desde»** (de entrada $10, o lo mismo en la moneda de cada país; en 0 se cobra siempre). La página muestra un **medidor** abajo («Te faltan $3.40 para el delivery gratis»), en el pedido **sugiere productos baratos** para llegar (los marcados con «Sugerirlo para llegar al delivery gratis»), y al llegar el delivery sale **Gratis** tachando el precio normal, en la cuenta y en el mensaje de WhatsApp. Fuera de la zona de reparto no se regala. Sirve para cualquier plantilla nueva que ponga `deliveryGratis: true` en su `datos.js` y use `EU.costoDelivery(subtotal)` y `EU.envio.esGratis / faltaParaGratis`.
+- **Pedido** en una hoja (a la derecha en computadora): líneas con − / +, Delivery o «Paso a buscarlo», dirección, «¿Algo que no está en la lista?», forma de pago, cupón, notas y el total. Se manda por WhatsApp y queda en «Mis pedidos».
+- Ver `sql/2026-12-04_plantilla_bodegon.sql`.
 
 ## Portada de la plantilla Burgers: nombre en la pared y foto propia
 
@@ -421,7 +433,7 @@ Cada vez que se sube un cambio a `main`, GitHub abre todas las plantillas, el pa
 
 - **Si sale en rojo,** GitHub te manda un correo y en **Actions → Pruebas** se ve cuál falló y por qué. La página se publica igual en Vercel (las pruebas no la frenan): pide que la revisen y se corrige.
 - **Correrlas en tu computadora** (necesita Node 22): una vez, `cd pruebas && npm install && npx playwright install chromium`; después, desde la carpeta principal, `node pruebas/correr.js` (todas) o `node pruebas/correr.js stock` (solo las de un archivo).
-- Están en `pruebas/`: `plantillas` (las 10 abren sin fallas), `stock`, `agenda` (citas y avisos), `panel` (tasa, stock y Ventas con descargas), `paginas` (tasa, marca, subdominio, fallas, portada, registro y admin), `paises` (dinero y teléfonos de cada país, portada, registro, páginas y panel sin bolívares fuera de Venezuela, y las 10 demos en Chile y España) y `unidades` (lector de la tasa, Excel, PDF y la función de avisos con su cifrado).
+- Están en `pruebas/`: `plantillas` (las 11 abren sin fallas), `stock`, `bodegon` (delivery gratis desde un monto: medidor, mensaje, Chile y el panel), `agenda` (citas y avisos), `panel` (tasa, stock y Ventas con descargas), `paginas` (tasa, marca, subdominio, fallas, portada, registro y admin), `paises` (dinero y teléfonos de cada país, portada, registro, páginas y panel sin bolívares fuera de Venezuela, y las 11 demos en Chile y España) y `unidades` (lector de la tasa, Excel, PDF y la función de avisos con su cifrado).
 - Al agregar algo nuevo, conviene sumarle su prueba: cada archivo `*.test.js` es una lista de `{ nombre, fn }`.
 
 ## Supabase

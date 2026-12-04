@@ -102,6 +102,9 @@ window.EU_CATALOGOS = {
     },
     pedidos: {
       delivery: 0, notaDelivery: "El delivery tiene un costo adicional según la zona.", tipos: ["delivery", "llevar", "aqui"],
+      // Delivery gratis cuando los productos suman este monto (0 = siempre se cobra). Lo ofrecen las
+      // plantillas con P.deliveryGratis (el bodegón); el dueño lo cambia en Entregas y pagos.
+      gratisDesde: 0,
       // Delivery según la distancia: dónde está el local y la tabla de precios por kilómetros
       envio: { modo: "fijo", local: { lat: 0, lng: 0 }, tramos: [{ id: "km-1", hasta: 10, precio: 1 }, { id: "km-2", hasta: 20, precio: 2 }, { id: "km-3", hasta: 30, precio: 3 }] },
     },
@@ -299,7 +302,7 @@ window.EU_CATALOGOS = {
   /* Los datos de muestra de una plantilla, llevados al país del negocio: precios en su moneda, sus
      formas de pago, su capital y sin bolívares. Lo que el dueño ya guardó no se toca: esto solo
      cambia los valores de fábrica que todavía no reemplazó. Venezuela queda igual. */
-  const RUTAS_COMUNES = ["pedidos.delivery", "pedidos.envio.tramos.*.precio", "promos.auto.minimo", "promos.cupones.*.minimo"];
+  const RUTAS_COMUNES = ["pedidos.delivery", "pedidos.gratisDesde", "pedidos.envio.tramos.*.precio", "promos.auto.minimo", "promos.cupones.*.minimo"];
   function rutasDinero(campos, base, out) {
     for (const f of campos || []) {
       if (!f || typeof f !== "object") continue;

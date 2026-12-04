@@ -18,7 +18,7 @@
     editor: null, vistaPendiente: false, guardando: false,
     resumen: null, resumenT: 0, resumenError: "", pago: null,
   };
-  const ORDEN = ["pizzeria", "arepera", "burgers", "delicias", "sushi", "boutique", "licoreria", "consultorio", "barberia", "lavadoras"];
+  const ORDEN = ["pizzeria", "arepera", "burgers", "delicias", "sushi", "boutique", "licoreria", "bodegon", "consultorio", "barberia", "lavadoras"];
   const PLANTILLAS = () => ORDEN.map((id) => (window.EU_PLANTILLAS || {})[id]).filter(Boolean);
   const LLAVE_PAGINA = "eu:panel:pagina";
 
@@ -358,6 +358,8 @@
             ayuda: "Según la distancia: tu cliente comparte su ubicación y la página calcula los kilómetros y el precio con tu tabla." },
           { tipo: "dinero", ruta: "pedidos.delivery", etiqueta: "Costo del delivery", ayuda: "Déjalo en 0 si cambia según la zona: la página avisa que tiene un costo adicional.", si: { ruta: "pedidos.envio.modo", distinto: "distancia" } },
           { tipo: "texto", ruta: "pedidos.notaDelivery", etiqueta: "Nota sobre el delivery", max: 120, si: { ruta: "pedidos.envio.modo", distinto: "distancia" } },
+          ...(P.deliveryGratis ? [{ tipo: "dinero", ruta: "pedidos.gratisDesde", etiqueta: "Delivery gratis desde",
+            ayuda: "Si los productos del pedido suman este monto o más, el delivery no se cobra. Tu página le muestra al cliente cuánto le falta. Ponlo en 0 para cobrar siempre el delivery." }] : []),
           { tipo: "ubicacion", ruta: "pedidos.envio.local", etiqueta: "Dónde está tu local", textoGps: "Estoy en el local: usar mi ubicación", tituloMapa: "¿Dónde está tu local?",
             vacio: "Todavía no has marcado dónde está tu local. Sin esto, el delivery se cobra como precio fijo.",
             ayuda: "Desde aquí se miden los kilómetros hasta tu cliente.", si: { ruta: "pedidos.envio.modo", igual: "distancia" } },

@@ -20,7 +20,7 @@ const CONTACTO = Deno.env.get("EU_AVISOS_CONTACTO") || "https://eu-digital-solut
 
 const txt = new TextEncoder();
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const PLANTILLAS = { pizzeria: "Pizzería", arepera: "Arepera", burgers: "Burgers y perros", sushi: "Sushi bar", boutique: "Boutique", delicias: "Delicias", licoreria: "Licorería", consultorio: "Consultorio", barberia: "Barbería", lavadoras: "Alquiler de lavadoras" };
+const PLANTILLAS = { pizzeria: "Pizzería", arepera: "Arepera", burgers: "Burgers y perros", sushi: "Sushi bar", boutique: "Boutique", delicias: "Delicias", licoreria: "Licorería", consultorio: "Consultorio", barberia: "Barbería", lavadoras: "Alquiler de lavadoras", bodegon: "Bodegón" };
 const PLANES = { basico: "Básico", premium: "Premium" };
 // Avisos al dueño en el idioma de su panel (eu_cuentas.idioma); el admin los recibe en español
 const IDIOMAS = {

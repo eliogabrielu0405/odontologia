@@ -1,4 +1,4 @@
-/* Stock en las 8 plantillas que venden productos: en 0 sale agotado, con 2 muestra «Quedan 2», no deja
+/* Stock en las 9 plantillas que venden productos: en 0 sale agotado, con 2 muestra «Quedan 2», no deja
    pedir el tercero (avisa «Solo quedan 2…») y el pedido manda lo que hay que descontar. */
 "use strict";
 const { contexto, supabase, errores, afirmar, igual, sinErrores } = require("./lib/comun");
@@ -54,6 +54,12 @@ const PASOS = {
     const f = new Date(Date.now() + 86400000);
     await escribir(p, "#inicio", f.toISOString().slice(0, 11) + "10:00"); await escribir(p, "#nom", "Ana Pérez"); await escribir(p, "#tel", "04141234567"); await escribir(p, "#dir", "Calle 1"); await marcarTodo(p);
     await tocar(p, "#btnRes");
+  },
+  async bodegon(p, el) {
+    await tres(p, () => tocar(p, `[data-mas="${el[0].dos.id}"]`));
+    await tocar(p, "#ver-pedido"); await p.waitForTimeout(400);
+    await escribir(p, "#cliente", "Ana"); await escribir(p, "#direccion", "Calle 1"); await marcarTodo(p);
+    await tocar(p, "#enviar");
   },
 };
 async function menu(p, el) {
