@@ -1273,3 +1273,11 @@ button.badge.done-btn { border: 0; cursor: pointer; font: inherit; font-size: 12
 tr.odo-done td { background: rgba(29, 78, 216, .05); }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .b-done { background: rgba(59, 130, 246, .2); color: #bfdbfe; } }
 :root[data-theme="dark"] .b-done { background: rgba(59, 130, 246, .2); color: #bfdbfe; }
+
+/* ---------- Odontograma: sellante, borrar y piezas sanas ---------- */
+.odo-legend button i.sw-s { width: auto; height: auto; border-radius: 0; background: none; font-style: normal; font-weight: 800; font-size: 14px; line-height: 1; }
+.odo-legend .odo-erase { border-style: dashed; }
+.odo-legend .odo-erase svg { width: 14px; height: 14px; }
+.odo-legend .odo-erase.active { color: var(--danger-text); background: var(--danger-soft); }
+.odo-healthy { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 8px 0 0; font-size: 13px; color: var(--text-2); }
+.odo-healthy i { width: 12px; height: 12px; border-radius: 3px; background: rgba(34, 197, 94, .42); box-shadow: inset 0 0 0 1px #16a34a; flex: none; }

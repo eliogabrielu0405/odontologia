@@ -7,6 +7,10 @@
     { key: 'sano', label: 'Sano', color: '#16a34a' },
     { key: 'caries', label: 'Caries', color: '#ef4444', face: true },
     { key: 'obturacion', label: 'Obturación', color: '#3b82f6', face: true },
+    // Restauración que hay que cambiar: la cara en azul con el borde en rojo.
+    { key: 'defectuosa', label: 'Restauración defectuosa', color: '#3b82f6', border: '#dc2626', face: true },
+    // Sellante de fosas y fisuras: una S azul sobre toda la corona.
+    { key: 'sellante', label: 'Sellante de fosas y fisuras', short: 'Sellante', color: '#2563eb' },
     { key: 'fractura', label: 'Fractura', color: '#f97316', face: true },
     { key: 'corona', label: 'Corona', color: '#f59e0b' },
     { key: 'endodoncia', label: 'Endodoncia', color: '#9333ea' },
@@ -16,6 +20,13 @@
     { key: 'ausente', label: 'Ausente', color: '#94a3b8' },
   ];
   const STATE = Object.fromEntries(STATES.map((s) => [s.key, s]));
+  // Un estado desconocido (de una versión más nueva) no rompe el odontograma.
+  const ST = (key) => STATE[key] || { key, label: String(key), color: '#64748b' };
+  // Herramienta para quitar lo marcado en una cara o en la pieza.
+  const ERASER = 'borrar';
+  // Hallazgos de cara que, marcados en "Diente completo", pintan las cinco caras.
+  const FILL_WHOLE = ['caries', 'obturacion', 'defectuosa'];
+  const SANO_FILL = 'rgba(34, 197, 94, .42)';
   // Lo que ya se hizo del plan se pinta en azul (convención: rojo = por hacer, azul = realizado).
   const DONE_COLOR = '#1d4ed8';
   // Hallazgos que describen lo que ya está en boca: no son trabajo por hacer.
@@ -71,19 +82,26 @@
     const posterior = isTemporal(num) ? num % 10 >= 4 : num % 10 >= 4;
     const singleRoot = upper ? 'M13,17 L20,1 L27,17 Z' : 'M13,39 L20,55 L27,39 Z';
 
+    const faceState = (f) => faces[f] || (FILL_WHOLE.includes(whole) ? whole : '');
+    const faceLoc = (f) => (faces[f] ? f : 'pieza');
     const faceFill = (f) => {
       if (whole === 'ausente') return 'var(--tooth-absent)';
-      if (faces[f]) return doneOf(data, f) ? DONE_COLOR : STATE[faces[f]].color;
+      const state = faceState(f);
+      if (state) return doneOf(data, faceLoc(f)) ? DONE_COLOR : ST(state).color;
       if (whole === 'corona') return 'var(--crown-fill)';
+      if (whole === 'sano') return SANO_FILL;
       return 'var(--tooth)';
     };
+    // Borde rojo de la restauración defectuosa mientras no se rehaga.
+    const borders = Object.keys(FACE_POLYS).filter((f) => ST(faceState(f)).border && !doneOf(data, faceLoc(f)));
     let overlay = '';
-    const wc = (key) => (doneOf(data, 'pieza') ? DONE_COLOR : STATE[key].color);
+    const wc = (key) => (doneOf(data, 'pieza') ? DONE_COLOR : ST(key).color);
     const cx = 20; const cy = crownY + 20;
     if (whole === 'extraccion') overlay = `<path d="M${cx - 17},${cy - 17} L${cx + 17},${cy + 17} M${cx + 17},${cy - 17} L${cx - 17},${cy + 17}" stroke="${wc(whole)}" stroke-width="3.5" stroke-linecap="round"/>`;
     if (whole === 'ausente') overlay = `<path d="M${cx - 17},${cy - 17} L${cx + 17},${cy + 17} M${cx + 17},${cy - 17} L${cx - 17},${cy + 17}" style="stroke:var(--tooth-line)" stroke-width="2" stroke-linecap="round"/>`;
     if (whole === 'corona') overlay = `<circle cx="${cx}" cy="${cy}" r="21" fill="none" stroke="${wc(whole)}" stroke-width="3"/>`;
     if (whole === 'protesis') overlay = `<path d="M-2,${upper ? crownY - 3 : crownY + 43} L42,${upper ? crownY - 3 : crownY + 43}" stroke="${wc(whole)}" stroke-width="3.5" stroke-linecap="round"/>`;
+    if (whole === 'sellante') overlay = `<text x="${cx}" y="${cy + 1}" text-anchor="middle" dominant-baseline="central" font-size="46" font-weight="800" textLength="30" lengthAdjust="spacingAndGlyphs" fill="${wc(whole)}" stroke="#ffffff" stroke-width="1.6" paint-order="stroke" pointer-events="none" style="font-family:Figtree,system-ui,sans-serif">S</text>`;
     if (whole === 'fractura') overlay = `<path d="M8,${crownY + 6} L18,${crownY + 18} L13,${crownY + 22} L32,${crownY + 34}" stroke="${wc(whole)}" stroke-width="3" fill="none" stroke-linecap="round"/>`;
 
     let rootExtra = '';
@@ -102,6 +120,7 @@
         ${rootExtra}
         <g transform="translate(0 ${crownY})">
           ${Object.entries(FACE_POLYS).map(([f, pts]) => `<polygon class="face" data-face="${f}" points="${pts}" style="fill:${faceFill(f)}"><title>${num} · ${faceName(num, f)}</title></polygon>`).join('')}
+          ${borders.map((f) => `<polygon points="${FACE_POLYS[f]}" fill="none" stroke="${ST(faceState(f)).border}" stroke-width="2.4" stroke-linejoin="round" pointer-events="none"/>`).join('')}
         </g>
         ${overlay}
       </svg>`;
@@ -112,8 +131,9 @@
     const rows = [];
     Object.keys(data).map(Number).sort((a, b) => a - b).forEach((num) => {
       const t = data[num];
-      if (t.whole) rows.push({ num, loc: 'pieza', state: t.whole, what: STATE[t.whole].label, color: STATE[t.whole].color, where: 'Pieza completa', done: doneOf(t, 'pieza'), work: !NOT_WORK.includes(t.whole) });
-      Object.entries(t.faces || {}).forEach(([f, s]) => rows.push({ num, loc: f, state: s, what: STATE[s].label, color: STATE[s].color, where: faceName(num, f), done: doneOf(t, f), work: !NOT_WORK.includes(s) }));
+      // "Sano" no es un hallazgo: se ve en verde en la pieza y en la lista de piezas sanas.
+      if (t.whole && t.whole !== 'sano') rows.push({ num, loc: 'pieza', state: t.whole, what: ST(t.whole).label, color: ST(t.whole).color, border: ST(t.whole).border, where: 'Pieza completa', done: doneOf(t, 'pieza'), work: !NOT_WORK.includes(t.whole) });
+      Object.entries(t.faces || {}).forEach(([f, s]) => rows.push({ num, loc: f, state: s, what: ST(s).label, color: ST(s).color, border: ST(s).border, where: faceName(num, f), done: doneOf(t, f), work: !NOT_WORK.includes(s) }));
     });
     return rows;
   };
@@ -128,6 +148,8 @@
     endodoncia: (num) => [...(isTemporal(num) ? [/pulpectom|pulpotom/i] : []), ...(isMolar(num) ? [/endodoncia.*multi/i, /endodoncia/i] : [/endodoncia.*uni/i, /endodoncia/i])],
     extraccion: (num) => (isTemporal(num) ? [/temporal|deciduo|primari/i, /exodoncia simple|extracci[oó]n simple/i, /exodoncia|extracci/i]
       : num % 10 === 8 ? [/cordal|tercer molar/i, /exodoncia|extracci/i] : [/exodoncia simple|extracci[oó]n simple/i, /exodoncia|extracci/i]),
+    defectuosa: () => [/cambio.*(resina|restaur|obtura)/i, /resina.*1\s*cara/i, /resina/i, /restauraci/i, /obturaci/i],
+    sellante: () => [/sellante/i],
     corona: () => [/corona/i],
     implante: () => [/implante/i],
     protesis: () => [/pr[oó]tesis/i],
@@ -186,6 +208,8 @@
     let data = JSON.parse(JSON.stringify(initial || {}));
     let mode = 'cara';
     let current = 'caries';
+    // Si un estado de pieza completa cambió el modo solo, al volver a un estado de cara se vuelve a "Por cara".
+    let autoPieza = false;
     // La dentición temporal se ve si el paciente es niño, si ya tiene dientes temporales marcados o si se pide.
     let showTemporal = !!opts.temporal || hasTemporal(data);
     const money = opts.money || ((n) => String(n));
@@ -202,7 +226,9 @@
         return `<div class="odo-row odo-temp">${`<div class="odo-half temp left">${list.slice(0, 5).map(tooth).join('')}</div>`}<div class="odo-mid"></div><div class="odo-half temp right">${list.slice(5).map(tooth).join('')}</div></div>`;
       };
       const findings = summarize(data);
-      const priced = findings.map((f) => ({ ...f, plan: planFor(data, f, opts) }));
+      // El sellante cuenta como trabajo por hacer solo si se cobra (si el paciente ya lo tenía, se elige "No se cobra").
+      const priced = findings.map((f) => { const plan = planFor(data, f, opts); return { ...f, plan, work: f.work && (f.state !== 'sellante' || plan.charged) }; });
+      const healthy = Object.keys(data).map(Number).filter((n) => data[n].whole === 'sano').sort((a, b) => a - b);
       const charged = priced.filter((f) => f.plan.charged);
       const total = U.cents(charged.reduce((sum, f) => sum + f.plan.price, 0));
       const work = priced.filter((f) => f.work);
@@ -229,10 +255,13 @@
             <button type="button" data-mode="pieza" class="${mode === 'pieza' ? 'active' : ''}">Diente completo</button>
             <button type="button" data-mode="cara" class="${mode === 'cara' ? 'active' : ''}">Por cara</button>
           </div>
-          <span class="muted" style="font-size:12.5px">Elige un estado y toca ${mode === 'cara' ? 'la cara' : 'la pieza'}. Toca de nuevo para quitarlo.</span>
+          <span class="muted" style="font-size:12.5px">${current === ERASER ? `Toca ${mode === 'cara' ? 'la cara' : 'la pieza'} que quieres borrar.`
+            : current === 'sano' ? 'Toca cada pieza sana: queda en verde. Toca de nuevo para quitarlo.'
+              : `Elige un estado y toca ${mode === 'cara' ? 'la cara' : 'la pieza'}. Toca de nuevo para quitarlo.`}</span>
         </div>
         <div class="odo-legend">
-          ${STATES.map((s) => `<button type="button" data-state="${s.key}" class="${current === s.key ? 'active' : ''}" style="${current === s.key ? `color:${s.color};background:${s.color}14` : ''}"><i style="background:${s.color}"></i>${s.label}</button>`).join('')}
+          ${STATES.map((s) => `<button type="button" data-state="${s.key}" class="${current === s.key ? 'active' : ''}" ${s.short ? `title="${esc(s.label)}"` : ''} style="${current === s.key ? `color:${s.color};background:${s.color}14` : ''}">${s.key === 'sellante' ? `<i class="sw-s" style="color:${s.color}">S</i>` : `<i style="background:${s.color}${s.border ? `;box-shadow:inset 0 0 0 2px ${s.border}` : ''}"></i>`}${esc(s.short || s.label)}</button>`).join('')}
+          <button type="button" data-state="${ERASER}" class="odo-erase ${current === ERASER ? 'active' : ''}" title="Quitar lo marcado en una cara o en la pieza">${icon('trash')}Borrar</button>
         </div>`}
         <p class="odo-swipe">Desliza de lado para ver toda la boca ↔</p>
         <div class="odo-board">
@@ -252,11 +281,12 @@
             <h4>Hallazgos registrados (${findings.length})</h4>
             ${charged.length ? `<span class="odo-total-pill">Total <strong data-odo-total-top>${money(total)}</strong></span>` : ''}
           </div>
+          ${healthy.length ? `<p class="odo-healthy"><i></i>Piezas sanas (${healthy.length}): ${healthy.join(', ')}</p>` : ''}
           ${progress}
           ${findings.length ? `<div class="table-wrap"><table><thead><tr><th>Pieza</th><th>Hallazgo</th><th>Ubicación</th><th>Tratamiento que se cobra</th><th class="num">Precio</th><th>Avance</th></tr></thead><tbody>
             ${priced.map((f) => `<tr class="${f.plan.charged ? '' : 'odo-free'}${f.done ? ' odo-done' : ''}">
               <td><strong>${f.num}</strong></td>
-              <td><span class="badge" style="background:${f.color}1a;color:${f.color}">${esc(f.what)}</span></td>
+              <td><span class="badge" style="background:${f.color}1a;color:${f.color}${f.border ? `;box-shadow:inset 0 0 0 1.5px ${f.border}` : ''}">${esc(f.what)}</span></td>
               <td>${esc(f.where)}</td>
               <td>${readOnly
                 ? esc(f.plan.treatment ? f.plan.treatment.name : f.plan.charged ? f.what : 'No se cobra')
@@ -273,7 +303,7 @@
             </tr>`).join('')}
           </tbody>
           <tfoot><tr><td colspan="4"><strong>Total</strong> <span class="muted">· ${charged.length} ${charged.length === 1 ? 'hallazgo se cobra' : 'hallazgos se cobran'}</span></td><td class="num"><strong data-odo-total>${money(total)}</strong></td><td></td></tr></tfoot>
-          </table></div>` : '<div class="empty">Sin hallazgos. Todas las piezas sanas.</div>'}
+          </table></div>` : `<div class="empty">${healthy.length ? 'Sin hallazgos.' : 'Sin hallazgos. Todas las piezas sanas.'}</div>`}
           ${findings.length && !treatments.length ? '<p class="odo-hint">Para cobrar los hallazgos, primero carga tu catálogo en <a href="#tratamientos">Tratamientos</a>.</p>' : ''}
           ${charged.some((f) => !f.plan.price) ? `<p class="odo-hint">Hay tratamientos sin precio. ${opts.onCatalogPrices
             ? 'Escribe el precio aquí y queda guardado en tu catálogo, o <button type="button" class="link-btn" data-odo-catalog>ponles precio a todos</button>.'
@@ -289,13 +319,17 @@
       const previous = JSON.parse(JSON.stringify(data));
       const tooth = data[num] ? JSON.parse(JSON.stringify(data[num])) : { faces: {} };
       tooth.faces = tooth.faces || {};
-      const st = STATE[current];
+      const st = ST(current);
       let detail;
-      if (current === 'sano') {
-        if (mode === 'cara' && face && tooth.faces[face]) delete tooth.faces[face];
-        else { delete tooth.whole; tooth.faces = {}; }
-        detail = `Pieza ${num} marcada como sana`;
+      if (current === ERASER) {
+        if (mode === 'cara' && face && tooth.faces[face]) { delete tooth.faces[face]; detail = `Pieza ${num} ${faceName(num, face)}: se borró lo marcado`; }
+        else { delete tooth.whole; tooth.faces = {}; detail = `Pieza ${num}: se borró lo marcado`; }
+      } else if (current === 'sano') {
+        // Sano reemplaza lo que tenía la pieza; tocarla otra vez lo quita.
+        if (tooth.whole === 'sano') { delete tooth.whole; detail = `Pieza ${num}: ya no está marcada como sana`; }
+        else { tooth.whole = 'sano'; tooth.faces = {}; detail = `Pieza ${num} marcada como sana`; }
       } else if (mode === 'cara' && face && st.face) {
+        if (tooth.whole === 'sano') delete tooth.whole;
         if (tooth.faces[face] === current) delete tooth.faces[face];
         else tooth.faces[face] = current;
         detail = `Pieza ${num} ${faceName(num, face)}: ${st.label}`;
@@ -312,8 +346,10 @@
         });
         if (!Object.keys(tooth.plan).length) delete tooth.plan;
       }
-      if (!tooth.whole && !Object.keys(tooth.faces).length) delete data[num];
-      else data[num] = tooth;
+      const next = !tooth.whole && !Object.keys(tooth.faces).length ? undefined : tooth;
+      // Tocar una pieza sin cambiar nada (por ejemplo, borrar una pieza vacía) no guarda ni anota nada.
+      if (JSON.stringify(next || null) === JSON.stringify(previous[num] || null)) return;
+      if (next) data[num] = next; else delete data[num];
       if (onChange && onChange(data, detail) === false) data = JSON.parse(JSON.stringify(previous));
       render();
     };
@@ -397,11 +433,13 @@
         return;
       }
       const modeBtn = e.target.closest('[data-mode]');
-      if (modeBtn) { mode = modeBtn.dataset.mode; render(); return; }
+      if (modeBtn) { mode = modeBtn.dataset.mode; autoPieza = false; render(); return; }
       const stBtn = e.target.closest('[data-state]');
       if (stBtn) {
         current = stBtn.dataset.state;
-        if (!STATE[current].face && current !== 'sano') mode = 'pieza';
+        if (current !== ERASER && !ST(current).face) {
+          if (mode !== 'pieza') { mode = 'pieza'; autoPieza = true; }
+        } else if (current !== ERASER && autoPieza) { mode = 'cara'; autoPieza = false; }
         render();
         return;
       }
