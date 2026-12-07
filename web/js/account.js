@@ -49,6 +49,19 @@
   const signOut = async () => { try { await client.auth.signOut(); } catch { /* sin conexión */ } ctx = null; };
   const hasSession = async () => { const { data } = await client.auth.getSession(); return !!(data && data.session); };
 
+  /** "¿Olvidaste tu contraseña?": el servidor manda el enlace por correo (responde igual exista o no la cuenta). */
+  const requestReset = (email) => api('recuperar', { email: String(email).trim().toLowerCase() });
+  /** Canjea el enlace del correo de recuperación: abre la sesión de esa cuenta para que cree su contraseña nueva. */
+  const verifyRecovery = async (tokenHash) => {
+    try {
+      const { data, error } = await client.auth.verifyOtp({ type: 'recovery', token_hash: tokenHash });
+      if (!error && data && data.session) return { ok: true, email: (data.user && data.user.email) || '' };
+      return { ok: false, offline: /Failed to fetch|NetworkError|Load failed|network/i.test((error && error.message) || '') };
+    } catch {
+      return { ok: false, offline: true };
+    }
+  };
+
   const register = async (data) => { await api('registrar', data); await signIn(data.email, data.password); };
   const verifyCode = (code) => api('verificar_codigo', { code });
   const join = async (data) => { await api('unirse', data); await signIn(data.email, data.password); };
@@ -606,7 +619,7 @@
 
   window.Session = {
     client, configured, api, rpc, friendly,
-    signIn, signOut, hasSession, register, verifyCode, join, createAdmin,
+    signIn, signOut, hasSession, register, verifyCode, join, createAdmin, requestReset, verifyRecovery,
     loadContext, context: () => ctx, loadPublicSettings, platform,
     subscription, subscriptionOf, STATES, canPay, hasAccess, loadMyReports, pendingReport, receiptUrl, showReceipt,
     METHOD_TYPES, PLAY_METHOD, methodType, activeMethods, methodSummary, payHint,

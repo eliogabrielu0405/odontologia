@@ -30,7 +30,7 @@ Aplicar en orden las migraciones de `supabase/migrations/` (`20261108000000_sonr
 | `payment_reports` | Pagos reportados con foto del comprobante y su método (meses que cubren; 12 = plan anual). Los pagos de Google Play aparecen aquí ya aprobados |
 | `records_deleted` | Marcas de lo que se borró, para que los demás equipos lo quiten al instante y la app descargue solo lo que cambió |
 | `clinic_counters` | Último número de recibo, presupuesto e historia clínica de cada clínica (función `next_number`), para que no se repitan entre equipos |
-| `signup_attempts` | Intentos de registro por conexión (hash) y correo, para limitar cuentas falsas y alias |
+| `signup_attempts` | Intentos de registro y de recuperación de contraseña por conexión (hash) y correo, para limitar cuentas falsas, alias y correos repetidos |
 | `referrers` / `referral_commissions` | Programa de referidos: influencers y consultorios que recomiendan, y la comisión que genera cada pago aprobado de un consultorio referido |
 | `play_purchases` | Compras de Google Play verificadas por la función del servidor (a qué clínica pertenece cada una y hasta cuándo vale) |
 | `suggestions` | Sugerencias de las clínicas para mejorar la app y las respuestas del administrador |
@@ -49,6 +49,8 @@ Usa las variables `SUPABASE_URL` y `SUPABASE_SERVICE_ROLE_KEY`, que Supabase ya 
 La función crea las cuentas ya confirmadas, así que **no hace falta configurar correo (SMTP)** para registrarse.
 
 Para cobrar en la app de Play Store, la función necesita dos secretos más (Edge Functions → Secrets): `PLAY_PACKAGE_NAME` y `PLAY_SERVICE_ACCOUNT`. Ver la sección *Google Play* más abajo. Sin ellos todo lo demás funciona igual; solo los pagos de Google Play responden “todavía no están configurados”.
+
+Para **¿Olvidaste tu contraseña?** necesita otros dos: `BREVO_API_KEY` y `BREVO_SENDER`. Ver la sección *Recuperar la contraseña (Brevo)* más abajo. Sin ellos la app avisa que la recuperación por correo todavía no está activa y ofrece escribir por WhatsApp.
 
 ## 4. Conectar la página con Supabase
 
@@ -124,6 +126,23 @@ Una vez publicada (con https), Sonrisas ya es instalable:
 
 - **Android:** abrir el enlace en Chrome y tocar **Instalar la app**.
 - **iPhone:** abrir el enlace en Safari → Compartir → **Agregar a pantalla de inicio**.
+
+## Recuperar la contraseña (Brevo)
+
+En el inicio de sesión, **¿Olvidaste tu contraseña?** pide el correo y la función `sonrisas-api` (acción `recuperar`) envía un enlace con [Brevo](https://www.brevo.com) (plan gratis: 300 correos al día). No usa el correo de Supabase: no hace falta configurar SMTP ni plantillas en Supabase.
+
+1. Crear una cuenta gratis en Brevo (si pide datos de la empresa para activar el envío, completarlos).
+2. **Remitente:** en Brevo → *Remitentes, dominios e IP dedicadas* → *Remitentes*, agregar el correo que firmará los mensajes (por ejemplo, un Gmail del negocio) y confirmarlo con el código que llega a ese correo.
+   Sin dominio propio, Brevo manda el correo desde una dirección suya en nombre de ese remitente: se ve el nombre **Sonrisas**, pero algunos pueden caer en spam. Con un dominio propio autenticado en Brevo llegan mejor.
+3. **Clave de API:** en Brevo → *SMTP y API* → *Claves de API*, crear una clave y copiarla.
+4. **IP autorizadas:** en Brevo → *Seguridad* → *IP autorizadas*, desactivar el bloqueo de IP desconocidas para las claves de API. Las funciones de Supabase no tienen una IP fija; si queda activo, Brevo rechaza los envíos.
+5. En Supabase → Edge Functions → **Secrets**:
+   - `BREVO_API_KEY` = la clave de API.
+   - `BREVO_SENDER` = el correo remitente confirmado en el paso 2.
+   - Opcionales: `BREVO_SENDER_NAME` (por defecto `Sonrisas`) y `APP_URL` (por defecto `https://sonrisas.eliogabrielu04.workers.dev`).
+6. Probar: cerrar sesión, tocar **¿Olvidaste tu contraseña?** con un correo que tenga cuenta y abrir el enlace que llega.
+
+Cómo funciona por dentro: la función le pide a Supabase Auth un enlace de recuperación (`generateLink`, que no envía nada), toma su token de un solo uso y lo manda en `…/#recuperar=<token>`; la app lo canjea con `verifyOtp` y pide la contraseña nueva. El enlace vence en 1 hora (*Email OTP Expiration* de Supabase Auth) y solo sirve el último que se pidió. La función responde lo mismo exista o no la cuenta, y limita los envíos a 12 intentos por hora por conexión y 3 por hora / 6 al día por correo (se anotan como hash en `signup_attempts`). Si Brevo rechaza un envío, el motivo queda en los registros de la función.
 
 ## Google Play (app de la tienda)
 
