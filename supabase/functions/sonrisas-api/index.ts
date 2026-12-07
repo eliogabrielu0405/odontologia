@@ -1,7 +1,7 @@
 // Sonrisas · función del servidor (Supabase Edge Function).
 // Hace lo que requiere permisos de servidor: crear cuentas ya confirmadas (sin depender del correo),
-// unir personal con un código de invitación, crear la cuenta de administrador y las acciones del panel
-// de administración (eliminar clínicas, restablecer contraseñas).
+// unir personal con un código de invitación, crear la cuenta de administrador, mandar el correo para recuperar
+// la contraseña (Brevo) y las acciones del panel de administración (eliminar clínicas, restablecer contraseñas).
 // Se despliega con verify_jwt = false porque el registro es público; las acciones protegidas validan el token.
 import { createClient } from 'npm:@supabase/supabase-js@2';
 
@@ -145,6 +145,71 @@ const noteSignup = async (guard: { ipHash: string; key: string }, ok: boolean) =
   if (Math.random() < 0.05) await db.from('signup_attempts').delete().lt('created_at', new Date(Date.now() - 30 * 24 * 3600 * 1000).toISOString());
 };
 
+// ---------- Recuperar la contraseña por correo (Brevo) ----------
+// Secretos de la función: BREVO_API_KEY (clave de API de Brevo) y BREVO_SENDER (el correo remitente verificado en Brevo).
+// Opcionales: BREVO_SENDER_NAME (por omisión "Sonrisas") y APP_URL (dirección de la app para el enlace).
+// El enlace lleva el token de un solo uso de Supabase (vence en 1 hora); la app lo canjea con verifyOtp.
+const BREVO_KEY = (Deno.env.get('BREVO_API_KEY') ?? '').trim();
+const BREVO_SENDER = (Deno.env.get('BREVO_SENDER') ?? '').trim();
+const BREVO_NAME = (Deno.env.get('BREVO_SENDER_NAME') ?? '').trim() || 'Sonrisas';
+const APP_URL = (Deno.env.get('APP_URL') ?? 'https://sonrisas.eliogabrielu04.workers.dev').trim().replace(/\/+$/, '');
+const RECOVERY_LIMITS = { perHour: 3, perDay: 6 };
+const escHtml = (text: string) => text.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c] as string);
+
+/** Límites del correo de recuperación: los 12 intentos por hora de cada conexión y 3 por hora / 6 al día por correo
+    (contando los alias de Gmail). El correo se anota como hash: no hace falta saber a quién se le escribió. */
+const guardRecovery = async (req: Request, email: string) => {
+  const ipHash = await clientIpHash(req);
+  const tag = `recuperar:${(await sha256Hex(`${SERVICE_KEY.slice(-16)}|${emailKey(email)}`)).slice(0, 40)}`;
+  const hourAgo = new Date(Date.now() - 3600 * 1000).toISOString();
+  const dayAgo = new Date(Date.now() - 24 * 3600 * 1000).toISOString();
+  const [{ count: fromIp }, { count: lastHour }, { count: lastDay }] = await Promise.all([
+    db.from('signup_attempts').select('id', { count: 'exact', head: true }).eq('ip_hash', ipHash).gte('created_at', hourAgo),
+    db.from('signup_attempts').select('id', { count: 'exact', head: true }).eq('email_key', tag).gte('created_at', hourAgo),
+    db.from('signup_attempts').select('id', { count: 'exact', head: true }).eq('email_key', tag).gte('created_at', dayAgo),
+  ]);
+  if ((fromIp ?? 0) >= LIMITS.attemptsPerHour) throw new Fail(429, 'Demasiados intentos desde esta conexión. Espera una hora y vuelve a intentar.');
+  if ((lastHour ?? 0) >= RECOVERY_LIMITS.perHour || (lastDay ?? 0) >= RECOVERY_LIMITS.perDay) {
+    throw new Fail(429, 'Ya enviamos varios correos a esa dirección. Revisa la bandeja de entrada y la carpeta de spam, o intenta más tarde.');
+  }
+  // ok = false: estas filas no cuentan como cuentas creadas.
+  await db.from('signup_attempts').insert({ ip_hash: ipHash, email_key: tag, ok: false });
+};
+
+const sendRecoveryMail = async (to: string, name: string, link: string) => {
+  const hello = name ? `Hola, ${name}:` : 'Hola:';
+  const url = escHtml(link);
+  const html = `<!doctype html><html lang="es"><body style="margin:0;padding:0;background:#eef3f2">
+<div style="max-width:480px;margin:0 auto;padding:28px 16px;font-family:Arial,Helvetica,sans-serif;color:#10201e;line-height:1.5">
+  <div style="background:#ffffff;border:1px solid #dce6e4;border-radius:16px;padding:28px 24px">
+    <p style="margin:0 0 18px;font-size:22px;font-weight:bold;color:#0f766e">Sonrisas</p>
+    <p style="margin:0 0 12px;font-size:16px">${escHtml(hello)}</p>
+    <p style="margin:0 0 24px;font-size:16px">Recibimos una solicitud para crear una contraseña nueva para tu cuenta de Sonrisas.</p>
+    <p style="margin:0 0 24px;text-align:center"><a href="${url}" style="display:inline-block;background:#0d9488;color:#ffffff;text-decoration:none;font-weight:bold;font-size:16px;padding:14px 26px;border-radius:12px">Crear mi contraseña nueva</a></p>
+    <p style="margin:0 0 14px;font-size:14px;color:#2e4542">El enlace vence en 1 hora y sirve una sola vez. Si no pediste el cambio, ignora este correo: tu contraseña sigue igual.</p>
+    <p style="margin:0;font-size:12px;color:#5d7370;word-break:break-all">Si el botón no abre, copia este enlace en tu navegador:<br><a href="${url}" style="color:#0f766e">${url}</a></p>
+  </div>
+  <p style="margin:16px 0 0;text-align:center;font-size:12px;color:#5d7370">Sonrisas es un producto de EU Digital Solutions</p>
+</div></body></html>`;
+  const text = `${hello}\n\nRecibimos una solicitud para crear una contraseña nueva para tu cuenta de Sonrisas.\n\n`
+    + `Créala aquí (el enlace vence en 1 hora y sirve una sola vez):\n${link}\n\n`
+    + 'Si no pediste el cambio, ignora este correo: tu contraseña sigue igual.\n\nSonrisas · EU Digital Solutions';
+  const res = await fetch('https://api.brevo.com/v3/smtp/email', {
+    method: 'POST',
+    headers: { 'api-key': BREVO_KEY, 'content-type': 'application/json', accept: 'application/json' },
+    body: JSON.stringify({
+      sender: { name: BREVO_NAME, email: BREVO_SENDER },
+      to: [name ? { email: to, name } : { email: to }],
+      subject: 'Crea tu nueva contraseña de Sonrisas',
+      htmlContent: html,
+      textContent: text,
+      tags: ['recuperar-clave'],
+    }),
+    signal: AbortSignal.timeout(12000),
+  });
+  if (!res.ok) throw new Error(`Brevo respondió ${res.status}: ${(await res.text()).slice(0, 300)}`);
+};
+
 // ---------- Google Play (app de Play Store) ----------
 // Secretos de la función: PLAY_PACKAGE_NAME (ej. app.sonrisas.twa) y PLAY_SERVICE_ACCOUNT (el JSON completo de una
 // cuenta de servicio de Google Cloud con acceso a la app en Play Console: "Ver datos financieros" y "Administrar pedidos").
@@ -241,6 +306,29 @@ const actions: Record<string, (body: Body, req: Request) => Promise<unknown>> = 
       throw new Fail(500, 'No se pudo crear la clínica. Intenta de nuevo.');
     }
     await noteSignup(guard, true);
+    return { ok: true };
+  },
+
+  /** "¿Olvidaste tu contraseña?": manda por correo un enlace para crear una nueva. Responde igual exista o no la cuenta. */
+  async recuperar(body, req) {
+    const email = clean(body.email, 160).toLowerCase();
+    if (!EMAIL.test(email)) throw new Fail(400, 'Escribe un correo válido.');
+    if (!BREVO_KEY || !BREVO_SENDER) throw new Fail(503, 'La recuperación por correo todavía no está activa. Escríbenos por WhatsApp y te ayudamos.');
+    await guardRecovery(req, email);
+    const { data, error } = await db.auth.admin.generateLink({ type: 'recovery', email });
+    const token = data?.properties?.hashed_token;
+    if (error || !token) {
+      // Correo sin cuenta: se responde igual, para no revelar quién usa Sonrisas.
+      if (error && !/not.?found|no user|does not exist/i.test(error.message)) console.error('recuperar: generateLink', error.message);
+      return { ok: true };
+    }
+    const name = clean(data.user?.user_metadata?.first_name, 60);
+    try {
+      await sendRecoveryMail(email, name, `${APP_URL}/#recuperar=${token}`);
+    } catch (err) {
+      console.error('recuperar: Brevo', err instanceof Error ? err.message : err);
+      throw new Fail(502, 'No pudimos enviar el correo en este momento. Intenta en unos minutos o escríbenos por WhatsApp.');
+    }
     return { ok: true };
   },
 

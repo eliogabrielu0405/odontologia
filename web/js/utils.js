@@ -132,7 +132,7 @@
    * Abre un modal. `onSubmit(data, form)` recibe los campos del formulario; puede ser async.
    * Si devuelve false (o una promesa que resuelve false) el modal sigue abierto.
    */
-  const openModal = ({ title, body, submitLabel = 'Guardar', size = '', onSubmit, onMount, danger = false, hideFooter = false }) => {
+  const openModal = ({ title, body, submitLabel = 'Guardar', busyLabel = 'Guardando…', size = '', onSubmit, onMount, danger = false, hideFooter = false }) => {
     const root = document.getElementById('modal-root');
     root.innerHTML = `
       <div class="modal-overlay">
@@ -157,7 +157,7 @@
       const data = Object.fromEntries(new FormData(form).entries());
       const submit = form.querySelector('[data-submit]');
       busy = true;
-      if (submit) { submit.disabled = true; submit.dataset.label = submit.textContent; submit.textContent = 'Guardando…'; }
+      if (submit) { submit.disabled = true; submit.dataset.label = submit.textContent; submit.textContent = busyLabel; }
       let result;
       try { result = onSubmit ? await onSubmit(data, form) : undefined; } catch (err) { toast(err.message || 'No se pudo guardar.', 'err'); result = false; }
       busy = false;

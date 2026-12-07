@@ -133,7 +133,7 @@
     <div class="login-wrap">
       <div class="auth-card">
         ${brandBlock('El sistema para tu consultorio odontológico')}
-        ${active === 'admin' ? '' : `<div class="auth-tabs" role="tablist">
+        ${['admin', 'clave'].includes(active) ? '' : `<div class="auth-tabs" role="tablist">
           <a href="#" role="tab" class="${active === 'login' ? 'active' : ''}" aria-selected="${active === 'login'}">Iniciar sesión</a>
           <a href="#registro" role="tab" class="${active === 'registro' ? 'active' : ''}" aria-selected="${active === 'registro'}">Soy odontólogo</a>
           <a href="#unirse" role="tab" class="${active === 'unirse' ? 'active' : ''}" aria-selected="${active === 'unirse'}">Tengo un código</a>
@@ -168,13 +168,87 @@
       </form>`);
     const form = app.querySelector('[data-login]');
     submitWith(form, 'Entrando…', async (d) => { await Session.signIn(d.email, d.password); await enter(); });
-    app.querySelector('[data-forgot]').addEventListener('click', () => U.openModal({
-      title: '¿Olvidaste tu contraseña?', hideFooter: true,
-      body: `<div class="stack"><p class="no-margin"><strong>Si eres recepción u odontólogo de una clínica:</strong> pídele al titular que te genere una contraseña temporal en <em>Mi equipo</em>.</p>
-        <p class="no-margin"><strong>Si eres el titular:</strong> escríbenos y te ayudamos a recuperar el acceso.</p>
-        ${supportLink('Hola, olvidé mi contraseña de Sonrisas.') ? `<p class="no-margin">${supportLink('Hola, olvidé mi contraseña de Sonrisas.')}</p>` : ''}</div>`,
-    }));
+    app.querySelector('[data-forgot]').addEventListener('click', () => openForgot(form.email.value));
     form.email.focus();
+  };
+
+  /* ---------- Recuperar la contraseña por correo ---------- */
+  const EMAIL_OK = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+  const openForgot = (email = '') => U.openModal({
+    title: 'Recuperar tu contraseña',
+    submitLabel: 'Enviar enlace',
+    busyLabel: 'Enviando…',
+    body: `<div class="stack">
+      <p class="no-margin">Escribe el correo con el que entras a Sonrisas y te enviaremos un enlace para crear una contraseña nueva.</p>
+      <label class="field">Correo<input type="email" name="email" required inputmode="email" autocomplete="username" value="${esc(String(email).trim())}" placeholder="tu@correo.com"></label>
+      <div class="banner banner-warn no-margin" data-forgot-error hidden></div>
+      <p class="hint no-margin">Si trabajas en una clínica, el titular también puede darte una contraseña temporal desde <em>Mi equipo</em>.</p>
+    </div>`,
+    onSubmit: async (d, form) => {
+      const address = String(d.email || '').trim().toLowerCase();
+      const box = form.querySelector('[data-forgot-error]');
+      if (!EMAIL_OK.test(address)) { toast('Escribe un correo válido.', 'err'); return false; }
+      try {
+        await Session.requestReset(address);
+      } catch (err) {
+        const help = supportLink('Hola, necesito ayuda para recuperar mi contraseña de Sonrisas.');
+        box.innerHTML = `<div class="grow">${esc(err.message)}${help ? `<br>${help}` : ''}</div>`;
+        box.hidden = false;
+        return false;
+      }
+      showResetSent(address);
+      return undefined;
+    },
+  });
+  const showResetSent = (email) => {
+    const help = supportLink('Hola, no me llega el correo para recuperar mi contraseña de Sonrisas.');
+    U.openModal({
+      title: 'Revisa tu correo', hideFooter: true,
+      body: `<div class="stack">
+        <p class="no-margin">Si <strong>${esc(email)}</strong> tiene una cuenta en Sonrisas, en unos minutos te llegará un correo de <strong>Sonrisas</strong> con el botón para crear tu contraseña nueva.</p>
+        <p class="no-margin">Si no lo ves, búscalo en <strong>spam</strong> o <strong>promociones</strong>. El enlace vence en 1 hora y sirve una sola vez; si pides varios, usa el último.</p>
+        ${help ? `<p class="no-margin muted small">¿No te llegó? ${help}</p>` : ''}
+      </div>`,
+    });
+  };
+  /** Pantalla a la que lleva el enlace del correo (la sesión ya está abierta con ese enlace). */
+  const renderNewPassword = (email) => {
+    app.innerHTML = authShell('clave', `
+      <form class="stack" data-new-password novalidate>
+        <div class="banner banner-info no-margin">${icon('key')}<div class="grow">Crea tu contraseña nueva${email ? ` para <strong>${esc(email)}</strong>` : ''}.</div></div>
+        <input type="email" name="username" autocomplete="username" value="${esc(email)}" hidden>
+        <label class="field">Contraseña nueva<input type="password" name="password" required minlength="8" autocomplete="new-password" placeholder="Mínimo 8 caracteres"></label>
+        <label class="field">Repite la contraseña nueva<input type="password" name="confirm" required minlength="8" autocomplete="new-password"></label>
+        <button class="btn btn-primary btn-block btn-lg" type="submit">Guardar y entrar</button>
+      </form>`);
+    const form = app.querySelector('[data-new-password]');
+    submitWith(form, 'Guardando…', async (d) => {
+      checkPasswords(d);
+      await Session.changePassword(d.password);
+      toast('Listo: ya puedes entrar con tu contraseña nueva');
+      await enter();
+    });
+    form.password.focus();
+  };
+  /** Abre el enlace del correo: si sirve, pide la contraseña nueva; si venció o ya se usó, ofrece pedir otro. */
+  const openRecoveryLink = async (tokenHash) => {
+    // El token no queda en la barra de direcciones ni en el historial.
+    history.replaceState(null, '', location.pathname + location.search);
+    splash('Sonrisas', 'Verificando el enlace…', '<div class="loader" aria-hidden="true"></div>');
+    const res = await Session.verifyRecovery(tokenHash);
+    booted = true;
+    if (res.ok) { renderNewPassword(res.email); return; }
+    mode = 'public';
+    render();
+    if (res.offline) {
+      U.openModal({ title: 'Sin conexión', hideFooter: true, body: '<p class="no-margin">No pudimos conectar con el servidor. Revisa tu internet y vuelve a abrir el enlace del correo.</p>' });
+      return;
+    }
+    U.openModal({
+      title: 'Este enlace ya no sirve', submitLabel: 'Pedir otro enlace',
+      body: '<p class="no-margin">El enlace para crear tu contraseña venció (dura 1 hora), ya se usó o pediste otro después (solo sirve el último). Pide uno nuevo y ábrelo apenas te llegue.</p>',
+      onSubmit: () => { openForgot(); return undefined; },
+    });
   };
 
   const renderRegister = () => {
@@ -572,6 +646,9 @@
       if (event === 'SIGNED_OUT') setTimeout(() => { if (mode !== 'public') { DB.teardown(); mode = 'public'; user = null; render(); } }, 0);
     });
     await Session.loadPublicSettings();
+    // Enlace del correo "¿Olvidaste tu contraseña?": se canjea antes de mirar la sesión guardada.
+    const recovery = location.hash.match(/^#recuperar=([A-Za-z0-9_-]{16,256})$/);
+    if (recovery) { await openRecoveryLink(recovery[1]); return; }
     let session = false;
     try { session = await Session.hasSession(); } catch { session = false; }
     if (session) { await enter(); return; }

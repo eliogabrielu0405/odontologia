@@ -112,7 +112,7 @@ web/vendor/             supabase-js 2.118.0
 - Nadie de una clínica puede cambiar su propia fecha de pago ni aprobar sus pagos.
 - Los comprobantes están en un almacenamiento privado: cada clínica ve los suyos y el administrador ve todos.
 - Las fotos de pacientes también son privadas y solo las ve el equipo de su clínica. La recepción puede cambiar la foto de perfil, pero solo los odontólogos suben fotos clínicas y solo el titular las borra.
-- Las contraseñas las maneja Supabase Auth.
+- Las contraseñas las maneja Supabase Auth. Quien olvida la suya pide un enlace por correo (lo envía Brevo): vence en 1 hora, sirve una sola vez y hay un límite de envíos por conexión y por correo. La app responde lo mismo exista o no la cuenta.
 
 ## Publicarlo
 
