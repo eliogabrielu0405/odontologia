@@ -1,4 +1,4 @@
-/* Stock en las 9 plantillas que venden productos: en 0 sale agotado, con 2 muestra «Quedan 2», no deja
+/* Stock en las 11 plantillas que venden productos: en 0 sale agotado, con 2 muestra «Quedan 2», no deja
    pedir el tercero (avisa «Solo quedan 2…») y el pedido manda lo que hay que descontar. */
 "use strict";
 const { contexto, supabase, errores, afirmar, igual, sinErrores } = require("./lib/comun");
@@ -56,6 +56,26 @@ const PASOS = {
     await tocar(p, "#btnRes");
   },
   async bodegon(p, el) {
+    await tres(p, () => tocar(p, `[data-mas="${el[0].dos.id}"]`));
+    await tocar(p, "#ver-pedido"); await p.waitForTimeout(400);
+    await escribir(p, "#cliente", "Ana"); await escribir(p, "#direccion", "Calle 1"); await marcarTodo(p);
+    await tocar(p, "#enviar");
+  },
+  async farmacia(p, el) {
+    // Con departamentos, el producto está en la página de su departamento (los botones de arriba)
+    const id = el[0].dos.id;
+    await p.evaluate((id) => {
+      const c = EU.sitio.c.catalogo, x = c.productos.find((y) => y.id === id), cat = x && c.categorias.find((y) => y.id === x.cat);
+      const b = cat && document.querySelector(`#chips [data-ir="${cat.depto}"]`);
+      if (b) b.click();
+    }, id);
+    await p.waitForTimeout(300);
+    await tres(p, () => tocar(p, `#secciones [data-mas="${id}"]`));
+    await tocar(p, "#ver-pedido"); await p.waitForTimeout(400);
+    await escribir(p, "#cliente", "Ana"); await escribir(p, "#direccion", "Calle 1"); await marcarTodo(p);
+    await tocar(p, "#enviar");
+  },
+  async panaderia(p, el) {
     await tres(p, () => tocar(p, `[data-mas="${el[0].dos.id}"]`));
     await tocar(p, "#ver-pedido"); await p.waitForTimeout(400);
     await escribir(p, "#cliente", "Ana"); await escribir(p, "#direccion", "Calle 1"); await marcarTodo(p);

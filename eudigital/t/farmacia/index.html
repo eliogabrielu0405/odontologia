@@ -1,0 +1,510 @@
+<!doctype html>
+<html lang="es" data-plantilla="farmacia">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0B7A53">
+<title>Farmacia</title>
+<link rel="icon" href="/img/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400..900&display=swap">
+<link rel="stylesheet" href="/core/sitio.css">
+<link rel="stylesheet" href="/core/mascotas.css">
+<style>:root{--eu-mascota-abajo:136px;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}img{max-width:100%}</style>
+<style>
+/* VOICE everyday: la farmacia del barrio, limpia y de confianza
+   IDEA el letrero de la cruz verde de luces y los pasillos de la farmacia, cada uno con su color y su letrero
+   PICTURE la cruz de luces en la portada (encendida si abre, apagada si cierra, parpadea de turno); cada departamento y cada producto es su empaque dibujado
+   COLOUR verde farmacia en la portada, fondo menta muy claro, tarjetas blancas, un color por departamento, rojo para «Récipe», ámbar para las ofertas;
+          los carteles de promoción a todo color
+   TYPE Figtree gruesa para nombres y precios, normal para el texto
+   LAYOUT teléfono: portada con la cruz, buscador grande fijo arriba con los departamentos, en el inicio los botones de los departamentos
+          (4 por fila), los más vendidos y las ofertas en filas que se deslizan y los carteles abajo; cada departamento abre su página
+          con su letrero, sus categorías en dos columnas y sus carteles al final; barra fija del pedido;
+          computadora: la cruz grande a la derecha, los 8 departamentos en una fila, 4 a 6 columnas y el pedido como panel a la derecha */
+:root{
+  --eu-fondo:var(--fondo);--eu-tarjeta:var(--tarjeta);--eu-texto:var(--tinta);--eu-suave:var(--gris);--eu-linea:var(--linea);
+  --eu-principal:var(--verde);--eu-sobre-principal:var(--sobre-verde);--eu-acento:var(--ambar);--eu-titulos:var(--f-titulos);--eu-cuerpo:var(--f-texto);
+  --verde:#0B7A53;--verde-hondo:#075238;--sobre-verde:#FFFFFF;
+  --led:#3DFF9A;--led-apagado:#1D3A2F;--panel-led:#05170F;
+  --verde-texto:var(--verde);--wa:#15803D;
+  --ambar:#F5B019;--sobre-ambar:#1A1408;
+  --rojo:#C8372D;--rojo-suave:#FBE5E2;--azul:#1F5FAE;--azul-suave:#E3EDF9;--oro:#7A4B00;--oro-suave:#FFF0C2;
+  --fondo:#F4F8F6;--tarjeta:#FFFFFF;--menta:#E6F2EC;--campo:#FFFFFF;
+  --tinta:#11221A;--gris:#56675F;--linea:#DCE6E0;--boton:#11221A;--sobre-boton:#FFFFFF;
+  --f-titulos:"Figtree",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --f-texto:"Figtree",system-ui,-apple-system,"Segoe UI",sans-serif;
+  color-scheme:light;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --fondo:#0E1714;--tarjeta:#16221D;--menta:#1C2B25;--campo:#111C18;--tinta:#EAF3EE;--gris:#A3B4AB;--linea:#2A3A33;
+  --rojo:#FF7B70;--rojo-suave:#3A1B18;--azul:#8DB8F0;--azul-suave:#16263B;--oro:#F5C451;--oro-suave:#3A2E10;--boton:var(--verde);--sobre-boton:var(--sobre-verde);
+  --verde-texto:color-mix(in srgb,var(--verde) 45%,#fff);color-scheme:dark}}
+:root[data-theme="dark"]{--fondo:#0E1714;--tarjeta:#16221D;--menta:#1C2B25;--campo:#111C18;--tinta:#EAF3EE;--gris:#A3B4AB;--linea:#2A3A33;
+  --rojo:#FF7B70;--rojo-suave:#3A1B18;--azul:#8DB8F0;--azul-suave:#16263B;--oro:#F5C451;--oro-suave:#3A2E10;--boton:var(--verde);--sobre-boton:var(--sobre-verde);
+  --verde-texto:color-mix(in srgb,var(--verde) 45%,#fff);color-scheme:dark}
+
+[hidden]{display:none!important}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--fondo);color:var(--tinta);font:16px/1.5 var(--f-texto);padding-bottom:150px;-webkit-text-size-adjust:100%;overflow-x:clip}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:30;background:var(--verde)}
+button,input,textarea,select{font:inherit;color:inherit}
+button{-webkit-tap-highlight-color:transparent;touch-action:manipulation;cursor:pointer}
+.gutter{padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.ancho{max-width:1240px;margin:0 auto}
+:focus-visible{outline:3px solid var(--ambar);outline-offset:2px}
+.num{font-variant-numeric:tabular-nums}
+
+/* Portada: el nombre y la cruz de luces */
+.portada{background:var(--verde);color:var(--sobre-verde);position:relative;overflow:hidden}
+.portada::after{content:"";position:absolute;inset:auto 0 0;height:38%;background:linear-gradient(180deg,transparent,rgba(0,0,0,.14));pointer-events:none}
+.portada-in{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px 22px;align-items:center;padding-block:20px 18px;position:relative;z-index:1}
+.marca{display:flex;gap:12px;align-items:center;grid-column:1;align-self:end}
+.datos{grid-column:1;align-self:start}
+.logo{flex:none;width:56px;height:56px;border-radius:14px;object-fit:cover;background:#fff;box-shadow:0 0 0 3px rgba(255,255,255,.9)}
+.portada h1{margin:0;font:900 clamp(28px,6.2vw,50px)/1.02 var(--f-titulos);letter-spacing:-.025em;text-wrap:balance}
+.eslogan{margin:4px 0 0;font-size:15.5px;font-weight:500;opacity:.92}
+.datos{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px}
+.pastilla{display:inline-flex;align-items:center;gap:7px;padding:6px 12px;border-radius:999px;background:rgba(0,0,0,.2);font-size:14px;font-weight:600}
+.pastilla i{width:9px;height:9px;border-radius:50%;background:#7CF0A6;flex:none;box-shadow:0 0 0 3px rgba(124,240,166,.25)}
+.pastilla.cerrado i{background:#FFB4A8;box-shadow:none}
+.pastilla.turno{background:var(--ambar);color:var(--sobre-ambar);font-weight:800;letter-spacing:.02em}
+.letrero{grid-column:2;grid-row:1/span 2;justify-self:end;display:flex;flex-direction:column;align-items:center;gap:7px;background:var(--panel-led);border-radius:18px;padding:12px 12px 9px;box-shadow:inset 0 0 0 2px rgba(255,255,255,.08),0 10px 24px rgba(0,0,0,.25)}
+.cruz{display:block;width:clamp(78px,15vw,150px);height:auto}
+.cruz circle{fill:var(--led-apagado);transition:fill .4s}
+.letrero.encendido .cruz circle{fill:var(--led);animation:led 3.2s ease-in-out infinite;animation-delay:var(--d)}
+.letrero.turno .cruz circle{animation-duration:1.2s}
+@keyframes led{0%,100%{opacity:1}50%{opacity:.5}}
+.letrero-txt{font:800 11px/1 var(--f-titulos);letter-spacing:.2em;text-transform:uppercase;color:#4F6B5F;white-space:nowrap}
+.letrero.encendido .letrero-txt{color:var(--led);text-shadow:0 0 8px rgba(61,255,154,.65)}
+@media (max-width:640px){
+  .portada-in{padding-block:16px 14px;gap:8px 14px}
+  .marca{align-self:center}
+  .letrero{grid-row:1;padding:9px 9px 7px;border-radius:14px}
+  .letrero-txt{font-size:9.5px;letter-spacing:.14em}
+  .logo{width:46px;height:46px}
+  .datos{grid-column:1/-1;margin-top:4px}
+}
+
+/* Buscador y categorías (fijos arriba) */
+.barra-top{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;background:var(--fondo);border-bottom:1px solid var(--linea);box-shadow:0 6px 16px -14px rgba(0,0,0,.4)}
+.top-in{display:flex;flex-direction:column;gap:8px;padding-block:10px 8px}
+.buscador{position:relative;display:flex;align-items:center}
+.buscador svg{position:absolute;left:14px;width:20px;height:20px;color:var(--gris);pointer-events:none}
+.buscador input{width:100%;height:50px;border-radius:14px;border:2px solid var(--verde);background:var(--campo);padding:0 44px 0 44px;font-size:16px;font-weight:500}
+.buscador input::placeholder{color:var(--gris);font-weight:400}
+.buscador button{position:absolute;right:6px;width:38px;height:38px;border:none;border-radius:10px;background:var(--menta);font-size:18px;font-weight:700}
+.chips{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;scroll-padding-left:4px}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;display:flex;align-items:center;gap:6px;min-height:40px;padding:3px 13px 3px 5px;border-radius:12px;border:1.5px solid var(--linea);background:var(--tarjeta);font-weight:700;font-size:14px;white-space:nowrap;color:var(--tinta);text-decoration:none}
+.chip svg{width:30px;height:30px;flex:none}
+.chip[style*="--dc"] svg{border-radius:8px;background:var(--menta);background:color-mix(in srgb,var(--dc) 20%,transparent)}
+.chip .casa{width:22px;height:22px;margin:0 2px 0 6px}
+.chip[aria-pressed="true"],.chip[aria-current="page"]{background:var(--tinta);border-color:var(--tinta);color:var(--fondo)}
+.chip[style*="--dc"][aria-current="page"] svg{background:rgba(255,255,255,.88)}
+/* «Inicio» no se mueve: los departamentos pasan por debajo y siempre se puede volver */
+.chip-inicio{position:sticky;left:0;z-index:1;box-shadow:0 0 0 8px var(--fondo)}
+
+/* Tienda */
+main{padding-block:6px 20px}
+.bloque{padding-top:22px;scroll-margin-top:124px}
+.bloque-h{display:flex;align-items:center;gap:10px;margin:0 0 12px}
+.bloque-h svg{width:40px;height:40px;flex:none}
+.bloque-h h2{margin:0;font:900 25px/1.08 var(--f-titulos);letter-spacing:-.02em}
+.bloque-h p{margin:0;font-size:14px;color:var(--gris)}
+.bloque-h .cuantos{margin-left:auto;font-size:14px;color:var(--gris);white-space:nowrap}
+.rejilla{display:grid;grid-template-columns:repeat(auto-fill,minmax(158px,1fr));gap:12px}
+@media (min-width:900px){.rejilla{grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:16px}}
+.fila-ofertas{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(158px,176px);gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:6px;scrollbar-width:thin}
+.fila-ofertas>*{scroll-snap-align:start}
+.flechas{display:none;margin-left:auto;gap:6px;flex:none}
+.flechas button{width:40px;height:40px;border-radius:50%;border:1.5px solid var(--linea);background:var(--tarjeta);font-size:18px;font-weight:700}
+@media (min-width:720px){.flechas{display:flex}}
+
+/* Los departamentos: un botón por pasillo, con su dibujo sobre su color */
+.deptos{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px 10px}
+@media (min-width:720px){.deptos{grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:18px 14px}}
+.depto{display:flex;flex-direction:column;align-items:center;gap:7px;text-decoration:none;color:var(--tinta);text-align:center;-webkit-tap-highlight-color:transparent}
+.depto-img{position:relative;width:100%;aspect-ratio:1/1;border-radius:22px;display:grid;place-items:center;background:var(--menta);
+  background:color-mix(in srgb,var(--dc) 17%,var(--tarjeta));border:1.5px solid color-mix(in srgb,var(--dc) 34%,transparent);transition:transform .15s}
+.depto-img svg{width:80%;height:80%}
+.depto:active .depto-img{transform:scale(.95)}
+@media (hover:hover){.depto:hover .depto-img{transform:translateY(-3px)}}
+.depto:focus-visible{outline:none}
+.depto:focus-visible .depto-img{outline:3px solid var(--ambar);outline-offset:2px}
+.depto-nombre{font-size:13.5px;font-weight:800;line-height:1.2;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;text-wrap:balance}
+.depto-promo{position:absolute;top:-7px;right:-5px;background:var(--ambar);color:var(--sobre-ambar);font:900 12px/1 var(--f-titulos);padding:5px 6px;border-radius:8px;box-shadow:0 2px 6px rgba(0,0,0,.18);white-space:nowrap;max-width:calc(100% + 10px);overflow:hidden;text-overflow:ellipsis}
+
+/* La página de un departamento: el letrero del pasillo y sus categorías */
+.depto-cab{padding-top:16px}
+.depto-cab-in{display:flex;align-items:center;gap:14px;border-radius:22px;padding:14px 16px;background:var(--menta);
+  background:color-mix(in srgb,var(--dc) 16%,var(--tarjeta));border:1.5px solid color-mix(in srgb,var(--dc) 36%,transparent);position:relative;overflow:hidden}
+.depto-cab-in::after{content:"";position:absolute;inset:0 0 0 auto;width:10px;background:var(--dc)}
+.depto-cab-img{flex:none;width:76px;height:76px;border-radius:50%;background:var(--dc);display:grid;place-items:center;box-shadow:inset 0 0 0 4px rgba(255,255,255,.35)}
+.depto-cab-img svg{width:62px;height:62px}
+.depto-cab h2{margin:0;font:900 clamp(27px,6.4vw,40px)/1.04 var(--f-titulos);letter-spacing:-.025em;outline:none;text-wrap:balance}
+.depto-cab p{margin:3px 0 0;font-size:14.5px;font-weight:600;color:var(--gris)}
+.subchips{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin-top:12px;padding-bottom:2px}
+.subchips::-webkit-scrollbar{display:none}
+@media (min-width:720px){.subchips{flex-wrap:wrap;overflow:visible}}
+.subchip{flex:none;display:flex;align-items:center;gap:6px;min-height:42px;padding:3px 14px 3px 5px;border-radius:999px;border:1.5px solid var(--linea);background:var(--tarjeta);font-weight:700;font-size:14px;white-space:nowrap}
+.subchip svg{width:32px;height:32px;flex:none}
+
+/* Los más vendidos: el puesto en la esquina */
+.rango{position:absolute;top:8px;left:8px;min-width:32px;height:32px;padding:0 9px;border-radius:999px;background:var(--tinta);color:var(--fondo);font:900 17px/32px var(--f-titulos);text-align:center;font-variant-numeric:tabular-nums;box-shadow:0 0 0 3px var(--menta)}
+.rango+.cinta{left:auto;right:8px}
+
+/* Carteles de promoción: abajo, a todo color */
+.promos{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
+@media (min-width:720px){.promos{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (min-width:1100px){.promos{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.promo{display:grid;grid-template-columns:minmax(0,1fr) 108px;gap:12px;align-items:center;background:var(--pc);color:var(--pt);border-radius:22px;padding:18px 14px 18px 18px;position:relative;overflow:hidden;isolation:isolate}
+.promo::before{content:"";position:absolute;right:-42px;top:50%;width:190px;height:190px;margin-top:-95px;border-radius:50%;background:rgba(255,255,255,.18);z-index:-1}
+.promo-txt{display:flex;flex-direction:column;align-items:flex-start;gap:6px}
+.promo-pct{font:900 19px/1 var(--f-titulos);background:var(--pt);color:var(--pc);padding:6px 10px;border-radius:10px;transform:rotate(-4deg);margin-bottom:2px}
+.promo h3{margin:0;font:900 23px/1.08 var(--f-titulos);letter-spacing:-.02em;text-wrap:balance}
+.promo p{margin:0;font-size:14.5px;line-height:1.4}
+.promo-hasta{font-size:13.5px;font-weight:800}
+.promo-ver{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 16px;border-radius:12px;background:var(--pt);color:var(--pc);font-weight:800;font-size:15px;text-decoration:none;border:none;margin-top:6px}
+.promo-ver:active{transform:scale(.97)}
+.promo-img{width:108px;height:108px;border-radius:50%;background:rgba(255,255,255,.34);display:grid;place-items:center;overflow:hidden}
+.promo-img svg{width:88%;height:88%}
+.promo-img img{width:100%;height:100%;object-fit:cover}
+
+/* «¿Tienes un récipe?» */
+.recipe{margin-top:18px;display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 16px;align-items:center;background:var(--tarjeta);border:1.5px solid var(--linea);border-radius:18px;padding:14px 16px;position:relative;overflow:hidden}
+.recipe::before{content:"";position:absolute;inset:0 auto 0 0;width:6px;background:var(--verde)}
+.recipe svg{grid-row:span 3;width:78px;height:86px}
+.recipe h2{margin:0;font:900 21px/1.15 var(--f-titulos);letter-spacing:-.01em}
+.recipe p{margin:0;color:var(--gris);font-size:14.5px}
+.recipe .boton-wa{justify-self:start;margin-top:8px}
+@media (min-width:720px){.recipe{grid-template-columns:auto minmax(0,1fr) auto}.recipe svg{grid-row:span 2}.recipe .boton-wa{grid-row:1/span 2;grid-column:3;margin:0}}
+.boton-wa{display:inline-flex;align-items:center;gap:8px;min-height:46px;padding:0 18px;border-radius:12px;background:var(--wa);color:#fff;font-weight:800;font-size:15px;text-decoration:none;border:none}
+.boton-wa svg{width:20px;height:20px;flex:none}
+
+/* Tarjetas de producto */
+.prod{display:flex;flex-direction:column;background:var(--tarjeta);border:1px solid var(--linea);border-radius:16px;overflow:hidden;position:relative}
+.prod-img{appearance:none;border:none;padding:0;width:100%;aspect-ratio:1/1;background:var(--menta);display:grid;place-items:center;position:relative;border-bottom:1px solid var(--linea)}
+.prod-img svg{width:80%;height:80%}
+.prod-img img{width:100%;height:100%;object-fit:cover}
+.cinta{position:absolute;top:8px;left:8px;background:var(--ambar);color:var(--sobre-ambar);font:900 14px/1 var(--f-titulos);padding:5px 7px;border-radius:7px}
+.prod-info{padding:10px 11px 0;display:flex;flex-direction:column;gap:2px;flex:1}
+.sellos{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:3px}
+.sello{display:inline-flex;align-items:center;gap:4px;font-size:11.5px;font-weight:800;padding:2px 7px;border-radius:99px;line-height:1.4;white-space:nowrap}
+.sello.gen{background:var(--azul-suave);color:var(--azul)}
+.sello.rx{background:var(--rojo-suave);color:var(--rojo)}
+.sello.ctl{background:var(--rojo);color:#fff}
+.sello.top{background:var(--oro-suave);color:var(--oro)}
+.sello b{font:900 12px/1 Georgia,serif}
+.prod h3{margin:0;font-size:15.5px;font-weight:800;line-height:1.22}
+.prod h3 button{all:unset;cursor:pointer;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.prod h3 button:focus-visible{outline:3px solid var(--ambar);outline-offset:2px;border-radius:4px}
+.lab{font-size:13px;color:var(--gris);font-weight:600}
+.medida{font-size:13px;color:var(--gris)}
+.precio-fila{display:flex;align-items:baseline;gap:7px;flex-wrap:wrap;margin-top:auto;padding-top:8px}
+.precio{font:900 22px/1 var(--f-titulos);letter-spacing:-.02em;font-variant-numeric:tabular-nums;color:var(--tinta)}
+.desde{font-size:13px;color:var(--gris);font-weight:600}
+.antes{font-size:13px;color:var(--gris);text-decoration:line-through;white-space:nowrap}
+.prod-acc{padding:10px 11px 11px}
+.prod.agotado .prod-img{filter:grayscale(1);opacity:.55}
+.prod .eu-quedan{align-self:flex-start}
+
+/* Botones de agregar y cantidad */
+.agregar{width:100%;min-height:44px;border:none;border-radius:11px;background:var(--verde);color:var(--sobre-verde);font-weight:800;font-size:15px;display:flex;align-items:center;justify-content:center;gap:6px;transition:transform .12s;text-decoration:none;text-align:center;line-height:1.15;padding:4px 8px}
+.agregar:active{transform:scale(.97)}
+.agregar.suave{background:var(--tarjeta);color:var(--tinta);border:1.5px solid var(--tinta)}
+.agregar.consultar{background:var(--tarjeta);color:var(--verde-texto);border:1.5px solid var(--verde-texto)}
+.equiv{all:unset;cursor:pointer;align-self:flex-start;margin-top:3px;font-size:13px;font-weight:800;color:var(--verde-texto);text-decoration:underline;text-underline-offset:2px;line-height:1.3}
+.equiv:focus-visible{outline:3px solid var(--ambar);outline-offset:2px;border-radius:4px}
+.agregar[disabled]{background:var(--menta);color:var(--gris);border:none;cursor:default}
+.paso{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;align-items:center;background:var(--menta);border-radius:11px;min-height:44px}
+.paso button{height:44px;border:none;background:none;font-size:22px;font-weight:700;border-radius:11px}
+.paso button:last-child{background:var(--verde);color:var(--sobre-verde)}
+.paso span{text-align:center;font-weight:800;font-size:16px;font-variant-numeric:tabular-nums}
+.paso.mini{grid-template-columns:36px 30px 36px;min-height:36px}
+.paso.mini button{height:36px;font-size:19px}
+.paso.mini span{font-size:15px}
+
+.vacio{padding:30px 0;text-align:center;color:var(--gris)}
+.vacio b{display:block;color:var(--tinta);font-size:18px;margin-bottom:4px}
+.vacio .boton-wa{margin-top:14px}
+
+/* Servicios */
+.servicios{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px}
+.servicio{display:grid;grid-template-columns:48px minmax(0,1fr);gap:2px 12px;align-items:start;background:var(--tarjeta);border:1px solid var(--linea);border-radius:16px;padding:14px}
+.servicio .ico{grid-row:span 3;width:48px;height:48px;border-radius:14px;background:var(--menta);color:var(--verde);display:grid;place-items:center}
+.servicio .ico svg{width:30px;height:30px}
+.servicio b{font-size:16px;line-height:1.25}
+.servicio .det{font-size:14px;color:var(--gris)}
+.servicio .pie{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:8px}
+.servicio .pie strong{font:900 19px/1 var(--f-titulos);font-variant-numeric:tabular-nums}
+.servicio .pie a{font-weight:800;font-size:14px;color:var(--verde-texto);text-decoration:none;border:1.5px solid var(--verde-texto);border-radius:10px;padding:8px 12px;white-space:nowrap}
+
+/* No lo encuentras, el farmacéutico y la información del local */
+.pregunta{margin-top:26px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;background:var(--menta);border-radius:18px;padding:16px}
+.pregunta h2{margin:0;font:900 20px/1.2 var(--f-titulos)}
+.pregunta p{margin:2px 0 0;color:var(--gris);font-size:14.5px}
+.info{padding-block:18px 8px}
+.info h2{margin:0 0 12px;font:900 25px/1.08 var(--f-titulos);letter-spacing:-.02em}
+.info .eu-redes{margin-top:12px}
+.responsable{display:flex;gap:12px;align-items:center;background:var(--tarjeta);border:1px solid var(--linea);border-radius:16px;padding:12px 14px;margin-bottom:14px}
+.responsable svg{width:40px;height:40px;flex:none;color:var(--verde)}
+.responsable b{display:block}
+.responsable span{font-size:14px;color:var(--gris)}
+.legal{font-size:13.5px;color:var(--gris);margin:14px 0 0;line-height:1.45}
+footer{text-align:center;color:var(--gris);font-size:14px;padding-block:18px 8px}
+
+/* Barra fija del pedido */
+.barra{position:fixed;left:0;right:0;bottom:0;z-index:25;background:var(--tarjeta);border-top:1px solid var(--linea);padding-top:10px;padding-bottom:calc(10px + env(safe-area-inset-bottom,0px))}
+.barra-in{max-width:720px;margin:0 auto;display:flex;flex-direction:column;gap:9px}
+.medidor{display:flex;flex-direction:column;gap:6px}
+.med-txt{margin:0;display:flex;align-items:center;gap:8px;font-size:14px;font-weight:600;line-height:1.3}
+.med-txt svg{width:26px;height:20px;flex:none;color:var(--verde)}
+.medidor.listo .med-txt{color:var(--verde-texto);font-weight:800}
+.pista{height:8px;border-radius:99px;background:var(--menta);overflow:hidden}
+.pista i{display:block;height:100%;width:0;border-radius:99px;background:var(--verde);transition:width .45s cubic-bezier(.2,.8,.2,1)}
+.ver{width:100%;min-height:54px;display:flex;align-items:center;gap:12px;border:none;border-radius:14px;background:var(--boton);color:var(--sobre-boton);padding:0 16px;font-weight:800;font-size:16px}
+.ver .lbl{flex:1;text-align:left}
+.ver .tot{font:900 22px/1 var(--f-titulos);font-variant-numeric:tabular-nums}
+.badge{min-width:30px;height:30px;padding:0 7px;border-radius:99px;background:var(--verde);color:var(--sobre-verde);display:grid;place-items:center;font-weight:900;font-variant-numeric:tabular-nums}
+.barra.vacia .ver{opacity:.6}
+.salta{animation:salta .35s}
+@keyframes salta{40%{transform:scale(1.25)}}
+
+/* Hojas: el pedido y la ficha del producto */
+.velo{position:fixed;inset:0;background:rgba(8,20,15,.55);z-index:40}
+.hoja{position:fixed;left:0;right:0;bottom:0;z-index:41;max-height:calc(100% - env(safe-area-inset-top,0px) - 48px);display:flex;flex-direction:column;background:var(--fondo);border-radius:22px 22px 0 0;max-width:720px;margin:0 auto;box-shadow:0 -10px 40px rgba(0,0,0,.25)}
+@media (min-width:900px){.hoja.lateral{left:auto;top:0;width:460px;max-height:none;border-radius:0;margin:0}}
+.hoja-h{display:flex;align-items:center;gap:10px;padding:14px max(16px,env(safe-area-inset-right,0px)) 12px max(16px,env(safe-area-inset-left,0px));border-bottom:1px solid var(--linea)}
+.hoja-h h2{margin:0;font:900 23px/1.1 var(--f-titulos);letter-spacing:-.02em}
+.cerrar{margin-left:auto;height:44px;padding:0 14px;border-radius:999px;border:1.5px solid var(--linea);background:var(--tarjeta);font-weight:700;font-size:14px;flex:none}
+.hoja-b{overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:14px max(16px,env(safe-area-inset-right,0px)) calc(20px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));display:flex;flex-direction:column;gap:18px}
+.medidor.grande{background:var(--tarjeta);border:1px solid var(--linea);border-radius:14px;padding:12px}
+.medidor.grande .med-txt{font-size:15px}
+.form h3,.ficha h3{margin:0 0 8px;font-size:15px;font-weight:800}
+.lineas{display:flex;flex-direction:column}
+.linea{display:grid;grid-template-columns:48px minmax(0,1fr) auto;gap:4px 10px;align-items:center;padding:10px 0;border-bottom:1px dashed var(--linea)}
+.mini-img{width:48px;height:48px;border-radius:10px;background:var(--menta);display:grid;place-items:center;overflow:hidden}
+.mini-img svg{width:42px;height:42px}
+.mini-img img{width:100%;height:100%;object-fit:cover}
+.linea h4{margin:0;font-size:15px;line-height:1.25}
+.linea .sub{font-size:13px;color:var(--gris)}
+.linea .sub s{margin-left:2px}
+.linea .der{display:flex;flex-direction:column;align-items:flex-end;gap:4px}
+.linea .der b{font-variant-numeric:tabular-nums;white-space:nowrap}
+.caja-rx{background:var(--rojo-suave);border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;gap:8px}
+.caja-rx p{margin:0;font-size:14.5px}
+.caja-rx .marca-rx{display:flex;gap:10px;align-items:flex-start;font-weight:700;font-size:15px;cursor:pointer}
+.caja-rx input{width:22px;height:22px;flex:none;margin:1px 0 0;accent-color:var(--rojo)}
+.form{display:flex;flex-direction:column;gap:16px}
+.campo{display:flex;flex-direction:column;gap:6px}
+.campo label,.form legend{font-weight:800;font-size:14px;padding:0}
+fieldset{border:none;margin:0;padding:0;min-width:0;display:flex;flex-direction:column;gap:8px}
+.seg{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px}
+.seg input{position:absolute;opacity:0;pointer-events:none}
+.seg label{border:1.5px solid var(--linea);background:var(--tarjeta);border-radius:12px;padding:12px 8px;text-align:center;font-weight:700;font-size:15px;cursor:pointer}
+.seg input:checked+label{border-color:var(--tinta);box-shadow:inset 0 0 0 1.5px var(--tinta)}
+.seg input:focus-visible+label{outline:3px solid var(--ambar);outline-offset:2px}
+input[type=text],input[type=tel],textarea{width:100%;font-size:16px;padding:12px 14px;border-radius:12px;border:1.5px solid var(--linea);background:var(--campo)}
+textarea{resize:vertical;min-height:64px}
+.ayuda{font-size:13px;color:var(--gris);margin:0}
+.cuentas{background:var(--tarjeta);border:1px solid var(--linea);border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;gap:6px;font-variant-numeric:tabular-nums}
+.cuentas div{display:flex;justify-content:space-between;gap:12px;font-size:15px}
+.cuentas .gratis{color:var(--verde-texto);font-weight:800}
+.cuentas s{color:var(--gris);font-weight:500;margin-right:6px}
+.cuentas .total{border-top:2px solid var(--tinta);padding-top:8px;margin-top:4px;align-items:baseline}
+.cuentas .total span{font-weight:800}
+.cuentas .total strong{font:900 30px/1 var(--f-titulos);letter-spacing:-.02em}
+.cuentas .bs{justify-content:flex-end;color:var(--gris);font-size:14px}
+.error{margin:0;color:#C0281C;font-weight:800;font-size:14px}
+.cerrado-nota{margin:0;background:var(--menta);border-radius:12px;padding:10px 12px;font-size:14px;font-weight:700}
+.enviar{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:56px;border:none;border-radius:14px;background:var(--wa);color:#fff;font-weight:800;font-size:17px;text-decoration:none}
+.enviar svg{width:22px;height:22px;flex:none}
+.seguir{width:100%;min-height:50px;border:1.5px solid var(--linea);background:var(--tarjeta);border-radius:14px;font-weight:700;font-size:15px}
+.listo-caja{text-align:center;padding:10px 0}
+.listo-caja svg{width:96px;height:96px}
+.listo-caja h3{margin:6px 0 4px;font:900 25px/1.1 var(--f-titulos)}
+.listo-caja p{margin:0 0 4px;color:var(--gris)}
+.listo-caja .codigo{color:var(--tinta);font-weight:800}
+
+/* Ficha del producto */
+.ficha{display:flex;flex-direction:column;gap:16px}
+.ficha-cab{display:grid;grid-template-columns:104px minmax(0,1fr);gap:14px;align-items:center}
+.ficha-cab .mini-img{width:104px;height:104px;border-radius:18px}
+.ficha-cab .mini-img svg{width:92px;height:92px}
+.ficha-cab .lab{display:block;font-size:14.5px}
+.ficha-cab .comp{margin:4px 0 0;font-size:14.5px}
+.ficha-cab .comp b{font-weight:800}
+.uso{background:var(--tarjeta);border:1px solid var(--linea);border-radius:14px;padding:12px 14px}
+.uso p{margin:0}
+.nota-rx{background:var(--rojo-suave);color:var(--tinta);border-radius:14px;padding:12px 14px;font-size:14.5px;margin:0}
+.nota-rx b{color:var(--rojo)}
+.opciones{display:flex;flex-direction:column;gap:10px}
+.opcion{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;align-items:center;background:var(--tarjeta);border:1px solid var(--linea);border-radius:14px;padding:12px}
+.opcion b{font-size:15.5px}
+.opcion .der{grid-row:span 2;display:flex;align-items:center}
+.opcion .agregar{min-width:124px;min-height:42px}
+.opcion.agotada{opacity:.55}
+.equivalentes{display:flex;flex-direction:column;gap:8px}
+.equi{display:grid;grid-template-columns:48px minmax(0,1fr) auto;gap:2px 10px;align-items:center;background:var(--tarjeta);border:1px solid var(--linea);border-radius:14px;padding:10px;text-align:left;width:100%;cursor:pointer}
+.equi b{display:block;font-size:15px;line-height:1.25}
+.equi .sub{display:block;font-size:13px;color:var(--gris)}
+.equi .desde{font:600 12px/1 var(--f-texto);color:var(--gris)}
+.equi strong{font:900 17px/1 var(--f-titulos);font-variant-numeric:tabular-nums;white-space:nowrap}
+.consulta-ficha{font-size:14.5px;margin:0;color:var(--gris)}
+.consulta-ficha a{color:var(--verde-texto);font-weight:800}
+
+.toast{position:fixed;left:50%;bottom:calc(140px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--tinta);color:var(--fondo);padding:9px 16px;border-radius:999px;font-size:14px;font-weight:700;z-index:50;white-space:nowrap;pointer-events:none}
+@media (prefers-reduced-motion: reduce){.pista i{transition:none}.salta{animation:none}.agregar{transition:none}.letrero .cruz circle{animation:none!important}}
+</style>
+</head>
+<body>
+<header class="portada" id="portada" data-eu-portada>
+  <div class="portada-in ancho gutter">
+    <div class="marca">
+      <span id="logo" hidden data-eu-logo></span>
+      <div>
+        <h1 id="nombre"></h1>
+        <p class="eslogan" id="eslogan" hidden></p>
+      </div>
+    </div>
+    <div class="letrero" id="letrero" aria-hidden="true"><svg class="cruz" id="cruz" viewBox="0 0 90 90"></svg><span class="letrero-txt" id="letrero-txt"></span></div>
+    <div class="datos">
+      <span class="pastilla" id="estado"><i></i><span></span></span>
+      <span class="pastilla" id="nota-portada" hidden></span>
+    </div>
+  </div>
+</header>
+<div data-eu-avisos></div>
+
+<nav class="barra-top" aria-label="Buscar y categorías">
+  <div class="top-in ancho gutter">
+    <form class="buscador" role="search" id="buscador">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg>
+      <input type="search" id="buscar" placeholder="Medicina, componente o síntoma" autocomplete="off" enterkeyhint="search" aria-label="Buscar un medicamento, componente o síntoma">
+      <button type="button" id="buscar-borrar" aria-label="Borrar la búsqueda" hidden>×</button>
+    </form>
+    <div class="chips" id="chips"></div>
+  </div>
+</nav>
+
+<main class="ancho gutter" id="tienda">
+  <section class="recipe" id="recipe" hidden aria-labelledby="recipe-t">
+    <svg viewBox="0 0 78 86" aria-hidden="true"><rect x="6" y="4" width="58" height="76" rx="5" fill="#fff" stroke="#000" stroke-opacity=".14" stroke-width="1.5"/><rect x="6" y="4" width="58" height="13" rx="5" style="fill:var(--verde)"/><rect x="6" y="12" width="58" height="5" style="fill:var(--verde)"/><text x="13" y="40" font-family="Georgia,serif" font-weight="700" font-size="20" style="fill:var(--verde)">℞</text><path d="M30 32h26M30 39h20M14 52h42M14 59h36M14 66h28" stroke="#9AA9A2" stroke-width="2.4" stroke-linecap="round"/><path d="M40 72q4-7 8 0t8-1" stroke="#2563B8" stroke-width="2" fill="none" stroke-linecap="round"/><circle cx="60" cy="68" r="15" fill="#1FA855"/><path d="M53 63h3l2-3h6l2 3h3v10H53z" fill="#fff"/><circle cx="60" cy="68" r="3.4" fill="#1FA855"/></svg>
+    <h2 id="recipe-t">¿Tienes un récipe?</h2>
+    <p id="recipe-txt">Mándanos la foto por WhatsApp y te decimos qué tenemos y cuánto cuesta.</p>
+    <a class="boton-wa" id="recipe-wa" href="https://wa.me/" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2Zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.2-.4.7-1.4.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.7 11.8 11.8 0 0 0 4.5 4c1.7.7 2.3.8 3.2.6a2.7 2.7 0 0 0 1.8-1.3 2.2 2.2 0 0 0 .1-1.3c0-.1-.2-.2-.4-.3Z"/></svg><span id="recipe-boton">Cotizar mi récipe</span></a>
+  </section>
+  <section class="bloque" id="deptos" hidden aria-labelledby="deptos-t">
+    <div class="bloque-h"><h2 id="deptos-t">Departamentos</h2></div>
+    <nav class="deptos" id="lista-deptos" aria-labelledby="deptos-t"></nav>
+  </section>
+  <section class="bloque" id="top" hidden aria-labelledby="top-t">
+    <div class="bloque-h"><div><h2 id="top-t">Los más vendidos</h2><p>Lo que más se llevan nuestros clientes.</p></div>
+      <div class="flechas"><button type="button" data-desliza="fila-top" data-dir="-1" aria-label="Anteriores">‹</button><button type="button" data-desliza="fila-top" data-dir="1" aria-label="Siguientes">›</button></div></div>
+    <div class="fila-ofertas" id="fila-top"></div>
+  </section>
+  <section class="bloque" id="ofertas" hidden aria-labelledby="ofertas-t">
+    <div class="bloque-h"><h2 id="ofertas-t">Ofertas de la semana</h2>
+      <div class="flechas"><button type="button" data-desliza="fila-ofertas" data-dir="-1" aria-label="Ver ofertas anteriores">‹</button><button type="button" data-desliza="fila-ofertas" data-dir="1" aria-label="Ver más ofertas">›</button></div></div>
+    <div class="fila-ofertas" id="fila-ofertas"></div>
+  </section>
+  <section class="depto-cab" id="depto-cab" hidden aria-labelledby="depto-t"></section>
+  <div id="resultados" hidden></div>
+  <div id="secciones"></div>
+  <section class="bloque" id="promos" hidden aria-labelledby="promos-t">
+    <div class="bloque-h"><h2 id="promos-t">Promociones</h2></div>
+    <div class="promos" id="lista-promos"></div>
+  </section>
+  <section class="bloque" id="otros" hidden aria-labelledby="otros-t">
+    <div class="bloque-h"><h2 id="otros-t">Otros departamentos</h2></div>
+    <nav class="deptos" id="lista-otros" aria-labelledby="otros-t"></nav>
+  </section>
+  <section class="bloque" id="servicios" hidden aria-labelledby="servicios-t">
+    <div class="bloque-h"><div><h2 id="servicios-t">Servicios en la farmacia</h2><p>Escríbenos para reservar tu turno.</p></div></div>
+    <div class="servicios" id="lista-servicios"></div>
+  </section>
+  <section class="pregunta" id="pregunta" aria-labelledby="pregunta-t">
+    <div><h2 id="pregunta-t">¿No encuentras tu medicina?</h2><p>Pregúntanos: si no la tenemos, te decimos cuándo llega o te damos una opción con el mismo componente.</p></div>
+    <a class="boton-wa" id="pregunta-wa" href="https://wa.me/" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2Z"/></svg>Preguntar por WhatsApp</a>
+  </section>
+</main>
+
+<section class="info ancho gutter" aria-labelledby="info-t">
+  <h2 id="info-t">La farmacia</h2>
+  <div class="responsable" id="responsable" hidden><svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="20" cy="13" r="7"/><path d="M7 36c1.5-8 6.5-12 13-12s11.5 4 13 12"/><path d="M20 24v7M16.5 27.5h7" stroke-width="2.6"/></svg><div><b id="resp-nombre"></b><span id="resp-registro"></span></div></div>
+  <div id="info"></div>
+  <div class="eu-redes" data-eu-redes="Síguenos"></div>
+  <p class="legal" id="legal">La información de esta página no reemplaza la consulta médica. Antes de tomar un medicamento, lee sus indicaciones y consulta a tu médico o farmacéutico.</p>
+</section>
+<footer class="gutter" id="pie"></footer>
+
+<div class="barra vacia gutter" id="barra">
+  <div class="barra-in">
+    <div class="medidor" id="medidor-barra" hidden><p class="med-txt"></p><div class="pista"><i></i></div></div>
+    <button class="ver" type="button" id="ver-pedido" data-eu-boton aria-label="Ver mi pedido">
+      <span class="badge num" id="cuenta">0</span><span class="lbl">Ver mi pedido</span><span class="tot" id="total-barra"></span>
+    </button>
+  </div>
+</div>
+
+<div class="velo" id="velo" hidden></div>
+<div class="hoja lateral" id="hoja" role="dialog" aria-modal="true" aria-labelledby="hoja-t" hidden>
+  <div class="hoja-h"><h2 id="hoja-t">Tu pedido</h2><button class="cerrar" type="button" data-cerrar>Cerrar</button></div>
+  <div class="hoja-b" id="hoja-b">
+    <div id="pedido-lleno">
+      <div class="form">
+        <div class="medidor grande" id="medidor-hoja" hidden><p class="med-txt"></p><div class="pista"><i></i></div></div>
+        <div class="lineas" id="lineas"></div>
+        <form id="form" class="form" novalidate>
+          <div class="caja-rx" id="caja-rx" hidden>
+            <p id="rx-txt"></p>
+            <label class="marca-rx" for="rx-ok"><input type="checkbox" id="rx-ok"><span id="rx-ok-txt">Tengo el récipe médico: envío la foto por WhatsApp y muestro el récipe original al recibir.</span></label>
+          </div>
+          <p class="cerrado-nota" id="cerrado" hidden></p>
+          <fieldset id="tipos-caja"><legend>¿Cómo lo quieres?</legend><div class="seg" id="tipos"></div></fieldset>
+          <div class="campo"><label for="cliente">Tu nombre</label><input type="text" id="cliente" autocomplete="name" maxlength="60" placeholder="Ej: María González"></div>
+          <div class="campo" id="campo-dir" hidden>
+            <label for="direccion">Dirección de entrega</label>
+            <textarea id="direccion" maxlength="200" placeholder="Calle, casa o edificio, punto de referencia"></textarea>
+            <p class="ayuda" id="nota-delivery"></p>
+          </div>
+          <div id="pago"></div>
+          <div id="pago-detalle"></div>
+          <div class="campo"><label for="extra">¿Necesitas algo que no está en la lista?</label><textarea id="extra" maxlength="200" placeholder="Ej: Un jarabe para la tos de niños"></textarea><p class="ayuda">Si lo tenemos, te lo sumamos y te confirmamos el precio por WhatsApp.</p></div>
+          <div class="campo"><label for="notas">Notas (opcional)</label><textarea id="notas" maxlength="200" placeholder="Ej: Llamar al llegar"></textarea></div>
+          <div class="cuentas" id="cuentas"></div>
+          <p class="error" id="error" role="alert" hidden></p>
+          <a class="enviar" id="enviar" href="https://wa.me/" target="_blank" rel="noopener">
+            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2Zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.2-.4.7-1.4.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.7 11.8 11.8 0 0 0 4.5 4c1.7.7 2.3.8 3.2.6a2.7 2.7 0 0 0 1.8-1.3 2.2 2.2 0 0 0 .1-1.3c0-.1-.2-.2-.4-.3Z"/></svg>
+            Enviar pedido por WhatsApp
+          </a>
+          <button class="seguir" type="button" data-cerrar>Seguir comprando</button>
+        </form>
+      </div>
+    </div>
+    <div class="vacio" id="pedido-vacio" hidden><b>Tu pedido está vacío</b>Agrega productos con el botón verde.</div>
+    <div class="listo-caja" id="pedido-listo" hidden></div>
+  </div>
+</div>
+
+<div class="velo" id="velo-ficha" hidden></div>
+<div class="hoja" id="hoja-ficha" role="dialog" aria-modal="true" aria-labelledby="ficha-t" hidden>
+  <div class="hoja-h"><h2 id="ficha-t">Producto</h2><button class="cerrar" type="button" data-cerrar-ficha>Listo</button></div>
+  <div class="hoja-b" id="ficha-b"></div>
+</div>
+
+<div class="toast" id="toast" role="status" hidden></div>
+
+<script src="/core/config.js"></script>
+<script src="/core/fallas.js"></script>
+<script src="/core/catalogos.js"></script>
+<script src="/t/farmacia/datos.js"></script>
+<script src="/core/mascotas.js"></script>
+<script src="/core/idiomas.js"></script>
+<script src="/core/mapa.js"></script>
+<script src="/core/sitio.js"></script>
+<script src="/t/farmacia/app.js"></script>
+</body>
+</html>

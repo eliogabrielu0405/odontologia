@@ -9,7 +9,7 @@ Una sola web con todo adentro:
 | `/?n=usuario` | La página de un cliente (por ejemplo `/?n=pizzeria-luigi`) |
 | `/panel/` | El panel de tus clientes: precios, fotos, tasa, agotados, colores, sus pedidos, su código QR, sus páginas y el pago de su plan. Se puede instalar como app |
 | `/admin/` | Tu panel: clientes, pagos, planes, suspensiones y tus ajustes |
-| `/t/pizzeria/`, `/t/arepera/`, `/t/burgers/`, `/t/delicias/`, `/t/sushi/`, `/t/boutique/`, `/t/licoreria/`, `/t/bodegon/`, `/t/consultorio/`, `/t/barberia/`, `/t/lavadoras/` | Las demos de cada plantilla (los pedidos de prueba llegan a tu WhatsApp) |
+| `/t/pizzeria/`, `/t/arepera/`, `/t/burgers/`, `/t/delicias/`, `/t/sushi/`, `/t/boutique/`, `/t/licoreria/`, `/t/bodegon/`, `/t/farmacia/`, `/t/panaderia/`, `/t/consultorio/`, `/t/barberia/`, `/t/lavadoras/` | Las demos de cada plantilla (los pedidos de prueba llegan a tu WhatsApp) |
 
 Los datos viven en Supabase (proyecto **eudigital**).
 
@@ -234,6 +234,7 @@ En el panel, la pestaña **Stock** (después de «Mis pedidos») lista los produ
 - **Cada pedido enviado descuenta** lo pedido en la base de datos (se puede apagar con «Descontar con cada pedido»). Si alguien quiere más de lo que hay, la página no lo deja y avisa «Solo quedan 2 de…». Antes de enviar se revisa todo el pedido.
 - Las cantidades **se guardan solas** al escribirlas o tocar − / +, y no se pisan con «Guardar» (van en su propia tabla, `eu_stock`). «Descontar con cada pedido» y el aviso sí van con «Guardar».
 - En **Hoy** sale la tarjeta **Stock bajo** con lo agotado y lo que está por acabarse.
+- Arriba del Stock sale cuántos productos lleva, cuántos están agotados y el **valor del inventario** (unidades × precio de venta; en la farmacia lo vencido no suma), con el botón **«Descargar inventario (Excel)»**: producto, presentación, unidades de hoy, precio, valor y el total (en farmacia y panadería, también «Vence» o «Cada día vuelve a»).
 - Qué lleva stock en cada plantilla:
   - **Burgers, Sushi, Delicias:** cada producto (en Delicias, los adicionales también descuentan).
   - **Licorería:** cada producto; si tiene presentaciones (botella de 1 L, 1,75 L…), por presentación.
@@ -242,6 +243,12 @@ En el panel, la pestaña **Stock** (después de «Mis pedidos») lista los produ
   - **Boutique:** por talla de cada prenda (todas las combinaciones de color de esa talla cuentan juntas).
   - **Lavadoras:** los productos (jabón, suavizante…); las lavadoras se alquilan y siguen con «ocupadas ahora».
   - **Bodegón:** cada producto; si tiene tamaños (¼ kg, ½ kg, 1 kg; cartón de 15 o de 30…), por tamaño.
+  - **Farmacia:** cada producto; si tiene presentaciones (caja de 10, caja de 20…), por presentación. Cada fila tiene además su **fecha de vencimiento** (mes y año).
+  - **Panadería:** cada producto; si tiene presentaciones (unidad, bolsa de 6…), por presentación. Cada fila tiene además **«Cada día vuelve a»** para lo que se hace todos los días.
+- **Inventario (farmacia y panadería):**
+  - **«Cada día vuelve a» (panadería):** al empezar el día (en la hora del negocio) la cantidad vuelve sola a ese número; lo que el dueño cambie hoy vale solo por hoy. En la página lo que se acabó dice **«Se acabó por hoy»** en vez de «Agotado», y en «Hoy» del panel la lista se llama igual.
+  - **«Vence» (farmacia):** mes y año del lote que vence primero (vale hasta el último día de ese mes). Lo vencido **sale agotado** en la página aunque tenga unidades. En **Hoy** sale la tarjeta **Por vencer** con lo vencido y lo que vence pronto («Vence en 12 días»); con cuántos días de anticipación avisa se elige en el Stock («Avisarme antes de que venza», de entrada 90 días).
+  - Ver `sql/2026-12-06_inventario.sql` (columnas `diario`, `dia` y `vence` de `eu_stock`; el registro de pedidos pone el stock del día antes de descontar). Para activarlo en otra plantilla: `stockDiario: true` o `stockVence: true` en su `datos.js`.
 - **Contra abusos:** una misma conexión descuenta stock en hasta 8 pedidos por hora en cada negocio; nunca baja de 0.
 - Para otra plantilla nueva: en su `datos.js` va `stock: [{ ruta, titulo, variantes? }]`, y en su `app.js` se usa `EU.stock.alcanza(clave, cantidad, nombre)` al sumar, `EU.stock.etiqueta(clave)` para el «Quedan 3», `EU.stock.revisar(usos)` antes de enviar y `stock: usos` en `EU.registrarPedido`. Ver `sql/2026-11-30_stock.sql` y el bloque «Stock de productos» de `core/sitio.js`.
 
@@ -282,6 +289,36 @@ Pensada para que el cliente compre rápido desde el teléfono, como en el pasill
 - **Delivery gratis desde un monto:** en el panel, **Entregas y pagos → «Delivery gratis desde»** (de entrada $10, o lo mismo en la moneda de cada país; en 0 se cobra siempre). La página muestra un **medidor** abajo («Te faltan $3.40 para el delivery gratis»), en el pedido **sugiere productos baratos** para llegar (los marcados con «Sugerirlo para llegar al delivery gratis»), y al llegar el delivery sale **Gratis** tachando el precio normal, en la cuenta y en el mensaje de WhatsApp. Fuera de la zona de reparto no se regala. Sirve para cualquier plantilla nueva que ponga `deliveryGratis: true` en su `datos.js` y use `EU.costoDelivery(subtotal)` y `EU.envio.esGratis / faltaParaGratis`.
 - **Pedido** en una hoja (a la derecha en computadora): líneas con − / +, Delivery o «Paso a buscarlo», dirección, «¿Algo que no está en la lista?», forma de pago, cupón, notas y el total. Se manda por WhatsApp y queda en «Mis pedidos».
 - Ver `sql/2026-12-04_plantilla_bodegon.sql`.
+
+## Plantilla Farmacia (plan Básico)
+
+Farmacia de barrio con la **cruz de luces** en la portada (encendida si está abierta, apagada si cerró y parpadeando si está de turno). 4 temas: Cruz verde, Azul clínico, Coral y Noche.
+
+- **Departamentos** (Medicinas, Cuidado personal, Cabello, Maquillaje, Bebés y mamás, Snacks y bebidas, Mascotas, Salud en casa): en el inicio salen como mosaicos con su dibujo y color, y arriba como botones fijos con **«Inicio»** siempre a la mano. Cada departamento abre su propia página con sus categorías (Dolor y fiebre, Champú y acondicionador, Comida para perros…), tiene su propio enlace para compartir (`…/#mascotas`) y el botón «atrás» del teléfono vuelve donde estaba. El dueño agrega, quita o renombra departamentos (hasta 12) y categorías (hasta 40). Si borra todos los departamentos, la página vuelve a una sola lista con todas las categorías.
+- **«Los más vendidos»** arriba en el inicio: los elige el dueño con «Sale en los más vendidos». Abajo, **«Ofertas de la semana»** con el precio de antes tachado. Los productos con récipe y los controlados nunca salen en esas dos filas.
+- **Buscador** por nombre, **componente** (principio activo), laboratorio, síntoma («fiebre»), categoría o departamento. En cada medicina de marca sale **«Genérico desde $1.10»** si hay un genérico con el mismo componente, y su ficha muestra las equivalencias.
+- **Carteles de promoción** (panel → Carteles de promoción): «20% en snacks», «15% en comida para perros», «Semana del cabello»… Salen **abajo** en el inicio y al final del departamento que promocionan, con su color, dibujo o foto y un botón para ver esos productos. Cada cartel elige **qué promociona** (un departamento o una categoría), un **descuento automático** (rebaja el precio en la página, en el pedido y en el WhatsApp con «(promo -20%)»), **hasta qué día** dura (en su último día dice «Hoy último día» y después se esconde solo) y se puede **apagar**. El mosaico del departamento dice «Promo» o «Hasta -20%». El descuento nunca toca productos con récipe; si un cartel solo apunta a esos, no muestra porcentaje.
+- **Récipe médico** (panel → Farmacia): cada producto es de **venta libre**, **con récipe** o **controlado**.
+  - Con «Recibir pedidos de productos con récipe» encendido, el cliente los agrega, confirma que tiene el récipe, manda la foto por WhatsApp y muestra el original al recibir; el mensaje los marca «⚕️ Con récipe». Apagado, dicen «Consultar» y abren WhatsApp.
+  - **España y Estados Unidos:** la ley no permite venderlos así, así que siempre dicen «Consultar» y no sale «Cotiza tu receta» (el panel lo explica en esos países).
+  - **Controlados:** nunca se piden por la página; dicen «Solo en la farmacia».
+  - Botón **«Cotiza tu récipe»** arriba (manda la foto por WhatsApp), y el **farmacéutico responsable** con su registro y el **permiso sanitario** al pie.
+- **Farmacia de turno:** en **Hoy** del panel, «Hoy estamos de turno»: la página dice «De turno: abierto las 24 horas» y la cruz parpadea.
+- **Servicios** (toma de tensión, glucometría, inyectables, nebulización…) con precio, para que el cliente escriba y aparte.
+- **Inventario por presentación y con vencimiento** (ver «Stock de productos»).
+- Dibujos propios de cajas, jarabes, champús, labiales, perrarina, papas… (sin marcas) en `t/farmacia/app.js`. Ver `sql/2026-12-06_plantillas_farmacia_panaderia.sql`.
+
+## Plantilla Panadería (plan Básico)
+
+Panadería y pastelería con una **vitrina dibujada** de panes y dulces en la portada. 4 temas: Horno, Pastelería, Trigo y Noche.
+
+- **Letrero «Pan caliente»:** el dueño pone las horas de sus hornadas (7:00 am, 11:00 am, 4:00 pm…). Durante la hora siguiente a cada hornada el letrero se enciende, y el resto del día dice a qué hora sale la próxima.
+- **Categorías** (Pan del día, Salados, Dulces, Postres, Café y bebidas, Pasapalos para fiestas, Para la fiesta, Combos de fiesta) con productos por **presentación** (unidad, 3 unidades, bolsa de 6, mediano o grande…). Lo que se acabó dice **«Se acabó por hoy»**.
+- **Tortas por encargo** (panel → Tortas por encargo, se apaga con «Recibir encargos de tortas»): el cliente toca **«Arma tu torta»** y elige tamaño (con porciones y pisos), bizcocho, relleno, cubierta, decoración (velitas, fresas, flores, topper, foto comestible…) y un mensaje escrito; la **va viendo dibujada** mientras la arma, con el precio al instante. Elige el día y la hora de entrega a partir de la **anticipación** que pone el dueño (48 horas de entrada). El dueño edita cada lista con sus precios, y puede poner fotos de sus tortas y una nota.
+- **Encargos con abono:** las categorías marcadas «Se encarga con anticipación» (pasapalos, combos de fiesta) piden día y hora con sus propias horas de anticipación. Si el pedido lleva algo encargado, la cuenta muestra el **abono para apartar** (50% de entrada; 0 = sin abono) y lo que resta al recibir, y los datos de pago se dan por el abono.
+- **Fiestas** (panel → Fiestas, se apaga con «Vender cosas para fiestas»): la **calculadora «¿Cuántos invitados?»** recomienda la torta que alcanza y cuántos pasapalos pedir («2 cientos») según los pasapalos por invitado que ponga el dueño (10 de entrada). Apagado, se esconden la calculadora y las categorías marcadas «Es de fiestas».
+- **Inventario del día** con «Cada día vuelve a» (ver «Stock de productos»).
+- Dibujos propios de canillas, cachitos, golfeados, tortas, pasapalos, globos… en `t/panaderia/app.js`. Ver `sql/2026-12-06_plantillas_farmacia_panaderia.sql`.
 
 ## Portada de la plantilla Burgers: nombre en la pared y foto propia
 
@@ -433,7 +470,7 @@ Cada vez que se sube un cambio a `main`, GitHub abre todas las plantillas, el pa
 
 - **Si sale en rojo,** GitHub te manda un correo y en **Actions → Pruebas** se ve cuál falló y por qué. La página se publica igual en Vercel (las pruebas no la frenan): pide que la revisen y se corrige.
 - **Correrlas en tu computadora** (necesita Node 22): una vez, `cd pruebas && npm install && npx playwright install chromium`; después, desde la carpeta principal, `node pruebas/correr.js` (todas) o `node pruebas/correr.js stock` (solo las de un archivo).
-- Están en `pruebas/`: `plantillas` (las 11 abren sin fallas), `stock`, `bodegon` (delivery gratis desde un monto: medidor, mensaje, Chile y el panel), `agenda` (citas y avisos), `panel` (tasa, stock y Ventas con descargas), `paginas` (tasa, marca, subdominio, fallas, portada, registro y admin), `paises` (dinero y teléfonos de cada país, portada, registro, páginas y panel sin bolívares fuera de Venezuela, y las 11 demos en Chile y España) y `unidades` (lector de la tasa, Excel, PDF y la función de avisos con su cifrado).
+- Están en `pruebas/`: `plantillas` (las 13 abren sin fallas), `stock`, `bodegon` (delivery gratis desde un monto: medidor, mensaje, Chile y el panel), `farmacia` (departamentos con su enlace y el botón atrás, más vendidos, buscador y genéricos, carteles con descuento y fecha, récipe por país, controlados, de turno, modo sin departamentos, inglés, el panel y lo vencido: agotado en la página, «Por vencer», «Vence» y el Excel del inventario), `panaderia` (arma tu torta, encargos con abono, fiestas apagadas, «Se acabó por hoy» y el pan que vuelve solo cada día, España, Colombia e inglés), `agenda` (citas y avisos), `panel` (tasa, stock y Ventas con descargas), `paginas` (tasa, marca, subdominio, fallas, portada, registro y admin), `paises` (dinero y teléfonos de cada país, portada, registro, páginas y panel sin bolívares fuera de Venezuela, y las 13 demos en Chile y España) y `unidades` (lector de la tasa, Excel, PDF y la función de avisos con su cifrado).
 - Al agregar algo nuevo, conviene sumarle su prueba: cada archivo `*.test.js` es una lista de `{ nombre, fn }`.
 
 ## Supabase

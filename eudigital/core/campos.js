@@ -76,6 +76,8 @@
     function opcionesDe(def) {
       const o = def.opciones;
       if (Array.isArray(o)) return o.map(norm);
+      // Opciones armadas con lo que hay en la página (ej: departamentos y categorías juntos)
+      if (typeof o === "function") { let l = []; try { l = o(raiz()); } catch (_) { l = []; } return Array.isArray(l) ? l.filter((x) => x != null).map(norm) : []; }
       if (o && o.desde) { const l = EU.obtener(raiz(), o.desde); return Array.isArray(l) ? l.filter((x) => x != null && x !== "").map(norm) : []; }
       return [];
     }
@@ -630,7 +632,7 @@
           const conocidos = new Set(lista.map((x) => x.id));
           const huerfanos = a.filter((it) => !conocidos.has(String(it[g.clave] == null ? "" : it[g.clave]).trim()));
           const out = lista.map((x) => ({ id: x.id, nombre: x.nombre, items: a.filter((it) => String(it[g.clave] == null ? "" : it[g.clave]).trim() === x.id) }));
-          if (huerfanos.length) out.push({ id: null, nombre: "Sin categoría (edítalos y elige una)", items: huerfanos });
+          if (huerfanos.length) out.push({ id: null, nombre: g.sinGrupo || "Sin categoría (edítalos y elige una)", items: huerfanos });
           return out;
         }
         function fila(it) {

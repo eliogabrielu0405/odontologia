@@ -20,6 +20,8 @@ const PLANTILLAS = {
   barberia: { nombre: "Barbería", texto: "Página para barberías: carta de servicios, cortes en fotos, barberos y reservas con día y hora por WhatsApp." },
   lavadoras: { nombre: "Alquiler de lavadoras", texto: "Alquiler de lavadoras por horas: precio al instante, marcas y reservas por WhatsApp." },
   bodegon: { nombre: "Bodegón", texto: "Bodegón y víveres: precios de anaquel, ofertas de la semana, delivery gratis desde un monto y pedidos directo a tu WhatsApp." },
+  farmacia: { nombre: "Farmacia", texto: "Farmacia por departamentos: medicinas, cuidado personal, bebés y mascotas, con récipe, promociones y pedidos directo a tu WhatsApp." },
+  panaderia: { nombre: "Panadería", texto: "Panadería y pastelería: pan del día, tortas por encargo que el cliente arma y ve, pasapalos para fiestas y pedidos por WhatsApp." },
   boutique: { nombre: "Boutique", texto: "Catálogo de ropa con tallas y colores, y pedidos directo a tu WhatsApp." },
 };
 // Respaldo por si no se puede leer core/config.js (son los mismos datos públicos de ese archivo)

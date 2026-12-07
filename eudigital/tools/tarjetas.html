@@ -35,6 +35,8 @@ p { font: 400 29px/1.38 "Inter", sans-serif; margin-top: 22px; max-width: 30ch; 
 <script src="/t/barberia/datos.js"></script>
 <script src="/t/lavadoras/datos.js"></script>
 <script src="/t/bodegon/datos.js"></script>
+<script src="/t/farmacia/datos.js"></script>
+<script src="/t/panaderia/datos.js"></script>
 <script>
 (function () {
   const P = window.EU_PLANTILLAS, C = window.EU_CONFIG, K = window.EU_CATALOGOS;
@@ -51,6 +53,8 @@ p { font: 400 29px/1.38 "Inter", sans-serif; margin-top: 22px; max-width: 30ch; 
     barberia: ["Plantilla Barbería", "Carta de servicios, tus cortes en fotos y reservas por WhatsApp."],
     lavadoras: ["Plantilla Lavadoras", "Alquiler por horas con perilla, precio al instante y reservas por WhatsApp."],
     bodegon: ["Plantilla Bodegón", "Tus víveres por pasillos, ofertas de la semana y delivery gratis desde el monto que tú pongas."],
+    farmacia: ["Plantilla Farmacia", "Tu farmacia por departamentos, con récipe, promociones, inventario y pedidos por WhatsApp."],
+    panaderia: ["Plantilla Panadería", "Pan del día, tortas por encargo que el cliente arma y ve, y todo para la fiesta."],
     boutique: ["Plantilla Boutique", "Tu catálogo con tallas y colores, y los pedidos directo a tu WhatsApp."],
   };
   if (cual === "portada") {
@@ -59,7 +63,7 @@ p { font: 400 29px/1.38 "Inter", sans-serif; margin-top: 22px; max-width: 30ch; 
         <span class="marca" style="background:#fff;color:#19202B"><img src="/img/favicon.svg" alt="">${C.marca}</span>
         <h1 style="font-size:66px">Tu página de pedidos por WhatsApp</h1>
         <p style="color:#4A5466;font-size:27px">Tu menú o catálogo en línea. Cambias precios, fotos y la tasa del día desde tu teléfono.</p>
-        <span class="pie" style="background:#2A44C8;color:#fff"><i></i>7 plantillas listas para tu negocio</span>
+        <span class="pie" style="background:#2A44C8;color:#fff"><i></i>${Object.keys(P).length} plantillas listas para tu negocio</span>
       </div>
       <div class="tel" style="left:648px;top:96px;transform:rotate(-7deg)"><img src="${P.pizzeria.vistaPrevia}" alt=""></div>
       <div class="tel" style="left:930px;top:120px;transform:rotate(6deg)"><img src="${P.boutique.vistaPrevia}" alt=""></div>

@@ -1,0 +1,491 @@
+<!doctype html>
+<html lang="es" data-plantilla="panaderia">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#8A4B22">
+<title>Panadería</title>
+<link rel="icon" href="/img/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600..900&family=Figtree:wght@400..800&display=swap">
+<link rel="stylesheet" href="/core/sitio.css">
+<link rel="stylesheet" href="/core/mascotas.css">
+<style>:root{--eu-mascota-abajo:136px;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}img{max-width:100%}</style>
+<style>
+/* VOICE everyday: la panadería del barrio, cálida y de confianza
+   IDEA la vitrina de vidrio con sus bandejas de pan y el letrero «Pan caliente» que se enciende al salir cada hornada
+   PICTURE la vitrina dibujada en la portada con el pan de la casa; en «Arma tu torta», la torta dibujada que cambia con cada elección
+   COLOUR fondo crema, corteza tostada en la portada y los botones, frambuesa para las tortas y las fiestas, dorado para «Pan caliente»
+   TYPE Fraunces (nombre, títulos y precios) + Figtree (texto)
+   LAYOUT teléfono: portada con el letrero, la vitrina a todo el ancho, categorías fijas arriba, «Arma tu torta», dos columnas de productos y barra fija del pedido;
+          computadora: nombre a la izquierda y letrero a la derecha, 4 a 6 columnas, el armador de tortas en dos columnas y el pedido como panel a la derecha */
+:root{
+  --eu-fondo:var(--fondo);--eu-tarjeta:var(--tarjeta);--eu-texto:var(--tinta);--eu-suave:var(--gris);--eu-linea:var(--linea);
+  --eu-principal:var(--corteza);--eu-sobre-principal:var(--sobre-corteza);--eu-acento:var(--frambuesa);--eu-titulos:var(--f-titulos);--eu-cuerpo:var(--f-texto);
+  --corteza:#8A4B22;--corteza-hondo:#5E3015;--sobre-corteza:#FFFFFF;
+  --frambuesa:#C93A60;--sobre-frambuesa:#FFFFFF;
+  --dorado:#E8A93A;--brasa:#FFC861;--tablero:#2A1710;
+  --corteza-texto:var(--corteza);--frambuesa-texto:var(--frambuesa);--wa:#15803D;
+  --fondo:#FBF4E9;--tarjeta:#FFFFFF;--miga:#F4E6D3;--campo:#FFFFFF;
+  --tinta:#2A1A10;--gris:#6E5848;--linea:#EADBC8;--boton:#3A2216;--sobre-boton:#FFFFFF;
+  --f-titulos:"Fraunces",Georgia,"Times New Roman",serif;
+  --f-texto:"Figtree",system-ui,-apple-system,"Segoe UI",sans-serif;
+  color-scheme:light;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --fondo:#17110D;--tarjeta:#221914;--miga:#2B2019;--campo:#1C1410;--tinta:#F6ECE1;--gris:#BCA997;--linea:#3A2C22;
+  --boton:var(--corteza);--sobre-boton:var(--sobre-corteza);
+  --corteza-texto:color-mix(in srgb,var(--corteza) 45%,#fff);--frambuesa-texto:color-mix(in srgb,var(--frambuesa) 55%,#fff);color-scheme:dark}}
+:root[data-theme="dark"]{--fondo:#17110D;--tarjeta:#221914;--miga:#2B2019;--campo:#1C1410;--tinta:#F6ECE1;--gris:#BCA997;--linea:#3A2C22;
+  --boton:var(--corteza);--sobre-boton:var(--sobre-corteza);
+  --corteza-texto:color-mix(in srgb,var(--corteza) 45%,#fff);--frambuesa-texto:color-mix(in srgb,var(--frambuesa) 55%,#fff);color-scheme:dark}
+
+[hidden]{display:none!important}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--fondo);color:var(--tinta);font:16px/1.5 var(--f-texto);padding-bottom:150px;-webkit-text-size-adjust:100%;overflow-x:clip}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:30;background:var(--corteza)}
+button,input,textarea,select{font:inherit;color:inherit}
+button{-webkit-tap-highlight-color:transparent;touch-action:manipulation;cursor:pointer}
+.gutter{padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.ancho{max-width:1240px;margin:0 auto}
+:focus-visible{outline:3px solid var(--dorado);outline-offset:2px}
+.num{font-variant-numeric:tabular-nums}
+
+/* Portada: el nombre, el letrero «Pan caliente» y la vitrina */
+.portada{background:var(--corteza);color:var(--sobre-corteza);position:relative;overflow:hidden}
+.portada-in{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px 22px;align-items:center;padding-block:20px 14px;position:relative;z-index:1}
+.marca{display:flex;gap:12px;align-items:center;grid-column:1;align-self:end}
+.datos{grid-column:1;align-self:start;display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px}
+.logo{flex:none;width:56px;height:56px;border-radius:50%;object-fit:cover;background:#fff;box-shadow:0 0 0 3px rgba(255,255,255,.9)}
+.portada h1{margin:0;font:900 clamp(30px,6.4vw,54px)/1 var(--f-titulos);letter-spacing:-.02em;text-wrap:balance;font-variation-settings:"opsz" 144}
+.eslogan{margin:5px 0 0;font-size:15.5px;font-weight:500;opacity:.92}
+.pastilla{display:inline-flex;align-items:center;gap:7px;padding:6px 12px;border-radius:999px;background:rgba(0,0,0,.22);font-size:14px;font-weight:600}
+.pastilla i{width:9px;height:9px;border-radius:50%;background:#7CF0A6;flex:none;box-shadow:0 0 0 3px rgba(124,240,166,.25)}
+.pastilla.cerrado i{background:#FFB4A8;box-shadow:none}
+.letrero{grid-column:2;grid-row:1/span 2;justify-self:end;position:relative;margin-top:10px;display:grid;grid-template-columns:auto auto;align-items:center;gap:2px 10px;background:var(--tablero);border:2px solid #6B4A2E;border-radius:14px;padding:10px 14px 9px 10px;box-shadow:0 10px 24px rgba(0,0,0,.28)}
+.letrero::before,.letrero::after{content:"";position:absolute;top:-12px;width:2px;height:12px;background:#C9A27A;opacity:.7}
+.letrero::before{left:22%}.letrero::after{right:22%}
+.letrero svg{grid-row:span 2;width:46px;height:46px}
+.letrero .humo path{stroke:#fff;opacity:0}
+.letrero-t{font:900 clamp(15px,2.4vw,21px)/1 var(--f-titulos);letter-spacing:.06em;text-transform:uppercase;color:#A88566;white-space:nowrap}
+.letrero-s{font-size:12.5px;font-weight:600;color:#C9A98A;white-space:nowrap}
+.letrero.caliente{border-color:var(--dorado)}
+.letrero.caliente .letrero-t{color:var(--brasa);text-shadow:0 0 10px rgba(255,200,97,.7)}
+.letrero.caliente .letrero-s{color:#F3D9B5}
+.letrero.caliente .humo path{animation:humo 2.6s ease-in-out infinite}
+.letrero.caliente .humo path:nth-child(2){animation-delay:.8s}
+.letrero.caliente .humo path:nth-child(3){animation-delay:1.6s}
+@keyframes humo{0%{opacity:0;transform:translateY(4px)}35%{opacity:.75}100%{opacity:0;transform:translateY(-6px)}}
+.vitrina{position:relative;height:clamp(116px,17vw,184px)}
+.vitrina svg{position:absolute;inset:0;width:100%;height:100%;display:block}
+@media (max-width:640px){
+  .portada-in{padding-block:16px 12px;gap:8px 12px}
+  .marca{align-self:center}
+  .letrero{grid-row:1;padding:8px 10px 7px 8px;gap:1px 7px;margin-top:8px}
+  .letrero svg{width:34px;height:34px}
+  .letrero-t{font-size:13.5px;letter-spacing:.04em}
+  .letrero-s{font-size:11px}
+  .logo{width:46px;height:46px}
+  .datos{grid-column:1/-1;margin-top:2px}
+}
+@media (max-width:380px){.letrero-s{display:none}.letrero svg{grid-row:auto}}
+
+/* Categorías fijas arriba */
+.barra-top{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;background:var(--fondo);border-bottom:1px solid var(--linea);box-shadow:0 6px 16px -14px rgba(0,0,0,.4)}
+.chips{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding-block:10px;scroll-padding-left:4px}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;display:flex;align-items:center;gap:6px;min-height:42px;padding:3px 14px 3px 5px;border-radius:999px;border:1.5px solid var(--linea);background:var(--tarjeta);font-weight:700;font-size:14px;white-space:nowrap}
+.chip svg{width:32px;height:32px;flex:none}
+.chip[aria-pressed="true"]{background:var(--tinta);border-color:var(--tinta);color:var(--fondo)}
+.chip.torta{border-color:var(--frambuesa);color:var(--frambuesa-texto)}
+.chip.torta[aria-pressed="true"]{background:var(--frambuesa);border-color:var(--frambuesa);color:var(--sobre-frambuesa)}
+
+/* Tienda */
+main{padding-block:4px 20px}
+.bloque{padding-top:24px;scroll-margin-top:76px}
+.bloque-h{display:flex;align-items:center;gap:10px;margin:0 0 12px;flex-wrap:wrap}
+.bloque-h svg{width:44px;height:44px;flex:none}
+.bloque-h>div{flex:1 1 200px}
+.bloque-h h2{margin:0;font:800 27px/1.08 var(--f-titulos);letter-spacing:-.015em}
+.bloque-h p{margin:2px 0 0;font-size:14.5px;color:var(--gris)}
+.por-encargo{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:800;color:var(--frambuesa-texto);background:color-mix(in srgb,var(--frambuesa) 10%,var(--tarjeta));border-radius:999px;padding:4px 10px;white-space:nowrap}
+.por-encargo svg{width:15px;height:15px}
+.rejilla{display:grid;grid-template-columns:repeat(auto-fill,minmax(156px,1fr));gap:12px}
+@media (min-width:900px){.rejilla{grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:16px}}
+
+/* Arma tu torta */
+.tortas{margin-top:18px;scroll-margin-top:76px;background:color-mix(in srgb,var(--frambuesa) 9%,var(--fondo));border:1.5px solid color-mix(in srgb,var(--frambuesa) 22%,var(--fondo));border-radius:24px;overflow:hidden}
+.tortas-in{display:grid;grid-template-columns:minmax(0,1fr);align-items:center}
+.tortas-dibujo{display:grid;place-items:center;padding:14px 10px 0;background:radial-gradient(circle at 50% 70%,color-mix(in srgb,var(--frambuesa) 16%,transparent),transparent 65%)}
+.tortas-dibujo svg{width:min(100%,360px);height:auto;display:block}
+.tortas-txt{padding:6px 18px 20px}
+.sobre{margin:0;font-size:13px;font-weight:800;color:var(--frambuesa-texto);letter-spacing:.02em}
+.tortas h2{margin:2px 0 6px;font:900 clamp(30px,5vw,44px)/1.02 var(--f-titulos);letter-spacing:-.02em}
+.tortas-txt>p{margin:0;color:var(--gris);max-width:52ch}
+.tortas-datos{list-style:none;margin:12px 0 16px;padding:0;display:flex;flex-wrap:wrap;gap:8px}
+.tortas-datos li{background:var(--tarjeta);border:1px solid var(--linea);border-radius:999px;padding:5px 12px;font-size:14px;font-weight:700}
+.boton-torta{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:52px;padding:0 22px;border:none;border-radius:14px;background:var(--frambuesa);color:var(--sobre-frambuesa);font-weight:800;font-size:16.5px;box-shadow:0 8px 18px -10px var(--frambuesa)}
+.boton-torta:active{transform:scale(.98)}
+.tortas-nota{margin:12px 0 0;font-size:14px;color:var(--gris)}
+.tortas-fotos{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(120px,160px);gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;padding:0 18px 18px;scrollbar-width:thin}
+.tortas-fotos img{width:100%;aspect-ratio:1/1;object-fit:cover;border-radius:14px;scroll-snap-align:start;display:block}
+@media (min-width:760px){
+  .tortas-in{grid-template-columns:minmax(0,1.05fr) minmax(0,1fr)}
+  .tortas-dibujo{padding:18px 10px 12px}
+  .tortas-txt{padding:24px 28px 24px 6px}
+  .tortas-fotos{padding:0 28px 22px}
+}
+
+/* Calculadora de fiestas */
+.calc{margin-top:28px;scroll-margin-top:76px;display:grid;grid-template-columns:minmax(0,1fr);gap:14px;background:var(--tarjeta);border:1.5px dashed color-mix(in srgb,var(--frambuesa) 45%,var(--linea));border-radius:22px;padding:16px}
+.calc-cab{display:flex;gap:12px;align-items:center}
+.calc-cab svg{width:56px;height:56px;flex:none}
+.calc h2{margin:0;font:800 25px/1.1 var(--f-titulos);letter-spacing:-.015em}
+.calc-cab p{margin:2px 0 0;color:var(--gris);font-size:14.5px}
+.calc-ctl{display:grid;grid-template-columns:52px minmax(0,130px) 52px;align-items:center;gap:8px}
+.calc-ctl button{height:52px;border-radius:14px;border:1.5px solid var(--linea);background:var(--miga);font-size:24px;font-weight:700}
+.calc-ctl label{display:flex;flex-direction:column;align-items:center}
+.calc-ctl input{width:100%;height:52px;text-align:center;font:900 28px/1 var(--f-titulos);border-radius:14px;border:2px solid var(--tinta);background:var(--campo);-moz-appearance:textfield}
+.calc-ctl input::-webkit-outer-spin-button,.calc-ctl input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+.calc-ctl small{grid-column:1/-1;font-size:13px;color:var(--gris)}
+.calc-res{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px}
+.calc-item{display:grid;grid-template-columns:50px minmax(0,1fr);gap:2px 12px;align-items:center;background:var(--miga);border-radius:16px;padding:12px}
+.calc-item svg{grid-row:span 3;width:50px;height:50px}
+.calc-item b{font:800 19px/1.15 var(--f-titulos)}
+.calc-item span{font-size:14px;color:var(--gris)}
+.calc-item button{justify-self:start;margin-top:4px;min-height:38px;padding:0 12px;border-radius:10px;border:1.5px solid var(--tinta);background:var(--tarjeta);font-weight:800;font-size:14px}
+@media (min-width:900px){.calc{grid-template-columns:minmax(0,1.1fr) auto minmax(0,1.6fr);align-items:center;padding:18px 20px}}
+
+/* Tarjetas de producto */
+.prod{display:flex;flex-direction:column;background:var(--tarjeta);border:1px solid var(--linea);border-radius:18px;overflow:hidden;position:relative}
+.prod-img{appearance:none;border:none;padding:0;width:100%;aspect-ratio:5/4;background:radial-gradient(circle at 50% 62%,var(--tarjeta) 0 28%,var(--miga) 70%);display:grid;place-items:center;position:relative;border-bottom:1px solid var(--linea)}
+.prod-img svg{height:90%;width:auto;aspect-ratio:1/1;max-width:100%}
+.prod-img img{width:100%;height:100%;object-fit:cover}
+.prod-info{padding:10px 12px 0;display:flex;flex-direction:column;gap:2px;flex:1}
+.prod h3{margin:0;font-size:15.5px;font-weight:800;line-height:1.22}
+.prod h3 button{all:unset;cursor:pointer;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.prod h3 button:focus-visible{outline:3px solid var(--dorado);outline-offset:2px;border-radius:4px}
+.desc{font-size:13.5px;color:var(--gris);line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.medida{font-size:13px;color:var(--gris)}
+.anticipa{font-size:12.5px;font-weight:800;color:var(--frambuesa-texto)}
+.precio-fila{display:flex;align-items:baseline;gap:7px;flex-wrap:wrap;margin-top:auto;padding-top:8px}
+.precio{font:800 22px/1 var(--f-titulos);letter-spacing:-.01em;font-variant-numeric:tabular-nums;color:var(--tinta)}
+.desde{font-size:13px;color:var(--gris);font-weight:600}
+.prod-acc{padding:10px 12px 12px}
+.prod.agotado .prod-img{filter:grayscale(1);opacity:.55}
+.prod .eu-quedan{align-self:flex-start}
+
+/* Botones de agregar y cantidad */
+.agregar{width:100%;min-height:44px;border:none;border-radius:12px;background:var(--corteza);color:var(--sobre-corteza);font-weight:800;font-size:15px;display:flex;align-items:center;justify-content:center;gap:6px;transition:transform .12s;text-decoration:none;text-align:center;line-height:1.15;padding:4px 8px}
+.agregar:active{transform:scale(.97)}
+.agregar.suave{background:var(--tarjeta);color:var(--tinta);border:1.5px solid var(--tinta)}
+.agregar[disabled]{background:var(--miga);color:var(--gris);border:none;cursor:default}
+.paso{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;align-items:center;background:var(--miga);border-radius:12px;min-height:44px}
+.paso button{height:44px;border:none;background:none;font-size:22px;font-weight:700;border-radius:12px}
+.paso button:last-child{background:var(--corteza);color:var(--sobre-corteza)}
+.paso span{text-align:center;font-weight:800;font-size:16px;font-variant-numeric:tabular-nums}
+.paso.mini{grid-template-columns:36px 30px 36px;min-height:36px}
+.paso.mini button{height:36px;font-size:19px}
+.paso.mini span{font-size:15px}
+
+.vacio{padding:30px 0;text-align:center;color:var(--gris)}
+.vacio b{display:block;color:var(--tinta);font-size:18px;margin-bottom:4px}
+
+/* La panadería */
+.info{padding-block:22px 8px}
+.info h2{margin:0 0 12px;font:800 27px/1.08 var(--f-titulos);letter-spacing:-.015em}
+.info .eu-redes{margin-top:12px}
+footer{text-align:center;color:var(--gris);font-size:14px;padding-block:18px 8px}
+
+/* Barra fija del pedido */
+.barra{position:fixed;left:0;right:0;bottom:0;z-index:25;background:var(--tarjeta);border-top:1px solid var(--linea);padding-top:10px;padding-bottom:calc(10px + env(safe-area-inset-bottom,0px))}
+.barra-in{max-width:720px;margin:0 auto;display:flex;flex-direction:column;gap:9px}
+.medidor{display:flex;flex-direction:column;gap:6px}
+.med-txt{margin:0;display:flex;align-items:center;gap:8px;font-size:14px;font-weight:600;line-height:1.3}
+.med-txt svg{width:26px;height:20px;flex:none;color:var(--corteza-texto)}
+.medidor.listo .med-txt{color:var(--corteza-texto);font-weight:800}
+.pista{height:8px;border-radius:99px;background:var(--miga);overflow:hidden}
+.pista i{display:block;height:100%;width:0;border-radius:99px;background:var(--corteza);transition:width .45s cubic-bezier(.2,.8,.2,1)}
+.ver{width:100%;min-height:54px;display:flex;align-items:center;gap:12px;border:none;border-radius:14px;background:var(--boton);color:var(--sobre-boton);padding:0 16px;font-weight:800;font-size:16px}
+.ver .lbl{flex:1;text-align:left}
+.ver .tot{font:800 22px/1 var(--f-titulos);font-variant-numeric:tabular-nums}
+.badge{min-width:30px;height:30px;padding:0 7px;border-radius:99px;background:var(--dorado);color:#2A1A10;display:grid;place-items:center;font-weight:900;font-variant-numeric:tabular-nums}
+.barra.vacia .ver{opacity:.6}
+.salta{animation:salta .35s}
+@keyframes salta{40%{transform:scale(1.25)}}
+
+/* Hojas: el pedido, la ficha y el armador de tortas */
+.velo{position:fixed;inset:0;background:rgba(30,16,8,.55);z-index:40}
+.hoja{position:fixed;left:0;right:0;bottom:0;z-index:41;max-height:calc(100% - env(safe-area-inset-top,0px) - 48px);display:flex;flex-direction:column;background:var(--fondo);border-radius:22px 22px 0 0;max-width:720px;margin:0 auto;box-shadow:0 -10px 40px rgba(0,0,0,.25)}
+@media (min-width:900px){.hoja.lateral{left:auto;top:0;width:460px;max-height:none;border-radius:0;margin:0}}
+.hoja-h{display:flex;align-items:center;gap:10px;padding:14px max(16px,env(safe-area-inset-right,0px)) 12px max(16px,env(safe-area-inset-left,0px));border-bottom:1px solid var(--linea)}
+.hoja-h h2{margin:0;font:800 24px/1.1 var(--f-titulos);letter-spacing:-.015em}
+.cerrar{margin-left:auto;height:44px;padding:0 14px;border-radius:999px;border:1.5px solid var(--linea);background:var(--tarjeta);font-weight:700;font-size:14px;flex:none}
+.hoja-b{overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:14px max(16px,env(safe-area-inset-right,0px)) calc(20px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));display:flex;flex-direction:column;gap:18px}
+.medidor.grande{background:var(--tarjeta);border:1px solid var(--linea);border-radius:14px;padding:12px}
+.medidor.grande .med-txt{font-size:15px}
+.form h3,.ficha h3{margin:0 0 8px;font-size:15px;font-weight:800}
+.lineas{display:flex;flex-direction:column}
+.linea{display:grid;grid-template-columns:52px minmax(0,1fr) auto;gap:4px 10px;align-items:center;padding:10px 0;border-bottom:1px dashed var(--linea)}
+.mini-img{width:52px;height:52px;border-radius:12px;background:var(--miga);display:grid;place-items:center;overflow:hidden}
+.mini-img svg{width:46px;height:46px}
+.mini-img img{width:100%;height:100%;object-fit:cover}
+.linea h4{margin:0;font-size:15px;line-height:1.25}
+.linea .sub{display:block;font-size:13px;color:var(--gris);line-height:1.35}
+.linea .editar{all:unset;cursor:pointer;font-size:13.5px;font-weight:800;color:var(--frambuesa-texto);text-decoration:underline;text-underline-offset:2px}
+.linea .editar:focus-visible{outline:3px solid var(--dorado);outline-offset:2px;border-radius:4px}
+.linea .der{display:flex;flex-direction:column;align-items:flex-end;gap:4px}
+.linea .der b{font-variant-numeric:tabular-nums;white-space:nowrap}
+.form{display:flex;flex-direction:column;gap:16px}
+.campo{display:flex;flex-direction:column;gap:6px}
+.campo label,.form legend{font-weight:800;font-size:14px;padding:0}
+fieldset{border:none;margin:0;padding:0;min-width:0;display:flex;flex-direction:column;gap:8px}
+.seg{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px}
+.seg input{position:absolute;opacity:0;pointer-events:none}
+.seg label{border:1.5px solid var(--linea);background:var(--tarjeta);border-radius:12px;padding:12px 8px;text-align:center;font-weight:700;font-size:15px;cursor:pointer}
+.seg input:checked+label{border-color:var(--tinta);box-shadow:inset 0 0 0 1.5px var(--tinta)}
+.seg input:focus-visible+label{outline:3px solid var(--dorado);outline-offset:2px}
+input[type=text],input[type=tel],textarea{width:100%;font-size:16px;padding:12px 14px;border-radius:12px;border:1.5px solid var(--linea);background:var(--campo)}
+textarea{resize:vertical;min-height:64px}
+.ayuda{font-size:13px;color:var(--gris);margin:0}
+
+/* ¿Para cuándo? (lo que se encarga) */
+.cuando{background:color-mix(in srgb,var(--frambuesa) 7%,var(--tarjeta));border:1.5px solid color-mix(in srgb,var(--frambuesa) 25%,var(--linea));border-radius:16px;padding:12px}
+.dias{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x proximity;padding:2px 2px 6px;scrollbar-width:thin}
+.dia{flex:none;width:62px;display:flex;flex-direction:column;align-items:center;gap:1px;padding:8px 4px;border-radius:12px;border:1.5px solid var(--linea);background:var(--tarjeta);scroll-snap-align:start;line-height:1.15}
+.dia small{font-size:12px;font-weight:700;color:var(--gris);text-transform:capitalize}
+.dia b{font:800 21px/1.05 var(--f-titulos)}
+.dia[aria-pressed="true"]{background:var(--tinta);border-color:var(--tinta);color:var(--fondo)}
+.dia[aria-pressed="true"] small{color:inherit;opacity:.8}
+.dia[disabled]{opacity:.38;cursor:default}
+.horas{display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:8px}
+.hora{min-height:42px;border-radius:11px;border:1.5px solid var(--linea);background:var(--tarjeta);font-weight:700;font-size:14.5px;font-variant-numeric:tabular-nums}
+.hora[aria-pressed="true"]{background:var(--tinta);border-color:var(--tinta);color:var(--fondo)}
+.cuando-dia{margin:0;font-weight:800;font-size:14.5px}
+.cuando-dia::first-letter{text-transform:uppercase}
+
+.cuentas{background:var(--tarjeta);border:1px solid var(--linea);border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;gap:6px;font-variant-numeric:tabular-nums}
+.cuentas div{display:flex;justify-content:space-between;gap:12px;font-size:15px}
+.cuentas .gratis{color:var(--corteza-texto);font-weight:800}
+.cuentas s{color:var(--gris);font-weight:500;margin-right:6px}
+.cuentas .total{border-top:2px solid var(--tinta);padding-top:8px;margin-top:4px;align-items:baseline}
+.cuentas .total span{font-weight:800}
+.cuentas .total strong{font:900 30px/1 var(--f-titulos);letter-spacing:-.02em}
+.cuentas .abono{background:color-mix(in srgb,var(--frambuesa) 10%,var(--tarjeta));margin:4px -8px 0;padding:8px;border-radius:10px;font-weight:800;color:var(--frambuesa-texto)}
+.cuentas .resta{color:var(--gris);font-size:14px}
+.cuentas .bs{justify-content:flex-end;color:var(--gris);font-size:14px}
+.error{margin:0;color:#C0281C;font-weight:800;font-size:14px}
+.cerrado-nota{margin:0;background:var(--miga);border-radius:12px;padding:10px 12px;font-size:14px;font-weight:700}
+.enviar{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:56px;border:none;border-radius:14px;background:var(--wa);color:#fff;font-weight:800;font-size:17px;text-decoration:none}
+.enviar svg{width:22px;height:22px;flex:none}
+.seguir{width:100%;min-height:50px;border:1.5px solid var(--linea);background:var(--tarjeta);border-radius:14px;font-weight:700;font-size:15px}
+.listo-caja{text-align:center;padding:10px 0}
+.listo-caja svg{width:96px;height:96px}
+.listo-caja h3{margin:6px 0 4px;font:900 26px/1.1 var(--f-titulos)}
+.listo-caja p{margin:0 0 4px;color:var(--gris)}
+.listo-caja .codigo{color:var(--tinta);font-weight:800}
+
+/* Ficha del producto */
+.ficha{display:flex;flex-direction:column;gap:16px}
+.ficha-cab{display:grid;grid-template-columns:112px minmax(0,1fr);gap:14px;align-items:center}
+.ficha-cab .mini-img{width:112px;height:112px;border-radius:20px}
+.ficha-cab .mini-img svg{width:100px;height:100px}
+.ficha-cab p{margin:0;color:var(--gris)}
+.opciones{display:flex;flex-direction:column;gap:10px}
+.opcion{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;align-items:center;background:var(--tarjeta);border:1px solid var(--linea);border-radius:14px;padding:12px}
+.opcion b{font-size:15.5px}
+.opcion .der{grid-row:span 2;display:flex;align-items:center}
+.opcion .agregar{min-width:124px;min-height:42px}
+.opcion.agotada{opacity:.55}
+.nota-encargo{margin:0;background:color-mix(in srgb,var(--frambuesa) 9%,var(--tarjeta));border-radius:14px;padding:12px 14px;font-size:14.5px}
+
+/* Armador de tortas */
+.hoja-torta{max-width:1000px}
+.hoja-torta .hoja-b{padding-top:0;gap:0}
+.torta-vista{position:sticky;top:0;z-index:2;background:var(--fondo);margin:0 calc(-1*max(16px,env(safe-area-inset-right,0px))) 0 calc(-1*max(16px,env(safe-area-inset-left,0px)));padding:8px 16px 8px;border-bottom:1px solid var(--linea);display:flex;flex-direction:column;align-items:center}
+.torta-svg{width:100%;display:grid;place-items:center}
+.torta-svg svg{width:min(100%,330px,44vh);height:auto;display:block}
+.torta-resumen{margin:0;font-size:13.5px;color:var(--gris);text-align:center;line-height:1.35;min-height:2.7em;max-width:44ch}
+.torta-pasos{display:flex;flex-direction:column;gap:20px;padding:16px 0 8px}
+.torta-pasos legend{font:800 19px/1.2 var(--f-titulos);margin-bottom:2px}
+.torta-pasos legend span{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--frambuesa);color:var(--sobre-frambuesa);font:800 14px/1 var(--f-texto);margin-right:8px;vertical-align:2px}
+.elegir{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;pointer-events:none}
+.tams{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:8px}
+.tam{position:relative;display:flex;flex-direction:column;gap:1px;align-items:flex-start;border:1.5px solid var(--linea);background:var(--tarjeta);border-radius:14px;padding:10px 11px;cursor:pointer;line-height:1.2}
+.tam b{font:800 20px/1.1 var(--f-titulos)}
+.tam span{font-size:13px;color:var(--gris)}
+.tam strong{margin-top:4px;font-size:15px;font-variant-numeric:tabular-nums}
+.muestras{display:flex;flex-wrap:wrap;gap:8px}
+.muestra{position:relative;display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:4px 14px 4px 6px;border-radius:999px;border:1.5px solid var(--linea);background:var(--tarjeta);font-weight:700;font-size:14.5px;cursor:pointer}
+.muestra i{width:30px;height:30px;border-radius:50%;flex:none;box-shadow:inset 0 0 0 1.5px rgba(0,0,0,.14)}
+.muestra i.ico{display:grid;place-items:center;background:var(--miga);box-shadow:none}
+.muestra i.ico svg{width:20px;height:20px}
+.muestra small{font-size:12.5px;font-weight:800;color:var(--frambuesa-texto)}
+/* Cada opción es una etiqueta con su casilla adentro: se marca con «sel» (y con :has donde existe) */
+.tam.sel,.muestra.sel,.tam:has(.elegir:checked),.muestra:has(.elegir:checked){border-color:var(--frambuesa);box-shadow:inset 0 0 0 2px var(--frambuesa);background:color-mix(in srgb,var(--frambuesa) 7%,var(--tarjeta))}
+.tam:has(.elegir:focus-visible),.muestra:has(.elegir:focus-visible){outline:3px solid var(--dorado);outline-offset:2px}
+.muestra .ojo{display:none;width:18px;height:18px;border-radius:50%;background:var(--frambuesa);color:#fff;font-size:12px;font-weight:900;place-items:center;margin-left:-2px}
+.muestra.sel .ojo,.muestra:has(.elegir:checked) .ojo{display:inline-grid}
+.contar{font-size:12.5px;color:var(--gris);text-align:right;margin:0}
+.torta-pie{display:flex;align-items:center;gap:12px;padding:12px max(16px,env(safe-area-inset-right,0px)) calc(12px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));border-top:1px solid var(--linea);background:var(--tarjeta)}
+.torta-pie>div{flex:1;display:flex;flex-direction:column;line-height:1.15}
+.torta-precio{font:900 27px/1 var(--f-titulos);font-variant-numeric:tabular-nums}
+.torta-abono{font-size:13px;color:var(--gris)}
+.torta-pie .boton-torta{min-height:54px;padding:0 18px}
+@media (min-width:900px){
+  .hoja-torta{top:5vh;bottom:auto;height:min(90vh,800px);max-height:none;border-radius:24px;left:0;right:0}
+  .hoja-torta .hoja-b{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:0 28px;align-items:start}
+  .torta-vista{margin:0;position:sticky;top:0;border:none;padding:22px 0 0;min-height:420px;justify-content:center}
+  .torta-svg svg{width:min(100%,420px)}
+  .torta-pasos{padding-top:18px}
+}
+
+.toast{position:fixed;left:50%;bottom:calc(140px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--tinta);color:var(--fondo);padding:9px 16px;border-radius:999px;font-size:14px;font-weight:700;z-index:50;white-space:nowrap;pointer-events:none}
+.llama{transform-box:fill-box;transform-origin:50% 100%;animation:llama 1.1s ease-in-out infinite alternate}
+@keyframes llama{from{transform:scale(1,1) rotate(-3deg)}to{transform:scale(.9,1.12) rotate(3deg)}}
+@media (prefers-reduced-motion: reduce){.pista i{transition:none}.salta{animation:none}.agregar{transition:none}.letrero .humo path{animation:none!important;opacity:.5!important}.llama{animation:none}}
+</style>
+</head>
+<body>
+<header class="portada" id="portada" data-eu-portada>
+  <div class="portada-in ancho gutter">
+    <div class="marca">
+      <span id="logo" hidden data-eu-logo></span>
+      <div>
+        <h1 id="nombre"></h1>
+        <p class="eslogan" id="eslogan" hidden></p>
+      </div>
+    </div>
+    <div class="letrero" id="letrero" hidden>
+      <svg viewBox="0 0 48 48" aria-hidden="true"><g class="humo" fill="none" stroke-width="2.2" stroke-linecap="round"><path d="M16 14q-3-4 0-8"/><path d="M24 13q-3-4 0-8"/><path d="M32 14q-3-4 0-8"/></g><path d="M6 34q0-14 18-15t18 15q0 7-18 7T6 34z" fill="#D9944A"/><path d="M14 28q4 3 7 0M22 26q4 3 7 0M30 28q4 3 6 0" stroke="#F6DDB0" stroke-width="2.4" fill="none" stroke-linecap="round"/><path d="M8 37q16 6 32 0" stroke="#A9672A" stroke-width="2" fill="none" opacity=".6"/></svg>
+      <span class="letrero-t" id="letrero-t">Pan caliente</span>
+      <span class="letrero-s" id="letrero-s"></span>
+    </div>
+    <div class="datos">
+      <span class="pastilla" id="estado"><i></i><span></span></span>
+      <span class="pastilla" id="nota-portada" hidden></span>
+    </div>
+  </div>
+  <div class="vitrina" id="vitrina" aria-hidden="true"></div>
+</header>
+<div data-eu-avisos></div>
+
+<nav class="barra-top" aria-label="Categorías">
+  <div class="ancho gutter"><div class="chips" id="chips"></div></div>
+</nav>
+
+<main class="ancho gutter" id="tienda">
+  <section class="tortas" id="tortas" hidden aria-labelledby="tortas-t">
+    <div class="tortas-in">
+      <div class="tortas-dibujo" id="tortas-dibujo"></div>
+      <div class="tortas-txt">
+        <p class="sobre" id="tortas-sobre">Tortas por encargo</p>
+        <h2 id="tortas-t">Arma tu torta</h2>
+        <p id="tortas-p">Elige el tamaño, el bizcocho, el relleno y la decoración. La vas viendo mientras la armas.</p>
+        <ul class="tortas-datos" id="tortas-datos"></ul>
+        <button class="boton-torta" type="button" id="armar">Armar mi torta</button>
+        <p class="tortas-nota" id="tortas-nota" hidden></p>
+      </div>
+    </div>
+    <div class="tortas-fotos" id="tortas-fotos" hidden></div>
+  </section>
+  <div id="secciones"></div>
+</main>
+
+<section class="info ancho gutter" aria-labelledby="info-t">
+  <h2 id="info-t">La panadería</h2>
+  <div id="info"></div>
+  <div class="eu-redes" data-eu-redes="Síguenos"></div>
+</section>
+<footer class="gutter" id="pie"></footer>
+
+<div class="barra vacia gutter" id="barra">
+  <div class="barra-in">
+    <div class="medidor" id="medidor-barra" hidden><p class="med-txt"></p><div class="pista"><i></i></div></div>
+    <button class="ver" type="button" id="ver-pedido" data-eu-boton aria-label="Ver mi pedido">
+      <span class="badge num" id="cuenta">0</span><span class="lbl">Ver mi pedido</span><span class="tot" id="total-barra"></span>
+    </button>
+  </div>
+</div>
+
+<div class="velo" id="velo" hidden></div>
+<div class="hoja lateral" id="hoja" role="dialog" aria-modal="true" aria-labelledby="hoja-t" hidden>
+  <div class="hoja-h"><h2 id="hoja-t">Tu pedido</h2><button class="cerrar" type="button" data-cerrar>Cerrar</button></div>
+  <div class="hoja-b" id="hoja-b">
+    <div id="pedido-lleno">
+      <div class="form">
+        <div class="medidor grande" id="medidor-hoja" hidden><p class="med-txt"></p><div class="pista"><i></i></div></div>
+        <div class="lineas" id="lineas"></div>
+        <form id="form" class="form" novalidate>
+          <fieldset class="cuando" id="cuando" hidden>
+            <legend>¿Para cuándo lo quieres?</legend>
+            <p class="ayuda" id="cuando-nota"></p>
+            <div class="dias" id="dias" role="group" aria-label="Elige el día"></div>
+            <p class="cuando-dia" id="cuando-dia"></p>
+            <div class="horas" id="horas" role="group" aria-label="Elige la hora"></div>
+            <p class="ayuda" id="cuando-todo">Todo tu pedido se entrega ese día. Si también quieres pan para hoy, haz otro pedido.</p>
+          </fieldset>
+          <p class="cerrado-nota" id="cerrado" hidden></p>
+          <fieldset id="tipos-caja"><legend>¿Cómo lo quieres?</legend><div class="seg" id="tipos"></div></fieldset>
+          <div class="campo"><label for="cliente">Tu nombre</label><input type="text" id="cliente" autocomplete="name" maxlength="60" placeholder="Ej: María González"></div>
+          <div class="campo" id="campo-dir" hidden>
+            <label for="direccion">Dirección de entrega</label>
+            <textarea id="direccion" maxlength="200" placeholder="Calle, casa o edificio, punto de referencia"></textarea>
+            <p class="ayuda" id="nota-delivery"></p>
+          </div>
+          <div id="pago"></div>
+          <div id="pago-detalle"></div>
+          <div class="campo"><label for="notas">Notas (opcional)</label><textarea id="notas" maxlength="200" placeholder="Ej: El pan bien tostadito, por favor"></textarea></div>
+          <div class="cuentas" id="cuentas"></div>
+          <p class="error" id="error" role="alert" hidden></p>
+          <a class="enviar" id="enviar" href="https://wa.me/" target="_blank" rel="noopener">
+            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2Zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.2-.4.7-1.4.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.7 11.8 11.8 0 0 0 4.5 4c1.7.7 2.3.8 3.2.6a2.7 2.7 0 0 0 1.8-1.3 2.2 2.2 0 0 0 .1-1.3c0-.1-.2-.2-.4-.3Z"/></svg>
+            Enviar pedido por WhatsApp
+          </a>
+          <button class="seguir" type="button" data-cerrar>Seguir comprando</button>
+        </form>
+      </div>
+    </div>
+    <div class="vacio" id="pedido-vacio" hidden><b>Tu pedido está vacío</b>Agrega pan, dulces o arma tu torta.</div>
+    <div class="listo-caja" id="pedido-listo" hidden></div>
+  </div>
+</div>
+
+<div class="velo" id="velo-ficha" hidden></div>
+<div class="hoja" id="hoja-ficha" role="dialog" aria-modal="true" aria-labelledby="ficha-t" hidden>
+  <div class="hoja-h"><h2 id="ficha-t">Producto</h2><button class="cerrar" type="button" data-cerrar-ficha>Listo</button></div>
+  <div class="hoja-b" id="ficha-b"></div>
+</div>
+
+<div class="velo" id="velo-torta" hidden></div>
+<div class="hoja hoja-torta" id="hoja-torta" role="dialog" aria-modal="true" aria-labelledby="torta-t" hidden>
+  <div class="hoja-h"><h2 id="torta-t">Arma tu torta</h2><button class="cerrar" type="button" data-cerrar-torta>Cerrar</button></div>
+  <div class="hoja-b" id="torta-b">
+    <div class="torta-vista"><div class="torta-svg" id="torta-svg"></div><p class="torta-resumen" id="torta-resumen" aria-live="polite"></p></div>
+    <form class="torta-pasos" id="torta-form" novalidate>
+      <fieldset id="paso-tam"><legend><span>1</span>Tamaño</legend><div class="tams" id="tams"></div></fieldset>
+      <fieldset id="paso-sab"><legend><span>2</span>Bizcocho</legend><div class="muestras" id="sabs"></div></fieldset>
+      <fieldset id="paso-rel"><legend><span>3</span>Relleno</legend><div class="muestras" id="rels"></div></fieldset>
+      <fieldset id="paso-cub"><legend><span>4</span>Cubierta</legend><div class="muestras" id="cubs"></div></fieldset>
+      <fieldset id="paso-ext"><legend><span>5</span>Decoración</legend><p class="ayuda">Opcional. Elige las que quieras.</p><div class="muestras" id="exts"></div></fieldset>
+      <div class="campo" id="paso-msj"><label for="t-msj">Mensaje en la torta (opcional)</label><input type="text" id="t-msj" maxlength="30" autocomplete="off" placeholder="Ej: Feliz cumpleaños, Ana"><p class="contar num" id="t-msj-cuenta">0/30</p></div>
+      <div class="campo"><label for="t-idea">Tu idea (opcional)</label><textarea id="t-idea" maxlength="200" placeholder="Colores, tema, personaje…"></textarea><p class="ayuda" id="t-idea-nota">Después de enviar el pedido, mándanos una foto de referencia por el chat.</p></div>
+    </form>
+  </div>
+  <div class="torta-pie"><div><span class="torta-precio" id="torta-precio"></span><span class="torta-abono" id="torta-abono"></span></div><button class="boton-torta" type="button" id="torta-agregar">Agregar al pedido</button></div>
+</div>
+
+<div class="toast" id="toast" role="status" hidden></div>
+
+<script src="/core/config.js"></script>
+<script src="/core/fallas.js"></script>
+<script src="/core/catalogos.js"></script>
+<script src="/t/panaderia/datos.js"></script>
+<script src="/core/mascotas.js"></script>
+<script src="/core/idiomas.js"></script>
+<script src="/core/mapa.js"></script>
+<script src="/core/sitio.js"></script>
+<script src="/t/panaderia/app.js"></script>
+</body>
+</html>

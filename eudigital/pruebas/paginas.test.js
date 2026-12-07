@@ -52,7 +52,7 @@ module.exports = [
       const x = await abrirNegocio(base, "/?n=prueba", { negocio: { whatsapp: "584141234567" } }, { con_marca: false, eu_stock: [{ clave: "catalogo.productos|r1", cantidad: 0 }] });
       await x.p.waitForTimeout(600);
       afirmar(x.p.url().endsWith("/t/sushi/?n=prueba"), "lleva a la plantilla: " + x.p.url());
-      igual(x.consultas, ["id,slug,nombre,plantilla,contenido,actualizado,con_marca,eu_stock(clave,cantidad)"], "una sola consulta, completa");
+      igual(x.consultas, ["id,slug,nombre,plantilla,contenido,actualizado,con_marca,eu_stock(clave,cantidad,diario,dia,vence)"], "una sola consulta, completa");
       igual(await x.p.locator(".eu-hecho").count(), 0, "Premium sin la marca");
       afirmar(await x.p.evaluate(() => !!(EU.sitio.c.catalogo.productos.find((i) => i.id === "r1") || {}).agotado), "stock aplicado");
       sinErrores(x.errs); await x.ctx.close();

@@ -115,6 +115,8 @@
   EU.estado = function () {
     const c = EU.sitio.c;
     if (c.hoy.cerrado) return { abierto: false, texto: "Cerrado por hoy" };
+    // Farmacia de turno: abierta toda la noche aunque el horario diga otra cosa (el dueño lo apaga al terminar)
+    if (c.hoy.deTurno) return { abierto: true, texto: "De turno: abierto las 24 horas", turno: true };
     const H = c.negocio.horario || {};
     const dia = (d) => { const v = H[d] || H[String(d)]; return Array.isArray(v) && v.length === 2 && v[0] && v[1] ? v : null; };
     const ahora = EU.ahora(), d = ahora.dia, m = ahora.min;
@@ -147,24 +149,26 @@
         lista.map((m) => `<label class="eu-pago-op"><input type="radio" name="${nombre}" value="${EU.esc(m.id)}"${m.id === elegido ? " checked" : ""}><span>${EU.esc(m.nombre)}</span></label>`).join("") +
         "</div></fieldset>";
     },
-    detalle(id, total) {
+    // etiqueta: lo que se paga ahora si no es el total (la panadería cobra un «Abono» para apartar)
+    detalle(id, total, etiqueta) {
       const m = (EU.sitio.c.pagos || []).find((x) => x.id === id);
       if (!m) return "";
       const filas = [];
       if (total > 0) {
-        if (m.bs && EU.tasa() > 0) filas.push(["Monto", EU.bs(total), EU.bsNumero(total)]);
-        else filas.push(["Monto", EU.usd(total) + (EU.tasa() > 0 && id === "efectivo" ? " · " + EU.bs(total) : ""), id === "efectivo" ? null : K.montoSimple(total, EU.pais)]);
+        const k = etiqueta || "Monto";
+        if (m.bs && EU.tasa() > 0) filas.push([k, EU.bs(total), EU.bsNumero(total)]);
+        else filas.push([k, EU.usd(total) + (EU.tasa() > 0 && id === "efectivo" ? " · " + EU.bs(total) : ""), id === "efectivo" ? null : K.montoSimple(total, EU.pais)]);
       }
       conDatos(m).forEach((d) => filas.push([d[0], d[1], d[1]]));
       return `<div class="eu-pago-detalle"><b>${EU.esc(m.nombre)}</b>` +
         filas.map(([k, v, copiar]) => `<div class="eu-pago-fila"><span>${EU.esc(k)}</span><code>${EU.esc(v)}</code>${copiar != null ? `<button type="button" data-eu-copiar="${EU.esc(copiar)}">Copiar</button>` : ""}</div>`).join("") +
         (m.nota ? `<p>${EU.esc(m.nota)}</p>` : "") + "</div>";
     },
-    lineas(id, total) {
+    lineas(id, total, etiqueta) {
       const m = (EU.sitio.c.pagos || []).find((x) => x.id === id);
       const out = [];
       if (m) out.push("Pago: " + m.nombre);
-      if (EU.tasa() > 0 && total > 0) out.push("Total en bolívares: " + EU.bs(total) + " (tasa " + fmtBs.format(EU.tasa()) + ")");
+      if (EU.tasa() > 0 && total > 0) out.push((etiqueta || "Total en bolívares") + ": " + EU.bs(total) + " (tasa " + fmtBs.format(EU.tasa()) + ")");
       return out;
     },
   };
@@ -333,6 +337,7 @@
      EU.stock.alcanza(clave, cantidadEnElCarrito, nombre) antes de sumar uno más, EU.stock.etiqueta(clave)
      para el «Quedan 3» y manda la clave con cada producto a EU.registrarPedido. */
   const STOCK = new Map();
+  const DIARIO = new Set(); // las claves que vuelven solas cada día (el pan de hoy)
   const limpiaVar = (v) => String(v == null ? "" : v).replace(/\s+/g, " ").trim().slice(0, 30);
   let avisoStockT;
   function avisoStock(texto) {
@@ -354,6 +359,8 @@
       return false;
     },
     tope(clave, cantidad) { const n = this.de(clave); return n == null ? cantidad : Math.max(0, Math.min(cantidad, n)); },
+    // ¿Vuelve sola cada día a su cantidad? (la panadería dice «Se acabó por hoy» en vez de «Agotado»)
+    diario(clave) { return DIARIO.has(clave); },
     // Antes de enviar: ¿alcanza para todo el pedido? usos = [{ clave, cantidad, nombre }]
     revisar(usos) {
       const suma = new Map();
@@ -369,10 +376,19 @@
     },
     avisar: avisoStock,
   };
+  // Cuántas hay hoy de una fila de eu_stock: lo que vuelve solo cada día («diario») arranca cada día con
+  // esa cantidad aunque nadie haya pedido todavía, y lo vencido no se vende (cuenta como 0).
+  EU.stockDeHoy = (f, hoy) => K.stockDeHoy(f, hoy || EU.hoyISO());
   // Pone el stock en el contenido: en 0 el producto queda agotado y la talla en «agotadas»
   function aplicarStock(c, filas) {
     STOCK.clear();
-    (Array.isArray(filas) ? filas : []).forEach((f) => { if (f && f.clave) STOCK.set(String(f.clave), Math.max(0, Math.floor(Number(f.cantidad) || 0))); });
+    DIARIO.clear();
+    const hoy = EU.hoyISO();
+    (Array.isArray(filas) ? filas : []).forEach((f) => {
+      if (!f || !f.clave) return;
+      STOCK.set(String(f.clave), EU.stockDeHoy(f, hoy));
+      if (f.diario != null) DIARIO.add(String(f.clave));
+    });
     if (!STOCK.size) return;
     (P.stock || []).forEach((def) => {
       const lista = String(def.ruta).split(".").reduce((o, k) => (o == null ? undefined : o[k]), c);
@@ -754,7 +770,7 @@
       if (g && Date.now() - g.t < 15000 && g.sitio && "con_marca" in g.sitio) return g.sitio;
     } catch (_) { /* sin almacenamiento */ }
     const filtro = id.slug ? "slug=eq." + encodeURIComponent(id.slug) : "dominio=eq." + encodeURIComponent(id.dominio);
-    const pedir = (conStock) => fetch(BASE + "/rest/v1/eu_sitios?select=id,slug,nombre,plantilla,contenido,actualizado" + (conStock ? ",con_marca,eu_stock(clave,cantidad)" : "") + "&estado=eq.activo&limit=1&" + filtro, {
+    const pedir = (conStock) => fetch(BASE + "/rest/v1/eu_sitios?select=id,slug,nombre,plantilla,contenido,actualizado" + (conStock ? ",con_marca,eu_stock(clave,cantidad,diario,dia,vence)" : "") + "&estado=eq.activo&limit=1&" + filtro, {
       headers: { apikey: C.supabaseKey, Authorization: "Bearer " + C.supabaseKey },
       cache: "no-store",
     });

@@ -18,7 +18,7 @@
     editor: null, vistaPendiente: false, guardando: false,
     resumen: null, resumenT: 0, resumenError: "", pago: null,
   };
-  const ORDEN = ["pizzeria", "arepera", "burgers", "delicias", "sushi", "boutique", "licoreria", "bodegon", "consultorio", "barberia", "lavadoras"];
+  const ORDEN = ["pizzeria", "arepera", "burgers", "delicias", "sushi", "panaderia", "boutique", "licoreria", "bodegon", "farmacia", "consultorio", "barberia", "lavadoras"];
   const PLANTILLAS = () => ORDEN.map((id) => (window.EU_PLANTILLAS || {})[id]).filter(Boolean);
   const LLAVE_PAGINA = "eu:panel:pagina";
 
@@ -196,7 +196,7 @@
     try { localStorage.removeItem(llaveBorrador()); } catch (_) { /* nada */ }
     S.borrador = null; S.seccion = "hoy";
     S.citas = undefined; S.citasT = 0; S.citasPasadas = null; S.citasError = "";
-    S.stock = undefined; S.stockT = 0; S.stockError = "";
+    S.stock = undefined; S.stockFila = undefined; S.stockT = 0; S.stockError = "";
     S.rep = null; S.repCache = null;
     cargar(slug);
   }
@@ -290,6 +290,8 @@
           { tipo: "interruptor", ruta: "hoy.cerrado", etiqueta: TX.cerrado || "Hoy no abrimos", peligro: true, ayuda: "Mientras esté encendido, la página avisa que hoy no hay servicio. Apágalo cuando vuelvas a abrir." },
           { tipo: "area", ruta: "hoy.aviso", etiqueta: "Aviso del día", max: 160, filas: 2, placeholder: "Ej: Hoy tenemos 2x1 en perros calientes", ayuda: "Sale en una franja amarilla arriba de tu página. Déjalo vacío para quitarlo." },
         ] },
+        // Lo de cada día propio de la plantilla (la farmacia de turno)
+        ...(P.hoy || []),
         ...(P.agotados || []).map((a) => ({ titulo: null, campos: [{ tipo: "agotados", ruta: a.ruta, titulo: a.tituloHoy || a.titulo + " agotados hoy", ayuda: a.ayuda }] })),
       ],
     };
@@ -584,7 +586,7 @@
           h("button", { class: "btn btn-plano btn-chico", type: "button", onclick: () => irA("suscripcion") }, "Ver los planes")));
       }
     }
-    if (s.id === "hoy") cont.push(...primerosPasos(), resumenAgendaHoy(), resumenStockHoy(), invitarApp(), resumenHoy());
+    if (s.id === "hoy") cont.push(...primerosPasos(), resumenAgendaHoy(), resumenVencimientosHoy(), resumenStockHoy(), invitarApp(), resumenHoy());
     // Al entrar a la agenda (o a Hoy) se traen las citas nuevas si lo cargado tiene más de 30 segundos
     if (S.P.agenda && (s.id === "hoy" || s.especial === "agenda")) setTimeout(() => cargarCitas(false), 0);
     if ((S.P.stock || []).length && (s.id === "hoy" || s.especial === "stock")) setTimeout(() => cargarStock(false), 0);
@@ -1087,15 +1089,46 @@
   /* ---------- Stock (todas las plantillas que venden productos) ----------
      Las cantidades viven en la tabla eu_stock (no en el contenido de la página) y se guardan solas al
      cambiarlas; cada pedido enviado desde la página las descuenta en la base de datos. Vacío = sin
-     límite. En 0 el producto sale agotado. P.stock dice qué listas llevan stock y sus variantes
-     (tallas, presentaciones, tamaños). «Descontar con cada pedido» y el aviso se guardan con «Guardar». */
+     límite. En 0 el producto sale agotado. P.stock dice qué listas llevan stock, sus variantes
+     (tallas, presentaciones, tamaños) y, si quiere, el precio de cada una (precio(it, variante, c),
+     para el valor del inventario). «Descontar con cada pedido» y los avisos se guardan con «Guardar».
+     - P.stockDiario (panadería): cada producto puede volver solo cada día a una cantidad («Cada día
+       vuelve a»): el pan de hoy arranca cada mañana con lo que se hornea, sin que el dueño lo escriba.
+     - P.stockVence (farmacia): cada producto lleva la fecha de vencimiento del lote que vence primero.
+       Lo vencido sale agotado en la página y «Hoy» avisa lo que está por vencer.
+     S.stockFila tiene las filas como vienen de la base; S.stock, cuántas hay hoy de cada una. */
   const listasStock = () => (S.P && S.P.stock) || [];
   const limpiaVarStock = (v) => String(v == null ? "" : v).replace(/\s+/g, " ").trim().slice(0, 30);
   const variantesStock = (def, it) => (def.variantes ? def.variantes(it, S.borrador) || [] : [])
     .map((v) => (v && typeof v === "object" ? { id: limpiaVarStock(v.id), nombre: String(v.nombre || v.id) } : { id: limpiaVarStock(v), nombre: limpiaVarStock(v) })).filter((v) => v.id);
   const claveStock = (ruta, id, v) => ruta + "|" + id + (v ? "|" + v : "");
   const umbralStock = () => { const a = ((S.borrador && S.borrador.stock) || {}).aviso; return a === "" || a == null || isNaN(Number(a)) ? 5 : Number(a); };
-  // Todo lo que puede llevar stock: [{ clave, nombre, sub }]
+  const avisoVence = () => { const a = ((S.borrador && S.borrador.stock) || {}).avisoVence; return a === "" || a == null || isNaN(Number(a)) ? 90 : Math.max(0, Number(a)); };
+  // Los meses cortos en el idioma del panel (Ene, Feb… / Jan, Feb…)
+  const MESES_STOCK = Array.from({ length: 12 }, (_, i) => {
+    let m = "";
+    try { m = new Date(Date.UTC(2001, i, 15)).toLocaleDateString(EU.idioma || "es", { month: "short", timeZone: "UTC" }).replace(/\.$/, ""); } catch (_) { /* sin Intl */ }
+    m = m || ["Ene", "Feb", "Mar", "Abr", "May", "Jun", "Jul", "Ago", "Sep", "Oct", "Nov", "Dic"][i];
+    return m.charAt(0).toUpperCase() + m.slice(1);
+  });
+  const filaDeStock = (clave) => (S.stockFila && S.stockFila.get(clave)) || null;
+  const filtroStock = (clave) => "sitio_id=eq." + S.sitio.id + "&clave=eq." + encodeURIComponent(clave);
+  // Lo que vence pronto o ya venció: { dias, txt, tono }; null si no tiene fecha o falta mucho
+  function estadoVence(clave) {
+    if (!S.P || !S.P.stockVence) return null;
+    const f = filaDeStock(clave), dias = f ? K.diasParaVencer(f.vence, EU.hoyISO()) : null;
+    if (dias == null) return null;
+    if (dias < 0) return { dias, txt: "Vencido", tono: "rojo" };
+    if (dias > avisoVence()) return null;
+    return { dias, txt: dias === 0 ? "Vence hoy" : dias === 1 ? "Vence mañana" : "Vence en " + dias + " días", tono: "ambar" };
+  }
+  // Precio de venta de una fila (para el valor del inventario): el que diga la plantilla o el del producto
+  function precioStock(f) {
+    const p = f.def.precio ? f.def.precio(f.it, f.v, S.borrador) : f.v ? null : f.it.precio;
+    const n = Number(p);
+    return p == null || p === "" || !isFinite(n) || n < 0 ? null : n;
+  }
+  // Todo lo que puede llevar stock: [{ def, it, clave, nombre, sub, v }]
   function filasStock() {
     const out = [];
     listasStock().forEach((def) => {
@@ -1103,7 +1136,7 @@
       (Array.isArray(lista) ? lista : []).filter((it) => it && it.id != null && String(it.nombre || "").trim()).forEach((it) => {
         const vars = variantesStock(def, it);
         if (!vars.length) out.push({ def, it, clave: claveStock(def.ruta, it.id), nombre: it.nombre });
-        else vars.forEach((v) => out.push({ def, it, clave: claveStock(def.ruta, it.id, v.id), nombre: it.nombre, sub: v.nombre }));
+        else vars.forEach((v) => out.push({ def, it, clave: claveStock(def.ruta, it.id, v.id), nombre: it.nombre, sub: v.nombre, v: v.id }));
       });
     });
     return out;
@@ -1115,9 +1148,11 @@
     if (!forzar && S.stockT && Date.now() - S.stockT < 30000) return Promise.resolve();
     stockEnCamino = (async () => {
       try {
-        const filas = (await api.select("eu_stock", "select=clave,cantidad&sitio_id=eq." + S.sitio.id + "&limit=2000")) || [];
-        S.stock = new Map(filas.map((f) => [f.clave, Number(f.cantidad) || 0])); S.stockError = "";
-      } catch (err) { S.stockError = err.message; if (!S.stock) S.stock = new Map(); }
+        const filas = (await api.select("eu_stock", "select=clave,cantidad,diario,dia,vence&sitio_id=eq." + S.sitio.id + "&limit=2000")) || [];
+        const hoy = EU.hoyISO();
+        S.stockFila = new Map(filas.map((f) => [f.clave, f]));
+        S.stock = new Map(filas.map((f) => [f.clave, K.cantidadDeHoy(f, hoy)])); S.stockError = "";
+      } catch (err) { S.stockError = err.message; if (!S.stock) { S.stock = new Map(); S.stockFila = new Map(); } }
       S.stockT = Date.now();
       const escribiendo = document.activeElement && refs.editor && refs.editor.contains(document.activeElement) && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName);
       if ((S.seccion === "stock" || S.seccion === "hoy") && !escribiendo && !Object.keys(stockPendiente).length) pintarSeccion();
@@ -1132,29 +1167,127 @@
       const v = String(texto()).trim();
       const n = v === "" ? null : Math.min(1000000, Math.max(0, Math.floor(Number(v) || 0)));
       try {
-        if (n == null) { await api.borrar("eu_stock", "sitio_id=eq." + S.sitio.id + "&clave=eq." + encodeURIComponent(clave)); S.stock.delete(clave); }
-        else { await api.guardarFila("eu_stock", { sitio_id: S.sitio.id, clave, cantidad: n, actualizado: new Date().toISOString() }, "sitio_id,clave"); S.stock.set(clave, n); }
+        if (n == null) { await api.borrar("eu_stock", filtroStock(clave)); S.stock.delete(clave); S.stockFila.delete(clave); }
+        else {
+          // «dia»: esta es la cantidad de hoy (lo que vuelve solo cada día vuelve mañana)
+          const hoy = EU.hoyISO();
+          await api.guardarFila("eu_stock", { sitio_id: S.sitio.id, clave, cantidad: n, dia: hoy, actualizado: new Date().toISOString() }, "sitio_id,clave");
+          S.stock.set(clave, n);
+          S.stockFila.set(clave, Object.assign({ clave, diario: null, vence: null }, S.stockFila.get(clave), { cantidad: n, dia: hoy }));
+        }
         marcar("ok");
       } catch (err) { marcar("mal"); EU.aviso(err.message, true); }
     }, 700);
   }
+  /* Cambia «Cada día vuelve a» o «Vence» de una fila sin tocar su cantidad (entre que se cargó el panel y
+     ahora los pedidos pueden haberla descontado). Si la fila no existe, la crea con «nueva» (si no hay
+     «nueva», no crea nada y devuelve null). */
+  async function cambiarFilaStock(clave, cambios, nueva) {
+    const hoy = EU.hoyISO(), ahora = new Date().toISOString(), antes = filaDeStock(clave);
+    let r = antes ? await api.actualizar("eu_stock", filtroStock(clave), Object.assign({ actualizado: ahora }, cambios)) : null, base = antes;
+    // No existe (o la borraron desde otro teléfono)
+    if (!antes || (Array.isArray(r) && !r.length)) {
+      if (!nueva) { S.stockFila.delete(clave); S.stock.delete(clave); return null; }
+      base = Object.assign({ sitio_id: S.sitio.id, clave, dia: hoy, actualizado: ahora }, nueva, cambios);
+      r = await api.guardarFila("eu_stock", base, "sitio_id,clave");
+    }
+    const f = Object.assign({ clave, diario: null, vence: null }, base, cambios, Array.isArray(r) && r[0] && typeof r[0] === "object" ? r[0] : {});
+    S.stockFila.set(clave, f); S.stock.set(clave, K.cantidadDeHoy(f, hoy));
+    return f;
+  }
+  function guardarDiario(clave, texto, cantidadEscrita, listo) {
+    const k = clave + "|diario";
+    clearTimeout(stockPendiente[k]);
+    stockPendiente[k] = setTimeout(async () => {
+      delete stockPendiente[k];
+      const v = String(texto()).trim();
+      const n = v === "" ? null : Math.min(1000000, Math.max(0, Math.floor(Number(v) || 0)));
+      try {
+        // Sin fila todavía: hoy arranca con lo que diga la casilla de la cantidad o, si está vacía, con lo de cada día
+        const q = cantidadEscrita();
+        listo("ok", await cambiarFilaStock(clave, { diario: n }, n == null ? null : { cantidad: q != null ? q : n }));
+      } catch (err) { listo("mal"); EU.aviso(err.message, true); }
+    }, 700);
+  }
   function filaStock(f) {
-    const actual = S.stock && S.stock.has(f.clave) ? S.stock.get(f.clave) : null;
+    const P = S.P, actual = S.stock && S.stock.has(f.clave) ? S.stock.get(f.clave) : null;
     const nombre = f.sub ? f.nombre + " · " + f.sub : f.nombre;
     const inp = h("input", { class: "entrada stock-num", type: "text", inputmode: "numeric", autocomplete: "off", maxlength: 7, value: actual == null ? "" : String(actual), placeholder: "Sin límite", "aria-label": "Unidades de " + nombre });
     const estado = h("span", { class: "chip-estado" });
     const guardado = h("span", { class: "stock-guardado", "aria-live": "polite" });
     const pintarEstado = () => {
       const v = inp.value.trim(), n = v === "" ? null : Number(v);
-      const [txt, tono] = n == null ? ["", ""] : n <= 0 ? ["Agotado", "rojo"] : n <= umbralStock() ? ["Quedan pocos", "ambar"] : ["", ""];
+      const ven = n != null && n > 0 ? estadoVence(f.clave) : null;
+      const [txt, tono] = n == null ? ["", ""] : n <= 0 ? ["Agotado", "rojo"] : ven ? [ven.txt, ven.tono] : n <= umbralStock() ? ["Quedan pocos", "ambar"] : ["", ""];
       estado.textContent = txt; estado.className = "chip-estado " + tono; estado.hidden = !txt;
     };
-    let reloj = null;
+    let reloj = null, pintarExtra = () => {};
     const marcar = (como) => {
       guardado.textContent = como === "ok" ? "Guardado" : como === "mal" ? "No se guardó" : "";
       guardado.className = "stock-guardado " + (como || "");
       clearTimeout(reloj); if (como === "ok") reloj = setTimeout(() => { guardado.textContent = ""; }, 1800);
+      if (como === "ok") pintarExtra();
     };
+    // Debajo: «Cada día vuelve a» (panadería) y «Vence» (farmacia)
+    const extra = [];
+    if (P.stockDiario || P.stockVence) {
+      const partes = [];
+      let diario = null, mes = null, anio = null;
+      if (P.stockDiario) {
+        const r0 = filaDeStock(f.clave);
+        diario = h("input", { class: "entrada stock-num stock-chico", type: "text", inputmode: "numeric", autocomplete: "off", maxlength: 7, value: r0 && r0.diario != null ? String(r0.diario) : "", placeholder: "—", "aria-label": "Cada día vuelve a: unidades de " + nombre });
+        diario.addEventListener("input", () => {
+          const limpio = diario.value.replace(/[^0-9]/g, "").replace(/^0+(?=\d)/, "");
+          if (limpio !== diario.value) diario.value = limpio;
+          marcar("");
+          guardarDiario(f.clave, () => diario.value, () => { const v = inp.value.trim(); return v === "" ? null : Number(v); }, (como) => {
+            marcar(como);
+            // La cantidad de hoy puede haber cambiado (fila nueva, o la de otro día que ahora vuelve sola)
+            if (como === "ok" && document.activeElement !== inp && !stockPendiente[f.clave]) {
+              inp.value = S.stock.has(f.clave) ? String(S.stock.get(f.clave)) : ""; pintarEstado();
+            }
+          });
+        });
+        partes.push(h("label", { class: "stock-mini" }, h("span", {}, "Cada día vuelve a"), diario));
+      }
+      if (P.stockVence) {
+        const y0 = Number(EU.hoyISO().slice(0, 4));
+        mes = h("select", { class: "entrada stock-sel", "aria-label": "Mes en que vence " + nombre },
+          h("option", { value: "" }, "Sin fecha"), ...MESES_STOCK.map((m, i) => h("option", { value: String(i + 1) }, m)));
+        anio = h("select", { class: "entrada stock-sel", "aria-label": "Año en que vence " + nombre },
+          h("option", { value: "" }, "Año"), ...Array.from({ length: 8 }, (_, i) => String(y0 - 1 + i)).map((y) => h("option", { value: y }, y)));
+        const poner = () => {
+          const r = filaDeStock(f.clave), v = r && r.vence ? String(r.vence) : "";
+          if (v && ![...anio.options].some((o) => o.value === v.slice(0, 4))) anio.append(h("option", { value: v.slice(0, 4) }, v.slice(0, 4)));
+          mes.value = v ? String(Number(v.slice(5, 7))) : ""; anio.value = v ? v.slice(0, 4) : "";
+        };
+        poner();
+        const cambio = (e) => {
+          if (e.target === anio && !mes.value) return; // eligió el año primero: falta el mes
+          if (!mes.value) anio.value = ""; // «Sin fecha»
+          else if (!anio.value) {
+            // Solo el mes: el próximo con ese número (en diciembre, «Mar» es marzo del año que viene)
+            const hoy = EU.hoyISO();
+            anio.value = String(Number(mes.value) >= Number(hoy.slice(5, 7)) ? Number(hoy.slice(0, 4)) : Number(hoy.slice(0, 4)) + 1);
+          }
+          marcar("");
+          cambiarFilaStock(f.clave, { vence: mes.value && anio.value ? K.finDeMes(anio.value, mes.value) : null }, null)
+            .then((r) => { marcar(r ? "ok" : ""); if (!r) pintarExtra(); pintarEstado(); })
+            .catch((err) => { marcar("mal"); poner(); EU.aviso(err.message, true); });
+        };
+        mes.addEventListener("change", cambio); anio.addEventListener("change", cambio);
+        partes.push(h("span", { class: "stock-mini" }, h("span", {}, "Vence"), mes, anio));
+      }
+      const sinFila = h("span", { class: "stock-nota" }, "Primero escribe cuántas tienes");
+      pintarExtra = () => {
+        const hay = !!filaDeStock(f.clave);
+        if (mes) { mes.disabled = anio.disabled = !hay; if (!hay) { mes.value = ""; anio.value = ""; } }
+        if (diario && !hay && document.activeElement !== diario && !stockPendiente[f.clave + "|diario"]) diario.value = "";
+        sinFila.hidden = hay || !mes;
+      };
+      extra.push(h("div", { class: "stock-extra" }, ...partes, sinFila));
+      pintarExtra();
+    }
     const cambio = () => { pintarEstado(); marcar(""); guardarStock(f.clave, () => inp.value, marcar); };
     inp.addEventListener("input", () => { const limpio = inp.value.replace(/[^0-9]/g, "").replace(/^0+(?=\d)/, ""); if (limpio !== inp.value) inp.value = limpio; cambio(); });
     const paso = (d) => {
@@ -1164,29 +1297,66 @@
       cambio();
     };
     pintarEstado();
-    const fila = h("div", { class: "stock-fila" + (f.sub ? " variante" : "") },
+    const fila = h("div", { class: "stock-fila" + (f.sub ? " variante" : "") + (extra.length ? " con-extra" : "") },
       h("span", { class: "stock-nombre" }, h("b", {}, f.sub || f.nombre), estado, guardado),
       h("span", { class: "stock-ctl" },
         h("button", { class: "stock-btn", type: "button", "aria-label": "Uno menos de " + nombre, onclick: () => paso(-1) }, "−"),
         inp,
-        h("button", { class: "stock-btn", type: "button", "aria-label": "Uno más de " + nombre, onclick: () => paso(1) }, "+")));
+        h("button", { class: "stock-btn", type: "button", "aria-label": "Uno más de " + nombre, onclick: () => paso(1) }, "+")),
+      ...extra);
     fila._buscar = String(nombre).toLowerCase();
     return fila;
   }
+  // El inventario en Excel: cada producto con sus unidades de hoy, lo de cada día, el vencimiento y su valor
+  function descargarInventario() {
+    const P = S.P, hoy = EU.hoyISO(), moneda = (EU.pais && EU.pais.moneda) || "USD", filas = filasStock();
+    const cab = ["Producto", "Presentación", "Unidades hoy"];
+    if (P.stockDiario) cab.push("Cada día vuelve a");
+    if (P.stockVence) cab.push("Vence");
+    cab.push("Precio (" + moneda + ")", "Valor (" + moneda + ")");
+    const datos = [[{ v: "Inventario · " + ((S.sitio && S.sitio.nombre) || ""), e: "titulo" }], ["Al " + EU.fecha(hoy, true) + ". Valor a precio de venta" + (P.stockVence ? " (lo vencido no se vende: vale 0)." : ".")], [], cab.map((v) => ({ v, e: "encabezado" }))];
+    let total = 0;
+    filas.forEach((f) => {
+      const r = filaDeStock(f.clave), n = S.stock.has(f.clave) ? S.stock.get(f.clave) : null, p = precioStock(f);
+      const vencido = !!(P.stockVence && r && K.vencido(r.vence, hoy));
+      const fila = [f.nombre, f.sub || "", n == null ? "Sin límite" : n];
+      if (P.stockDiario) fila.push(r && r.diario != null ? Number(r.diario) : "");
+      if (P.stockVence) fila.push(r && r.vence ? String(r.vence).slice(5, 7) + "/" + String(r.vence).slice(0, 4) + (vencido ? " (vencido)" : "") : "");
+      const valor = p != null && n != null ? (vencido ? 0 : Math.round(p * n * 100) / 100) : null;
+      if (valor != null) total += valor;
+      fila.push(p == null ? "" : { v: p, e: "dinero" }, valor == null ? "" : { v: valor, e: "dinero" });
+      datos.push(fila);
+    });
+    datos.push([], [{ v: "Total", e: "negrita" }, ...cab.slice(1, -1).map(() => ""), { v: Math.round(total * 100) / 100, e: "dineroNegrita" }]);
+    const nombre = "inventario-" + ((S.sitio && S.sitio.slug) || "tienda") + "-" + hoy + ".xlsx";
+    EU.entregarArchivo(EU.xlsx([{ nombre: "Inventario", filas: datos, anchos: [34, 18, 13, ...(P.stockDiario ? [16] : []), ...(P.stockVence ? [16] : []), 13, 14] }]), nombre)
+      .catch((err) => EU.aviso(err.message, true));
+  }
   function pintarStock() {
-    const out = [];
+    const P = S.P, out = [];
     out.push(h("section", { class: "hoja" }, S.editor.campos([
       { tipo: "interruptor", ruta: "stock.descontar", etiqueta: "Descontar con cada pedido", ayuda: "Cada pedido que te envían desde tu página resta lo pedido. Si un cliente no llegó a enviar el mensaje o canceló, corrige el número aquí." },
       { tipo: "numero", ruta: "stock.aviso", etiqueta: "Mostrar «Quedan 3» desde", min: 0, max: 999, sufijo: "unidades", ayuda: "Tus clientes ven cuántas quedan cuando hay esas unidades o menos. Pon 0 para no mostrarlo." },
-    ]), h("p", { class: "ayuda" }, "Estos dos ajustes se guardan con «Guardar». Las cantidades de abajo se guardan solas.")));
+      ...(P.stockVence ? [{ tipo: "numero", ruta: "stock.avisoVence", etiqueta: "Avisarme antes de que venza", min: 0, max: 365, sufijo: "días", ayuda: "En «Hoy» ves lo que vence en esos días, a tiempo para venderlo primero o devolverlo. Lo vencido no se vende en tu página: sale agotado." }] : []),
+    ]), h("p", { class: "ayuda" }, P.stockVence ? "Estos ajustes se guardan con «Guardar». Las cantidades y las fechas de abajo se guardan solas." : "Estos dos ajustes se guardan con «Guardar». Las cantidades de abajo se guardan solas.")));
     if (S.stockError) out.push(h("p", { class: "banda rojo" }, "No pudimos cargar tu stock. " + S.stockError));
     if (!S.stock) { out.push(h("section", { class: "hoja" }, h("p", { class: "suave" }, h("span", { class: "punto-carga" }), "Cargando tu stock"))); return out; }
-    const filas = filasStock();
+    const filas = filasStock(), hoy = EU.hoyISO();
     const contados = filas.filter((f) => S.stock.has(f.clave));
+    const vencidoHoy = (f) => !!P.stockVence && K.vencido((filaDeStock(f.clave) || {}).vence, hoy);
+    const vencidos = contados.filter((f) => S.stock.get(f.clave) > 0 && vencidoHoy(f)).length;
+    // Valor a precio de venta: lo vencido ya no se puede vender, así que no suma
+    let valor = 0, conPrecio = 0;
+    contados.forEach((f) => { const p = precioStock(f), n = S.stock.get(f.clave); if (p != null && n > 0 && !vencidoHoy(f)) { valor += p * n; conPrecio++; } });
+    const ayuda = ["Escribe cuántas unidades tienes. Lo que dejes en blanco no tiene límite. En 0 sale agotado en tu página, aunque no lo marques en «Hoy»."];
+    if (P.stockDiario) ayuda.push("«Cada día vuelve a»: para lo que haces todos los días. Al empezar el día la cantidad vuelve sola a ese número; lo que cambies hoy vale solo por hoy.");
+    if (P.stockVence) ayuda.push("«Vence»: el mes del lote que vence primero. Al pasar esa fecha sale agotado en tu página.");
     out.push(h("section", { class: "hoja stock-resumen" },
-      h("p", {}, contados.length ? (contados.length === 1 ? "Llevas la cuenta de 1 producto" : "Llevas la cuenta de " + contados.length + " productos") + " · " +
-        (contados.filter((f) => S.stock.get(f.clave) <= 0).length) + " agotados" : "Todavía no llevas la cuenta de ningún producto."),
-      h("p", { class: "ayuda" }, "Escribe cuántas unidades tienes. Lo que dejes en blanco no tiene límite. En 0 sale agotado en tu página, aunque no lo marques en «Hoy».")));
+      h("p", {}, contados.length ? [contados.length === 1 ? "Llevas la cuenta de 1 producto" : "Llevas la cuenta de " + contados.length + " productos",
+        contados.filter((f) => S.stock.get(f.clave) <= 0).length + " agotados", vencidos ? (vencidos === 1 ? "1 vencido" : vencidos + " vencidos") : ""].filter(Boolean).join(" · ") : "Todavía no llevas la cuenta de ningún producto."),
+      conPrecio ? h("p", { class: "stock-valor" }, "Valor del inventario: " + EU.usd(valor), h("span", { class: "ayuda" }, vencidos ? " · a precio de venta, sin lo vencido" : " · a precio de venta")) : null,
+      ...ayuda.map((t) => h("p", { class: "ayuda" }, t)),
+      contados.length ? h("div", { class: "acciones" }, h("button", { class: "btn btn-sec btn-chico", type: "button", onclick: descargarInventario }, "Descargar inventario (Excel)")) : null));
     listasStock().forEach((def) => {
       const deLista = filas.filter((f) => f.def === def);
       if (!deLista.length) return;
@@ -1221,6 +1391,19 @@
           h("span", { class: "chip-estado " + (n <= 0 ? "rojo" : "ambar") }, n <= 0 ? "Agotado" : n === 1 ? "Queda 1" : "Quedan " + n));
       })),
       bajos.length > 6 ? h("p", { class: "ayuda" }, "Y " + (bajos.length - 6) + " más.") : null);
+  }
+  // Farmacia: lo vencido (que todavía tiene unidades) y lo que vence en los próximos días
+  function resumenVencimientosHoy() {
+    if (!S.P || !S.P.stockVence || !S.stock || !S.stock.size) return null;
+    const lista = filasStock().map((f) => ({ f, ven: S.stock.get(f.clave) > 0 ? estadoVence(f.clave) : null })).filter((x) => x.ven).sort((a, b) => a.ven.dias - b.ven.dias);
+    if (!lista.length) return null;
+    return h("section", { class: "hoja" },
+      h("div", { class: "hoja-fila" }, h("h2", {}, "Por vencer"), h("button", { class: "btn btn-sec btn-chico", type: "button", onclick: () => irA("stock") }, "Ver el stock")),
+      h("ul", { class: "agenda-mini" }, lista.slice(0, 6).map(({ f, ven }) =>
+        h("li", {}, h("span", { class: "agenda-mini-txt" }, h("span", { "data-no-traducir": "" }, f.nombre + (f.sub ? " · " + f.sub : ""))), h("span", {}),
+          h("span", { class: "chip-estado " + ven.tono }, ven.txt)))),
+      lista.length > 6 ? h("p", { class: "ayuda" }, "Y " + (lista.length - 6) + " más.") : null,
+      lista.some((x) => x.ven.dias < 0) ? h("p", { class: "ayuda" }, "Lo vencido no se vende en tu página: sale agotado. Sácalo del estante y pon en 0 lo que ya no tienes.") : null);
   }
 
   /* ---------- Primeros pasos ----------

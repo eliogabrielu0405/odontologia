@@ -393,7 +393,7 @@ html { scroll-behavior: smooth; }
         <details><summary>¿Cobran comisión por cada pedido?</summary><p>No. Pagas tu plan y los pedidos llegan directo a tu WhatsApp, sin intermediarios.</p></details>
         <details><summary>¿Puedo cambiar de plantilla?</summary><p>Con Premium, cuando quieras, y el menú de cada plantilla queda guardado por si vuelves a ella. Con Básico usas la que elegiste; si quieres otra, escríbenos.</p></details>
         <details><summary>¿Puedo tener varias páginas?</summary><p>Con Premium tienes <span data-max>2</span> incluidas y puedes sumar más por <span data-extra>$10</span> al mes cada una: una por sucursal, marca o línea de productos, cada una con su enlace y su plantilla.</p></details>
-        <details><summary>¿Sirve para bodegones, barberías, consultorios y tiendas de ropa?</summary><p>Sí. Hay plantillas para comida, bodegones, licorerías, boutiques, barberías, consultorios odontológicos y alquiler de lavadoras. Las de citas apartan la hora sola y la ves en tu panel.</p></details>
+        <details><summary>¿Sirve para farmacias, panaderías, bodegones, barberías y tiendas de ropa?</summary><p>Sí. Hay plantillas para comida, panaderías (con tortas por encargo), bodegones, farmacias, licorerías, boutiques, barberías, consultorios odontológicos y alquiler de lavadoras. Las de citas apartan la hora sola y la ves en tu panel.</p></details>
         <details><summary>¿Puedo llevar el inventario?</summary><p>Sí. En tu panel pones cuántas unidades tienes de cada producto (o de cada talla). Cada pedido las descuenta y lo que se acaba sale agotado.</p></details>
         <details><summary>¿En qué países funciona?</summary><p>En Venezuela, Colombia, Panamá, Ecuador, El Salvador, Chile, Argentina, España y Estados Unidos. Tu página trabaja con la moneda y el código de teléfono de tu país; en Venezuela, también con los precios en bolívares a la tasa del BCV.</p></details>
         <details><summary>¿Puedo usar mi propio dominio?</summary><p>Sí. Si tienes o compras un dominio (por ejemplo minegocio.com), escríbenos y tu página se ve ahí.</p></details>
@@ -440,6 +440,8 @@ html { scroll-behavior: smooth; }
 <script src="/t/barberia/datos.js"></script>
 <script src="/t/lavadoras/datos.js"></script>
 <script src="/t/bodegon/datos.js"></script>
+<script src="/t/farmacia/datos.js"></script>
+<script src="/t/panaderia/datos.js"></script>
 <script>
 /* Si la dirección trae un negocio (?n=usuario, un subdominio o un dominio propio), se abre su página.
    Si no, se muestra la portada de Tiendo. */
@@ -484,7 +486,7 @@ html { scroll-behavior: smooth; }
   var filtro = id.slug ? "slug=eq." + encodeURIComponent(id.slug) : "dominio=eq." + encodeURIComponent(id.dominio);
   // Trae lo mismo que la plantilla (marca y stock), así la plantilla no lo vuelve a pedir
   function pedir(completo) {
-    return fetch(base + "/rest/v1/eu_sitios?select=id,slug,nombre,plantilla,contenido,actualizado" + (completo ? ",con_marca,eu_stock(clave,cantidad)" : "") + "&estado=eq.activo&limit=1&" + filtro, {
+    return fetch(base + "/rest/v1/eu_sitios?select=id,slug,nombre,plantilla,contenido,actualizado" + (completo ? ",con_marca,eu_stock(clave,cantidad,diario,dia,vence)" : "") + "&estado=eq.activo&limit=1&" + filtro, {
       headers: { apikey: C.supabaseKey, Authorization: "Bearer " + C.supabaseKey }, cache: "no-store",
     });
   }

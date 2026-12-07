@@ -410,6 +410,16 @@ dialog.modal::backdrop { background: rgba(25, 32, 43, .5); }
 .stock-guardado.ok { color: #1E7A4C; }
 .stock-guardado.mal { color: var(--rojo); }
 .stock-resumen p:first-child { font-weight: 700; margin: 0 0 4px; }
+/* Inventario: «Cada día vuelve a» (panadería) y «Vence» (farmacia) debajo de cada producto */
+.stock-fila.con-extra { flex-wrap: wrap; row-gap: 8px; }
+.stock-extra { flex: 1 0 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; font-size: 14px; color: var(--suave); }
+.stock-mini { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; }
+.stock-mini .stock-chico { width: 72px; min-height: 38px; padding: 6px; }
+.stock-mini select.entrada { width: auto; min-height: 38px; padding: 6px 30px 6px 10px; font-size: 15px; background-position: right 8px center; background-size: 16px; }
+.stock-mini select.entrada:disabled { opacity: .55; }
+.stock-nota { font-size: 13px; }
+.stock-valor { font-weight: 700; margin: 0 0 6px; font-variant-numeric: tabular-nums; }
+.stock-resumen .acciones { margin-top: 10px; }
 /* Admin: ¿de dónde vienen los registros? */
 .campanas { margin-top: 18px; }
 .campanas h3 { margin: 0 0 8px; font-size: 16px; }

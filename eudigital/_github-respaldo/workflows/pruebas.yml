@@ -1,5 +1,5 @@
 # Pruebas automáticas: cada vez que se sube un cambio a main (o se abre un pull request), GitHub abre
-# las 10 plantillas, el panel, el admin, el registro y la portada en un Chrome de verdad y revisa que
+# todas las plantillas, el panel, el admin, el registro y la portada en un Chrome de verdad y revisa que
 # todo funcione: pedidos, stock, citas, reportes con sus descargas, avisos, tasa del BCV, etc.
 # No tocan la base real: Supabase y la tasa del BCV se simulan dentro de cada prueba.
 # Si algo se rompe, la ejecución sale en rojo en la pestaña Actions y GitHub te avisa por correo.

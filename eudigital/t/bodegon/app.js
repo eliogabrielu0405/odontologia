@@ -407,9 +407,11 @@ EU.alListo(function (sitio) {
     if (hoja.hidden) return;
     hoja.hidden = true; velo.hidden = true;
     if ($("#hoja").hidden && $("#hoja-tam").hidden) { document.body.style.overflow = ""; if (abiertaCon && abiertaCon.focus) abiertaCon.focus({ preventScroll: true }); abiertaCon = null; }
-    if (!desdeAtras) { try { if (history.state && history.state.euHoja === hoja.id) history.back(); } catch (_) { /* nada */ } }
+    if (!desdeAtras) { try { if (history.state && history.state.euHoja === hoja.id) { propios++; history.back(); } } catch (_) { /* nada */ } }
   }
+  let propios = 0; // los «atrás» que hace la página al cerrar con el botón: no deben cerrar la otra hoja
   addEventListener("popstate", () => {
+    if (propios > 0) { propios--; return; }
     if (!$("#hoja-tam").hidden) cerrar($("#hoja-tam"), $("#velo-tam"), true);
     else if (!$("#hoja").hidden) cerrar($("#hoja"), $("#velo"), true);
   });

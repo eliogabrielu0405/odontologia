@@ -126,8 +126,9 @@ window.EU_CATALOGOS = {
     idiomas: { mostrar: true },
     // Promociones: un descuento para todos (sin código) y cupones con código
     promos: { auto: { activa: false, tipo: "porcentaje", valor: 10, minimo: 0, hasta: "" }, cupones: [] },
-    // Stock (las cantidades van en la tabla eu_stock): descontar con cada pedido y desde cuántas unidades se ve «Quedan 3»
-    stock: { descontar: true, aviso: 5 },
+    // Stock (las cantidades van en la tabla eu_stock): descontar con cada pedido, desde cuántas unidades se ve
+    // «Quedan 3» y con cuántos días de anticipación avisa en el panel lo que está por vencer (farmacia)
+    stock: { descontar: true, aviso: 5, avisoVence: 90 },
   };
 
   /* ---------- Países ----------
@@ -285,18 +286,28 @@ window.EU_CATALOGOS = {
   };
 
   /* Textos de ayuda del panel escritos para Venezuela, llevados al país: «en dólares» pasa a «en pesos
-     chilenos», «($)» al símbolo de la moneda y los montos de ejemplo ($20) a montos del país. También
-     sirve con sus traducciones («in dollars» pasa a «in CLP»). */
-  K.textoDelPais = function (t, p) {
+     chilenos», «($)» al símbolo de la moneda, los montos de ejemplo ($20) a montos del país y «récipe» a
+     «receta». También sirve con sus traducciones («in dollars» pasa a «in CLP»).
+     Con { sinDinero: true } (textos que escribe el dueño, ya en su moneda) solo cambian las palabras:
+     «desde $5.000» en Chile se queda así. */
+  const RECIPE = /(\b(?:[Ee]l|[Uu]n|del|al|[Ee]ste|[Ee]se|[Ll]os)\s)?\b([Rr])écipe(s?)(\smédicos?)?\b/g;
+  const FEMENINO = { el: "la", El: "La", un: "una", Un: "Una", del: "de la", al: "a la", este: "esta", Este: "Esta", ese: "esa", Ese: "Esa", los: "las", Los: "Las" };
+  K.textoDelPais = function (t, p, op) {
     p = K.pais(p);
-    if (p.id === "VE" || typeof t !== "string" || !/\$|d[óo]lar|c[ée]dula/i.test(t)) return t;
-    return t
-      .replace(/\bla cédula del paciente\b/g, p.documento === "Cédula" ? "la cédula del paciente" : "el documento de identidad del paciente")
-      .replace(/Precio en \$, ej: \d+(?:[.,]\d+)?/g, "Precio, ej: " + K.montoSimple(K.precioMuestra(12.5, p), p))
-      .replace(/\ben dólares\b/g, "en " + p.monedaNombre)
-      .replace(/\b(in|em) (dollars|dólares|dollari)\b/g, (_, a) => a + " " + p.moneda)
-      .replace(/\(\$\)/g, "(" + p.simbolo + ")")
-      .replace(/\$(\d+(?:[.,]\d+)?)/g, (_, n) => K.dinero(K.precioMuestra(Number(n.replace(",", ".")), p), p, true));
+    const sinDinero = !!(op && op.sinDinero);
+    if (p.id === "VE" || typeof t !== "string" || !(sinDinero ? /c[ée]dula|r[ée]cipe/i : /\$|d[óo]lar|c[ée]dula|r[ée]cipe/i).test(t)) return t;
+    let x = t.replace(/\bla cédula del paciente\b/g, p.documento === "Cédula" ? "la cédula del paciente" : "el documento de identidad del paciente");
+    if (!sinDinero) {
+      x = x
+        .replace(/Precio en \$, ej: \d+(?:[.,]\d+)?/g, "Precio, ej: " + K.montoSimple(K.precioMuestra(12.5, p), p))
+        .replace(/\ben dólares\b/g, "en " + p.monedaNombre)
+        .replace(/\b(in|em) (dollars|dólares|dollari)\b/g, (_, a) => a + " " + p.moneda)
+        .replace(/\(\$\)/g, "(" + p.simbolo + ")")
+        .replace(/\$(\d+(?:[.,]\d+)?)/g, (_, n) => K.dinero(K.precioMuestra(Number(n.replace(",", ".")), p), p, true));
+    }
+    // «Récipe» es la receta médica en Venezuela; en los demás países es «receta» (femenino: «el récipe
+    // médico» pasa a «la receta médica»)
+    return x.replace(RECIPE, (_, art, r, s, med) => (art ? (FEMENINO[art.trim()] || art.trim()) + " " : "") + r + "eceta" + s + (med ? (s ? " médicas" : " médica") : ""));
   };
 
   /* Los datos de muestra de una plantilla, llevados al país del negocio: precios en su moneda, sus
@@ -371,6 +382,8 @@ window.EU_CATALOGOS = {
       .replace(/Pago Móvil, efectivo, Zelle y punto de venta/g, textoPagos)
       .replace(/Dólares o bolívares\.\s*/g, "");
     cambiarTextos(d);
+    // Lo propio de la plantilla: la panadería cambia «arequipe», «pasapalos» y «quesillo» por como se dicen en el país
+    if (plantilla && typeof plantilla.alPais === "function") { try { plantilla.alPais(d, p); } catch (_) { /* quedan como en Venezuela */ } }
     CACHE_PAIS[clave] = d;
     return d;
   };
@@ -399,4 +412,28 @@ window.EU_CATALOGOS = {
     };
     return pasar(contenido, K.defaultsDelPais(plantilla, base, de), K.defaultsDelPais(plantilla, base, a));
   };
+
+  /* ---------- Inventario ----------
+     Cuántas unidades hay hoy de una fila de eu_stock (lo usan la página y el panel). «hoy» es el día del
+     negocio en su zona horaria (AAAA-MM-DD), el mismo que usa la base de datos al registrar un pedido.
+     - diario: lo que vuelve solo cada día (el pan de hoy). Si la cantidad guardada es de otro día, hoy
+       hay «diario» aunque nadie haya pedido todavía.
+     - vence: hasta qué día sirve (farmacia). Lo vencido no se vende: en la página cuenta como 0. */
+  const FECHA_ISO = /^\d{4}-\d{2}-\d{2}/;
+  const enteroStock = (x) => Math.max(0, Math.floor(Number(x) || 0));
+  K.cantidadDeHoy = function (f, hoy) {
+    if (!f) return 0;
+    if (f.diario != null && f.diario !== "" && !(String(f.dia || "").slice(0, 10) >= hoy)) return enteroStock(f.diario);
+    return enteroStock(f.cantidad);
+  };
+  K.vencido = (vence, hoy) => FECHA_ISO.test(String(vence || "")) && String(vence).slice(0, 10) < hoy;
+  K.stockDeHoy = (f, hoy) => (f && K.vencido(f.vence, hoy) ? 0 : K.cantidadDeHoy(f, hoy));
+  // Días que le faltan para vencer (0 = vence hoy, negativo = ya venció); null si no tiene fecha
+  K.diasParaVencer = function (vence, hoy) {
+    if (!FECHA_ISO.test(String(vence || "")) || !FECHA_ISO.test(String(hoy || ""))) return null;
+    const utc = (s) => Date.UTC(Number(s.slice(0, 4)), Number(s.slice(5, 7)) - 1, Number(s.slice(8, 10)));
+    return Math.round((utc(String(vence)) - utc(String(hoy))) / 86400000);
+  };
+  // El último día del mes (mes de 1 a 12): los envases dicen «VENCE 08/2027» y sirven hasta el 31 de agosto
+  K.finDeMes = (anio, mes) => new Date(Date.UTC(Number(anio), Number(mes), 0)).toISOString().slice(0, 10);
 })(window.EU_CATALOGOS);
