@@ -55,6 +55,14 @@ Archivos: `web/manifest.webmanifest`, `web/sw.js`, `web/js/pwa.js` y `web/icons/
 
 Inicio con “Primeros pasos”, agenda por día o semana con recordatorios por WhatsApp, pacientes (cada uno con su **N.º de historia clínica**, que se asigna solo, se puede editar y sirve para buscar: “12”, “0012” o “HC 12”), ficha del paciente (con **representante** para menores de 18 años y cédula opcional para menores de 9, **motivo de consulta**, **anamnesis** con antecedentes personales, familiares y hábitos, información, **foto de perfil**, **odontograma** interactivo con dentición permanente y **temporal** (cuadrantes 5 a 8), piezas **sanas** en verde, **restauración defectuosa** (cara azul con borde rojo), **sellante de fosas y fisuras** (S azul) y botón para borrar (cada hallazgo trae su tratamiento y precio del catálogo, se suman y pasan a un presupuesto con un botón; cada hallazgo se marca como **hecho** y se pinta de azul, con el **avance del tratamiento** y lo que falta por hacer, y queda anotado en la historia clínica), historia clínica con **récipe médico** (plantillas, aviso de alergias, COV y MPPS, impresión y envío por WhatsApp), **fotos clínicas** de caries, fracturas o del antes y después con pieza dental y nota, **consentimiento informado** con texto editable y **firma digitalizada** del paciente o su representante, cuenta corriente, citas y cobros), presupuestos y recibos con impresión, **tratamientos automáticos** (el catálogo con los más comunes se carga solo la primera vez, sin precio, y los precios se ponen todos en una pantalla o escribiéndolos en el odontograma), reportes, equipo, actividad, configuración y respaldo.
 
+### Tasa del dólar (BCV)
+
+- Arriba se ve siempre la tasa del día. Tocándola se abre la tasa oficial con su fecha valor y cuánto cambió, una calculadora de $ a Bs. y el interruptor **Tasa automática del BCV** (también en Configuración). Apagado, el titular escribe su propia tasa.
+- El servidor busca la tasa oficial cada 30 minutos y guarda la historia desde 2023. Si la fuente falla se sigue usando la última tasa, y si pasa más de un día sin actualizarse la app lo avisa.
+- La tasa que rige un día es la de fecha valor de ese día: la que el BCV publica por adelantado (la del próximo día hábil) se muestra como “próxima” y se usa desde su fecha.
+- Los cobros se registran en Bs. o en $ (pago móvil, transferencia, punto y efectivo en Bs. proponen bolívares; Zelle, efectivo en $, tarjeta de crédito y Binance, dólares; la moneda se puede cambiar a mano). Cada cobro guarda la tasa del **día del pago**, también si se registra con fecha pasada, y lo que se pagó en la otra moneda. “Cobrar todo el saldo” deja la deuda exactamente en cero.
+- Recibos, presupuestos y saldos muestran la equivalencia en la otra moneda.
+
 La interfaz se adapta al celular y al modo claro u oscuro del dispositivo.
 
 ## Cómo está hecho
@@ -75,6 +83,7 @@ web/js/logo.js          Logo de Sonrisas en vector (en modo oscuro las letras va
 web/js/data.js          Datos de la clínica: carga, guardado en segundo plano y tiempo real
 web/js/play.js          Pagos con Google Play en la app de Play Store
 web/js/referrals.js     Programa de referidos (consultorio y administrador)
+web/js/rates.js         Tasa del dólar (BCV automática o manual) y conversión de montos
 web/referidos/          Página privada de cada referidor
 web/js/account.js       Sesión, registro, invitaciones, perfil, equipo, Mi suscripción y métodos de pago
 web/js/photos.js        Fotos de pacientes: subir, mostrar con enlaces temporales y borrar

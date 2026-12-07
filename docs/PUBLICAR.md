@@ -16,7 +16,7 @@ Están escritos para hacerlos con Claude en una sesión que tenga conectada la c
 
 ## 2. Crear la base de datos
 
-Aplicar en orden las migraciones de `supabase/migrations/` (`20261108000000_sonrisas.sql`, `20261108010000_endurecer_funciones.sql`, `20261109000000_fotos_pacientes.sql`, `20261109010000_sugerencias.sql`, `20261112000000_plan_anual.sql`, `20261113000000_precios_publicos.sql`, `20261124000000_metodos_pago_y_play.sql`, `20261128000000_sync_numeracion_auditoria.sql`, `20261202000000_referidos.sql`). Crean:
+Aplicar en orden las migraciones de `supabase/migrations/` (`20261108000000_sonrisas.sql`, `20261108010000_endurecer_funciones.sql`, `20261109000000_fotos_pacientes.sql`, `20261109010000_sugerencias.sql`, `20261112000000_plan_anual.sql`, `20261113000000_precios_publicos.sql`, `20261124000000_metodos_pago_y_play.sql`, `20261128000000_sync_numeracion_auditoria.sql`, `20261202000000_referidos.sql`, `20261206000000_tasa_bcv.sql`, `20261206010000_tasa_bcv_por_fecha.sql`). Crean:
 
 | Tabla | Para qué sirve |
 |-------|----------------|
@@ -34,6 +34,7 @@ Aplicar en orden las migraciones de `supabase/migrations/` (`20261108000000_sonr
 | `referrers` / `referral_commissions` | Programa de referidos: influencers y consultorios que recomiendan, y la comisión que genera cada pago aprobado de un consultorio referido |
 | `play_purchases` | Compras de Google Play verificadas por la función del servidor (a qué clínica pertenece cada una y hasta cuándo vale) |
 | `suggestions` | Sugerencias de las clínicas para mejorar la app y las respuestas del administrador |
+| `exchange_rates` | Tasa oficial del BCV por fecha valor (desde 2023). La llena el servidor cada 30 minutos (tarea `sonrisas-tasa-bcv` de `pg_cron`, que lee `ve.dolarapi.com` con la extensión `http`); la app la lee con `bcv_rate()` |
 
 Además crean los buckets privados `comprobantes` y `pacientes` (fotos de pacientes), todas las reglas de seguridad por filas y las funciones `my_context`, `approve_payment`, `reject_payment`, `update_my_clinic`, `update_my_profile` y `update_member`.
 

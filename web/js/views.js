@@ -230,36 +230,92 @@
   const openPaymentModal = (preset = {}, after) => {
     const patientBudgets = (pid) => DB.all('budgets').filter((b) => b.patientId === pid && b.status !== 'rechazado');
     if (!DB.all('patients').length) { toast('Primero registra un paciente.', 'err'); return; }
+    // Con tasa del dólar se puede cobrar en cualquiera de las dos monedas; el saldo se lleva en la moneda de la clínica.
+    // Se usa la tasa que regía en la fecha del cobro (un pago de hace días se convierte con la tasa de ese día).
+    const now = window.Rates ? Rates.current() : null;
+    const base = window.Rates ? Rates.base() : 'USD';
+    const curFor = (method) => (Rates.BS_METHODS.includes(method) ? 'VES' : 'USD');
+    let r = now;
+    let rOld = false; // la fecha es más vieja que la historia guardada: se usa la tasa de hoy
+    const rateFor = (day) => { const x = Rates.on(day); rOld = !x; return x || now; };
+    let cur = now ? curFor('Pago móvil') : base;
+    let curTouched = false;
+    let payAll = null; // { value, balance, rate }: se cobró el saldo completo con el botón
     openModal({
       title: 'Registrar cobro',
       body: `<div class="form-grid">
         <label class="field full"><span>Paciente <span class="req">*</span></span><select name="patientId" required><option value="">Elige un paciente</option>${options(sortedPatients(), preset.patientId, fullName)}</select></label>
         <label class="field full">Presupuesto asociado<select name="budgetId"></select></label>
-        <label class="field"><span>Monto <span class="req">*</span></span><input type="number" name="amount" min="0.01" step="0.01" inputmode="decimal" required></label>
-        <label class="field"><span>Fecha <span class="req">*</span></span><input type="date" name="date" required value="${isoDate()}"></label>
         <label class="field">Método de pago<select name="method">${options(DB.PAYMENT_METHODS.map((m) => ({ id: m })), 'Pago móvil', (x) => x.id)}</select></label>
+        <label class="field"><span>Fecha <span class="req">*</span></span><input type="date" name="date" required value="${isoDate()}"></label>
+        ${now ? `<div class="field full"><span>Moneda en que paga</span><div class="seg seg-full" role="group" aria-label="Moneda en que paga">${['USD', 'VES'].map((c) => `<button type="button" data-cur="${c}">${c === 'VES' ? 'Bolívares (Bs.)' : 'Dólares ($)'}</button>`).join('')}</div></div>` : ''}
+        <label class="field"><span data-amount-label>Monto <span class="req">*</span></span><input type="number" name="amount" min="0.01" step="0.01" inputmode="decimal" required></label>
         <label class="field">Referencia<input name="reference" placeholder="Opcional"></label>
+        ${now ? '<p class="pay-equiv full" data-pay-equiv aria-live="polite"></p>' : ''}
         <label class="field full">Concepto<input name="concept" placeholder="Abono, cuota, pago total…"></label>
       </div>`,
       submitLabel: 'Registrar cobro',
       onMount: (form) => {
+        const balanceOf = () => (form.patientId.value ? DB.patientBalance(form.patientId.value).balance : 0);
+        const inCur = (amount) => (cur === base ? U.cents(amount) : Rates.toOther(amount, r.rate));
+        const paint = () => {
+          form.querySelector('[data-amount-label]').innerHTML = `Monto${r ? ` en ${cur === 'VES' ? 'Bs.' : '$'}` : ''} <span class="req">*</span>`;
+          const balance = balanceOf();
+          form.amount.placeholder = balance > 0 ? `Saldo pendiente: ${money(inCur(balance), cur)}` : '';
+          if (!r) return;
+          form.querySelectorAll('[data-cur]').forEach((btn) => { btn.classList.toggle('active', btn.dataset.cur === cur); btn.setAttribute('aria-pressed', String(btn.dataset.cur === cur)); });
+          const typed = Number(form.amount.value) || 0;
+          const parts = [];
+          if (typed > 0) parts.push(`Equivale a <strong>${cur === base ? money(Rates.toOther(typed, r.rate), Rates.other()) : money(Rates.fromOther(typed, r.rate), base)}</strong>`);
+          parts.push(`${esc(Rates.label(r.mode))} Bs. ${Rates.fmtRate(r.rate, 4)}${r.date ? ` (${fmtDate(r.date)})` : ''}`);
+          if (rOld) parts.push('no hay tasa guardada de esa fecha: se usa la de hoy');
+          form.querySelector('[data-pay-equiv]').innerHTML = `${parts.join(' · ')}${balance > 0 ? ` · <button type="button" class="link-btn" data-pay-all>Cobrar todo el saldo (${money(inCur(balance), cur)})</button>` : ''}`;
+        };
+        const setPayAll = () => {
+          const balance = balanceOf();
+          form.amount.value = inCur(balance).toFixed(2);
+          payAll = { value: form.amount.value, balance: U.cents(balance), rate: r ? r.rate : 0 };
+        };
         const fill = () => {
+          payAll = null;
           const pid = form.patientId.value;
           const list = pid ? patientBudgets(pid) : [];
           form.budgetId.innerHTML = '<option value="">Sin presupuesto (abono a cuenta)</option>' + list.map((b) => `<option value="${b.id}" ${preset.budgetId === b.id ? 'selected' : ''}>#${b.number} · ${money(DB.budgetTotal(b))} · ${DB.BUDGET_STATUS[b.status]}</option>`).join('');
-          const balance = pid ? DB.patientBalance(pid).balance : 0;
-          form.amount.placeholder = balance > 0 ? `Saldo pendiente: ${money(balance)}` : '';
+          paint();
         };
         form.patientId.addEventListener('change', fill);
+        form.amount.addEventListener('input', paint);
+        form.date.addEventListener('change', () => {
+          if (!now) return;
+          r = rateFor(form.date.value);
+          // Si estaba puesto "todo el saldo", se recalcula con la tasa de esa fecha.
+          if (payAll && form.amount.value === payAll.value && payAll.rate !== r.rate) setPayAll();
+          paint();
+        });
+        // Pago móvil, transferencia, punto o efectivo en Bs. se proponen en bolívares (si no se eligió la moneda a mano).
+        form.method.addEventListener('change', () => { if (r && !curTouched && curFor(form.method.value) !== cur) { cur = curFor(form.method.value); form.amount.value = ''; paint(); } });
+        form.addEventListener('click', (e) => {
+          const btn = e.target.closest('[data-cur]');
+          if (btn) { if (btn.dataset.cur !== cur) { cur = btn.dataset.cur; form.amount.value = ''; } curTouched = true; paint(); form.amount.focus(); return; }
+          if (e.target.closest('[data-pay-all]')) { setPayAll(); paint(); }
+        });
         fill();
       },
-      onSubmit: async (data) => {
-        const amount = U.cents(data.amount);
-        if (!(amount > 0)) { toast('Escribe un monto mayor a cero.', 'err'); return false; }
+      onSubmit: async (data, form) => {
+        const typed = U.cents(data.amount);
+        if (!(typed > 0)) { toast('Escribe un monto mayor a cero.', 'err'); return false; }
+        let amount = typed;
+        const extra = {};
+        if (now) r = rateFor(data.date); // por si la fecha cambió sin avisar
+        if (r) Object.assign(extra, { rate: r.rate, rateDate: r.date || isoDate(), rateMode: r.mode });
+        if (r && cur !== base) { amount = Rates.fromOther(typed, r.rate); Object.assign(extra, { paidCurrency: cur, paidAmount: typed }); }
+        // "Cobrar todo el saldo" deja el saldo exacto en cero aunque la conversión redondee.
+        if (payAll && form.amount.value === payAll.value && payAll.rate === r.rate && cur !== base) amount = payAll.balance;
+        if (!(amount > 0)) { toast('El monto es demasiado pequeño.', 'err'); return false; }
         const b = data.budgetId ? DB.get('budgets', data.budgetId) : null;
-        const record = { ...data, amount, concept: data.concept || (b ? `Pago presupuesto #${b.number}` : 'Abono a cuenta'), receipt: await DB.reserveReceipt() };
+        const record = { ...data, amount, ...extra, concept: data.concept || (b ? `Pago presupuesto #${b.number}` : 'Abono a cuenta'), receipt: await DB.reserveReceipt() };
         const p = patientById(record.patientId);
-        DB.insert('payments', record, `Cobro de ${money(amount)} a ${fullName(p)}`);
+        DB.insert('payments', record, `Cobro de ${extra.paidCurrency ? `${money(typed, cur)} (${money(amount)})` : money(amount)} a ${fullName(p)}`);
         toast(`Cobro registrado · recibo ${record.receipt}`);
         if (after) after();
         return undefined;
@@ -356,6 +412,7 @@
     + 'table{width:100%;border-collapse:collapse}th,td{padding:9px;border-bottom:1px solid #dce6e4;text-align:left}th{background:#f5f8f8;font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:#5d7370}'
     + '.num{text-align:right}.doc-total{text-align:right;display:grid;gap:4px;justify-items:end}.doc-total strong{font-size:22px;color:#0f766e}'
     + '.rx-cols{display:grid;grid-template-columns:1fr 1fr;gap:20px}.rx-cols section{border:1px solid #dce6e4;border-radius:12px;padding:14px 16px}.rx-title{margin:0 0 8px;font-size:18px;color:#0f766e}.rx-list{margin:0;padding-left:20px;display:grid;gap:10px}.rx-list strong,.rx-list span{display:block}.rx-list span{color:#3c4f4c}.rx-extra{margin:12px 0 0;padding-top:10px;border-top:1px dashed #dce6e4;white-space:pre-wrap}.rx-sign{margin-top:36px}.rx-line{width:260px;border-bottom:1px solid #10201e;height:40px}@media (max-width:560px){.rx-cols{grid-template-columns:1fr}}'
+    + '.doc-equiv{margin:0;color:#3c4f4c;font-size:13.5px}.doc-total+.doc-equiv{text-align:right}'
     + '.doc-amount{font-size:34px;font-weight:800;color:#0f766e}.doc-foot{color:#5d7370;font-size:12.5px;margin:0}p{margin:0}.table-wrap{overflow:visible}@media print{body{padding:0}}';
 
   const clinicLine = (s) => [s.address, s.phone, s.email, s.rif ? `RIF ${s.rif}` : ''].filter(Boolean).map(esc).join(' · ');
@@ -371,6 +428,11 @@
       ${b.items.map((it) => `<tr><td>${esc(it.description)}</td><td>${esc(it.tooth || '—')}</td><td class="num">${it.qty}</td><td class="num">${money(it.price)}</td><td class="num">${money(it.qty * it.price)}</td></tr>`).join('')}
       </tbody></table></div>
       <div class="doc-total"><span>Subtotal: ${money(subtotal)}</span>${b.discount ? `<span>Descuento ${b.discount}%: −${money((subtotal * b.discount) / 100)}</span>` : ''}<strong>Total: ${money(DB.budgetTotal(b))}</strong></div>
+      ${(() => {
+        const r = window.Rates ? Rates.current() : null;
+        if (!r) return '';
+        return `<p class="doc-equiv">Equivale a <strong>${esc(Rates.equiv(DB.budgetTotal(b), r.rate))}</strong> · ${esc(Rates.rateLine(r))}.${Rates.base() === 'USD' ? ' Si paga en bolívares, se calcula con la tasa del día del pago.' : ''}</p>`;
+      })()}
       ${b.notes ? `<p><strong>Observaciones:</strong> ${esc(b.notes)}</p>` : ''}
       <p class="doc-foot">Presupuesto válido por 30 días. ${esc(s.receiptFooter)}</p>`;
   };
@@ -383,7 +445,8 @@
       <p>${p && isMinor(p) && repName(p)
         ? `Recibimos de <strong>${esc(repName(p))}</strong>${p.repDni ? ` (C.I. ${esc(p.repDni)})` : ''}, en representación de <strong>${esc(fullName(p))}</strong> (${esc(idLine(p))}), la cantidad de:`
         : `Recibimos de <strong>${esc(fullName(p))}</strong>${p ? ` (${esc(idLine(p))})` : ''} la cantidad de:`}</p>
-      <div class="doc-amount">${money(pay.amount)}</div>
+      <div class="doc-amount">${pay.paidCurrency ? money(pay.paidAmount, pay.paidCurrency) : money(pay.amount)}</div>
+      ${pay.rate ? `<p class="doc-equiv">Equivale a <strong>${pay.paidCurrency ? money(pay.amount) : esc(Rates.equiv(pay.amount, pay.rate))}</strong> · ${esc(Rates.rateLine({ rate: pay.rate, date: pay.rateDate, mode: pay.rateMode }))}</p>` : ''}
       <dl class="doc-meta"><dt>Concepto</dt><dd>${esc(pay.concept)}</dd><dt>Método</dt><dd>${esc(pay.method)}${pay.reference ? ` · ref. ${esc(pay.reference)}` : ''}</dd></dl>
       <p class="doc-foot">${esc(s.receiptFooter)}</p>`;
   };
@@ -508,6 +571,9 @@
       },
     });
   };
+
+  /** Monto de un cobro en las listas: en la moneda de la clínica y, debajo, lo que se pagó en la otra moneda. */
+  const payAmount = (x) => `${money(x.amount)}${x.paidCurrency ? `<small class="paid-in">${money(x.paidAmount, x.paidCurrency)}</small>` : ''}`;
 
   const showDocument = (title, filename, inner) => {
     const standalone = `<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)}</title><style>${DOC_CSS}</style></head><body><div class="doc">${inner}</div></body></html>`;
@@ -940,7 +1006,7 @@
         <button type="button" class="avatar lg avatar-edit" data-avatar${photoAttr(p.photo)} title="${p.photo ? 'Cambiar foto de perfil' : 'Agregar foto de perfil'}" aria-label="${p.photo ? 'Cambiar foto de perfil' : 'Agregar foto de perfil'}"><span>${esc(initials(p.firstName, p.lastName))}</span><i class="avatar-cam" aria-hidden="true">${icon('camera')}</i></button>
         <div class="grow"><h1>${esc(fullName(p))}</h1><div class="muted">${p.record ? `<span class="record-tag">${esc(recordLabel(p))}</span> ` : ''}${p.dni ? `C.I. ${esc(p.dni)}` : 'Sin cédula'}${p.birthDate ? ` · ${ageFrom(p.birthDate)} años` : ''} · ${esc(p.insurance || 'Particular')}${contactPhone(p) ? ` · <a href="${esc(U.waLink(contactPhone(p)))}" target="_blank" rel="noopener">${esc(contactPhone(p))}</a>` : ''}</div>
           ${isMinor(p) && repName(p) ? `<div class="rep-line">${icon('users')}Representante: <strong>${esc(repName(p))}</strong>${p.repRelation ? ` (${esc(p.repRelation.toLowerCase())})` : ''}${p.repDni ? ` · C.I. ${esc(p.repDni)}` : ''}</div>` : ''}</div>
-        <div class="balance-box ${balance > 0 ? 'balance-debt' : 'balance-ok'}"><small>Saldo</small><strong>${balance > 0 ? money(balance) : 'Al día'}</strong></div>
+        <div class="balance-box ${balance > 0 ? 'balance-debt' : 'balance-ok'}"><small>Saldo</small><strong>${balance > 0 ? money(balance) : 'Al día'}</strong>${balance > 0 && window.Rates && Rates.equiv(balance) ? `<small class="balance-equiv">≈ ${esc(Rates.equiv(balance))}</small>` : ''}</div>
       </div>
       ${alerts.length ? `<div class="banner banner-warn">${icon('alert')}<div class="grow"><strong>Alertas médicas:</strong> ${alerts.join(' · ')}</div></div>` : ''}
       <div class="tabs" role="tablist">${PATIENT_TABS.map(([k, l]) => `<button role="tab" aria-selected="${k === tab}" data-tab="${k}" class="${k === tab ? 'active' : ''}">${l}</button>`).join('')}</div>`;
@@ -1019,7 +1085,7 @@
             </tbody></table></div></div>
             <div class="card"><div class="card-head"><h3>Cobros</h3><button class="btn btn-primary btn-sm" data-new-pay>${icon('plus')}Registrar cobro</button></div>
             <div class="table-wrap"><table><thead><tr><th>Recibo</th><th>Fecha</th><th>Concepto</th><th>Método</th><th class="num">Monto</th><th><span class="sr-only">Acciones</span></th></tr></thead><tbody>
-            ${list.map((x) => `<tr><td>${esc(x.receipt)}</td><td>${fmtDate(x.date)}</td><td>${esc(x.concept)}</td><td>${esc(x.method)}</td><td class="num money">${money(x.amount)}</td><td><div class="act"><button data-show-r="${x.id}" title="Ver recibo" aria-label="Ver recibo">${icon('eye')}</button></div></td></tr>`).join('') || '<tr><td colspan="6" class="empty">Sin cobros registrados.</td></tr>'}
+            ${list.map((x) => `<tr><td>${esc(x.receipt)}</td><td>${fmtDate(x.date)}</td><td>${esc(x.concept)}</td><td>${esc(x.method)}</td><td class="num money">${payAmount(x)}</td><td><div class="act"><button data-show-r="${x.id}" title="Ver recibo" aria-label="Ver recibo">${icon('eye')}</button></div></td></tr>`).join('') || '<tr><td colspan="6" class="empty">Sin cobros registrados.</td></tr>'}
             </tbody></table></div></div>`;
         }
         default:
@@ -1560,7 +1626,7 @@
     const render = () => {
       current = DB.all('payments').filter((x) => x.date >= from && x.date <= to && (!method || x.method === method)).sort((a, b) => b.date.localeCompare(a.date));
       el.querySelector('[data-total]').textContent = money(current.reduce((s, x) => s + Number(x.amount), 0));
-      el.querySelector('[data-body]').innerHTML = current.map((x) => `<tr><td>${fmtDate(x.date)}</td><td>${patientCell(patientById(x.patientId))}</td><td>${esc(x.concept)}</td><td><span class="badge b-muted">${esc(x.method)}</span>${x.reference ? `<br><small class="muted">ref. ${esc(x.reference)}</small>` : ''}</td><td class="num money">${money(x.amount)}</td><td class="muted">${esc(x.receipt)}</td>
+      el.querySelector('[data-body]').innerHTML = current.map((x) => `<tr><td>${fmtDate(x.date)}</td><td>${patientCell(patientById(x.patientId))}</td><td>${esc(x.concept)}</td><td><span class="badge b-muted">${esc(x.method)}</span>${x.reference ? `<br><small class="muted">ref. ${esc(x.reference)}</small>` : ''}</td><td class="num money">${payAmount(x)}</td><td class="muted">${esc(x.receipt)}</td>
         <td><div class="act"><button title="Ver recibo" aria-label="Ver recibo" data-show="${x.id}">${icon('eye')}</button>${can('delete') ? `<button class="del" title="Anular" aria-label="Anular cobro" data-del="${x.id}">${icon('trash')}</button>` : ''}</div></td></tr>`).join('') || '<tr><td colspan="7" class="empty">No hay cobros en el período elegido.</td></tr>';
     };
     el.innerHTML = `${pageHead('Cobros', 'Pagos de tus pacientes y sus recibos', `<button class="btn" data-csv>${icon('download')}CSV</button><button class="btn btn-primary" data-new>${icon('plus')}Registrar cobro</button>`)}
@@ -1719,6 +1785,12 @@
           <label class="field">Moneda de tus precios<select name="currency"><option value="USD" ${s.currency === 'USD' ? 'selected' : ''}>Dólares ($)</option><option value="VES" ${s.currency === 'VES' ? 'selected' : ''}>Bolívares (Bs.)</option></select></label>
           <label class="field">Pie de recibos y presupuestos<input name="receiptFooter" value="${esc(s.receiptFooter)}"></label>
         </div>
+        <div class="card-head bordered"><h3>Tasa del dólar</h3><span class="muted small">Para cobrar en bolívares y mostrar equivalencias</span></div>
+        <div class="card-body stack" data-bcv-box>
+          ${Rates.switchHTML(Rates.isAuto())}
+          ${Rates.manualHTML(s.bcvManualRate, Rates.isAuto())}
+          <p class="hint no-margin">${(() => { const r = Rates.current(); return r ? `En uso: ${esc(Rates.rateLine(r))}.` : 'Todavía no hay tasa cargada.'; })()}</p>
+        </div>
         <div class="card-head bordered"><h3>Consentimiento informado</h3><button type="button" class="btn btn-sm" data-consent-default>Usar el texto sugerido</button></div>
         <div class="card-body">
           <label class="field">Texto que firma el paciente o su representante<textarea name="consentText" rows="12" data-consent-text>${esc(s.consentText || DEFAULT_CONSENT)}</textarea>
@@ -1732,6 +1804,7 @@
         <div class="zone zone-warn">${icon('upload')}<div class="grow"><h4>Restaurar desde un respaldo</h4><p>Reemplaza los datos actuales de la clínica por los del archivo.</p></div><label class="btn">${icon('upload')}Elegir archivo<input type="file" accept="application/json,.json" data-restore hidden></label></div>
       </div>`;
 
+    Rates.bindSwitch(el.querySelector('[data-bcv-box]'));
     const consentDefault = el.querySelector('[data-consent-default]');
     if (consentDefault) consentDefault.addEventListener('click', () => { el.querySelector('[data-consent-text]').value = DEFAULT_CONSENT; });
     el.querySelector('[data-form]').addEventListener('submit', async (e) => {
@@ -1739,8 +1812,10 @@
       const data = Object.fromEntries(new FormData(e.target).entries());
       if (!data.clinicName.trim()) { toast('Escribe el nombre de la clínica.', 'err'); return; }
       if (data.openTime >= data.closeTime) { toast('La hora de cierre tiene que ser después de la apertura.', 'err'); return; }
+      if (!data.bcvAuto && !(Number(data.bcvManualRate) > 0)) { toast('Escribe la tasa manual o enciende la tasa automática del BCV.', 'err'); return; }
       try {
         await Session.updateClinic({ clinicName: data.clinicName, rif: data.rif, phone: data.phone, address: data.address });
+        Rates.saveChoice(data, { silent: true });
         DB.saveConfig({ email: data.email.trim(), openTime: data.openTime, closeTime: data.closeTime, workDays: data.workDays, slotMinutes: Number(data.slotMinutes) || 30, currency: data.currency, receiptFooter: data.receiptFooter, consentText: String(data.consentText || '').trim() === DEFAULT_CONSENT ? '' : String(data.consentText || '').trim() });
         toast('Configuración guardada');
         App.render({ keepScroll: true });

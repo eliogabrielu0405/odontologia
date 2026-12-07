@@ -372,6 +372,7 @@
             <div class="who"><strong>${esc(brandSub)}</strong><small>${esc(who.firstName)} ${esc(who.lastName)} · ${esc(who.roleLabel)}</small></div>
             <div class="spacer"></div>
             ${search ? '<span class="sync" data-sync></span>' : ''}
+            ${search && window.Rates ? Rates.chip() : ''}
             ${search ? `<div class="search-box">${icon('search')}<input data-search type="search" placeholder="Buscar paciente o N.º de historia…" autocomplete="off" aria-label="Buscar paciente por nombre, cédula o número de historia"><div class="search-results" data-results hidden></div></div>` : '<div class="spacer-mobile"></div>'}
             <a class="avatar" href="${mode === 'admin' ? '#admin' : '#perfil'}" style="background:${esc(who.color || '#0d9488')}" title="Mi perfil" aria-label="Mi perfil">${esc(initials(who.firstName, who.lastName))}</a>
           </header>
@@ -481,6 +482,8 @@
       else if (!ctx.has_access) mode = 'locked';
       else mode = 'clinic';
       if (mode === 'clinic') await DB.init({ client: Session.client, context: ctx });
+      // Tasa del dólar: se carga sin frenar la entrada y se revisa cada 15 minutos.
+      if (mode === 'clinic' && window.Rates) Rates.start();
       if (mode === 'clinic' || mode === 'locked') {
         if (mode === 'locked') await DB.initLocked({ client: Session.client, context: ctx });
         try { await Session.loadMyReports(); } catch { /* el aviso de pago es opcional */ }
@@ -536,6 +539,7 @@
 
   const logout = async () => {
     DB.teardown();
+    if (window.Rates) Rates.stop();
     if (window.Suggestions) Suggestions.reset();
     await Session.signOut();
     user = null;
