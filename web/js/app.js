@@ -87,7 +87,7 @@
   const footer = () => `<div class="login-install" data-install-slot="login"></div><p class="login-foot">Sonrisas es un producto de <strong>${esc(COMPANY)}</strong></p>`;
   const supportLink = (text) => {
     const phone = (Session.platform() || {}).support_whatsapp;
-    return phone ? `<a href="${esc(waLink(phone, text))}" target="_blank" rel="noopener">${icon('whatsapp')}Escríbenos por WhatsApp</a>` : '';
+    return phone ? `<a class="wa-link" href="${esc(waLink(phone, text))}" target="_blank" rel="noopener">${icon('whatsapp')}Escríbenos por WhatsApp</a>` : '';
   };
 
   /* =====================================================================

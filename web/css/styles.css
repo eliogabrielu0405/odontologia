@@ -884,6 +884,8 @@ select.badge-select { width: auto; padding: 4px 8px; border-radius: 999px; font-
 a.icon-btn:hover { text-decoration: none; }
 .wa-mini { display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 6px; color: var(--ok-text); vertical-align: -5px; }
 .wa-mini svg { width: 15px; height: 15px; }
+.wa-link { font-weight: 600; white-space: nowrap; }
+.wa-link svg { width: 16px; height: 16px; margin-right: 5px; vertical-align: -3px; }
 .doc-actions.left { justify-content: flex-start; border-top: 0; padding-top: 0; margin-top: 4px; }
 .span-2 { grid-column: span 2; }
 .stat-link { color: inherit; }
