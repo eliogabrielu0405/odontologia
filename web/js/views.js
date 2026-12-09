@@ -776,6 +776,167 @@
   };
 
   /* =====================================================================
+     CONTROLES (recordatorios para que el paciente vuelva)
+     ===================================================================== */
+  const RECALL_CHOICES = [['3', 'Cada 3 meses'], ['4', 'Cada 4 meses'], ['6', 'Cada 6 meses'], ['12', 'Cada año'], ['0', 'No recordar']];
+  const RECALL_WINDOW = 30; // se avisa desde 30 días antes de la fecha del control
+  const recallLabel = (m) => (Number(m) === 12 ? 'cada año' : Number(m) ? `cada ${Number(m)} meses` : 'sin recordatorio');
+  const addMonthsIso = (iso, n) => {
+    const d = parseDate(iso);
+    const day = d.getDate();
+    d.setDate(1);
+    d.setMonth(d.getMonth() + n);
+    d.setDate(Math.min(day, new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate()));
+    return isoDate(d);
+  };
+  const clinicRecallMonths = () => {
+    const v = DB.settings().recallMonths;
+    return v === undefined || v === null || v === '' ? 6 : Math.max(0, Number(v) || 0);
+  };
+  const recallMonthsOf = (p) => (p.recallMonths === undefined || p.recallMonths === null || p.recallMonths === '' ? clinicRecallMonths() : Math.max(0, Number(p.recallMonths) || 0));
+  /** Por paciente: su última visita (cita atendida o anotación en la historia clínica) y si ya tiene una cita por delante. */
+  const visitIndex = () => {
+    const today = isoDate();
+    const idx = new Map();
+    const at = (id) => { if (!idx.has(id)) idx.set(id, { last: '', next: '' }); return idx.get(id); };
+    DB.all('appointments').forEach((a) => {
+      if (!a.patientId || !a.date) return;
+      const x = at(a.patientId);
+      if (a.status === 'atendida' && a.date <= today && a.date > x.last) x.last = a.date;
+      if (['programada', 'confirmada'].includes(a.status) && a.date >= today && (!x.next || a.date < x.next)) x.next = a.date;
+    });
+    DB.all('history').forEach((h) => {
+      if (!h.patientId || !h.date) return;
+      const x = at(h.patientId);
+      if (h.date <= today && h.date > x.last) x.last = h.date;
+    });
+    return idx;
+  };
+  /** Cuándo le toca el control a un paciente. La fecha puesta a mano manda hasta que el paciente vuelve a venir. */
+  const recallOf = (p, idx = visitIndex()) => {
+    const v = idx.get(p.id) || { last: '', next: '' };
+    const months = recallMonthsOf(p);
+    let due = '';
+    let manual = false;
+    if (p.recallDate && (!v.last || p.recallDate > v.last)) { due = p.recallDate; manual = true; }
+    else if (v.last && months) due = addMonthsIso(v.last, months);
+    const days = due ? U.daysBetween(isoDate(), due) : null;
+    // Avisado: se le escribió cerca de la fecha del control (o después).
+    const notified = !!(due && p.recallNotified && p.recallNotified >= isoDate(addDays(parseDate(due), -45)));
+    return { due, days, manual, months, last: v.last, next: v.next, notified };
+  };
+  const recallBadge = (r) => {
+    if (!r.due) return '<span class="badge b-muted">Sin fecha</span>';
+    if (r.days < 0) {
+      const ago = -r.days;
+      return `<span class="badge b-danger">Vencido hace ${ago >= 60 ? U.plural(Math.round(ago / 30), 'mes', 'meses') : U.plural(ago, 'día', 'días')}</span>`;
+    }
+    if (r.days === 0) return '<span class="badge b-warn">Le toca hoy</span>';
+    return `<span class="badge ${r.days <= RECALL_WINDOW ? 'b-warn' : 'b-info'}">En ${U.plural(r.days, 'día', 'días')}</span>`;
+  };
+  /** Mensaje de WhatsApp: al representante si es menor de edad. */
+  const recallMessage = (p, r) => {
+    const clinicName = DB.settings().clinicName || 'el consultorio';
+    const toRep = isMinor(p) && p.repFirstName;
+    const soon = r.days !== null && r.days > 0;
+    const last = r.last ? ` (${toRep ? 'su' : 'tu'} última visita fue el ${fmtDate(r.last)})` : '';
+    if (toRep) {
+      return `Hola ${p.repFirstName}, te escribimos de ${clinicName}. ${soon ? `Se acerca el control odontológico de ${p.firstName}: le toca el ${fmtDate(r.due)}` : `A ${p.firstName} ya le toca su control odontológico`}${last}. ¿Quieres que le agendemos una cita? Respóndenos por aquí y te damos los horarios disponibles.`;
+    }
+    return `Hola ${p.firstName}, te escribimos de ${clinicName}. ${soon ? `Se acerca tu control odontológico: te toca el ${fmtDate(r.due)}` : 'Ya te toca tu control odontológico'}${last}. ¿Quieres que te agendemos una cita? Respóndenos por aquí y te damos los horarios disponibles.`;
+  };
+  /** Botón de WhatsApp que, al tocarlo, deja anotado que el paciente ya fue avisado. */
+  const recallWaButton = (p, r, cls = 'btn btn-sm') => (contactPhone(p)
+    ? `<a class="${cls}" data-recall-wa="${p.id}" href="${esc(U.waLink(contactPhone(p), recallMessage(p, r)))}" target="_blank" rel="noopener" title="Recordar el control por WhatsApp">${icon('whatsapp')}${cls.includes('icon-btn') ? '' : (r.notified ? 'Avisar otra vez' : 'Avisar')}</a>`
+    : '<span class="muted small">Sin teléfono</span>');
+  const markRecallNotified = (id) => {
+    const p = patientById(id);
+    if (!p) return;
+    DB.update('patients', id, { recallNotified: isoDate() }, `Recordatorio de control enviado a ${fullName(p)}`);
+    toast(`Anotado: ${p.firstName} ya fue avisado`);
+  };
+  /** Pacientes a los que hay que avisar: el control vence en los próximos 30 días o ya venció, y no tienen cita por delante. */
+  const recallDue = () => {
+    const idx = visitIndex();
+    return DB.all('patients').map((p) => ({ p, r: recallOf(p, idx) }))
+      .filter(({ r }) => r.due && r.days <= RECALL_WINDOW && !r.next)
+      .sort((a, b) => a.r.due.localeCompare(b.r.due));
+  };
+  const recallModal = (p, after) => {
+    const r = recallOf(p);
+    const clinicMonths = clinicRecallMonths();
+    const current = p.recallMonths === undefined || p.recallMonths === null ? '' : String(p.recallMonths);
+    openModal({
+      title: `Control de ${p.firstName}`,
+      body: `<div class="stack">
+        <p class="no-margin muted">${r.last ? `Última visita: <strong>${fmtDate(r.last)}</strong>.` : 'Todavía no tiene visitas atendidas ni evoluciones anotadas.'}</p>
+        <label class="field">Recordar el control<select name="recallMonths">
+          <option value="" ${current === '' ? 'selected' : ''}>Como toda la clínica (${recallLabel(clinicMonths)})</option>
+          ${RECALL_CHOICES.map(([v, l]) => `<option value="${v}" ${current === v ? 'selected' : ''}>${l}</option>`).join('')}
+        </select></label>
+        <label class="field">Fecha del próximo control<input type="date" name="recallDate" value="${esc(r.manual ? r.due : '')}">
+          <small class="hint">Déjala vacía para calcularla sola desde la última visita${r.due && !r.manual ? ` (hoy da el ${fmtDate(r.due)})` : ''}. Cuando el paciente vuelva, se calcula de nuevo.</small></label>
+      </div>`,
+      submitLabel: 'Guardar',
+      onSubmit: (d) => {
+        if (d.recallDate && d.recallDate < isoDate()) { toast('La fecha del próximo control tiene que ser de hoy en adelante.', 'err'); return false; }
+        DB.update('patients', p.id, { recallMonths: d.recallMonths, recallDate: d.recallDate || '' }, `Control de ${fullName(p)}: ${d.recallDate ? fmtDate(d.recallDate) : recallLabel(d.recallMonths === '' ? clinicMonths : d.recallMonths)}`);
+        toast('Control guardado');
+        if (after) after();
+        return undefined;
+      },
+    });
+  };
+  /** Tarjeta del próximo control en la ficha del paciente. */
+  const recallCard = (p) => {
+    const r = recallOf(p);
+    const line = r.next ? `Ya tiene cita el <strong>${fmtDate(r.next)}</strong>.`
+      : r.due ? `Próximo control: <strong>${fmtDate(r.due)}</strong> ${recallBadge(r)}`
+      : r.months ? 'Se calcula cuando tenga su primera cita atendida o una evolución en la historia.' : 'No se le recuerda el control.';
+    return `<div class="card gap-bottom recall-card"><div class="card-head"><h3>Control periódico</h3><button class="btn btn-sm" data-recall-edit>${icon('edit')}Cambiar</button></div>
+      <div class="card-body recall-body"><div class="grow"><p class="no-margin">${line}</p>
+        <small class="muted">${r.manual ? 'Fecha puesta a mano' : esc(U.capitalize(recallLabel(r.months)))}${r.last ? ` · última visita ${fmtDate(r.last)}` : ''}${r.notified ? ` · avisado el ${fmtDate(p.recallNotified)}` : ''}</small></div>
+        ${r.due && !r.next && r.days <= RECALL_WINDOW ? recallWaButton(p, r) : ''}</div></div>`;
+  };
+
+  const recallState = { filter: 'pendientes' };
+  const recalls = (el) => {
+    const render = () => {
+      const all = recallDue();
+      const pending = all.filter((x) => !x.r.notified);
+      const done = all.filter((x) => x.r.notified);
+      const list = recallState.filter === 'avisados' ? done : pending;
+      const months = clinicRecallMonths();
+      el.innerHTML = `${pageHead('Controles', 'Pacientes a los que les toca volver para su control')}
+        <div class="card">
+          <div class="chips" role="group" aria-label="Filtrar">
+            ${[['pendientes', 'Por avisar', pending.length], ['avisados', 'Ya avisados', done.length]].map(([v, l, n]) => `<button type="button" class="chip ${recallState.filter === v ? 'active' : ''}" data-recall-filter="${v}" aria-pressed="${recallState.filter === v}">${l} <span>${n}</span></button>`).join('')}
+          </div>
+          <p class="hint recall-hint">${months ? `El control se calcula ${recallLabel(months)} desde la última cita atendida o evolución` : 'La clínica no recuerda controles por defecto; solo los pacientes con su propio intervalo o fecha'}. Aparecen aquí 30 días antes y salen solos cuando el paciente tiene una cita agendada.${can('settings') ? ' <a href="#configuracion">Cambiar el intervalo</a>' : ''}</p>
+          <div class="recall-list">
+            ${list.map(({ p, r }) => `<div class="recall-item">
+              <div class="recall-who">${patientCell(p)}
+                <div class="recall-meta"><span>Última visita ${fmtDate(r.last)}</span><span>Control ${fmtDate(r.due)}</span>${recallBadge(r)}${r.notified ? `<span>Avisado el ${fmtDate(p.recallNotified)}</span>` : ''}</div></div>
+              <div class="action-row tight">${recallWaButton(p, r)}<button class="btn btn-sm" data-recall-appt="${p.id}">${icon('calendar')}Agendar</button><button class="icon-btn sm" data-recall-edit="${p.id}" title="Cambiar el control" aria-label="Cambiar el control de ${esc(fullName(p))}">${icon('edit')}</button></div>
+            </div>`).join('')
+              || `<div class="empty">${recallState.filter === 'avisados' ? 'Nadie avisado todavía.' : 'No hay pacientes por avisar. ¡Todo al día!'}</div>`}
+          </div>
+        </div>`;
+    };
+    el.addEventListener('click', (e) => {
+      const wa = e.target.closest('a[data-recall-wa]');
+      if (wa) { markRecallNotified(wa.dataset.recallWa); setTimeout(render, 300); return; }
+      const b = e.target.closest('button');
+      if (!b) return;
+      const d = b.dataset;
+      if (d.recallFilter) { recallState.filter = d.recallFilter; render(); }
+      if (d.recallAppt) openAppointmentModal(null, { patientId: d.recallAppt }, render);
+      if (d.recallEdit) { const p = patientById(d.recallEdit); if (p) recallModal(p, render); }
+    });
+    render();
+  };
+
+  /* =====================================================================
      INICIO
      ===================================================================== */
   const firstSteps = () => {
@@ -817,6 +978,7 @@
       weekBars.push({ label: parseDate(d).toLocaleDateString('es-VE', { weekday: 'short' }), value: appts.filter((a) => a.date === d && a.status === 'atendida').length });
     }
     const maxBar = Math.max(1, ...weekBars.map((b) => b.value));
+    const toRecall = recallDue().filter((x) => !x.r.notified).length;
     const recentPatients = [...DB.all('patients')].sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || ''))).slice(0, 5);
 
     el.innerHTML = `
@@ -828,6 +990,7 @@
         ${statTile('amber', 'file', pendingBudgets.length, 'Presupuestos pendientes')}
         ${statTile('violet', 'cash', money(monthIncome), 'Cobrado este mes')}
       </div>
+      ${toRecall ? `<a class="zone zone-info mt recall-zone" href="#controles">${icon('bell')}<div class="grow"><h4>${toRecall === 1 ? 'A 1 paciente le toca' : `A ${toRecall} pacientes les toca`} su control</h4><p>Avísales por WhatsApp para que vuelvan al consultorio.</p></div><span class="btn btn-sm">Ver controles</span></a>` : ''}
 
       <div class="grid grid-2 mt">
         <div class="card">
@@ -1089,7 +1252,7 @@
             </tbody></table></div></div>`;
         }
         default:
-          return `<div class="grid grid-2">
+          return `${recallCard(p)}<div class="grid grid-2">
             <div class="card"><div class="card-head"><h3>Datos personales</h3><button class="btn btn-sm" data-edit-p>${icon('edit')}Editar</button></div>
               <div class="card-body"><dl class="kv">
                 <dt>Nombre completo</dt><dd>${esc(p.firstName)} ${esc(p.lastName)}</dd>
@@ -1300,10 +1463,13 @@
     };
 
     el.addEventListener('click', (e) => {
+      const wa = e.target.closest('a[data-recall-wa]');
+      if (wa) { markRecallNotified(wa.dataset.recallWa); setTimeout(render, 300); return; }
       const b = e.target.closest('button');
       if (!b) return;
       const d = b.dataset;
       if (d.tab) { App.go(patientHref(p.id, d.tab).slice(1)); return; }
+      if ('recallEdit' in d) { recallModal(p, render); return; }
       if ('avatar' in d) { profilePhotoModal(); return; }
       if ('newPhoto' in d) { addPhotosModal(); return; }
       if (d.openPhoto) { const ph = DB.get('photos', d.openPhoto); if (ph) viewPhoto(ph); return; }
@@ -1784,6 +1950,7 @@
           <label class="field">Duración de cita por defecto (min)<input type="number" name="slotMinutes" min="5" step="5" value="${esc(s.slotMinutes)}"></label>
           <label class="field">Moneda de tus precios<select name="currency"><option value="USD" ${s.currency === 'USD' ? 'selected' : ''}>Dólares ($)</option><option value="VES" ${s.currency === 'VES' ? 'selected' : ''}>Bolívares (Bs.)</option></select></label>
           <label class="field">Pie de recibos y presupuestos<input name="receiptFooter" value="${esc(s.receiptFooter)}"></label>
+          <label class="field">Recordar el control de los pacientes<select name="recallMonths">${RECALL_CHOICES.map(([v, l]) => `<option value="${v}" ${String(clinicRecallMonths()) === v ? 'selected' : ''}>${l}</option>`).join('')}</select><small class="hint">Desde su última visita. Cada paciente puede tener el suyo.</small></label>
         </div>
         <div class="card-head bordered"><h3>Tasa del dólar</h3><span class="muted small">Para cobrar en bolívares y mostrar equivalencias</span></div>
         <div class="card-body stack" data-bcv-box>
@@ -1816,7 +1983,7 @@
       try {
         await Session.updateClinic({ clinicName: data.clinicName, rif: data.rif, phone: data.phone, address: data.address });
         Rates.saveChoice(data, { silent: true });
-        DB.saveConfig({ email: data.email.trim(), openTime: data.openTime, closeTime: data.closeTime, workDays: data.workDays, slotMinutes: Number(data.slotMinutes) || 30, currency: data.currency, receiptFooter: data.receiptFooter, consentText: String(data.consentText || '').trim() === DEFAULT_CONSENT ? '' : String(data.consentText || '').trim() });
+        DB.saveConfig({ email: data.email.trim(), openTime: data.openTime, closeTime: data.closeTime, workDays: data.workDays, slotMinutes: Number(data.slotMinutes) || 30, currency: data.currency, receiptFooter: data.receiptFooter, recallMonths: Number(data.recallMonths) || 0, consentText: String(data.consentText || '').trim() === DEFAULT_CONSENT ? '' : String(data.consentText || '').trim() });
         toast('Configuración guardada');
         App.render({ keepScroll: true });
       } catch (err) { toast(err.message, 'err'); }
@@ -1839,5 +2006,5 @@
     });
   };
 
-  window.Views = { dashboard, patients, patientDetail, agenda, treatments, budgets, payments, reports, activity, settings, openPatientModal, ensureCatalog, recordLabel, idLine };
+  window.Views = { dashboard, patients, patientDetail, agenda, recalls, treatments, budgets, payments, reports, activity, settings, openPatientModal, ensureCatalog, recordLabel, idLine };
 })();

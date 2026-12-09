@@ -1324,3 +1324,16 @@ tr.odo-done td { background: rgba(29, 78, 216, .05); }
 .paid-in { display: block; font-size: 11.5px; color: var(--muted); font-weight: 600; }
 .doc-equiv { margin: 0; color: var(--text-2); font-size: 13.5px; }
 .doc-total + .doc-equiv { text-align: right; }
+
+/* Controles (recordatorios) */
+.recall-zone { text-decoration: none; }
+.recall-zone:hover { text-decoration: none; border-color: var(--accent-text); }
+.recall-hint { padding: 10px 20px 0; margin: 0; }
+.recall-body { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+.recall-body .grow { flex: 1; min-width: 200px; }
+.recall-body p { margin-bottom: 4px; }
+.recall-list { margin-top: 12px; }
+.recall-item { display: flex; gap: 12px; align-items: center; justify-content: space-between; flex-wrap: wrap; padding: 14px 20px; border-top: 1px solid var(--border); }
+.recall-who { flex: 1; min-width: 220px; }
+.recall-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin-top: 6px; font-size: 12.5px; color: var(--muted); }
+.recall-list .empty { border-top: 1px solid var(--border); }
