@@ -1,0 +1,10 @@
+{
+ "img/mesa/hamburguesa": "https://www.pexels.com/photo/4109233/",
+ "img/mesa/arroz": "https://www.pexels.com/photo/4940832/",
+ "img/mesa/pasta": "https://www.pexels.com/photo/12557543/",
+ "img/mesa/pizza": "https://www.pexels.com/photo/4394612/",
+ "img/mesa/bowl": "https://www.pexels.com/photo/24738523/",
+ "img/carta/brasa-burger, arroz-casa, carbonara, bowl, pizza-casa": "recortes de las fotos de img/mesa",
+ "img/carta/(resto)": "copias de t/pizzeria, t/delicias y t/burgers; ver el ORIGEN.json de cada una",
+ "licencia": "Pexels License (uso libre, sin atribución obligatoria)"
+}

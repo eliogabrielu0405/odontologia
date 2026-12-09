@@ -46,6 +46,14 @@ EU.alListo(function (sitio) {
   if (EU.tasa() > 0) $("#pie").insertAdjacentHTML("beforeend", `<br>Tasa del día: Bs ${EU.fmtBs.format(EU.tasa())} por dólar`);
   $("#info").innerHTML = EU.htmlInfo();
 
+  /* Mesa giratoria (opcional, en Apariencia): los platos insignia, entre la portada y el menú */
+  if (EU.mesaEnPlantilla) {
+    EU.mesaEnPlantilla({
+      sitio, productos: PRODUCTOS, antes: $("nav.tabs"), sePuede: (p) => !p.agotado,
+      alPedir: (p) => { if (agregar(p.id, true)) { EU.mascotaBrinca(); toast("Agregaste " + p.nombre); } },
+    });
+  }
+
   /* ---------- Menú ---------- */
   function iconoHTML(p, cat) {
     const foto = (EU.miniatura || EU.url)(p.foto); // versión chica: el ícono es pequeño
@@ -141,6 +149,16 @@ EU.alListo(function (sitio) {
     return "";
   }
   let toastT;
+  // Suma uno al pedido; callado = sin el aviso de «Agregado» (quien llama pone el suyo)
+  function agregar(id, callado) {
+    const p = buscar(id), nuevo = !carrito.has(id);
+    if (!p || p.agotado) return false;
+    if (!EU.stock.alcanza(claveStock(id), (carrito.get(id) || 0) + 1, p.nombre)) return false;
+    carrito.set(id, (carrito.get(id) || 0) + 1);
+    actualizar(id);
+    if (nuevo && !callado) toast("Agregado al pedido");
+    return true;
+  }
   function toast(t) {
     const el = $("#toast");
     el.textContent = t; el.hidden = false;
@@ -192,15 +210,7 @@ EU.alListo(function (sitio) {
       });
       return;
     }
-    if (el.dataset.add) {
-      const id = el.dataset.add, p = buscar(id), nuevo = !carrito.has(id);
-      if (!p || p.agotado) return;
-      if (!EU.stock.alcanza(claveStock(id), (carrito.get(id) || 0) + 1, p.nombre)) return;
-      carrito.set(id, (carrito.get(id) || 0) + 1);
-      actualizar(id);
-      if (nuevo) toast("Agregado al pedido");
-      return;
-    }
+    if (el.dataset.add) { agregar(el.dataset.add); return; }
     if (el.dataset.menos) {
       const id = el.dataset.menos, n = (carrito.get(id) || 0) - 1;
       if (n > 0) carrito.set(id, n); else carrito.delete(id);

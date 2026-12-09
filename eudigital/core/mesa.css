@@ -1,0 +1,99 @@
+/* La mesa: portada de platos insignia vistos desde arriba. Al bajar, los platos pasan uno por uno
+   sobre una mesa redonda con el nombre grabado en el borde.
+   RÁPIDA  El desplazamiento es el del teléfono (sin librerías que lo manejen), la escena queda fija con
+           position:sticky y solo se mueven con transform unos pocos elementos. Nada de vidrio borroso,
+           mezclas de color ni partículas dibujadas en cada cuadro.
+   COLORES Las pone cada plantilla con estas variables:
+           --m-fondo, --m-mesa, --m-mesa-2, --m-borde, --m-aro-txt, --m-plato, --m-plato-borde, --m-tinta,
+           --m-suave, --m-acento, --m-boton, --m-sobre-boton, --m-linea, --m-f-titulos, --m-f-mono */
+.mesa{position:relative;--tramo:72svh;height:calc(100svh + (var(--n,1) - 1) * var(--tramo));background:var(--m-fondo,#101814);color:var(--m-tinta,#F1E9DA)}
+.mesa-marca{position:absolute;left:0;width:1px;height:1px;scroll-snap-align:start;pointer-events:none}
+.mesa-fija{position:sticky;top:0;height:100svh;overflow:hidden;isolation:isolate;contain:paint}
+
+/* La mesa redonda vista desde arriba: el tablero y su borde grabado */
+.mesa-tabla{position:absolute;z-index:0;left:50%;top:var(--m-cy,58%);width:var(--m-d,190vw);aspect-ratio:1;border-radius:50%;transform:translate(-50%,-50%);
+  background:
+    radial-gradient(closest-side,transparent calc(100% - 64px),var(--m-borde,#22302A) calc(100% - 63px),var(--m-borde,#22302A) calc(100% - 10px),rgba(0,0,0,.35) calc(100% - 9px),transparent 100%),
+    radial-gradient(circle at 50% 45%,var(--m-mesa,#2A221D) 0,var(--m-mesa-2,#17110E) 70%);
+  box-shadow:0 0 0 1px rgba(255,255,255,.04),0 40px 120px rgba(0,0,0,.45)}
+/* Vetas del tablero: una sola imagen fija, no se redibuja */
+.mesa-tabla::after{content:"";position:absolute;inset:64px;border-radius:50%;opacity:var(--m-vetas,.22);
+  background:
+    linear-gradient(118deg,transparent 0 31%,var(--m-veta,rgba(255,255,255,.18)) 31.2%,transparent 31.6% 58%,var(--m-veta,rgba(255,255,255,.18)) 58.15%,transparent 58.5%),
+    linear-gradient(32deg,transparent 0 44%,var(--m-veta,rgba(255,255,255,.14)) 44.15%,transparent 44.5% 77%,var(--m-veta,rgba(255,255,255,.12)) 77.1%,transparent 77.4%)}
+/* Las letras grabadas en el borde: un SVG que gira con un solo transform */
+.mesa-aro{position:absolute;z-index:1;left:50%;top:var(--m-cy,58%);width:var(--m-d,190vw);aspect-ratio:1;margin-left:calc(var(--m-d,190vw) / -2);margin-top:calc(var(--m-d,190vw) / -2);
+  pointer-events:none;will-change:transform;transform:rotate(var(--giro,0deg))}
+.mesa-aro text{fill:var(--m-aro-txt,rgba(241,233,218,.42));font:500 30px/1 var(--m-f-mono,ui-monospace,monospace);letter-spacing:12px;text-transform:uppercase}
+
+/* Los platos */
+/* Teléfono: los platos van en el espacio libre de arriba; abajo queda reservado el texto (--m-info) */
+.mesa-escena{position:absolute;z-index:2;inset:var(--m-escena-arriba,48px) 0 var(--m-info,292px);touch-action:pan-y;container-type:size}
+.mesa-plato{--m-pd:min(76vw,40svh);position:absolute;left:var(--m-px,50%);top:var(--m-py,50%);width:var(--m-pd);aspect-ratio:1;margin-left:calc(var(--m-pd) / -2);
+  margin-top:calc(var(--m-pd) / -2);will-change:transform,opacity;transform:translate3d(120vw,0,0);backface-visibility:hidden}
+@supports (width:1cqh){.mesa-plato{--m-pd:min(80cqw,86cqh)}}
+.mesa-loza{position:absolute;inset:0;border-radius:50%;background:radial-gradient(circle at 50% 50%,var(--m-plato,#2B2B2A) 0 60%,color-mix(in srgb,var(--m-plato,#2B2B2A) 80%,#fff) 61%,var(--m-plato,#2B2B2A) 64% 98%,var(--m-plato-borde,#1A1A19) 100%);
+  box-shadow:0 26px 40px -14px rgba(0,0,0,.65),0 6px 12px rgba(0,0,0,.35)}
+.mesa-comida{position:absolute;inset:6%;width:88%;height:88%;border-radius:50%;object-fit:cover;-webkit-user-drag:none;user-select:none}
+.mesa-plato.recorte .mesa-comida{inset:9%;width:82%;height:82%;object-fit:contain;border-radius:0;filter:drop-shadow(0 6px 8px rgba(0,0,0,.45))}
+.mesa-plato.sin-loza .mesa-loza{display:none}
+.mesa-plato.sin-loza .mesa-comida{inset:0;width:100%;height:100%}
+.mesa-ing{position:absolute;width:var(--t,24%);height:auto;left:var(--x);top:var(--y);margin:calc(var(--t,24%) / -2) 0 0 calc(var(--t,24%) / -2);will-change:transform;
+  filter:drop-shadow(0 8px 6px rgba(0,0,0,.45));-webkit-user-drag:none;user-select:none;pointer-events:none}
+.mesa-ing img{display:block;width:100%;height:auto;animation:mesa-flota var(--dur,7s) ease-in-out infinite alternate;animation-delay:var(--retraso,0s)}
+@keyframes mesa-flota{from{transform:translate3d(0,-4%,0) rotate(-4deg)}to{transform:translate3d(0,5%,0) rotate(5deg)}}
+.mesa.quieta .mesa-ing img{animation-play-state:paused}
+
+/* Puntos, contador y el texto del plato */
+.mesa-puntos{position:absolute;z-index:4;left:var(--m-gutter,20px);top:calc(env(safe-area-inset-top,0px) + var(--m-arriba,84px));display:flex;gap:2px}
+.mesa-puntos button{width:30px;height:36px;border:0;padding:0;background:none;display:grid;place-items:center;cursor:pointer}
+.mesa-puntos button::before{content:"";width:12px;height:12px;border-radius:50%;box-shadow:inset 0 0 0 1.5px var(--m-suave,rgba(241,233,218,.6));transition:background-color .25s,box-shadow .25s,transform .25s}
+.mesa-puntos button[aria-current="true"]::before{background:var(--m-boton,#A3322A);box-shadow:none;transform:scale(1.5)}
+.mesa-info{position:absolute;z-index:4;left:0;right:0;bottom:0;padding:0 var(--m-gutter,20px) calc(22px + env(safe-area-inset-bottom,0px));
+  background:linear-gradient(180deg,transparent,color-mix(in srgb,var(--m-fondo,#101814) 70%,transparent) 30%,var(--m-fondo,#101814) 82%)}
+.mesa-cont{display:flex;align-items:center;gap:12px;margin:0 0 10px;font:500 12.5px/1 var(--m-f-mono,ui-monospace,monospace);letter-spacing:.14em;text-transform:uppercase;color:var(--m-suave,rgba(241,233,218,.62))}
+.mesa-barra{width:72px;height:2px;background:var(--m-linea,rgba(241,233,218,.2));position:relative;overflow:hidden}
+.mesa-barra i{position:absolute;inset:0;background:var(--m-boton,#A3322A);transform-origin:0 50%;transform:scaleX(var(--avance,0))}
+.mesa-cont .t{color:var(--m-acento,#E3A54A)}
+.mesa-nombre{margin:0;font:400 clamp(38px,11vw,64px)/.98 var(--m-f-titulos,Georgia,serif);letter-spacing:-.02em;text-wrap:balance;min-height:1em;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;padding-bottom:.06em}
+.mesa-nombre em{font-style:italic;color:var(--m-acento,#E3A54A)}
+.mesa-linea{margin:10px 0 0;display:flex;align-items:center;gap:10px;font:500 13px/1.3 var(--m-f-mono,ui-monospace,monospace);letter-spacing:.1em;text-transform:uppercase;color:var(--m-suave,rgba(241,233,218,.62))}
+.mesa-linea::before{content:"";flex:none;width:8px;height:8px;border-radius:50%;background:var(--m-boton,#A3322A)}
+.mesa-linea:empty{display:none}
+.mesa-chips{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 0;padding:0;list-style:none}
+.mesa-chips li{padding:7px 14px;border-radius:999px;box-shadow:inset 0 0 0 1px var(--m-linea,rgba(241,233,218,.24));font:500 12px/1.2 var(--m-f-mono,ui-monospace,monospace);letter-spacing:.1em;text-transform:uppercase}
+.mesa-pie{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px 14px;margin-top:16px}
+.mesa-precio{min-width:0}
+.mesa-precio b{display:block;font:500 clamp(21px,6vw,32px)/1 var(--m-f-mono,ui-monospace,monospace);letter-spacing:.02em;font-variant-numeric:tabular-nums;white-space:nowrap}
+.mesa-precio small{display:block;margin-top:6px;font:400 13px/1 var(--m-f-mono,ui-monospace,monospace);letter-spacing:.06em;color:var(--m-suave,rgba(241,233,218,.62));white-space:nowrap}
+.mesa-pedir{flex:none;margin-left:auto;display:inline-flex;align-items:center;gap:10px;min-height:52px;padding:0 20px;border:0;border-radius:999px;background:var(--m-boton,#A3322A);color:var(--m-sobre-boton,#FFF6EE);
+  font:500 13px/1 var(--m-f-mono,ui-monospace,monospace);letter-spacing:.14em;text-transform:uppercase;cursor:pointer;transition:transform .15s,background-color .2s}
+.mesa-pedir:active{transform:scale(.96)}
+.mesa-pedir svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2}
+.mesa-pedir:disabled{opacity:.5;cursor:default}
+.mesa-info .cambia{animation:mesa-entra .32s cubic-bezier(.23,1,.32,1) both}
+@keyframes mesa-entra{from{opacity:0;transform:translate3d(0,10px,0)}to{opacity:1;transform:none}}
+
+/* Computadora: el plato a la derecha y el texto a la izquierda */
+@media (min-width:900px){
+  .mesa{--tramo:80svh}
+  .mesa-tabla,.mesa-aro{--m-d:150vw;--m-cy:62%}
+  .mesa-escena{inset:0}
+  .mesa-plato{--m-px:66%;--m-py:52%;--m-pd:min(40vw,62svh)}
+  .mesa-info{right:auto;width:min(46vw,560px);bottom:auto;top:50%;transform:translateY(-36%);padding:0 0 0 max(40px,calc((100vw - 1200px) / 2));background:none}
+  .mesa-nombre{font-size:clamp(52px,5.4vw,84px)}
+  .mesa-puntos{left:max(36px,calc((100vw - 1200px) / 2))}
+}
+/* En otras plantillas de comida (EU.mesaEnPlantilla): queda debajo de su barra de arriba (--cab) y toma
+   sus colores de las variables --eu-* si la plantilla no le pone --m-* propios */
+.mesa-tpl{--cab:0px;--m-arriba:16px;--m-gutter:max(20px,env(safe-area-inset-left,0px));height:calc(100svh - var(--cab) + (var(--n,1) - 1) * var(--tramo));
+  --m-boton:var(--eu-principal,#A3322A);--m-sobre-boton:var(--eu-sobre-principal,#fff);--m-acento:var(--eu-acento,#E3A54A);--m-f-titulos:var(--eu-titulos,Georgia,serif)}
+.mesa-tpl .mesa-fija{top:var(--cab);height:calc(100svh - var(--cab))}
+.mesa-tpl h2{margin:0}
+.mesa-tpl .mesa-puntos{padding:0 6px;border-radius:999px;background:var(--m-fondo,#101814);box-shadow:0 0 0 1px var(--m-linea,rgba(255,255,255,.2))}
+.mesa-tpl ul,.mesa-tpl p{margin-left:0;margin-right:0}
+/* Mientras la mesa ocupa la pantalla, la mascota flotante no tapa el precio */
+.eu-mascota-flota{transition:opacity .25s,visibility .25s}
+.mesa-a-la-vista .eu-mascota-flota{opacity:0;visibility:hidden}
+
+@media (prefers-reduced-motion:reduce){.mesa-ing img{animation:none}.mesa-info .cambia{animation:none}}

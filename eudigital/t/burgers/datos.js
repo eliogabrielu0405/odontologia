@@ -2,6 +2,14 @@
 (function () {
   const K = window.EU_CATALOGOS;
   const IMG = "/t/burgers/img/productos/";
+  // Los que pasan por la mesa giratoria si el dueño la prende (Apariencia)
+  const INSIGNIA = {
+    "ham-doble": { linea: "Doble carne · queso guayanés", detalles: "2 carnes, tocineta, huevo", ing: ["tocineta-tira", "tomate", "cebolla"] },
+    "ham-pollo-crispy": { linea: "Pollo crujiente", detalles: "Pollo crispy, huevo, tocineta", ing: ["pollo", "tomate", "jalapeno"] },
+    "ham-especial": { linea: "La de siempre, con todo", detalles: "Jamón, tocineta, queso guayanés", ing: ["tomate", "tocineta", "hojas"] },
+    "perro-explosivo": { linea: "El perro con todo", detalles: "Tocineta, pepperoni, maíz, huevo", ing: ["pepperoni", "maiz", "tocineta"] },
+    "papas-salvajes": { linea: "Para compartir", detalles: "Carne, chorizo, queso amarillo", ing: ["jalapeno", "maiz", "cebolla"] },
+  };
   const prod = (cat, id, nombre, desc, precio) => ({ id, cat, nombre, desc: desc || "", precio, foto: IMG + id + ".webp", agotado: false });
   const FOTOS = ["perro-normal", "perro-especial", "perro-explosivo", "pepiperro", "mechiperro", "ham-normal", "ham-especial", "ham-doble", "ham-pollo-plancha",
     "ham-pollo-crispy", "ham-3-sabores", "ham-papi-burguers", "babypepito", "pepito", "salchipapas", "papas-salvajes", "shawarma", "club-house",
@@ -66,11 +74,13 @@
               { tipo: "dinero", clave: "precio", etiqueta: "Precio", ayuda: "Si lo dejas en 0 sale «Precio por confirmar» y no se puede pedir." },
               { tipo: "area", clave: "desc", etiqueta: "Lo que trae", max: 200 },
               { tipo: "interruptor", clave: "agotado", etiqueta: "Agotado hoy" },
+              ...K.camposMesa,
             ] },
         ],
       },
     ],
     apariencia: [
+      ...K.aparienciaMesa,
       { tipo: "interruptor", ruta: "portada.hamburguesa", etiqueta: "Hamburguesa que se abre al bajar", ayuda: "La animación grande del inicio. Si la apagas, la página empieza con tu logo y el menú." },
       { tipo: "foto", ruta: "portada.foto", etiqueta: "Tu foto de portada", max: 1200, cubre: true, ayuda: "Opcional. Si subes una foto (tu local, tu mejor hamburguesa…), sale en ese recuadro en vez de la hamburguesa que se abre. Mejor horizontal; se recorta al centro." },
       { tipo: "texto", ruta: "portada.aviso", etiqueta: "Texto sobre la hamburguesa", max: 30 },
@@ -89,7 +99,7 @@
     },
     pedidos: { tipos: ["llevar", "aqui", "delivery"] },
     animaciones: { productos: "zoom", boton: "latido" },
-    portada: { hamburguesa: true, aviso: "Desliza para abrirla", foto: "", letreroVer: true, letrero: "", letreroColor: "" },
+    portada: { mesa: false, aro: "", hamburguesa: true, aviso: "Desliza para abrirla", foto: "", letreroVer: true, letrero: "", letreroColor: "" },
     catalogo: {
       categorias: [
         { id: "perros", nombre: "Perros", emoji: "🌭" },
@@ -122,7 +132,7 @@
         Object.assign(prod("extras", "racion-papas", "Ración de papas", "Papitas fritas y las salsas de su preferencia", 3.5), { foto: "" }),
         prod("extras", "refresco-1l", "Refresco 1 L", "", 1.5),
         prod("extras", "refresco-2l", "Refresco 2 L", "", 2.5),
-      ],
+      ].map((p) => Object.assign(p, INSIGNIA[p.id] ? Object.assign({ insignia: true }, INSIGNIA[p.id]) : {})),
     },
   });
 

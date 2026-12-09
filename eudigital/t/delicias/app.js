@@ -382,6 +382,14 @@ EU.alListo(function (sitio) {
     ? h("span", { class: "precio num" }, usd(p.precio), EU.tasa() > 0 ? h("small", null, " · " + EU.bs(p.precio)) : null)
     : h("span", { class: "precio sin" }, "Precio por confirmar"));
 
+  /* ───────── Mesa giratoria (opcional, en Apariencia): los productos insignia, antes de la portada ───────── */
+  if (EU.mesaEnPlantilla) {
+    EU.mesaEnPlantilla({
+      sitio, productos: PRODUCTOS, antes: $("portada"), cabecera: $("cabecera"), sePuede,
+      alPedir: (p) => alTocarProducto(p, null),
+    });
+  }
+
   /* ───────── Cabecera y portada ───────── */
   const logo = EU.url(c.negocio.logo);
   $("marca-nombre").textContent = sitio.nombre;

@@ -1,0 +1,8 @@
+{
+ "aceitunas, albahaca, cebolla, champi, feta, jalapeno, jamon, maiz, mozz, pepperoni, pimenton, pina, pollo, rucula, tocineta, tomate": "copias de t/pizzeria/img/ingredientes (ver su ORIGEN.json)",
+ "tocineta-tira": "https://www.pexels.com/photo/4110377/",
+ "hoja-albahaca, hojas": "https://www.pexels.com/photo/5498004/",
+ "aji": "https://www.pexels.com/photo/7214833/",
+ "recorte": "fondo quitado con BiRefNet lite (licencia MIT)",
+ "licencia": "Pexels License (uso libre, sin atribución obligatoria)"
+}

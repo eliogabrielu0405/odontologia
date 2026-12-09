@@ -11,6 +11,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Shippori+Mincho+B1:wght@600;800&family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap">
 <link rel="stylesheet" href="/core/sitio.css">
 <link rel="stylesheet" href="/core/mascotas.css">
+<link rel="stylesheet" href="/core/mesa.css">
 <style>:root{--eu-mascota-abajo:86px;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}img{max-width:100%}</style>
 <style>
 /* Layout: banda de cabecera con olas seigaiha + sello hanko, pestañas fijas, lista de platos tipo menú de barra, barra de carrito flotante abajo */
@@ -163,6 +164,20 @@ footer b{font-family:var(--f-display);color:var(--rojo)}
 .total-bs{display:block;text-align:right;font-size:13px;color:var(--tinta-2);font-variant-numeric:tabular-nums;margin-top:-10px}
 .total-bs:empty{display:none}
 .cerrado-nota{margin:0;background:var(--sakura-suave);color:var(--tinta);border-radius:12px;padding:10px 12px;font-size:13px;font-weight:700}
+
+/* Mesa giratoria (opcional, core/mesa.css): mesa de laca negra con el borde rojo del sello y letras sakura */
+#mesa{--m-fondo:var(--negro);--m-mesa:#2A1E1C;--m-mesa-2:#120C0B;--m-borde:var(--rojo);--m-aro-txt:rgba(255,255,255,.92);--m-veta:rgba(249,198,211,.12);
+  --m-plato:#F3ECE4;--m-plato-borde:#D9CFC4;--m-tinta:#FFFFFF;--m-suave:#E9D3D8;--m-acento:var(--sakura);--m-boton:var(--rojo);--m-sobre-boton:#fff;
+  --m-linea:rgba(249,198,211,.28);--m-f-titulos:var(--f-display);--m-f-mono:var(--f-body);background:var(--negro)}
+#mesa .mesa-aro text{font-weight:700;letter-spacing:14px}
+#mesa .mesa-nombre{font-weight:800;letter-spacing:-.01em;line-height:1.04}
+#mesa .mesa-nombre em{font-style:normal;color:var(--sakura)}
+#mesa .mesa-cont,#mesa .mesa-linea,#mesa .mesa-chips li{font-weight:700;letter-spacing:.12em}
+#mesa .mesa-precio b{font-family:var(--f-display);font-weight:800;letter-spacing:0}
+#mesa .mesa-pedir{border-radius:10px;font-weight:700}
+@media (min-width:900px){#mesa .mesa-nombre{font-size:clamp(46px,4.6vw,70px)}}
+.barra{transition:opacity .2s,visibility .2s}
+.mesa-a-la-vista .barra{opacity:0;visibility:hidden}
 </style>
 </head>
 <body>
@@ -257,6 +272,7 @@ footer b{font-family:var(--f-display);color:var(--rojo)}
 <script src="/core/idiomas.js"></script>
 <script src="/core/mapa.js"></script>
 <script src="/core/sitio.js"></script>
+<script src="/core/mesa.js"></script>
 <script src="/t/sushi/app.js"></script>
 </body>
 </html>

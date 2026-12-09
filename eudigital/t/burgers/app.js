@@ -73,7 +73,14 @@ EU.alListo(function (sitio) {
   /* ---------- Portada: hamburguesa que se abre al bajar ---------- */
   const conHamburguesa = !(c.portada && c.portada.hamburguesa === false);
   $("hbAviso").textContent = (c.portada && c.portada.aviso) || "";
-  if (!conHamburguesa) {
+  // Mesa giratoria (opcional, en Apariencia): reemplaza la hamburguesa con los productos insignia
+  const mesa = EU.mesaEnPlantilla && EU.mesaEnPlantilla({
+    sitio, productos: PRODS, antes: $("hb"), ocultar: [$("hb"), $("portada")], cabecera: document.querySelector(".cab"), sePuede,
+    alPedir: (p) => { if (sePuede(p)) { sumar(p.id, 1); aviso("Agregaste " + p.nombre); } },
+  });
+  if (mesa) {
+    // La mesa ya está; la hamburguesa animada no se carga
+  } else if (!conHamburguesa) {
     $("hb").hidden = true;
     $("portada").hidden = false;
     $("portadaNombre").textContent = sitio.nombre;

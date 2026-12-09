@@ -92,6 +92,28 @@ window.EU_CATALOGOS = {
     { id: "telegram", nombre: "Telegram", base: "https://t.me/" },
   ];
 
+  /* Ingredientes recortados que flotan junto a los platos insignia (core/mesa.js, /core/img/ingredientes/) */
+  K.ingredientes = [
+    ["tocineta-tira", "Tocineta"], ["tomate", "Tomate"],
+    ["hoja-albahaca", "Albahaca (hoja grande)"], ["albahaca", "Albahaca"], ["hojas", "Hierbas"], ["rucula", "Rúcula"],
+    ["champi", "Champiñón"], ["pepperoni", "Pepperoni"], ["aceitunas", "Aceituna"], ["cebolla", "Cebolla morada"],
+    ["aji", "Ají picante"], ["jalapeno", "Jalapeño"], ["pimenton", "Pimentón"], ["maiz", "Maíz"],
+    ["pina", "Piña"], ["jamon", "Jamón"], ["pollo", "Pollo"], ["mozz", "Mozzarella"], ["feta", "Queso blanco"], ["tocineta", "Tocineta crujiente"],
+  ].map(([id, nombre]) => ({ id, nombre }));
+  /* Campos del panel para la mesa giratoria en las plantillas de comida que la ofrecen (EU.mesaEnPlantilla):
+     van al final de los campos de cada producto, y K.aparienciaMesa en Apariencia */
+  K.camposMesa = [
+    { tipo: "interruptor", clave: "insignia", etiqueta: "Plato insignia", ayuda: "Pasa por la mesa giratoria de la portada (si la prendes en Apariencia). Hasta 8." },
+    { tipo: "foto", clave: "fotoMesa", etiqueta: "Foto vista desde arriba", max: 900, galeria: true, si: { ruta: "insignia" }, ayuda: "Opcional. El plato fotografiado desde arriba queda mejor sobre la mesa. Si no subes una, se usa la foto normal, recortada en círculo." },
+    { tipo: "texto", clave: "linea", etiqueta: "Frase corta", max: 40, si: { ruta: "insignia" }, placeholder: "Doble carne · 200 g" },
+    { tipo: "texto", clave: "detalles", etiqueta: "Lo que lo hace especial", max: 60, si: { ruta: "insignia" }, placeholder: "Cheddar, tocineta, pan brioche", ayuda: "Separado por comas. Salen como pastillas (hasta 4)." },
+    { tipo: "multi", clave: "ing", etiqueta: "Ingredientes que flotan", opciones: K.ingredientes, si: { ruta: "insignia" }, ayuda: "Elige hasta 4. Flotan alrededor del plato en la portada." },
+  ];
+  K.aparienciaMesa = [
+    { tipo: "interruptor", ruta: "portada.mesa", etiqueta: "Mesa giratoria con tus platos insignia", ayuda: "Reemplaza la portada: al bajar, tus platos insignia pasan uno por uno sobre una mesa redonda, con su precio y el botón para pedir. Marca tus platos como «Plato insignia» en el menú; si no marcas ninguno, salen los primeros cinco con foto." },
+    { tipo: "texto", ruta: "portada.aro", etiqueta: "Texto grabado en el borde de la mesa", max: 40, si: { ruta: "portada.mesa" }, placeholder: "El nombre de tu negocio · tu ciudad", ayuda: "Si lo dejas vacío sale el nombre de tu negocio y tu ciudad." },
+  ];
+
   K.contenidoBase = {
     negocio: {
       eslogan: "", descripcion: "", logo: "",

@@ -10,6 +10,7 @@
 <link rel="preload" href="/t/delicias/vendor/poppins-700.woff" as="font" type="font/woff" crossorigin>
 <link rel="stylesheet" href="/core/sitio.css">
 <link rel="stylesheet" href="/core/mascotas.css">
+<link rel="stylesheet" href="/core/mesa.css">
 <style>
 /* Layout: comida rápida moderna — cabecera compacta, portada con foto, buscador, categorías fijas,
    «Lo más pedido» en carrusel, franjas con foto por categoría, hoja para elegir opciones y adicionales,
@@ -429,6 +430,21 @@ body.con-hoja .aviso-flotante{top:calc(env(safe-area-inset-top) + 14px);bottom:a
 @media (max-width:340px){.hoja-pie-fila .boton .ico{display:none}.barra-icono{width:38px;height:38px}.barra-textos small{display:none}}
 @media (max-height:500px) and (orientation:landscape){.personalizar-foto{height:130px}.hoja{max-height:calc(var(--vv-alto,100dvh) - 8px)}}
 .portada.pausada *,.portada.pausada *::before,.portada.pausada *::after{animation-play-state:paused!important}
+/* ───────── Mesa giratoria (opcional, core/mesa.css): de noche, mesa de vino con borde del color principal ───────── */
+#mesa{--m-fondo:var(--vino-hondo);--m-mesa:var(--vino);--m-mesa-2:var(--vino-hondo);--m-borde:var(--rojo);--m-aro-txt:color-mix(in srgb,var(--sobre-rojo) 90%,transparent);
+  --m-veta:rgba(255,255,255,.10);--m-plato:#FFF8EE;--m-plato-borde:#E6D7C3;--m-tinta:#FFF4E0;--m-suave:rgba(255,244,224,.72);--m-acento:var(--mostaza);
+  --m-boton:var(--mostaza);--m-sobre-boton:var(--sobre-mostaza);--m-linea:rgba(255,244,224,.26);--m-f-titulos:var(--letra);--m-f-mono:var(--letra);background:var(--vino-hondo)}
+#mesa .mesa-aro text{font-weight:700;letter-spacing:13px}
+#mesa .mesa-loza{box-shadow:0 26px 40px -14px rgba(0,0,0,.7),0 6px 12px rgba(0,0,0,.4)}
+#mesa .mesa-nombre{font-weight:700;letter-spacing:-.035em;line-height:1}
+#mesa .mesa-nombre em{font-weight:700;color:var(--mostaza)}
+#mesa .mesa-cont,#mesa .mesa-linea,#mesa .mesa-chips li{font-weight:500;letter-spacing:.08em}
+#mesa .mesa-precio b{font-weight:700;letter-spacing:-.01em}
+#mesa .mesa-pedir{font-weight:700;letter-spacing:.06em;box-shadow:0 10px 24px -8px rgba(0,0,0,.55)}
+@media (min-width:900px){#mesa .mesa-nombre{font-size:clamp(46px,4.3vw,66px)}}
+.barra-pedido{transition:opacity .2s,visibility .2s}
+.mesa-a-la-vista .barra-pedido{opacity:0;visibility:hidden}
+
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
 </style>
 </head>
@@ -507,6 +523,7 @@ body.con-hoja .aviso-flotante{top:calc(env(safe-area-inset-top) + 14px);bottom:a
 <script src="/core/idiomas.js"></script>
 <script src="/core/mapa.js"></script>
 <script src="/core/sitio.js"></script>
+<script src="/core/mesa.js"></script>
 <script src="/t/delicias/app.js"></script>
 </body>
 </html>

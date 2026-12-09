@@ -1,6 +1,15 @@
 /* Plantilla Sushi: datos de fábrica, temas y lo que el cliente puede editar. */
 (function () {
   const K = window.EU_CATALOGOS;
+  // Los que pasan por la mesa giratoria si el dueño la prende (Apariencia). Fotos vistas desde arriba.
+  const MESA = "/t/sushi/img/mesa/";
+  const INSIGNIA = {
+    r3: { fotoMesa: MESA + "tempura-roll.webp", linea: "Crujiente por fuera", detalles: "Langostino tempura, queso crema, anguila" },
+    r4: { fotoMesa: MESA + "sakura-roll.webp", linea: "La de la casa · flameado", detalles: "Salmón, queso crema, acevichada" },
+    s1: { fotoMesa: MESA + "sashimi.webp", linea: "6 cortes del día", detalles: "Salmón fresco, soya, wasabi" },
+    b3: { fotoMesa: MESA + "bandeja.webp", linea: "Para compartir · 40 piezas", detalles: "Rolls, nigiris, sashimi" },
+    e1: { fotoMesa: MESA + "gyozas.webp", linea: "Hechas en casa", detalles: "Cerdo, a la plancha, salsa ponzu" },
+  };
   const P = {
     id: "sushi",
     nombre: "Sushi bar",
@@ -61,11 +70,13 @@
               { tipo: "area", clave: "desc", etiqueta: "Descripción", max: 180 },
               { tipo: "texto", clave: "etiqueta", etiqueta: "Etiqueta", max: 20, placeholder: "Ej: De la casa" },
               { tipo: "interruptor", clave: "agotado", etiqueta: "Agotado hoy" },
+              ...K.camposMesa,
             ] },
         ],
       },
     ],
     apariencia: [
+      ...K.aparienciaMesa,
       { tipo: "texto", ruta: "portada.kanji", etiqueta: "Letras japonesas de la portada", max: 6, ayuda: "Van en vertical al lado del nombre." },
       { tipo: "texto", ruta: "portada.sello", etiqueta: "Texto del sello", max: 4, ayuda: "Si subes un logo, el logo reemplaza el sello." },
       { tipo: "texto", ruta: "portada.pie", etiqueta: "Nota al final del menú", max: 90 },
@@ -79,7 +90,7 @@
     },
     pedidos: { tipos: ["aqui", "llevar", "delivery"] },
     animaciones: { portada: "petalos", productos: "subir" },
-    portada: { kanji: "桜寿司", sello: "注文", pie: "Precios en dólares. Las bandejas se arman con la pieza del día." },
+    portada: { mesa: false, aro: "", kanji: "桜寿司", sello: "注文", pie: "Precios en dólares. Las bandejas se arman con la pieza del día." },
     catalogo: {
       categorias: [
         { id: "rolls", nombre: "Rolls", kanji: "巻", nota: "8 piezas", color: "rojo" },
@@ -117,7 +128,7 @@
         { id: "x1", cat: "extras", nombre: "Salsa de soya extra", precio: 0.5, desc: "" },
         { id: "x2", cat: "extras", nombre: "Wasabi extra", precio: 0.5, desc: "" },
         { id: "x3", cat: "extras", nombre: "Jengibre encurtido", precio: 0.5, desc: "" },
-      ].map((p) => Object.assign({ foto: "", etiqueta: "", agotado: false }, p)),
+      ].map((p) => Object.assign({ foto: "", etiqueta: "", agotado: false }, p, INSIGNIA[p.id] ? Object.assign({ insignia: true, ing: [] }, INSIGNIA[p.id]) : {})),
     },
   });
 

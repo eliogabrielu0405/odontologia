@@ -97,11 +97,13 @@
               { tipo: "interruptor", clave: "destacado", etiqueta: "Sale en «Lo más pedido»", ayuda: "El carrusel de arriba del menú." },
               { tipo: "interruptor", clave: "sugerido", etiqueta: "Sugerirlo dentro del pedido", ayuda: "Sale en «Te puede gustar» cuando el cliente revisa su pedido. Ideal para papas, tequeños o bebidas." },
               { tipo: "interruptor", clave: "agotado", etiqueta: "Agotado hoy" },
+              ...K.camposMesa,
             ] },
         ],
       },
     ],
     apariencia: [
+      ...K.aparienciaMesa,
       { tipo: "foto", ruta: "portada.foto", etiqueta: "Foto de la portada", max: 1600, cubre: true, ayuda: "La foto grande de arriba, detrás de tu logo. Mejor horizontal. Si no subes ninguna, sale la foto de tu primera categoría." },
       { tipo: "interruptor", ruta: "menu.buscador", etiqueta: "Buscador arriba del menú" },
       { tipo: "texto", ruta: "menu.tituloDestacados", etiqueta: "Título del carrusel", max: 30, placeholder: "🔥 Lo más pedido", ayuda: "Los productos que marcaste con «Sale en «Lo más pedido»»." },
@@ -119,7 +121,7 @@
     },
     pedidos: { tipos: ["delivery", "llevar", "aqui"] },
     animaciones: { productos: "subir", boton: "ninguna" },
-    portada: { foto: "", frases: ["¡Provecho! 😋", "¡Pide la tuya! 🔥", "¡Qué rico! 🍔", "¡Chévere! 🎉"] },
+    portada: { mesa: false, aro: "", foto: "", frases: ["¡Provecho! 😋", "¡Pide la tuya! 🔥", "¡Qué rico! 🍔", "¡Chévere! 🎉"] },
     menu: { buscador: true, tituloDestacados: "🔥 Lo más pedido", tituloSugerencias: "Te puede gustar" },
     catalogo: {
       categorias: [
@@ -136,10 +138,10 @@
         prod("h2", "hamburguesas", "Mini Burger Especial", "Mini Burger + jamón, queso amarillo y tocineta", 5),
         prod("h3", "hamburguesas", "Hamburguesa Normal", "Pan, huevo, carne o pollo, lechuga, tomate, papas perreras y salsas", 5.5, { opciones: CARNE_POLLO }),
         prod("h4", "hamburguesas", "Hamburguesa Especial", "La Normal + jamón, queso amarillo y tocineta", 6.5, { opciones: CARNE_POLLO }),
-        prod("h5", "hamburguesas", "Hamburguesa Doble", "Doble carne, doble pollo o mixta + jamón, queso amarillo y tocineta", 7.5, { foto: foto("h5"), opciones: CARNE_POLLO_MIXTA, destacado: true }),
+        Object.assign(prod("h5", "hamburguesas", "Hamburguesa Doble", "Doble carne, doble pollo o mixta + jamón, queso amarillo y tocineta", 7.5, { foto: foto("h5"), opciones: CARNE_POLLO_MIXTA, destacado: true }), { insignia: true, linea: "Doble carne o mixta", detalles: "Jamón, queso amarillo, tocineta", ing: ["tocineta-tira", "tomate", "hojas"] }),
         prod("h6", "hamburguesas", "Hamburguesa Doble Especial Mixta", "Carne y pollo + jamón, queso amarillo y tocineta", 8.5, { foto: foto("h6") }),
         prod("h7", "hamburguesas", "Hamburguesa de Chuleta Ahumada", "Chuleta ahumada + jamón y queso amarillo", 6.5),
-        prod("h10", "hamburguesas", "Crispy Burger", "Pan, huevo, milanesas de pollo crispy, cebolla caramelizada, lechuga, tomate, salsa especial, queso cheddar fundido y ración de papas pequeña", 9, { foto: foto("h10"), destacado: true }),
+        Object.assign(prod("h10", "hamburguesas", "Crispy Burger", "Pan, huevo, milanesas de pollo crispy, cebolla caramelizada, lechuga, tomate, salsa especial, queso cheddar fundido y ración de papas pequeña", 9, { foto: foto("h10"), destacado: true }), { insignia: true, linea: "Pollo crispy · cheddar fundido", detalles: "Cebolla caramelizada, salsa especial", ing: ["pollo", "cebolla", "tomate"] }),
         prod("h11", "hamburguesas", "Burger de la Casa", "Pan, huevo, lechuga, tomate, papas perreras, salsas, chuleta ahumada, carne, pollo, chorizo ahumado, jamón, queso cheddar fundido, tocineta y ración de papas pequeña", 13.5),
         prod("h12", "hamburguesas", "Hamburguesa Keto", "Baja en carbohidratos: cubierta de lechuga, tomate, doble carne, doble pollo o mixta, jamón, queso mozzarella y tocineta. Salsas opcionales", 7, { opciones: CARNE_POLLO_MIXTA }),
 
@@ -147,7 +149,7 @@
         prod("p2", "perros", "Perro Especial", "Pan, salchicha de pollo o polaca, repollo, papas perreras, salsas, jamón y queso amarillo", 3.5, { foto: foto("p2"), opciones: SALCHICHA }),
         prod("p3", "perros", "Perro Súper Especial", "El Especial + tocineta", 4, { opciones: SALCHICHA }),
         prod("p4", "perros", "Mechi Perro", "Pan, salchicha polaca, carne mechada, repollo, papas perreras, salsas y queso de año", 6.5, { foto: foto("p4") }),
-        prod("p5", "perros", "Mechi Perro Especial", "Mechi Perro + jamón, queso amarillo y tocineta", 7.5, { foto: foto("p5"), destacado: true }),
+        Object.assign(prod("p5", "perros", "Mechi Perro Especial", "Mechi Perro + jamón, queso amarillo y tocineta", 7.5, { foto: foto("p5"), destacado: true }), { insignia: true, linea: "Carne mechada · polaca", detalles: "Queso de año, tocineta, papas", ing: ["tocineta", "cebolla", "aji"] }),
         prod("p7", "perros", "Perro Gemelo Especial", "Pan, 2 salchichas de pollo, repollo, papas perreras, salsas, jamón y queso amarillo", 4.5, { foto: foto("p7") }),
 
         prod("pe1", "pepitos", "Mini Pepito", "Pan de perro, carne o pollo (o mixto), tomate, lechuga, papas, salsas y queso de año", 6.5, { foto: foto("pe1"), opciones: CARNE_POLLO_MIXTO }),
@@ -158,11 +160,11 @@
         prod("pe9", "pepitos", "Enrollado tipo Shawarma", "Pan árabe, carne o pollo (o mixto), tomate, lechuga, queso amarillo rallado, jamón y tocineta. Salsas opcionales", 7.5, { opciones: CARNE_POLLO_MIXTO }),
 
         prod("s1", "sandwiches", "Sándwich", "Pan, lechuga, tomate, jamón, queso amarillo y salsas", 3.5),
-        prod("s2", "sandwiches", "Club House", "Sándwich de jamón, queso, huevo, lechuga, tomate, salsas y papas fritas", 7.8, { foto: foto("s2"), destacado: true }),
+        Object.assign(prod("s2", "sandwiches", "Club House", "Sándwich de jamón, queso, huevo, lechuga, tomate, salsas y papas fritas", 7.8, { foto: foto("s2"), destacado: true }), { insignia: true, linea: "El clásico de la casa", detalles: "Jamón, queso, huevo, papas", ing: ["jamon", "tomate", "hojas"] }),
         prod("s3", "sandwiches", "Club House de Carne o Pollo", "Sándwich de jamón, queso, huevo, lechuga, tomate, salsas, full papas fritas y milanesa de pollo o carne a la plancha", 11, { opciones: CARNE_POLLO }),
         prod("s4", "sandwiches", "Club House Mixto", "Sándwich, milanesa de pollo, carne de hamburguesa, papas crujientes, salsas, queso amarillo rallado, tocineta y maíz", 13),
 
-        prod("sp1", "salchipapas", "Salchipapa", "Full papas fritas, salchichas, ensalada coleslaw, salsas y maíz", 7, { foto: foto("sp1") }),
+        Object.assign(prod("sp1", "salchipapas", "Salchipapa", "Full papas fritas, salchichas, ensalada coleslaw, salsas y maíz", 7, { foto: foto("sp1") }), { insignia: true, linea: "Para compartir", detalles: "Salchichas, coleslaw, maíz", ing: ["maiz", "jalapeno", "pimenton"] }),
         prod("sp2", "salchipapas", "Salchipapa Especial", "Salchipapa + jamón, queso amarillo y tocineta", 8.5),
         prod("sp3", "salchipapas", "Salchi Club House", "La combinación perfecta entre Club House y Salchipapa", 9.5, { foto: foto("sp3") }),
         prod("sp4", "salchipapas", "Salchi Ternera Mix", "Papas crujientes, ensalada coleslaw, salchichas, carne de lomo, salsas, maíz, queso amarillo y tocineta", 13, { foto: foto("sp4"), destacado: true }),
