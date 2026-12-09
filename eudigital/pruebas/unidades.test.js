@@ -115,8 +115,9 @@ module.exports = [
           "22222222-2222-4222-8222-222222222222": { id: "22222222-2222-4222-8222-222222222222", sitio_id: "s1", inicio: "2026-12-04T15:00:00Z", cliente: "Luis", origen: "pagina", avisado: null, creado: new Date(ahora - 3600000).toISOString() },
           "33333333-3333-4333-8333-333333333333": { id: "33333333-3333-4333-8333-333333333333", sitio_id: "s1", inicio: "2026-12-04T16:00:00Z", cliente: "Pedro", origen: "panel", avisado: null, creado: new Date(ahora - 60000).toISOString() },
           "66666666-6666-4666-8666-666666666666": { id: "66666666-6666-4666-8666-666666666666", sitio_id: "s2", inicio: "2026-12-04T22:30:00Z", servicio: "Corte", cliente: "", origen: "pagina", avisado: null, creado: new Date(ahora - 120000).toISOString() },
-          "77777777-7777-4777-8777-777777777777": { id: "77777777-7777-4777-8777-777777777777", sitio_id: "s3", inicio: "2026-12-04T22:30:00Z", servicio: "Corte", cliente: "Juan", origen: "pagina", avisado: null, creado: new Date(ahora - 60000).toISOString() } },
-        clave: null, consultas: [], envios: [],
+          "77777777-7777-4777-8777-777777777777": { id: "77777777-7777-4777-8777-777777777777", sitio_id: "s3", inicio: "2026-12-04T22:30:00Z", servicio: "Corte", cliente: "Juan", origen: "pagina", avisado: null, creado: new Date(ahora - 60000).toISOString() },
+          "88888888-8888-4888-8888-888888888888": { id: "88888888-8888-4888-8888-888888888888", sitio_id: "s4", inicio: "2026-12-05T13:00:00Z", servicio: "Maquillaje social", cliente: "Vale", origen: "pagina", avisado: null, creado: new Date(ahora - 60000).toISOString(), datos: { lugar: "domicilio", zona: "Altamira", foto: "webp" } } },
+        clave: null, consultas: [], envios: [], vencidas: [], borradas: [],
       };
       const original = globalThis.fetch;
       globalThis.fetch = async (url, op) => {
@@ -130,6 +131,7 @@ module.exports = [
           const ruta = decodeURIComponent(url.slice("https://sb.prueba/rest/v1/".length));
           DB.consultas.push(metodo + " " + ruta);
           if (ruta.startsWith("eu_admins")) return new Response("[]");
+          if (ruta.startsWith("rpc/eu_ideas_vencidas")) return new Response(JSON.stringify(DB.vencidas));
           if (ruta.startsWith("eu_avisos_clave")) {
             if (metodo === "POST") { DB.clave = JSON.parse(op.body); return new Response(""); }
             return new Response(JSON.stringify(DB.clave ? [DB.clave] : []));
@@ -142,6 +144,7 @@ module.exports = [
           if (ruta.startsWith("eu_sitios") && /dueno=eq\./.test(ruta)) return new Response(JSON.stringify([{ id: "s3", nombre: "Barbería Bogotá", slug: "barberiabogota", plantilla: "barberia", pais: "CO" }]));
           if (ruta.startsWith("eu_sitios")) return new Response(JSON.stringify([/id=eq\.s2/.test(ruta) ? { nombre: "Barber Bros", dueno: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", plantilla: "barberia" }
             : /id=eq\.s3/.test(ruta) ? { nombre: "Barbería Bogotá", dueno: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", plantilla: "barberia", pais: "CO", zona: null }
+            : /id=eq\.s4/.test(ruta) ? { nombre: "Salón Bella", dueno: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", plantilla: "salon" }
             : { nombre: "Clínica Sonrisa", dueno: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa", plantilla: "consultorio" }]));
           if (ruta.startsWith("eu_cuentas") && metodo === "PATCH") return new Response(JSON.stringify([{ sitio_id: "s3" }]));
           if (ruta.startsWith("eu_cuentas?select=origen")) return new Response(JSON.stringify([{ origen: "registro", aviso_alta: null, vence: "2026-12-19" }]));
@@ -153,6 +156,10 @@ module.exports = [
             return new Response(JSON.stringify(dueno ? [{ id: "55555555-5555-4555-8555-555555555555", endpoint: "https://fcm.googleapis.com/fcm/send/telefono-dueno", p256dh: b64u(pubCliente), auth: b64u(secreto) }] : []));
           }
           return new Response("[]");
+        }
+        if (url === "https://sb.prueba/storage/v1/object/eu-ideas" && metodo === "DELETE") {
+          afirmar(op.headers.Authorization === "Bearer servicio", "las fotos se borran con la llave del servidor");
+          DB.borradas.push(...JSON.parse(op.body).prefixes); return new Response("[]");
         }
         if (url.startsWith("https://fcm.googleapis.com/")) { DB.envios.push({ url, headers: op.headers, body: new Uint8Array(op.body) }); return new Response("", { status: 201 }); }
         throw new Error("dirección inesperada: " + url);
@@ -216,6 +223,23 @@ module.exports = [
         const alta = await descifrar(DB.envios[5].body, par.privateKey, pubCliente, secreto);
         igual(alta.titulo, "Nuevo registro: Barbería Bogotá", "título del registro");
         afirmar(alta.texto.startsWith("Barbería · Colombia · Usuario barberiabogota · Prueba gratis hasta el"), "con la plantilla y el país: " + alta.texto);
+        // 10) Una cita a domicilio de un salón: el aviso lo dice, y de paso se borran las fotos de inspiración vencidas
+        //     (solo rutas válidas de eu-ideas, por la API de Storage)
+        DB.admin = false;
+        DB.vencidas = ["bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb/cccccccc-cccc-4ccc-8ccc-cccccccccccc.webp", "../otra-pagina/foto.webp", { eu_ideas_vencidas: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb/dddddddd-dddd-4ddd-8ddd-dddddddddddd.jpg" }];
+        r = await (await pedir({ accion: "cita", cita: "88888888-8888-4888-8888-888888888888" })).json();
+        igual([r.enviados, r.fotosBorradas], [1, 2], "aviso del salón y dos fotos vencidas borradas");
+        igual(DB.borradas, ["bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb/cccccccc-cccc-4ccc-8ccc-cccccccccccc.webp", "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb/dddddddd-dddd-4ddd-8ddd-dddddddddddd.jpg"], "solo rutas de eu-ideas");
+        const salon = await descifrar(DB.envios[6].body, par.privateKey, pubCliente, secreto);
+        igual(salon.titulo, "Nueva cita: Vale", "título de la cita del salón");
+        afirmar(/Maquillaje social · a domicilio$/.test(salon.texto), "dice que es a domicilio: " + salon.texto);
+        // 11) La limpieza diaria (sin sesión) solo borra las fotos vencidas: no avisa a nadie ni toca otra cosa
+        DB.vencidas = ["eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee/ffffffff-ffff-4fff-8fff-ffffffffffff.webp"]; DB.borradas = [];
+        const enviosAntes = DB.envios.length;
+        r = await (await pedir({ accion: "limpiar" })).json();
+        igual([r.fotosBorradas, DB.borradas, DB.envios.length], [1, ["eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee/ffffffff-ffff-4fff-8fff-ffffffffffff.webp"], enviosAntes], "limpieza diaria");
+        DB.vencidas = [];
+        igual((await (await pedir({ accion: "limpiar" })).json()).fotosBorradas, 0, "sin fotos vencidas no borra nada");
       } finally { globalThis.fetch = original; delete globalThis.Deno; fs.rmSync(tmp, { force: true }); }
     },
   },

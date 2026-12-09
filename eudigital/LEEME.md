@@ -9,7 +9,7 @@ Una sola web con todo adentro:
 | `/?n=usuario` | La página de un cliente (por ejemplo `/?n=pizzeria-luigi`) |
 | `/panel/` | El panel de tus clientes: precios, fotos, tasa, agotados, colores, sus pedidos, su código QR, sus páginas y el pago de su plan. Se puede instalar como app |
 | `/admin/` | Tu panel: clientes, pagos, planes, suspensiones y tus ajustes |
-| `/t/pizzeria/`, `/t/arepera/`, `/t/burgers/`, `/t/delicias/`, `/t/sushi/`, `/t/boutique/`, `/t/licoreria/`, `/t/bodegon/`, `/t/farmacia/`, `/t/panaderia/`, `/t/consultorio/`, `/t/barberia/`, `/t/lavadoras/` | Las demos de cada plantilla (los pedidos de prueba llegan a tu WhatsApp) |
+| `/t/pizzeria/`, `/t/arepera/`, `/t/burgers/`, `/t/delicias/`, `/t/sushi/`, `/t/boutique/`, `/t/licoreria/`, `/t/bodegon/`, `/t/farmacia/`, `/t/panaderia/`, `/t/consultorio/`, `/t/barberia/`, `/t/maquillaje/`, `/t/unas/`, `/t/salon/`, `/t/lavadoras/` | Las demos de cada plantilla (los pedidos de prueba llegan a tu WhatsApp) |
 
 Los datos viven en Supabase (proyecto **eudigital**).
 
@@ -226,7 +226,7 @@ Estilo de barbería clásica: oscura y dorada, letras altas y la franja de rayas
 - En el panel: Agenda, Estadísticas, Servicios, Fotos y barberos, Reservas, y Opiniones y preguntas. Dice «WhatsApp que recibe las reservas», sin mascota ni cupones.
 - Ilustraciones propias del local, herramientas, cortes y barberos en `t/barberia/img/`. Ver `sql/2026-11-29_plantilla_barberia.sql`.
 
-## Stock de productos (todas menos Consultorio y Barbería)
+## Stock de productos (todas menos las de citas: Consultorio, Barbería, Maquillaje, Uñas y Salón)
 
 En el panel, la pestaña **Stock** (después de «Mis pedidos») lista los productos de la plantilla y el dueño escribe cuántas unidades tiene.
 
@@ -252,18 +252,18 @@ En el panel, la pestaña **Stock** (después de «Mis pedidos») lista los produ
 - **Contra abusos:** una misma conexión descuenta stock en hasta 8 pedidos por hora en cada negocio; nunca baja de 0.
 - Para otra plantilla nueva: en su `datos.js` va `stock: [{ ruta, titulo, variantes? }]`, y en su `app.js` se usa `EU.stock.alcanza(clave, cantidad, nombre)` al sumar, `EU.stock.etiqueta(clave)` para el «Quedan 3», `EU.stock.revisar(usos)` antes de enviar y `stock: usos` en `EU.registrarPedido`. Ver `sql/2026-11-30_stock.sql` y el bloque «Stock de productos» de `core/sitio.js`.
 
-## Agenda de horas (Consultorio y Barbería)
+## Agenda de horas (Consultorio, Barbería, Maquillaje, Uñas y Salón)
 
 Las plantillas con citas apartan la hora de verdad, así dos clientes no toman la misma.
 
 - **En la página:** el cliente elige servicio, profesional (o «el que esté libre»), día y hora, escribe su nombre y su teléfono y toca **«Apartar mi hora»**. Las horas ocupadas salen tachadas y los días llenos no se ofrecen. Cada profesional atiende una cita a la vez y, en total, no se aparta más de una cita por profesional a la misma hora. Si dos personas tocan la misma hora a la vez, la base de datos deja pasar solo a una; a la otra le dice «Esa hora ya se ocupó» y le vuelve a mostrar las libres. Después puede avisar por WhatsApp con un botón.
-- **Topes contra abusos:** hasta 10 citas por hora desde una misma conexión y 3 citas activas por teléfono en cada página; nada en el pasado, ni a más de 120 días, ni de más de 8 horas.
+- **Topes contra abusos:** hasta 10 citas por hora desde una misma conexión y 3 citas activas por teléfono en cada página; nada en el pasado, ni a más de 120 días, ni de más de 12 horas (un día de novia con prueba, maquillaje y peinado puede pasar de 8).
 - **En el panel (pestaña Agenda):** las citas por día (Hoy, Mañana…) con Próximas, Por confirmar y Pasadas (60 días). Cada cita trae el teléfono, el servicio, el profesional, la nota y, en el consultorio, la cédula y si es primera vez. Botones: **Confirmar por WhatsApp** (abre el mensaje listo para el cliente), **Recordarle**, **Ya vino**, **Cancelar** (la hora vuelve a quedar libre) y **Avisarle** si la cancelaste. El número rojo en la pestaña son las citas por confirmar, y en «Hoy» sale la **Agenda de hoy**. Se actualiza sola cada minuto mientras está abierta.
 - **Aviso al teléfono de cada cita nueva:** arriba de la Agenda, el dueño toca **Activar avisos** en cada teléfono donde los quiera. Cada vez que un cliente aparta una hora en la página le llega una notificación, aunque tenga el panel cerrado: «Nueva cita: Ana Pérez», con «vie, 4 dic., 10:00 a. m. · Limpieza dental · con Dra. Salas» debajo (en la Barbería dice «Nueva reserva»). Al tocarla se abre la Agenda. Avisa solo de las citas apartadas desde la página (no de las que agrega el dueño) y una sola vez por cita, en el idioma del panel. Ahí mismo puede mandarse una prueba o desactivarlos. En Android, con Chrome; en iPhone, primero hay que agregar el panel a la pantalla de inicio (Compartir → «Agregar a inicio») y abrirlo desde ese ícono.
 - **Agregar una cita:** para las que te piden por teléfono o en persona (quedan confirmadas). Avisa si ya hay algo a esa hora.
 - **Bloquear horas:** almuerzo, una diligencia o vacaciones, para un profesional o para todo el negocio, uno o varios días (hasta 31), por horas o «Todo el día» según el horario. En esas horas la página no ofrece citas.
 - Si el dueño apaga «Recibir solicitudes de cita» o la página está en una demo o en la vista previa del panel, no se aparta nada y el botón vuelve a abrir WhatsApp.
-- **Datos:** se guardan nombre, teléfono, servicio, hora y nota de cada cita; solo el dueño los ve (a los visitantes la página solo les dice «ocupada»). Se borran solos 6 meses después de la cita. Está explicado en la política de privacidad. Ver `sql/2026-11-30_agenda.sql` y `core/agenda.js`.
+- **Datos:** se guardan nombre, teléfono, servicio, hora y nota de cada cita (en las de belleza, también la zona y la dirección si es a domicilio, la hora del evento, el diseño elegido y el abono); solo el dueño los ve (a los visitantes la página solo les dice «ocupada»). Se borran solos 6 meses después de la cita; las fotos de inspiración, a los 60 días. Está explicado en la política de privacidad. Ver `sql/2026-11-30_agenda.sql` y `core/agenda.js`.
 
 ## Plantilla Lavadoras (alquiler por horas, plan Básico)
 
@@ -320,6 +320,50 @@ Panadería y pastelería con una **vitrina dibujada** de panes y dulces en la po
 - **Inventario del día** con «Cada día vuelve a» (ver «Stock de productos»).
 - Dibujos propios de canillas, cachitos, golfeados, tortas, pasapalos, globos… en `t/panaderia/app.js`. Ver `sql/2026-12-06_plantillas_farmacia_panaderia.sql`.
 
+## Plantillas de belleza: Maquillaje, Uñas y Salón de belleza (plan Básico)
+
+Tres plantillas para que las clientas aparten su cita solas desde el teléfono. Cada una tiene su propio estilo y 4 temas, y todas usan el mismo motor de reservas (`core/belleza.js` y `core/belleza.css`) con la **Agenda de horas** de verdad.
+
+**Lo que tienen las tres:**
+
+- **Reserva en una hoja:** la clienta elige uno o varios servicios (las duraciones se suman y solo salen las horas en que **cabe todo antes de cerrar**), con quién (o «la que esté libre»), el día y la hora, y toca **«Apartar mi hora»**. Arriba, en la portada, sale **«Próxima cita libre: Hoy, 12:30 pm»**. Después puede mandar el resumen por WhatsApp con un botón.
+- **Abono para apartar** (Reservas y abono): lo decide el dueño. Puede ser un porcentaje o un monto fijo, con sus condiciones («Si cancelas con 48 horas…»). La clienta ve cuánto abonar y los datos de pago del país, y manda la captura por WhatsApp. Tiendo no toca ese dinero.
+- **Quién atiende** con foto, especialidad, Instagram y **días que trabaja**: si la eligen, solo se ven esos días. **Trabajos** y **fotos del local** con visor a pantalla completa, opiniones y preguntas frecuentes.
+- En el panel: **Agenda** (con avisos al teléfono), **Estadísticas** y las secciones de cada plantilla. En la Agenda, cada cita muestra además lo que trae: «A domicilio · Altamira · Recargo $8» y la dirección con enlace al mapa, «Evento a las 7:30 pm», «Diseño: Francés con brillo», «Abono $15 · Pago móvil» y el botón **«Ver foto de inspiración»**.
+
+**Maquillaje (estilo «Camerino de Miss»):** oscuro, ciruela y dorado. Temas: Camerino, Champaña, Noche dorada y Nupcial.
+
+- **Portada:** el espejo de camerino con bombillos y la foto (hasta 6, cambian solas), un aviso en cinta rosada («Novias 2027: aparta tu fecha») y los datos de confianza en placas doradas.
+- **Looks** (novia, quinceañera, graduación, noche, editorial, fantasía…) con foto, banda de satén, precio y duración. Los servicios sin foto (pestañas, peinado) salen en lista como extras.
+- **A domicilio** (panel → A domicilio): la clienta elige ir al estudio o que la maquilladora vaya; escoge su **zona** y se suma su **recargo** (o un recargo fijo si no hay zonas) y escribe la dirección. El **tiempo de traslado** se aparta en la agenda después de cada cita a domicilio. Con «También atiendo en mi estudio» apagado, todo es a domicilio.
+- **Hora del evento:** la clienta dice a qué hora es su evento y la página le **recomienda a qué hora empezar**: la hora libre más tarde con la que termina a tiempo (1 hora antes del evento si es en el estudio, para que le dé tiempo de llegar; 30 minutos antes si es a domicilio). Se apaga con «Preguntar la hora del evento».
+- Se puede reservar hasta **120 días** adelante (las novias apartan con meses).
+
+**Uñas (estilo «Pared de esmaltes»):** verde laca con rosa y lila. Temas: Laca verde, Nude, Rojo cereza y Lila cromo.
+
+- **Servicios como frascos de esmalte** en repisas: cada uno con el **color** y la **tapa** que elija el dueño, el nombre y el precio en la etiqueta, y «El más pedido» colgado. Se tocan para elegirlos.
+- **Galería de diseños** (panel → Diseños, hasta 24): la clienta marca **«Quiero este»** y el diseño, con lo que suma al precio, va en la reserva.
+- **Foto de inspiración:** al reservar puede subir una foto de lo que quiere (se apaga en Diseños).
+- **Portada:** la foto enmarcada (hasta 4) con los datos de confianza al pie.
+
+**Salón de belleza (estilo «Agenda de recepción»):** la tapa fucsia de una agenda con espiral, fotos pegadas y una nota adhesiva. Temas: Fucsia, Turquesa, Vino y Noche.
+
+- **«Hoy»:** las horas libres de hoy de cada estilista en columnas, como la agenda de la recepción. Se toca una hora libre y se aparta.
+- **Lista de precios con pestañas de color** por área (Peluquería, Color, Uñas y pies, Cejas y pestañas, Faciales, Maquillaje, Paquetes…; hasta 10), cada área con su foto y su descripción. La letra de la pestaña se pone sola en blanco o negro para que se lea.
+- **Varios servicios en una cita** de distintas áreas. En «¿Con quién?» solo salen quienes hacen **todo** lo elegido (cada persona marca «Qué hace» en el panel; si no marca nada, sale para todo).
+- **Trabajos** (hasta 24) con el color de su área, y **foto de referencia** al reservar (se apaga en Reservas y abono).
+
+**La foto de inspiración, por dentro:**
+
+- El teléfono de la clienta la achica antes de subirla (900 px, menos de 1 MB) y solo sube **después** de apartar la cita: queda atada a esa cita (`eu-ideas/<página>/<cita>.webp`). La base de datos solo deja subir una foto por cita, en los 15 minutos siguientes a apartarla, de una cita de la página que siga activa y con la foto encendida, y nunca reemplazar una que ya está.
+- Va a un depósito **privado** (`eu-ideas`): solo el dueño de la página la ve, desde su Agenda, y la puede guardar. Si no subió (sin internet), la cita queda apartada igual y el mensaje de WhatsApp no dice que hay foto.
+- **Se borran solas a los 60 días:** la función `eu-avisos` borra las vencidas (hasta 100 por vez) cada vez que alguien aparta una cita en cualquier página, y además cada madrugada, cuando la tarea **Respaldo diario** de GitHub se lo pide (`{ accion: "limpiar" }`, sin secretos: solo puede borrar fotos vencidas). Al borrar una página se borran también sus fotos.
+- Ver `sql/2026-12-09_plantillas_belleza.sql` (plantillas permitidas, cupo por persona, citas de hasta 12 horas, el depósito `eu-ideas` con sus permisos y `eu_ideas_vencidas`).
+
+Las fotos de muestra son de Pexels (licencia libre, sin atribución obligatoria); de dónde salió cada una está en `t/<plantilla>/img/ORIGEN.json` y, foto por foto, en el archivo `.webp.json` que va al lado de cada una (no se publica).
+
+**Diseño:** `DESIGN.md` (en la raíz) guarda los colores, letras y reglas de estas tres plantillas y del motor de reservas que comparten, para que los trabajos futuros no se mezclen: cada plantilla nueva hace su propio mundo. `PRODUCT.md` y `.impeccable/` son notas de diseño. Nada de eso se publica en la página.
+
 ## Portada de la plantilla Burgers: nombre en la pared y foto propia
 
 La hamburguesa que se abre al bajar tiene una pared al fondo. Ahí sale escrito el nombre del negocio, detrás de la hamburguesa: las capas pasan por delante de las letras. Las fotos de la animación ya no traen ningún nombre, así que la plantilla sirve para cualquier negocio.
@@ -338,7 +382,7 @@ Te llega una notificación al teléfono o a la computadora, aunque tengas el pan
 
 Para recibirlas, entra a tu panel desde cada dispositivo donde las quieras y toca **Activar avisos** (está en **Resumen** y en **Ajustes > Avisos de pagos**). Ahí mismo puedes mandarte un aviso de prueba y desactivarlos. En el teléfono usa Chrome; en iPhone hay que agregar primero el panel a la pantalla de inicio.
 
-Los dueños de Consultorio y Barbería reciben, a su vez, el aviso de cada cita nueva en sus teléfonos (ver **Agenda de horas**). Cada quien recibe solo lo suyo: los pagos y registros van a tus dispositivos, y las citas, a los del dueño de esa página.
+Los dueños de Consultorio, Barbería, Maquillaje, Uñas y Salón reciben, a su vez, el aviso de cada cita nueva en sus teléfonos (ver **Agenda de horas**). Cada quien recibe solo lo suyo: los pagos y registros van a tus dispositivos, y las citas, a los del dueño de esa página.
 
 Cómo está hecho: la función `eu-avisos` de Supabase (`supabase/functions/eu-avisos/`) manda las notificaciones; los dispositivos se guardan en la tabla `eu_avisos` (columna `rol`: `admin` para ti, `dueno` para los dueños). La página llama a la función justo después de apartar la cita; la función revisa que la cita sea de la página, reciente y no avisada, y la marca para no repetir. Se encienden con `avisos: true` en `core/config.js` (ya están encendidos). Ver `sql/2026-12-03_avisos_citas.sql`.
 
@@ -418,7 +462,7 @@ Solo para los negocios de Venezuela (ver **Países y monedas**). Las páginas us
 
 ## Reportes de ventas (panel → Ventas)
 
-La pestaña **Ventas** (antes «Mis pedidos»; en Consultorio y Barbería, «Estadísticas») tiene **Día / Semana / Mes**, flechas para ir hacia atrás y **Volver a hoy**:
+La pestaña **Ventas** (antes «Mis pedidos»; en las plantillas de citas, «Estadísticas») tiene **Día / Semana / Mes**, flechas para ir hacia atrás y **Volver a hoy**:
 
 - **Cifras:** ventas en la moneda del negocio (en Venezuela, en $ y Bs), pedidos (y cuántos faltan por atender), ticket promedio y visitas («8 de cada 100 pidieron»), comparadas con el mismo tramo del período anterior (hoy hasta esta hora contra ayer hasta esta hora).
 - **Gráfica:** por hora en el día y por día en la semana y el mes; se cambia entre ventas y pedidos, y al tocar una barra sale el detalle.
@@ -455,7 +499,7 @@ Si algo se rompe en una página de un negocio, el panel, la portada, el registro
 
 ## Copia de seguridad diaria (gratis, con GitHub)
 
-Todos los días a las 3:17 am, GitHub copia la base de datos (`.github/workflows/respaldo.yml`), la cifra con tu frase y la guarda 90 días en **Actions → Respaldo diario → Artifacts**. La misma tarea visita la base para que Supabase no la pause. Si falla, GitHub te manda un correo.
+Todos los días a las 3:17 am, GitHub copia la base de datos (`.github/workflows/respaldo.yml`), la cifra con tu frase y la guarda 90 días en **Actions → Respaldo diario → Artifacts**. La misma tarea visita la base para que Supabase no la pause y borra las fotos de inspiración de más de 60 días (estos dos pasos van antes de la copia y no necesitan los secretos de abajo). Si falla, GitHub te manda un correo.
 
 - **Una sola vez:** en GitHub, Settings → Secrets and variables → Actions → New repository secret:
   - `SUPABASE_DB_URL`: en Supabase, botón **Connect** → **Session pooler** → copia la cadena y cambia `[YOUR-PASSWORD]` por la contraseña de la base (si no la recuerdas: Project Settings → Database → Reset database password).
@@ -470,7 +514,7 @@ Cada vez que se sube un cambio a `main`, GitHub abre todas las plantillas, el pa
 
 - **Si sale en rojo,** GitHub te manda un correo y en **Actions → Pruebas** se ve cuál falló y por qué. La página se publica igual en Vercel (las pruebas no la frenan): pide que la revisen y se corrige.
 - **Correrlas en tu computadora** (necesita Node 22): una vez, `cd pruebas && npm install && npx playwright install chromium`; después, desde la carpeta principal, `node pruebas/correr.js` (todas) o `node pruebas/correr.js stock` (solo las de un archivo).
-- Están en `pruebas/`: `plantillas` (las 13 abren sin fallas), `stock`, `bodegon` (delivery gratis desde un monto: medidor, mensaje, Chile y el panel), `farmacia` (departamentos con su enlace y el botón atrás, más vendidos, buscador y genéricos, carteles con descuento y fecha, récipe por país, controlados, de turno, modo sin departamentos, inglés, el panel y lo vencido: agotado en la página, «Por vencer», «Vence» y el Excel del inventario), `panaderia` (arma tu torta, encargos con abono, fiestas apagadas, «Se acabó por hoy» y el pan que vuelve solo cada día, España, Colombia e inglés), `agenda` (citas y avisos), `panel` (tasa, stock y Ventas con descargas), `paginas` (tasa, marca, subdominio, fallas, portada, registro y admin), `paises` (dinero y teléfonos de cada país, portada, registro, páginas y panel sin bolívares fuera de Venezuela, y las 13 demos en Chile y España) y `unidades` (lector de la tasa, Excel, PDF y la función de avisos con su cifrado).
+- Están en `pruebas/`: `plantillas` (las 16 abren sin fallas), `stock`, `bodegon` (delivery gratis desde un monto: medidor, mensaje, Chile y el panel), `farmacia` (departamentos con su enlace y el botón atrás, más vendidos, buscador y genéricos, carteles con descuento y fecha, récipe por país, controlados, de turno, modo sin departamentos, inglés, el panel y lo vencido: agotado en la página, «Por vencer», «Vence» y el Excel del inventario), `panaderia` (arma tu torta, encargos con abono, fiestas apagadas, «Se acabó por hoy» y el pan que vuelve solo cada día, España, Colombia e inglés), `agenda` (citas y avisos; en las de belleza, la foto de inspiración atada a la cita, el domicilio con recargo, la hora del evento y el traslado en maquillaje, el salón que solo ofrece a quien hace todo lo elegido y la cita completa en el panel), `panel` (tasa, stock y Ventas con descargas), `paginas` (tasa, marca, subdominio, fallas, portada, registro y admin), `paises` (dinero y teléfonos de cada país, portada, registro, páginas y panel sin bolívares fuera de Venezuela, y las 16 demos en Chile y España) y `unidades` (lector de la tasa, Excel, PDF y la función de avisos con su cifrado y la limpieza de las fotos vencidas).
 - Al agregar algo nuevo, conviene sumarle su prueba: cada archivo `*.test.js` es una lista de `{ nombre, fn }`.
 
 ## Supabase

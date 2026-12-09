@@ -8,7 +8,10 @@
 //   { accion: "pago", pago: id }         dueño de la página o admin: avisa al admin de ese pago (una sola vez)
 //   { accion: "registro" }               quien se acaba de registrar: avisa al admin de su cuenta nueva (una sola vez)
 //   { accion: "cita", cita: id }         sin sesión (la página del negocio): avisa al dueño de esa cita recién
-//                                        apartada desde la página (una sola vez, solo en los 30 minutos siguientes)
+//                                        apartada desde la página (una sola vez, solo en los 30 minutos siguientes).
+//                                        De paso borra las fotos de inspiración (eu-ideas) de más de 60 días.
+//   { accion: "limpiar" }                sin sesión (la tarea diaria de GitHub): solo borra esas fotos vencidas.
+//                                        No toca nada más, así que no importa quién la llame.
 //
 // No usa librerías: el cifrado (RFC 8291, aes128gcm) y la firma VAPID (RFC 8292) van con WebCrypto.
 
@@ -20,14 +23,14 @@ const CONTACTO = Deno.env.get("EU_AVISOS_CONTACTO") || "https://eu-digital-solut
 
 const txt = new TextEncoder();
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const PLANTILLAS = { pizzeria: "Pizzería", arepera: "Arepera", burgers: "Burgers y perros", sushi: "Sushi bar", boutique: "Boutique", delicias: "Delicias", licoreria: "Licorería", consultorio: "Consultorio", barberia: "Barbería", lavadoras: "Alquiler de lavadoras", bodegon: "Bodegón", farmacia: "Farmacia", panaderia: "Panadería" };
+const PLANTILLAS = { pizzeria: "Pizzería", arepera: "Arepera", burgers: "Burgers y perros", sushi: "Sushi bar", boutique: "Boutique", delicias: "Delicias", licoreria: "Licorería", consultorio: "Consultorio", barberia: "Barbería", lavadoras: "Alquiler de lavadoras", bodegon: "Bodegón", farmacia: "Farmacia", panaderia: "Panadería", maquillaje: "Maquillaje", unas: "Uñas", salon: "Salón de belleza" };
 const PLANES = { basico: "Básico", premium: "Premium" };
 // Avisos al dueño en el idioma de su panel (eu_cuentas.idioma); el admin los recibe en español
 const IDIOMAS = {
-  es: { loc: "es-VE", cita: "Nueva cita: ", reserva: "Nueva reserva: ", alguien: "un cliente", con: "con ", activados: "Avisos activados", prueba: "Así te va a llegar cada cita que te aparten en tu página." },
-  en: { loc: "en-US", cita: "New appointment: ", reserva: "New booking: ", alguien: "a customer", con: "with ", activados: "Notifications on", prueba: "This is how you'll get every appointment booked on your page." },
-  pt: { loc: "pt-BR", cita: "Novo agendamento: ", reserva: "Nova reserva: ", alguien: "um cliente", con: "com ", activados: "Avisos ativados", prueba: "É assim que vai chegar cada horário marcado na sua página." },
-  it: { loc: "it-IT", cita: "Nuovo appuntamento: ", reserva: "Nuova prenotazione: ", alguien: "un cliente", con: "con ", activados: "Avvisi attivati", prueba: "Così ti arriverà ogni appuntamento prenotato sulla tua pagina." },
+  es: { loc: "es-VE", cita: "Nueva cita: ", reserva: "Nueva reserva: ", alguien: "un cliente", con: "con ", domicilio: "a domicilio", activados: "Avisos activados", prueba: "Así te va a llegar cada cita que te aparten en tu página." },
+  en: { loc: "en-US", cita: "New appointment: ", reserva: "New booking: ", alguien: "a customer", con: "with ", domicilio: "home visit", activados: "Notifications on", prueba: "This is how you'll get every appointment booked on your page." },
+  pt: { loc: "pt-BR", cita: "Novo agendamento: ", reserva: "Nova reserva: ", alguien: "um cliente", con: "com ", domicilio: "em domicílio", activados: "Avisos ativados", prueba: "É assim que vai chegar cada horário marcado na sua página." },
+  it: { loc: "it-IT", cita: "Nuovo appuntamento: ", reserva: "Nuova prenotazione: ", alguien: "un cliente", con: "con ", domicilio: "a domicilio", activados: "Avvisi attivati", prueba: "Così ti arriverà ogni appuntamento prenotato sulla tua pagina." },
 };
 const idiomaDe = (id) => IDIOMAS[String(id || "").slice(0, 2)] || IDIOMAS.es;
 // Zona horaria del negocio (como eu_priv.zona_pais y core/catalogos.js): la que eligió si es de su país;
@@ -116,6 +119,23 @@ async function db(ruta, op) {
   return t ? JSON.parse(t) : null;
 }
 
+// Fotos de inspiración de más de 60 días (Uñas, Salón): se borran por la API de Storage, que también borra
+// el archivo (borrar la fila en SQL lo dejaría huérfano). eu_ideas_vencidas solo la puede llamar el servidor.
+const RUTA_IDEA = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.(webp|jpg)$/;
+async function limpiarIdeas() {
+  const filas = await db("rpc/eu_ideas_vencidas", { method: "POST", body: JSON.stringify({ p_limite: 100 }) });
+  const viejas = (Array.isArray(filas) ? filas : []).map((x) => (typeof x === "string" ? x : x && x.eu_ideas_vencidas)).filter((n) => RUTA_IDEA.test(String(n || "")));
+  if (!viejas.length) return 0;
+  const r = await fetch(SB + "/storage/v1/object/eu-ideas", {
+    method: "DELETE",
+    headers: { apikey: SERVICIO, Authorization: "Bearer " + SERVICIO, "Content-Type": "application/json" },
+    body: JSON.stringify({ prefixes: viejas }),
+    signal: AbortSignal.timeout(8000),
+  });
+  if (!r.ok) throw new Error("storage " + r.status);
+  return viejas.length;
+}
+
 async function quienLlama(req) {
   const aut = req.headers.get("Authorization") || "";
   if (!/^Bearer\s+\S+/.test(aut)) return null;
@@ -186,11 +206,14 @@ export async function atender(req) {
   try {
     const b = (await req.json().catch(() => null)) || {};
 
+    // Limpieza diaria: así las fotos se borran a los 60 días aunque pasen días sin citas nuevas
+    if (b.accion === "limpiar") return responder({ fotosBorradas: await limpiarIdeas() });
+
     // La página del negocio avisa al dueño de la cita que acaba de apartar un cliente (sin sesión)
     if (b.accion === "cita") {
       const id = String(b.cita || "");
       if (!UUID.test(id)) return responder({ error: "Falta la cita" }, 400);
-      const c = (await db("eu_citas?select=id,sitio_id,inicio,recurso_nombre,servicio,cliente,origen,avisado,creado&id=eq." + id))[0];
+      const c = (await db("eu_citas?select=id,sitio_id,inicio,recurso_nombre,servicio,cliente,origen,avisado,creado,datos&id=eq." + id))[0];
       if (!c) return responder({ error: "Esa cita no existe" }, 404);
       // Solo citas apartadas desde la página, recién hechas, y una sola vez
       if (c.origen !== "pagina" || c.avisado || Date.now() - Date.parse(c.creado) > 30 * 60000) return responder({ enviados: 0, repetido: true });
@@ -204,10 +227,12 @@ export async function atender(req) {
       const L = idiomaDe(cuenta && cuenta.idioma);
       // La hora de la cita, en la zona horaria del negocio
       const cuando = new Date(c.inicio).toLocaleString(L.loc, { weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit", timeZone: zonaDe(s.pais, s.zona) });
-      const texto = [cuando, c.servicio, c.recurso_nombre ? L.con + c.recurso_nombre : ""].filter(Boolean).join(" · ");
+      const texto = [cuando, c.servicio, c.recurso_nombre ? L.con + c.recurso_nombre : "", c.datos && c.datos.lugar === "domicilio" ? L.domicilio : ""].filter(Boolean).join(" · ");
       const subs = await db("eu_avisos?select=id,endpoint,p256dh,auth&rol=eq.dueno&user_id=eq." + s.dueno);
       const quien = String(c.cliente || "").trim().slice(0, 60) || L.alguien;
-      return responder(await repartir(subs, { titulo: (s.plantilla === "barberia" ? L.reserva : L.cita) + quien, texto, url: "/panel/#agenda", tag: "cita-" + id }));
+      const res = await repartir(subs, { titulo: (s.plantilla === "barberia" ? L.reserva : L.cita) + quien, texto, url: "/panel/#agenda", tag: "cita-" + id });
+      const borradas = await limpiarIdeas().catch((e) => { console.error("fotos de inspiración:", e); return 0; });
+      return responder(borradas ? Object.assign(res, { fotosBorradas: borradas }) : res);
     }
 
     const uid = await quienLlama(req);

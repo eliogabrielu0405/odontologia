@@ -1,9 +1,11 @@
-/* Agenda de citas (Consultorio y Barbería): apartar una hora en la página (y el aviso al dueño), la
+/* Agenda de citas (Consultorio, Barbería y las de belleza): apartar una hora en la página (y el aviso al dueño), la
    Agenda del panel y los avisos de citas nuevas en el teléfono del dueño. La hora del navegador queda fija. */
 "use strict";
 const { contexto, supabase, errores, sesionPanel, basePanel, afirmar, igual, sinErrores } = require("./lib/comun");
 
 const t = (dia, hh, mm) => new Date(dia + "T" + String(hh).padStart(2, "0") + ":" + String(mm || 0).padStart(2, "0") + ":00-04:00").toISOString();
+// Una foto chiquita (16×16) para la foto de inspiración
+const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAIAAACQkWg2AAAAGUlEQVR4nGO8ZpzDQApgIkn1qIZRDUNKAwCoHAGVHD7WpAAAAABJRU5ErkJggg==", "base64");
 
 function reservaEnPagina(plantilla) {
   return {
@@ -65,6 +67,167 @@ function reservaEnPagina(plantilla) {
 module.exports = [
   reservaEnPagina("consultorio"),
   reservaEnPagina("barberia"),
+  {
+    nombre: "«unas»: apartar con foto de inspiración (primero la cita; después la foto, con el número de la cita, en eu-ideas)",
+    async fn(base) {
+      const ctx = await contexto();
+      const pasos = [];
+      let reserva = null, subida = null;
+      await supabase(ctx, ({ url, metodo, cuerpo, req }) => {
+        if (url.includes("/rpc/eu_horas_ocupadas")) return { body: [] };
+        if (url.includes("/rpc/eu_reservar_cita")) { pasos.push("reservar"); reserva = cuerpo; return { body: JSON.stringify("0b8f6c2e-0000-4000-8000-0000000000aa") }; }
+        if (url.includes("/storage/v1/object/eu-ideas/")) {
+          pasos.push("foto");
+          const cab = req.headers();
+          subida = { ruta: url.split("/storage/v1/object/")[1], metodo, tipo: cab["content-type"], upsert: cab["x-upsert"], bytes: (req.postDataBuffer() || Buffer.alloc(0)).length };
+          return { body: { Key: "eu-ideas/" + subida.ruta } };
+        }
+        if (url.includes("/functions/v1/eu-avisos")) return { body: { enviados: 1 } };
+        if (url.includes("/rpc/")) return { body: null };
+        if (url.includes("eu_sitios")) return { body: [{ id: "s-1", slug: "prueba", nombre: "Prueba uñas", plantilla: "unas", contenido: { negocio: { whatsapp: "584141234567" } }, actualizado: new Date().toISOString(), con_marca: true }] };
+        return { body: [] };
+      });
+      const p = await ctx.newPage(), errs = errores(p);
+      await p.clock.setFixedTime(new Date("2026-11-30T16:10:00-04:00"));
+      await p.goto(base + "/t/unas/?n=prueba", { waitUntil: "networkidle" }); await p.waitForTimeout(500);
+      await p.locator('[data-elegir="s1"]').click();
+      await p.locator("#dock-reservar").click(); await p.waitForTimeout(600);
+      await p.locator("#c-foto").setInputFiles({ name: "idea.png", mimeType: "image/png", buffer: PNG }); await p.waitForTimeout(800);
+      afirmar(await p.locator(".foto-propia").count(), "debía mostrar la foto elegida en la hoja");
+      await p.locator(".dia:not([disabled])").nth(1).click(); await p.waitForTimeout(200);
+      await p.locator(".hora:not([disabled])").first().click();
+      await p.fill("#c-nombre", "Mariangel Rivas"); await p.fill("#c-telefono", "0414 555 1234");
+      await p.locator("#cita-pie .boton").first().click(); await p.waitForTimeout(1200);
+      afirmar(/quedó apartada/i.test(await p.locator(".listo").innerText()), "debía confirmar que la hora quedó apartada");
+      igual(pasos, ["reservar", "foto"], "primero se aparta la cita y después se sube la foto");
+      igual(reserva.p_datos.foto, "webp", "la cita dice que trae una foto WebP");
+      igual(subida.ruta, "eu-ideas/s-1/0b8f6c2e-0000-4000-8000-0000000000aa.webp", "la foto va con el número de la cita");
+      igual([subida.metodo, subida.tipo, subida.upsert], ["POST", "image/webp", "false"], "se sube una sola vez, como WebP");
+      afirmar(subida.bytes > 0, "la foto llega con su contenido");
+      const wa = decodeURIComponent(await p.locator("#cita-pie a.boton.wa").getAttribute("href"));
+      afirmar(wa.includes("Subí mi foto de inspiración con la cita"), "el WhatsApp dice que la foto ya va con la cita: " + wa.slice(0, 160));
+      sinErrores(errs, "unas");
+      await ctx.close();
+    },
+  },
+  {
+    nombre: "«maquillaje»: a domicilio con zona y recargo, hora del evento (le recomienda a qué hora empezar) y el traslado apartado",
+    async fn(base) {
+      const ctx = await contexto();
+      let reserva = null;
+      await supabase(ctx, ({ url, cuerpo }) => {
+        if (url.includes("/rpc/eu_horas_ocupadas")) return { body: [] };
+        if (url.includes("/rpc/eu_reservar_cita")) { reserva = cuerpo; return { body: JSON.stringify("0b8f6c2e-0000-4000-8000-0000000000bb") }; }
+        if (url.includes("/functions/v1/eu-avisos")) return { body: { enviados: 1 } };
+        if (url.includes("/rpc/")) return { body: null };
+        if (url.includes("eu_sitios")) return { body: [{ id: "s-1", slug: "prueba", nombre: "Prueba maquillaje", plantilla: "maquillaje", contenido: { negocio: { whatsapp: "584141234567" } }, actualizado: new Date().toISOString(), con_marca: true }] };
+        return { body: [] };
+      });
+      const p = await ctx.newPage(), errs = errores(p);
+      // Lunes 30 nov, 4:10 pm: con 12 horas de anticipación, la primera hora es el martes 1 dic
+      await p.clock.setFixedTime(new Date("2026-11-30T16:10:00-04:00"));
+      await p.goto(base + "/t/maquillaje/?n=prueba", { waitUntil: "networkidle" }); await p.waitForTimeout(500);
+      await p.locator('[data-elegir="s3"]').click(); // Glam de noche: $35, 75 minutos
+      await p.locator("#dock-reservar").click(); await p.waitForTimeout(600);
+      await p.locator(".op-lugar", { hasText: "A domicilio" }).click(); await p.waitForTimeout(200);
+      await p.selectOption("#c-zona", "z-2"); // Resto de la ciudad: +$10
+      await p.fill("#c-direccion", "Urb. El Viñedo, calle 3, casa 12");
+      await p.locator(".dia:not([disabled])").first().click(); await p.waitForTimeout(200);
+      await p.selectOption("#c-evento", String(19 * 60)); await p.waitForTimeout(200); // el evento es a las 7:00 pm
+      // A domicilio termina 30 minutos antes del evento: 75 minutos de maquillaje → empezar a las 5:00 pm
+      const ayuda = await p.locator(".campo.evento + .ayuda-paso").innerText();
+      afirmar(/de las 7 pm, te recomendamos empezar a las 5 pm\./.test(ayuda), "debía recomendar empezar a las 5 pm: " + ayuda);
+      igual(await p.locator('.hora[aria-pressed="true"]').count(), 1, "la hora recomendada queda elegida");
+      await p.fill("#c-nombre", "Andrea Méndez"); await p.fill("#c-telefono", "0414 555 1234");
+      await p.locator("#cita-pie .boton").first().click(); await p.waitForTimeout(1000);
+      afirmar(/quedó apartada/i.test(await p.locator(".listo").innerText()), "debía confirmar que la hora quedó apartada");
+      igual(reserva.p_inicio, "2026-12-01T21:00:00.000Z", "empieza el martes a las 5:00 pm (hora de Caracas)");
+      igual((Date.parse(reserva.p_fin) - Date.parse(reserva.p_inicio)) / 60000, 105, "aparta 75 minutos de maquillaje + 30 de traslado");
+      const d = reserva.p_datos;
+      igual([d.lugar, d.zona, d.recargo, d.direccion, d.evento, d.total, d.minutos, d.abono],
+        ["domicilio", "Resto de la ciudad", 10, "Urb. El Viñedo, calle 3, casa 12", "19:00", 45, 105, 13.5], "la cita guarda el domicilio, el evento y el abono (30 %)");
+      const [usd10, usdAbono] = await p.evaluate(() => [EU.usd(10), EU.usd(13.5)]);
+      const wa = decodeURIComponent(await p.locator("#cita-pie a.boton.wa").getAttribute("href"));
+      afirmar(wa.includes("*Lugar:* A domicilio — Resto de la ciudad (+" + usd10 + ")"), "el WhatsApp dice el lugar y el recargo: " + wa.slice(0, 300));
+      afirmar(wa.includes("*Mi evento es a las:* 7 pm") && wa.includes("*Abono para apartar:* " + usdAbono), "y la hora del evento y el abono: " + wa.slice(0, 400));
+      sinErrores(errs, "maquillaje");
+      await ctx.close();
+    },
+  },
+  {
+    nombre: "«salon»: servicios de dos áreas en una cita; en «¿Quién te atiende?» solo sale quien hace las dos",
+    async fn(base) {
+      const ctx = await contexto();
+      let reserva = null;
+      await supabase(ctx, ({ url, cuerpo }) => {
+        if (url.includes("/rpc/eu_horas_ocupadas")) return { body: [] };
+        if (url.includes("/rpc/eu_reservar_cita")) { reserva = cuerpo; return { body: JSON.stringify("0b8f6c2e-0000-4000-8000-0000000000cc") }; }
+        if (url.includes("/functions/v1/eu-avisos")) return { body: { enviados: 1 } };
+        if (url.includes("/rpc/")) return { body: null };
+        if (url.includes("eu_sitios")) return { body: [{ id: "s-1", slug: "prueba", nombre: "Prueba salón", plantilla: "salon", contenido: { negocio: { whatsapp: "584141234567" } }, actualizado: new Date().toISOString(), con_marca: true }] };
+        return { body: [] };
+      });
+      const p = await ctx.newPage(), errs = errores(p);
+      await p.clock.setFixedTime(new Date("2026-11-30T16:10:00-04:00"));
+      await p.goto(base + "/t/salon/?n=prueba", { waitUntil: "networkidle" }); await p.waitForTimeout(500);
+      await p.locator('[data-elegir="s1"]').first().click(); // Corte de dama (Peluquería): 45 minutos
+      await p.locator("#tab-color").click(); await p.waitForTimeout(200);
+      await p.locator('[data-elegir="s9"]').first().click(); // Retoque de raíz (Color): 90 minutos
+      await p.locator("#dock-reservar").click(); await p.waitForTimeout(600);
+      // Carolina hace peluquería y color; Gabriela no hace peluquería y José no hace color
+      const quienes = p.locator('[role="group"][aria-label="¿Quién te atiende?"] .opcion');
+      igual(await quienes.allInnerTexts(), ["Quien esté libre", "Carolina"], "solo quien hace las dos áreas");
+      afirmar(await p.getByText("Solo salen quienes hacen lo que elegiste.").count(), "debía explicar por qué salen menos");
+      await quienes.nth(1).click(); await p.waitForTimeout(200);
+      await p.locator(".dia:not([disabled])").first().click(); await p.waitForTimeout(200);
+      await p.locator(".hora:not([disabled])").first().click();
+      await p.fill("#c-nombre", "Rosa Pérez"); await p.fill("#c-telefono", "0414 555 1234");
+      await p.locator("#cita-pie .boton").first().click(); await p.waitForTimeout(1000);
+      afirmar(/quedó apartada/i.test(await p.locator(".listo").innerText()), "debía confirmar que la hora quedó apartada");
+      igual([reserva.p_recurso, reserva.p_recurso_nombre, reserva.p_servicio], ["p-1", "Carolina", "Corte de dama + Retoque de raíz"], "con Carolina, los dos servicios");
+      igual((Date.parse(reserva.p_fin) - Date.parse(reserva.p_inicio)) / 60000, 135, "aparta 45 + 90 minutos");
+      igual([reserva.p_datos.total, reserva.p_datos.minutos], [32, 135], "total y duración");
+      sinErrores(errs, "salon");
+      await ctx.close();
+    },
+  },
+  {
+    nombre: "Panel (salón): la cita trae domicilio, dirección con mapa, hora del evento, diseño, abono y la foto de inspiración",
+    async fn(base) {
+      const ctx = await contexto();
+      const HOY = "2026-12-01", ID = "c9f0a1b2-0000-4000-8000-000000000009";
+      const citas = [{ id: ID, sitio_id: "s1", inicio: t(HOY, 15), fin: t(HOY, 17), recurso: "p-1", recurso_nombre: "Carolina", servicio: "Maquillaje social + Peinado de fiesta",
+        cliente: "Valentina Ríos", telefono: "04141234567", nota: "",
+        datos: { total: 55, minutos: 120, lugar: "domicilio", zona: "Altamira", recargo: 8, direccion: "Av. Luis Roche, Edif. Sol, piso 4", evento: "19:30", diseno: "Francesa con brillo", foto: "webp", abono: 15, pago: "Pago móvil" },
+        estado: "pendiente", origen: "pagina" }];
+      await supabase(ctx, (q) => {
+        if (q.url.includes("eu_citas")) return { body: q.metodo === "GET" ? citas : [] };
+        return basePanel(q, "salon");
+      });
+      const descargas = [];
+      await ctx.route(/\/storage\/v1\/object\/authenticated\/eu-ideas\//, (r) => {
+        descargas.push({ ruta: decodeURIComponent(r.request().url()).split("/storage/v1/object/authenticated/")[1], sesion: r.request().headers().authorization });
+        r.fulfill({ status: 200, contentType: "image/png", body: PNG });
+      });
+      const p = await ctx.newPage(), errs = errores(p);
+      await p.clock.setFixedTime(new Date(HOY + "T10:00:00-04:00"));
+      await sesionPanel(p);
+      await p.goto(base + "/panel/", { waitUntil: "networkidle" }); await p.waitForTimeout(1200);
+      await p.locator(".pnl-nav-in button").filter({ hasText: "Agenda" }).first().click(); await p.waitForTimeout(600);
+      const fila = p.locator('.cita-fila:has-text("Valentina Ríos")');
+      const txt = (await fila.innerText()).replace(/\s+/g, " ");
+      const recargo = await p.evaluate(() => EU.usd(8)), abono = await p.evaluate(() => EU.usd(15));
+      for (const x of ["Con Carolina", "A domicilio · Altamira · Recargo " + recargo, "Av. Luis Roche, Edif. Sol, piso 4", "Diseño: Francesa con brillo", "Abono " + abono + " · Pago móvil"]) afirmar(txt.includes(x), "falta «" + x + "» en la cita: " + txt);
+      afirmar(/Evento a las 7:30/.test(txt), "falta la hora del evento: " + txt);
+      igual(await fila.locator("a.cita-dir").getAttribute("href"), "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent("Av. Luis Roche, Edif. Sol, piso 4"), "la dirección abre el mapa");
+      await fila.getByRole("button", { name: "Ver foto de inspiración" }).click(); await p.waitForTimeout(700);
+      igual(descargas.map((d) => d.ruta), ["eu-ideas/s1/" + ID + ".webp"], "la foto se pide con el número de la cita");
+      igual(descargas[0].sesion, "Bearer x", "con la sesión del dueño (el depósito es privado)");
+      afirmar(await p.locator("img.foto-idea").evaluate((img) => img.complete && img.naturalWidth > 0), "se ve la foto");
+      sinErrores(errs, "el panel");
+      await ctx.close();
+    },
+  },
   {
     nombre: "Panel: la Agenda confirma, cancela, quita bloqueos, agrega citas y bloquea días según el horario",
     async fn(base) {

@@ -7,3 +7,7 @@ supabase
 pruebas
 .gitignore
 .claude
+PRODUCT.md
+DESIGN.md
+.impeccable
+*.webp.json

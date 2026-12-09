@@ -18,7 +18,7 @@
     editor: null, vistaPendiente: false, guardando: false,
     resumen: null, resumenT: 0, resumenError: "", pago: null,
   };
-  const ORDEN = ["pizzeria", "arepera", "burgers", "delicias", "sushi", "panaderia", "boutique", "licoreria", "bodegon", "farmacia", "consultorio", "barberia", "lavadoras"];
+  const ORDEN = ["pizzeria", "arepera", "burgers", "delicias", "sushi", "panaderia", "boutique", "licoreria", "bodegon", "farmacia", "consultorio", "barberia", "maquillaje", "unas", "salon", "lavadoras"];
   const PLANTILLAS = () => ORDEN.map((id) => (window.EU_PLANTILLAS || {})[id]).filter(Boolean);
   const LLAVE_PAGINA = "eu:panel:pagina";
 
@@ -768,7 +768,7 @@
   const diaLargo = (d, es) => d.toLocaleDateString(!es && EU.idioma && EU.idioma !== "es" && EU.idiomaInfo ? EU.idiomaInfo.locale : "es-VE", { weekday: "long", day: "numeric", month: "long" });
   // El teléfono del cliente con el código del país del negocio, como lo pide WhatsApp
   const telWa = (t) => K.telefono(t, EU.pais);
-  const equipoAgenda = () => ((S.borrador && S.borrador.equipo && (S.borrador.equipo.doctores || S.borrador.equipo.barberos)) || []).filter((x) => x && x.id && String(x.nombre || "").trim());
+  const equipoAgenda = () => ((S.borrador && S.borrador.equipo && (S.borrador.equipo.doctores || S.borrador.equipo.barberos || S.borrador.equipo.personas)) || []).filter((x) => x && x.id && String(x.nombre || "").trim());
   const citasPorConfirmar = () => (S.citas || []).filter((c) => c.estado === "pendiente" && new Date(c.fin) > new Date()).length;
   let agendaReloj = null, citasEnCamino = null;
   function cargarCitas(forzar) {
@@ -823,6 +823,10 @@
     else if (ci.estado === "confirmada") acciones = [pasada ? boton("Ya vino", () => cambiar("atendida"), "") : enlace("Recordarle por WhatsApp", wa(msj.recordar)), !pasada ? boton("Ya vino", () => cambiar("atendida")) : null, boton("Cancelar", cancelar, "btn-plano")];
     else if (ci.estado === "cancelada") acciones = [enlace("Avisarle por WhatsApp", wa(msj.cancelar))];
     const d = ci.datos || {};
+    // Belleza: a domicilio (zona, recargo y dirección), hora del evento, diseño elegido, abono y foto de inspiración
+    const dir = d.lugar === "domicilio" ? String(d.direccion || "").trim().slice(0, 240) : "";
+    const evento = /^\d{1,2}:\d{2}$/.test(String(d.evento || "")) ? (() => { const [hh, mm] = String(d.evento).split(":").map(Number); const f = new Date(ini); f.setHours(hh, mm, 0, 0); return horaDe(f); })() : "";
+    const conFoto = /^(webp|jpg)$/.test(String(d.foto || ""));
     const extras = [d.cedula ? EU.pais.documento + " " + d.cedula : "", d.primera === "si" ? "Primera vez" : d.primera === "no" ? "Ya es paciente" : "", d.precio != null && d.precio !== "" ? (d.desde ? "desde " : "") + EU.usd(d.precio) : d.total ? (d.desde ? "desde " : "") + EU.usd(d.total) : ""].filter(Boolean);
     return h("article", { class: "cita-fila estado-" + ci.estado },
       h("div", { class: "cita-hora" }, h("b", {}, horaDe(ini)), h("span", {}, horaDe(fin))),
@@ -831,10 +835,36 @@
         ci.servicio ? h("span", {}, ci.servicio) : null,
         ci.recurso_nombre ? h("span", {}, "Con", " ", h("span", { "data-no-traducir": "" }, ci.recurso_nombre)) : ci.estado === "bloqueo" ? h("span", {}, "Todo el negocio") : null,
         ci.telefono ? h("span", {}, h("a", { href: "https://wa.me/" + tel, target: "_blank", rel: "noopener" }, EU.telefonoVisible(tel))) : null,
+        d.lugar === "domicilio" ? h("span", { class: "cita-dom" }, h("b", {}, "A domicilio"),
+          d.zona ? [" · ", h("span", { "data-no-traducir": "" }, String(d.zona).slice(0, 40))] : null,
+          Number(d.recargo) > 0 ? [" · ", "Recargo", " ", EU.usd(Number(d.recargo))] : null) : null,
+        dir ? h("a", { class: "cita-dir", href: "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(dir), target: "_blank", rel: "noopener", "data-no-traducir": "" }, dir) : null,
+        evento ? h("span", {}, "Evento a las", " ", evento) : null,
+        d.diseno ? h("span", {}, "Diseño:", " ", h("span", { "data-no-traducir": "" }, String(d.diseno).slice(0, 50))) : null,
+        Number(d.abono) > 0 ? h("span", {}, "Abono", " ", EU.usd(Number(d.abono)), d.pago ? [" · ", h("span", { "data-no-traducir": "" }, String(d.pago).slice(0, 40))] : null) : null,
         extras.length ? h("span", { class: "suave chico" }, extras.join(" · ")) : null,
         ci.nota ? h("span", { class: "cita-nota", "data-no-traducir": "" }, "“" + ci.nota + "”") : null,
+        conFoto && ci.estado !== "bloqueo" ? h("button", { class: "btn btn-chico btn-sec cita-foto", type: "button", onclick: () => verFotoIdea(ci) }, "Ver foto de inspiración") : null,
         ci.origen === "panel" && ci.estado !== "bloqueo" ? h("span", { class: "suave chico" }, "La agregaste tú") : null,
         acciones.filter(Boolean).length ? h("div", { class: "acciones" }, acciones) : null));
+  }
+  // Foto de inspiración que la clienta subió con su cita (Uñas, Salón): está en un depósito privado que solo
+  // ve el dueño, con el número de la cita (eu-ideas/<página>/<cita>.webp|jpg), y se borra a los 60 días
+  async function verFotoIdea(ci) {
+    const ext = String((ci.datos || {}).foto || "");
+    if (!/^(webp|jpg)$/.test(ext) || !S.sitio) return;
+    const m = EU.modal({ titulo: "Foto de inspiración", ancho: true, construir: (x) => x.cuerpo.append(h("p", { class: "suave" }, h("span", { class: "punto-carga" }), "Cargando la foto")) });
+    try {
+      const blob = await api.descargar("eu-ideas", S.sitio.id + "/" + ci.id + "." + ext);
+      const url = URL.createObjectURL(blob);
+      m.d.addEventListener("close", () => URL.revokeObjectURL(url));
+      m.cuerpo.replaceChildren(
+        h("img", { class: "foto-idea", src: url, alt: "Foto de inspiración" }),
+        h("p", { class: "ayuda" }, "Solo tú la ves. Se borra sola a los 60 días."),
+        h("a", { class: "btn btn-sec", href: url, download: "inspiracion-" + ci.id.slice(0, 8) + "." + ext }, "Guardar la foto"));
+    } catch (_) {
+      m.cuerpo.replaceChildren(h("p", { class: "banda ambar" }, "Esta foto ya no está: no se pudo subir o pasaron más de 60 días. Si la necesitas, pídesela por WhatsApp."));
+    }
   }
   function pintarAgenda() {
     const out = [];
@@ -907,7 +937,7 @@
         const todoDia = bloqueo ? h("input", { type: "checkbox", id: "ag-todo", role: "switch" }) : null;
         const hora = h("input", { class: "entrada", id: "ag-hora", type: "time", step: 300, value: pad2(sugerida.getHours()) + ":" + pad2(sugerida.getMinutes()) });
         const horaFin = bloqueo ? h("input", { class: "entrada", id: "ag-fin", type: "time", step: 300, value: pad2((sugerida.getHours() + 1) % 24) + ":" + pad2(sugerida.getMinutes()) }) : null;
-        const minutos = bloqueo ? null : h("input", { class: "entrada", id: "ag-min", type: "number", min: 5, max: 480, step: 5, value: paso });
+        const minutos = bloqueo ? null : h("input", { class: "entrada", id: "ag-min", type: "number", min: 5, max: 720, step: 5, value: paso });
         const nota = bloqueo ? null : h("textarea", { class: "entrada", id: "ag-nota", rows: 2, maxlength: 300 });
         if (servicio) servicio.addEventListener("change", () => { const s = servicios.find((x) => x.id === servicio.value); if (s && Number(s.duracion) > 0) minutos.value = Math.round(Number(s.duracion)); });
         let filaHoras = null;
@@ -953,7 +983,7 @@
           } else {
             if (cliente.value.trim().length < 2) return falla("Escribe el nombre del cliente.");
             if (!hora.value) return falla("Elige la hora.");
-            const ini = fecha(dia.value, hora.value), fin = new Date(ini.getTime() + Math.max(5, Math.min(480, Number(minutos.value) || paso)) * 60000);
+            const ini = fecha(dia.value, hora.value), fin = new Date(ini.getTime() + Math.max(5, Math.min(720, Number(minutos.value) || paso)) * 60000);
             const s = servicios.find((x) => x.id === (servicio && servicio.value));
             // Aviso si ya hay citas a esa hora (el dueño puede agregarla igual)
             const encima = (S.citas || []).filter((c) => c.estado !== "cancelada" && new Date(c.inicio) < fin && new Date(c.fin) > ini);
@@ -2097,11 +2127,14 @@
         ok.addEventListener("click", async () => {
           ok.disabled = true; ok.textContent = "Borrando";
           try {
-            try {
-              const archivos = await api.listar("eu-media", s.id);
-              const rutas = (archivos || []).filter((a) => a && a.name && a.id !== null).map((a) => s.id + "/" + a.name);
-              if (rutas.length) await api.borrarArchivos("eu-media", rutas);
-            } catch (_) { /* si fallan las fotos, igual se borra la página */ }
+            // Sus fotos (eu-media) y las fotos de inspiración de sus citas (eu-ideas)
+            for (const deposito of ["eu-media", "eu-ideas"]) {
+              try {
+                const archivos = await api.listar(deposito, s.id);
+                const rutas = (archivos || []).filter((a) => a && a.name && a.id !== null).map((a) => s.id + "/" + a.name);
+                if (rutas.length) await api.borrarArchivos(deposito, rutas);
+              } catch (_) { /* si fallan las fotos, igual se borra la página */ }
+            }
             await api.rpc("eu_borrar_pagina", { p_sitio: s.id });
             try { localStorage.removeItem("eu:borrador:" + s.id); } catch (_) { /* nada */ }
             m.cerrar();

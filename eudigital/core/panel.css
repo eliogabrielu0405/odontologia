@@ -82,6 +82,9 @@ a { color: var(--carbon); }
 .cita-cab { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; }
 .cita-cab b { font-size: 16px; }
 .cita-nota { color: var(--suave); font-style: italic; }
+.cita-dir { overflow-wrap: anywhere; }
+.cita-foto { align-self: flex-start; margin: 4px 0 2px; }
+.foto-idea { display: block; width: 100%; max-height: min(70vh, 640px); object-fit: contain; border-radius: 12px; background: var(--papel-2); margin-bottom: 12px; }
 .cita-txt .acciones { margin-top: 6px; }
 .chip-estado { display: inline-block; font-size: 12px; font-weight: 800; padding: 2px 8px; border-radius: 99px; background: var(--papel-2); color: var(--suave); white-space: nowrap; }
 .chip-estado.ambar { background: var(--ambar-suave); color: #6B4508; }

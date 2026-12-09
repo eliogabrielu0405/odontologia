@@ -1,0 +1,550 @@
+<!doctype html>
+<html lang="es" data-plantilla="unas">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0A3532">
+<title>Uñas</title>
+<link rel="icon" href="/img/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Unbounded:wght@400;500;600;700&family=Figtree:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="/core/sitio.css">
+<link rel="stylesheet" href="/core/mascotas.css">
+<link rel="stylesheet" href="/core/belleza.css">
+<style>
+/* Plantilla Uñas: «Pared de esmaltes».
+   IDEA    La pared de esmaltes de un salón de uñas: cada servicio es un frasco del color de su esmalte,
+           parado en una repisa de acrílico, con su etiqueta impresa (nombre y precio). Se tocan para elegirlos.
+   PARED   Laca verde botella; repisas de acrílico blanco de pared a pared; la foto del trabajo pegada con
+           cinta, con su calcomanía; los diseños en marcos con forma de uña.
+   COLOR   Verde laca, rosa nude en los botones y lila de calcomanía; cada frasco lleva su color. Cada tema
+           cambia las variables; el dueño puede poner sus colores (colorear en datos.js).
+   LETRAS  Unbounded para títulos y precios, Figtree para el texto.
+   MOVER   Un solo momento: los frascos de la primera repisa se asientan en su lugar cuando se ven. */
+:root{
+  --pared:#0F4A45;--pared-honda:#0A3532;--pared-2:#13554F;--pared-3:#1B6760;--linea:#2C6E67;
+  --tinta:#F2FAF7;--tinta-2:#BCD8D1;
+  --boton:#F4C9B8;--boton-hondo:#F8D9CD;--sobre-boton:#0A3532;
+  --sticker:#B9A7E6;--sobre-sticker:#1F1640;
+  --acrilico:#FFFFFF;--sobre-acrilico:#0A3532;--sobre-acrilico-2:#3F625C;
+  --etiqueta:#FFFBF5;--sobre-etiqueta:var(--sobre-acrilico);
+  --cabecera:#0A3532;--campo:#0B3A36;
+  --banda:#F4C9B8;--sobre-banda:#0A3532;--sobre-banda-2:#2F5450;
+  --sombra-c:rgba(2,18,16,.6);
+  --borde:color-mix(in srgb,var(--tinta) 50%,var(--pared));
+  --f-titulos:"Unbounded","Arial Black",system-ui,sans-serif;--f-cuerpo:"Figtree","Avenir Next","Segoe UI",system-ui,sans-serif;
+  --gutter:max(18px,env(safe-area-inset-left,0px));--gutter-d:max(18px,env(safe-area-inset-right,0px));
+  /* El frasco: tapa, cuello y cuerpo. La repisa va justo debajo. */
+  --tapa-alto:46px;--cuello-alto:8px;--cuerpo-alto:144px;--alto-frasco:calc(var(--tapa-alto) + var(--cuello-alto) + var(--cuerpo-alto));
+  /* Lo que usan core/sitio.css (información, pagos) y core/belleza.css (la hoja de reserva) */
+  --eu-fondo:var(--pared);--eu-tarjeta:var(--pared-2);--eu-texto:var(--tinta);--eu-suave:var(--tinta-2);--eu-linea:var(--linea);
+  --eu-principal:var(--boton);--eu-sobre-principal:var(--sobre-boton);--eu-acento:var(--boton);--eu-titulos:var(--f-titulos);--eu-cuerpo:var(--f-cuerpo);
+  --b-pagina:var(--pared);--b-fondo:var(--pared);--b-tarjeta:var(--pared-2);--b-tinta:var(--tinta);--b-gris:var(--tinta-2);--b-linea:var(--borde);
+  --b-suave:var(--pared-2);--b-campo:var(--campo);--b-acento:var(--boton);--b-sobre-acento:var(--sobre-boton);--b-enlace:var(--boton);--b-foco:var(--boton);
+  --b-rojo:#FFB4A8;--b-ideal:var(--sticker);--b-estrella:var(--boton);--b-radio:16px;--b-radio-chico:12px;--b-boton-radio:999px;
+  --b-f-titulos:var(--f-titulos);--b-f-cuerpo:var(--f-cuerpo);--b-sombra:0 22px 50px -12px var(--sombra-c);
+  --b-hoja-cab:var(--pared-honda);--b-sobre-hoja-cab:var(--tinta);--b-seleccion:var(--boton);--b-sobre-seleccion:var(--sobre-boton);
+  --b-hoja-titulo:600 20px/1.15 var(--f-titulos);--b-total:600 21px/1 var(--f-titulos);--b-dia:600 19px/1 var(--f-titulos);--b-listo:600 24px/1.15 var(--f-titulos);
+  --eu-mascota-abajo:96px;color-scheme:dark;
+}
+:root[data-theme="light"]{color-scheme:light;--sombra-c:rgba(64,34,26,.24);--b-rojo:#B3261E}
+
+html{scroll-behavior:smooth;scroll-padding-top:78px;background:var(--pared);scrollbar-color:var(--pared-3) var(--pared)}
+body{margin:0;background:var(--pared);color:var(--tinta);font:400 16px/1.6 var(--f-cuerpo);-webkit-text-size-adjust:100%;
+  padding-bottom:calc(88px + env(safe-area-inset-bottom,0px));overflow-x:hidden}
+::-webkit-scrollbar{width:10px;height:10px}
+::-webkit-scrollbar-track{background:var(--pared)}
+::-webkit-scrollbar-thumb{background:var(--pared-3);border-radius:10px;border:2px solid var(--pared)}
+a{color:var(--boton);text-underline-offset:3px;text-decoration-thickness:1px}
+h1,h2,h3{font-family:var(--f-titulos);font-weight:600;letter-spacing:-.025em;text-wrap:balance}
+.envoltura{max-width:1200px;margin:0 auto;padding-left:var(--gutter);padding-right:var(--gutter-d)}
+.solo-lector{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+/* ---------- Botones de la página (la base está en core/belleza.css) ---------- */
+.boton{font-family:var(--f-cuerpo);font-weight:700}
+@media (hover:hover){
+  .boton:where(:not(.sec,.wa,.contorno)):hover{background:var(--boton-hondo)}
+  .boton.sec:hover{background:color-mix(in srgb,var(--tinta) 9%,var(--pared-2))}
+  .boton.wa:hover{background:#0C6A37}
+}
+.boton.chico{min-height:44px;padding:0 18px;font-size:14.5px}
+.boton.grande{min-height:58px;padding:0 30px;font-size:16.5px}
+.boton.contorno{background:transparent;color:inherit;box-shadow:inset 0 0 0 1.5px var(--boton)}
+.boton.contorno:hover{background:color-mix(in srgb,var(--boton) 14%,transparent)}
+
+/* ---------- Cabecera ---------- */
+.cabecera{position:sticky;top:0;z-index:40;background:var(--cabecera);border-bottom:1px solid var(--linea);padding-top:env(safe-area-inset-top,0px)}
+.cab-in{display:flex;align-items:center;gap:12px;min-height:62px}
+.marca{display:flex;align-items:center;gap:11px;min-width:0;flex:1;color:inherit;text-decoration:none}
+.marca-logo{width:42px;height:42px;border-radius:50%;object-fit:cover;flex:none;box-shadow:0 0 0 1.5px var(--boton)}
+.marca-ico{width:42px;height:42px;border-radius:50%;flex:none;display:grid;place-items:center;background:var(--boton);color:var(--sobre-boton)}
+.marca-ico .svg{width:22px;height:22px}
+.marca-txt{min-width:0}
+.marca-txt b{display:block;font:600 17px/1.15 var(--f-titulos);letter-spacing:-.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.marca-txt span{display:block;font-size:13px;line-height:1.3;color:var(--tinta-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cab-nav{display:none}
+.cab-in>.boton{display:none}
+@media (min-width:600px){.cab-in>.boton{display:inline-flex}}
+@media (min-width:960px){
+  .cab-in{min-height:70px}
+  .cab-nav{display:flex;gap:2px}
+  .cab-nav a{color:var(--tinta);text-decoration:none;font-weight:600;font-size:15px;padding:10px 14px;border-radius:999px;transition:background-color .2s}
+  .cab-nav a:hover{background:var(--pared-2)}
+}
+
+/* ---------- La pared: el nombre, la foto pegada y las repisas ---------- */
+.pared{position:relative;isolation:isolate;padding:22px 0 44px;
+  background:
+    radial-gradient(ellipse 80% 46% at 74% 0%,color-mix(in srgb,#ffffff 7%,transparent),transparent 72%),
+    linear-gradient(100deg,transparent 0 58%,color-mix(in srgb,#ffffff 3%,transparent) 64%,transparent 70%),
+    var(--pared)}
+.pared-in{display:grid}
+.presenta{min-width:0}
+.presenta h1{margin:0;font:600 clamp(31px,8.4vw,64px)/1.04 var(--f-titulos);letter-spacing:-.035em;overflow-wrap:anywhere}
+.eslogan{margin:10px 0 0;font-size:clamp(17px,4.4vw,20px);line-height:1.42;color:var(--tinta-2);max-width:34ch}
+.estado-fila{display:flex;flex-wrap:wrap;align-items:center;gap:0 18px;margin-top:10px;font-size:15px}
+.estado-hoy{display:inline-flex;align-items:center;gap:8px;font-weight:600;min-height:40px}
+.estado-hoy .punto{width:9px;height:9px;border-radius:50%;background:#6FD39A;box-shadow:0 0 0 3px color-mix(in srgb,#6FD39A 24%,transparent)}
+.estado-hoy.cerrado .punto{background:#FF9C94;box-shadow:0 0 0 3px color-mix(in srgb,#FF9C94 24%,transparent)}
+.proxima{display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:0;border:0;background:none;color:var(--tinta);font:inherit;text-align:left}
+.proxima .svg{width:18px;height:18px;color:var(--boton)}
+.proxima b{font-weight:700;color:var(--boton);text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:4px}
+.proxima:hover b{text-decoration-thickness:2px}
+.presenta-acc{display:none}
+
+/* La foto del trabajo, pegada con cinta: en el teléfono, la foto y al lado los datos; en pantallas anchas,
+   la foto arriba y los datos abajo, y se queda fija mientras bajas por las repisas */
+.foto-col{margin-top:18px;min-width:0}
+.polaroid{position:relative;margin:0;display:grid;grid-template-columns:minmax(0,1.12fr) minmax(0,1fr);gap:14px;align-items:center;
+  padding:10px 12px 10px 10px;background:var(--acrilico);color:var(--sobre-acrilico);border-radius:4px;transform:rotate(-1.2deg);
+  box-shadow:0 26px 40px -24px var(--sombra-c),0 8px 16px -10px var(--sombra-c)}
+.polaroid:has(.datos-pie[hidden]){grid-template-columns:minmax(0,1fr)}
+.cinta{position:absolute;z-index:4;top:-13px;left:50%;width:96px;height:27px;margin-left:-48px;transform:rotate(-4deg);opacity:.9;
+  background:color-mix(in srgb,var(--sticker) 58%,#ffffff);
+  clip-path:polygon(0 12%,5% 0,50% 6%,95% 0,100% 14%,97% 50%,100% 88%,94% 100%,50% 94%,6% 100%,0 86%,3% 50%)}
+.foto-lado{position:relative;min-width:0}
+.foto-marco{position:relative;aspect-ratio:4/5;overflow:hidden;border-radius:2px;background:#E8E2DC}
+.polaroid:has(.datos-pie[hidden]) .foto-marco{aspect-ratio:4/3}
+.foto-marco img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity 1.1s ease}
+.foto-marco img.activa{opacity:1}
+.foto-marco .ver{position:absolute;inset:0;z-index:2;width:100%;border:0;background:none;padding:0;cursor:zoom-in}
+.foto-marco .ver:focus-visible{outline-offset:-5px}
+.calco{position:absolute;z-index:3;left:-9px;bottom:12px;max-width:84%;margin:0;padding:7px 12px 8px;background:var(--sticker);color:var(--sobre-sticker);
+  font:700 13px/1.25 var(--f-cuerpo);border-radius:10px;transform:rotate(-5deg);transform-origin:left bottom;
+  box-shadow:0 0 0 3px var(--acrilico),0 9px 16px -6px rgba(0,0,0,.45)}
+.puntos{position:absolute;z-index:3;right:4px;top:2px;display:flex}
+.puntos button{width:26px;height:36px;border:0;background:none;padding:0;display:grid;place-items:center}
+.puntos button::before{content:"";width:8px;height:8px;border-radius:50%;background:rgba(255,255,255,.6);box-shadow:0 0 0 1px rgba(0,0,0,.28);transition:background-color .3s,transform .3s}
+.puntos button[aria-current="true"]::before{background:#fff;transform:scale(1.35)}
+.datos-pie{min-width:0}
+.datos{list-style:none;margin:0;padding:0;display:grid;gap:12px}
+.datos li{position:relative;padding-left:17px;font-size:14px;line-height:1.38;color:var(--sobre-acrilico-2);font-weight:500}
+.datos li::before{content:"";position:absolute;left:0;top:3px;width:9px;height:13px;border-radius:5px 5px 3px 3px;background:var(--tono-d,var(--boton));box-shadow:inset -2px 0 2px -1px rgba(0,0,0,.25),0 0 0 1px rgba(0,0,0,.08)}
+.datos b{font:600 15px/1.2 var(--f-titulos);letter-spacing:-.02em;color:var(--sobre-acrilico);font-variant-numeric:lining-nums}
+@media (min-width:600px) and (max-width:899px){
+  .polaroid{max-width:640px;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:20px;padding:12px 18px 12px 12px}
+  .foto-marco{aspect-ratio:5/4}
+  .datos{gap:16px}
+  .datos li{font-size:15px}
+  .datos b{font-size:17px}
+}
+
+/* ---------- Las repisas: cada servicio es un frasco ---------- */
+.servicios{--hueco:14px;margin-top:32px;min-width:0}
+.servicios h2{margin:0;font-size:clamp(26px,6.6vw,40px);line-height:1.08}
+.servicios .sub{margin:8px 0 0;color:var(--tinta-2);max-width:46ch;font-size:15.5px;line-height:1.5}
+.grupo{margin-top:26px}
+.grupo-t{display:flex;align-items:center;gap:14px;margin:0 0 14px;font-size:19px;line-height:1.2;letter-spacing:-.02em}
+.grupo-t::after{content:"";flex:1;height:1px;background:var(--linea)}
+.repisas{display:grid;gap:30px}
+/* Dos repisas cortas en la misma fila de la pared (en la computadora: Pies y Extras lado a lado) */
+.grupo-par{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));column-gap:var(--hueco)}
+.grupo-par>.grupo{grid-column:span var(--span,1);min-width:0}
+.grupo-par>.grupo:not(:last-child) .repisa::before{right:0}
+.grupo-par>.grupo:not(:first-child) .repisa::before{left:0}
+.repisa{--vuelo:var(--gutter);position:relative;display:grid;grid-template-columns:repeat(var(--n,2),minmax(0,1fr));column-gap:var(--hueco);align-items:start}
+/* La repisa: arriba la superficie de acrílico (los frascos se paran en ella) y adelante el canto */
+.repisa::before{content:"";position:absolute;z-index:0;top:calc(var(--alto-frasco) - 4px);left:calc(-1 * var(--vuelo));right:calc(-1 * var(--vuelo));height:17px;
+  background:linear-gradient(180deg,rgba(255,255,255,.36) 0,rgba(255,255,255,.62) 6px,#FFFFFF 6px,#F2F4F3 55%,#D2D9D7 100%);
+  box-shadow:inset 0 -1px 0 rgba(0,0,0,.1),0 14px 16px -10px var(--sombra-c),0 3px 4px -2px rgba(0,0,0,.22)}
+.item{position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;min-width:0;--tono:#E3B6A0}
+.item::before{content:"";position:absolute;z-index:-1;top:calc(var(--alto-frasco) - 7px);left:50%;width:min(84%,140px);height:11px;transform:translateX(-50%);border-radius:50%;
+  background:radial-gradient(closest-side,rgba(0,0,0,.4),transparent);transition:opacity .35s,transform .35s}
+.item::after{content:"";position:absolute;z-index:-1;top:calc(var(--alto-frasco) + 3px);left:50%;width:min(66%,110px);height:11px;transform:translateX(-50%);border-radius:50%;
+  background:radial-gradient(closest-side,color-mix(in srgb,var(--tono) 60%,transparent),transparent)}
+.item:has(.frasco[aria-pressed="true"])::before{opacity:.45;transform:translateX(-50%) scale(.8)}
+.frasco{--cuerpo-ancho:min(92%,148px);position:relative;display:flex;flex-direction:column;align-items:center;width:100%;padding:0;border:0;border-radius:16px;
+  background:none;color:inherit;font:inherit;text-align:center;transition:transform .45s cubic-bezier(.16,1,.3,1)}
+.frasco:focus-visible{outline-offset:6px}
+.tapa{position:relative;flex:none;width:calc(var(--cuerpo-ancho) * .46);height:var(--tapa-alto);border-radius:8px 8px 3px 3px;
+  background:repeating-linear-gradient(90deg,rgba(255,255,255,.07) 0 1.5px,transparent 1.5px 4.5px),
+    linear-gradient(90deg,#060707 0%,#2C2F30 20%,#5B5F61 31%,#1A1C1D 52%,#0B0C0C 80%,#000 100%);
+  box-shadow:inset 0 3px 2px -2px rgba(255,255,255,.35),0 1px 0 rgba(0,0,0,.35)}
+.frasco[data-tapa="blanca"] .tapa{background:repeating-linear-gradient(90deg,rgba(0,0,0,.035) 0 1.5px,transparent 1.5px 4.5px),
+  linear-gradient(90deg,#BDB7B0 0%,#ECE8E3 18%,#FFFFFF 31%,#F1EDE8 55%,#D6D0C9 82%,#ADA59D 100%)}
+.frasco[data-tapa="dorada"] .tapa{background:repeating-linear-gradient(90deg,rgba(0,0,0,.05) 0 1.5px,transparent 1.5px 4.5px),
+  linear-gradient(90deg,#6E5118 0%,#B98E36 20%,#F3DA92 32%,#C99B3E 55%,#8E6B23 82%,#5E4412 100%)}
+.frasco[data-tapa="plateada"] .tapa{background:repeating-linear-gradient(90deg,rgba(0,0,0,.05) 0 1.5px,transparent 1.5px 4.5px),
+  linear-gradient(90deg,#55595D 0%,#9DA3A8 20%,#F2F4F6 32%,#B3B8BD 55%,#7B8085 82%,#4C5054 100%)}
+.cuello{flex:none;width:calc(var(--cuerpo-ancho) * .38);height:var(--cuello-alto);
+  background:linear-gradient(90deg,color-mix(in srgb,var(--tono) 30%,rgba(255,255,255,.3)),rgba(255,255,255,.66) 34%,color-mix(in srgb,var(--tono) 24%,rgba(255,255,255,.22)) 72%,rgba(255,255,255,.34));
+  box-shadow:inset 0 -1px 0 rgba(0,0,0,.14)}
+/* El cuerpo de vidrio: arriba el aire con el palito del pincel; abajo, la laca y el fondo grueso del vidrio */
+.cuerpo{position:relative;flex:none;width:var(--cuerpo-ancho);height:var(--cuerpo-alto);border-radius:19px 19px 15px 15px;
+  background:
+    linear-gradient(90deg,transparent calc(50% - 2.5px),rgba(0,0,0,.34) calc(50% - 2.5px) calc(50% + 2.5px),transparent calc(50% + 2.5px)) top/100% 13% no-repeat,
+    linear-gradient(180deg,transparent 0 12.6%,rgba(255,255,255,.5) 12.6%,transparent 15.5%),
+    linear-gradient(180deg,color-mix(in srgb,var(--tono) 32%,var(--pared)) 0 13%,var(--tono) 13%);
+  box-shadow:inset 0 0 0 4px rgba(255,255,255,.2),inset 11px 0 14px -8px rgba(255,255,255,.4),inset -12px 0 16px -8px rgba(0,0,0,.34),
+    inset 0 -14px 16px -12px rgba(0,0,0,.36)}
+.cuerpo::before{content:"";position:absolute;left:11%;top:17%;bottom:17%;width:8%;border-radius:999px;
+  background:linear-gradient(180deg,rgba(255,255,255,.6),rgba(255,255,255,.14) 62%,rgba(255,255,255,0))}
+.cuerpo::after{content:"";position:absolute;left:6px;right:6px;bottom:4px;height:11px;border-radius:0 0 11px 11px;background:linear-gradient(180deg,rgba(255,255,255,0),rgba(255,255,255,.3))}
+/* La etiqueta impresa con el nombre y el precio */
+.etiqueta-f{position:absolute;z-index:1;left:7%;right:7%;top:22%;bottom:11%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;
+  padding:7px 5px;background:var(--etiqueta);color:var(--sobre-etiqueta);border-radius:5px;
+  outline:1px solid color-mix(in srgb,var(--sobre-etiqueta) 20%,transparent);outline-offset:-4px;box-shadow:0 1px 2px rgba(0,0,0,.2)}
+.f-nombre{font:700 13.5px/1.16 var(--f-cuerpo);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere;hyphens:auto}
+.f-precio{padding-top:5px;border-top:1px solid color-mix(in srgb,var(--sobre-etiqueta) 22%,transparent);min-width:62%;
+  font:600 15px/1 var(--f-titulos);letter-spacing:-.03em;font-variant-numeric:lining-nums tabular-nums;white-space:nowrap}
+.f-precio small{display:block;margin-bottom:3px;font:700 12px/1.1 var(--f-cuerpo);letter-spacing:0;color:var(--sobre-acrilico-2)}
+.insignia{position:absolute;z-index:2;top:-10px;right:-10px;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;
+  background:var(--pared-honda);color:var(--tinta);box-shadow:0 0 0 1.5px var(--borde);transition:background-color .2s,color .2s,box-shadow .2s}
+.insignia .svg{width:16px;height:16px;stroke-width:2.6}
+.insignia .si,.frasco[aria-pressed="true"] .insignia .no{display:none}
+.frasco[aria-pressed="true"] .insignia .si{display:block}
+.frasco[aria-pressed="true"] .insignia{background:var(--boton);color:var(--sobre-boton);box-shadow:0 0 0 2px var(--boton)}
+.frasco[aria-pressed="true"] .cuerpo{outline:2.5px solid var(--boton);outline-offset:3px}
+/* «El más pedido»: la etiquetita colgada del cuello con su hilo */
+.colgante{position:absolute;z-index:3;top:calc(var(--tapa-alto) + var(--cuello-alto) + 3px);left:50%;transform:translateX(-50%) rotate(-5deg);transform-origin:50% 0;
+  padding:4px 9px 5px;border-radius:4px;background:var(--sticker);color:var(--sobre-sticker);font:700 12px/1.15 var(--f-cuerpo);white-space:nowrap;
+  box-shadow:0 4px 8px -4px rgba(0,0,0,.5)}
+.colgante::before{content:"";position:absolute;left:50%;top:-10px;width:1.5px;height:11px;margin-left:-.75px;background:color-mix(in srgb,var(--sobre-sticker) 70%,transparent)}
+.ficha{margin:21px 0 0;padding:0 2px;width:100%;max-width:178px;text-align:center;font-size:13.5px;line-height:1.42;color:var(--tinta-2);
+  display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
+.ficha b{color:var(--tinta);font-weight:700}
+.frasco[aria-pressed="true"]{transform:translateY(-10px)}
+@media (hover:hover){
+  .frasco:hover{transform:translateY(-4px)}
+  .frasco[aria-pressed="true"]:hover{transform:translateY(-10px)}
+  .frasco:hover .insignia{box-shadow:0 0 0 2px var(--boton)}
+}
+/* El momento: los frascos de la primera repisa bajan y se asientan */
+.en-alto .frasco{transform:translateY(-18px) rotate(var(--giro,-4deg))}
+.asentando .frasco{animation:asentar .85s cubic-bezier(.16,1,.3,1) both;animation-delay:calc(var(--i,0) * 60ms)}
+@keyframes asentar{from{transform:translateY(-18px) rotate(var(--giro,-4deg))}to{transform:none}}
+.carta-vacia{padding:28px;text-align:center;color:var(--tinta-2);border:1px dashed var(--borde);border-radius:16px}
+@media (min-width:900px){
+  .pared{padding:44px 0 76px}
+  .pared-in{grid-template-columns:minmax(0,7fr) minmax(0,5fr);column-gap:clamp(40px,5vw,72px);align-items:start}
+  .pared-in:has(.foto-col[hidden]){grid-template-columns:minmax(0,1fr)}
+  .presenta{grid-column:1;grid-row:1}
+  .presenta-acc{display:flex;flex-wrap:wrap;gap:12px;margin-top:24px}
+  .servicios{grid-column:1;grid-row:2;margin-top:46px}
+  .foto-col{grid-column:2;grid-row:1 / span 2;margin-top:6px;position:sticky;top:96px}
+  .polaroid{grid-template-columns:minmax(0,1fr);gap:14px;padding:14px 14px 18px;transform:rotate(-1.6deg)}
+  .foto-marco,.polaroid:has(.datos-pie[hidden]) .foto-marco{aspect-ratio:auto;height:clamp(330px,calc(100vh - 340px),560px)}
+  .calco{bottom:18px;font-size:14px}
+  .datos{gap:8px;padding:0 4px}
+  .servicios{--hueco:16px}
+  .repisa{--vuelo:18px}
+  .f-nombre{font-size:13px}
+}
+
+/* ---------- Diseños: marcos con forma de uña ---------- */
+.disenos-sec{--borde:color-mix(in srgb,var(--tinta) 56%,var(--pared-honda));background:var(--pared-honda);padding:64px 0 72px}
+.seccion-cab{margin:0 0 22px}
+.seccion-cab h2{margin:0;font-size:clamp(28px,7vw,44px);line-height:1.06}
+.seccion-cab .sub{margin:10px 0 0;color:var(--tinta-2);max-width:52ch}
+.galeria-d{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:28px 14px}
+.diseno{display:flex;flex-direction:column;min-width:0}
+.d-foto{position:relative;margin:0;aspect-ratio:4/5;border-radius:50% 50% 16px 16px / 34% 34% 16px 16px;overflow:hidden;background:var(--pared-2);
+  box-shadow:0 18px 28px -20px var(--sombra-c);transition:outline-color .2s}
+.d-foto img{width:100%;height:100%;object-fit:cover;transition:transform .7s cubic-bezier(.16,1,.3,1)}
+.d-foto .ver{position:absolute;inset:0;z-index:2;width:100%;border:0;background:none;padding:0;border-radius:inherit;cursor:zoom-in}
+.d-foto .ver:focus-visible{outline-offset:-5px}
+@media (hover:hover){.diseno:hover .d-foto img{transform:scale(1.04)}}
+.diseno:has(.quiero[aria-pressed="true"]) .d-foto{outline:3px solid var(--boton);outline-offset:4px}
+.diseno h3{margin:14px 0 0;font:700 15.5px/1.3 var(--f-cuerpo);letter-spacing:0}
+.d-precio{margin:2px 0 0;font-size:14px;color:var(--tinta-2);font-variant-numeric:tabular-nums}
+.quiero{display:inline-flex;align-items:center;justify-content:center;gap:7px;width:100%;min-height:44px;margin-top:10px;padding:0 14px;border-radius:999px;
+  border:1.5px solid var(--boton);background:transparent;color:var(--tinta);font:700 14.5px/1 var(--f-cuerpo);transition:background-color .2s,color .2s,transform .15s}
+.quiero:hover{background:color-mix(in srgb,var(--boton) 16%,transparent)}
+.quiero:active{transform:scale(.97)}
+.quiero[aria-pressed="true"]{background:var(--boton);color:var(--sobre-boton)}
+.quiero .svg{width:17px;height:17px;stroke-width:2.4}
+.quiero .si,.quiero[aria-pressed="true"] .no{display:none}
+.quiero[aria-pressed="true"] .si{display:inline-flex;align-items:center;gap:6px}
+/* ¿Tu propia idea?: en el teléfono, una fila ancha; en pantallas anchas, un marco más de la galería */
+.idea{grid-column:1 / -1;display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:6px 14px;padding:18px;border-radius:16px;border:1.5px dashed var(--borde)}
+.idea-ico{grid-row:1 / span 2;width:48px;height:48px;border-radius:50%;display:grid;place-items:center;background:var(--pared-2);color:var(--boton)}
+.idea-ico .svg{width:24px;height:24px}
+.idea h3{margin:0;font:700 16px/1.25 var(--f-cuerpo);letter-spacing:0}
+.idea p{margin:0;font-size:14px;line-height:1.45;color:var(--tinta-2)}
+.idea .boton{grid-column:1 / -1;margin-top:8px}
+.ver-todos{grid-column:1 / -1;justify-self:center;margin-top:-6px}
+.recortado article.diseno:nth-of-type(n+7){display:none}
+@media (min-width:700px){
+  .galeria-d{grid-template-columns:repeat(3,minmax(0,1fr));gap:38px 22px}
+  .recortado article.diseno:nth-of-type(n+7){display:flex}
+  .ver-todos{display:none}
+  .idea{grid-column:auto;display:flex;flex-direction:column;justify-content:center;text-align:center;gap:10px;padding:28px 20px;border-radius:50% 50% 16px 16px / 26% 26% 16px 16px}
+  .idea-ico{width:56px;height:56px}
+  .idea .boton{margin-top:6px}
+}
+@media (min-width:1040px){.galeria-d{grid-template-columns:repeat(4,minmax(0,1fr))}}
+
+/* ---------- Secciones sobre la pared ---------- */
+.bloque{padding:68px 0 4px}
+@media (min-width:900px){.bloque{padding-top:96px}}
+
+/* Quién te atiende: la foto también con forma de uña */
+.equipo-lista{display:grid;gap:16px}
+.persona{display:grid;grid-template-columns:96px minmax(0,1fr);gap:16px;align-items:start;padding:18px;border-radius:18px;background:var(--pared-2);border:1px solid var(--linea)}
+.persona-foto,.persona-ini{width:96px;height:120px;border-radius:50% 50% 12px 12px / 36% 36% 12px 12px;object-fit:cover;background:var(--pared-3)}
+.persona-ini{display:grid;place-items:center;font:600 30px var(--f-titulos);color:var(--tinta)}
+.persona h3{margin:0;font-size:22px;line-height:1.1}
+.persona .cargo{margin:5px 0 0;font-weight:600;font-size:15px}
+.persona .bio{margin:8px 0 0;font-size:14.5px;line-height:1.5;color:var(--tinta-2)}
+.dias-p{display:flex;flex-wrap:wrap;gap:4px;margin:12px 0 0;padding:0;list-style:none}
+.dias-p li{font-size:12.5px;font-weight:700;line-height:1;padding:6px 7px;border-radius:6px;color:var(--tinta-2);box-shadow:inset 0 0 0 1px var(--linea)}
+.dias-p li.si{background:var(--tinta);color:var(--pared);box-shadow:none}
+.persona-acc{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin-top:14px}
+.persona .ig{display:inline-flex;align-items:center;gap:6px;min-height:44px;color:var(--tinta);font-weight:700;font-size:14.5px;text-decoration:none}
+.persona .ig:hover{text-decoration:underline}
+@media (min-width:700px){
+  .equipo-lista{grid-template-columns:repeat(2,minmax(0,1fr));gap:22px}
+  .equipo-lista.uno{grid-template-columns:minmax(0,760px)}
+  .persona{grid-template-columns:132px minmax(0,1fr);gap:22px;padding:22px}
+  .persona-foto,.persona-ini{width:132px;height:166px}
+}
+@media (min-width:1040px){.equipo-lista.tres{grid-template-columns:repeat(3,minmax(0,1fr))}}
+
+/* El salón: la descripción y una foto grande con las demás alrededor, sin huecos con 1 a 5 fotos */
+.salon-cab{display:grid;gap:12px;margin-bottom:22px}
+.salon-cab h2{margin:0;font-size:clamp(28px,7vw,44px);line-height:1.06}
+.descripcion{margin:0;color:var(--tinta-2);max-width:60ch}
+@media (min-width:860px){.salon-cab{grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:48px;align-items:end}.descripcion{font-size:17px}}
+.mosaico{display:grid;gap:10px;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:150px}
+.mosaico button{position:relative;border:0;padding:0;overflow:hidden;background:var(--pared-2);border-radius:12px}
+.mosaico img{width:100%;height:100%;object-fit:cover;transition:transform .7s cubic-bezier(.16,1,.3,1)}
+@media (hover:hover){.mosaico button:hover img{transform:scale(1.04)}}
+.mosaico .mas{position:absolute;inset:0;display:grid;place-items:center;background:rgba(6,32,30,.64);color:#F2FAF7;font:600 32px var(--f-titulos)}
+.mosaico button:first-child{grid-column:span 2;grid-row:span 2}
+.mosaico button:last-child:nth-child(even){grid-column:span 2}
+@media (min-width:760px){
+  .mosaico{grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-rows:210px;gap:16px}
+  .mosaico button:only-child{grid-column:1 / -1}
+  .mosaico button:last-child:nth-child(even){grid-column:auto}
+  .mosaico button:nth-child(2):last-child{grid-column:span 2;grid-row:span 2}
+  .mosaico button:nth-child(2):nth-last-child(2),.mosaico button:nth-child(3):last-child,.mosaico button:nth-child(4):last-child{grid-column:span 2}
+}
+
+/* Opiniones: banda nude */
+.opiniones-banda{margin-top:76px;padding:64px 0 60px;background:var(--banda);color:var(--sobre-banda)}
+.opiniones-banda .seccion-cab{margin:0 0 6px}
+.citas-op{display:grid;gap:30px;margin-top:22px}
+@media (min-width:900px){.citas-op{grid-template-columns:repeat(3,minmax(0,1fr));gap:48px}}
+.op{margin:0;padding-top:20px;border-top:1px solid color-mix(in srgb,var(--sobre-banda) 30%,transparent);display:flex;flex-direction:column}
+.op .estrellas{color:inherit;margin-bottom:12px}
+.op .estrellas .svg.apagada{opacity:.3}
+.op blockquote{margin:0 0 16px;font:500 clamp(18px,4.8vw,20px)/1.5 var(--f-cuerpo);flex:1;quotes:"“" "”"}
+.op blockquote::before{content:open-quote}.op blockquote::after{content:close-quote}
+.op figcaption{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 10px;font-size:14.5px}
+.op figcaption b{font-weight:700}
+.op figcaption span{color:var(--sobre-banda-2)}
+
+/* Preguntas: en pantallas anchas, el título a la izquierda y las preguntas a la derecha */
+@media (min-width:900px){.preg-in{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:64px;align-items:start}.preguntas{max-width:none}}
+.preg-in .sub a{font-weight:600}
+.preguntas details{border-color:var(--linea);background:var(--pared-2)}
+.preguntas summary{font-size:16px;font-weight:600}
+.preguntas details p{color:var(--tinta-2)}
+
+/* Llamado final, con su repisa de frasquitos */
+.llamado{position:relative;margin-top:84px;background:var(--pared-honda);padding:0 0 48px;overflow:hidden}
+.mini-repisa{position:relative;display:flex;justify-content:center;align-items:flex-end;gap:clamp(12px,2.6vw,26px);height:76px;padding:0 12px}
+.mini-repisa::after{content:"";position:absolute;z-index:0;left:0;right:0;bottom:-11px;height:14px;
+  background:linear-gradient(180deg,rgba(255,255,255,.28) 0,rgba(255,255,255,.5) 5px,#FFFFFF 5px,#F2F4F3 55%,#D2D9D7 100%);
+  box-shadow:inset 0 -1px 0 rgba(0,0,0,.1),0 12px 14px -10px var(--sombra-c)}
+.mini{position:relative;z-index:1;flex:none;width:26px;height:34px;border-radius:8px 8px 6px 6px;
+  background:linear-gradient(180deg,color-mix(in srgb,var(--tono,#E3B6A0) 34%,var(--pared-honda)) 0 16%,var(--tono,#E3B6A0) 16%);
+  box-shadow:inset 0 0 0 2px rgba(255,255,255,.16),inset 4px 0 5px -2px rgba(255,255,255,.45),inset -4px 0 5px -2px rgba(0,0,0,.3)}
+.mini::before{content:"";position:absolute;left:7px;right:7px;bottom:calc(100% + 3px);height:19px;border-radius:3px 3px 1px 1px;background:linear-gradient(90deg,#060707,#4A4E50 32%,#111 60%)}
+.mini::after{content:"";position:absolute;left:9px;right:9px;bottom:100%;height:3px;background:rgba(255,255,255,.45)}
+.mini[data-tapa="blanca"]::before{background:linear-gradient(90deg,#BDB7B0,#FFFFFF 32%,#D6D0C9 70%)}
+.mini[data-tapa="dorada"]::before{background:linear-gradient(90deg,#6E5118,#F3DA92 32%,#8E6B23 70%)}
+.mini[data-tapa="plateada"]::before{background:linear-gradient(90deg,#55595D,#F2F4F6 32%,#7B8085 70%)}
+.llamado-in{display:grid;gap:20px;align-items:center;padding-top:40px}
+.llamado h2{margin:0 0 8px;font-size:clamp(28px,7.2vw,44px);line-height:1.06}
+.llamado p{margin:0;color:var(--tinta-2);max-width:48ch}
+.llamado .boton{width:100%}
+@media (min-width:760px){.llamado-in{grid-template-columns:minmax(0,1fr) auto;gap:48px}.llamado .boton{width:auto}}
+
+/* Información y pie */
+.info{padding-top:68px}
+.info h2{margin:0 0 18px;font-size:clamp(28px,7vw,44px);line-height:1.06}
+.eu-info-col{border-radius:16px}
+.pie{padding-top:44px;padding-bottom:26px;text-align:center;color:var(--tinta-2);font-size:14px}
+.pie b{color:var(--tinta);font:600 19px var(--f-titulos);letter-spacing:-.02em}
+
+/* La hoja de reserva y la barra de abajo en el mundo de la pared */
+.hoja-cab{border-bottom:1px solid var(--linea)}
+.op-serv .p{font-family:var(--f-titulos);font-weight:600;font-size:15px;letter-spacing:-.02em}
+/* El frasquito junto a cada servicio de la hoja */
+.mini-frasco{position:relative;flex:none;width:18px;height:30px;margin:0 2px}
+.mini-frasco::before{content:"";position:absolute;left:5px;top:0;width:8px;height:10px;border-radius:2px 2px 1px 1px;background:#1A1C1D}
+.mini-frasco::after{content:"";position:absolute;left:0;bottom:0;width:18px;height:19px;border-radius:5px 5px 4px 4px;background:var(--tono,#E3B6A0);
+  box-shadow:inset 2px 0 3px -1px rgba(255,255,255,.45),inset -2px 0 3px -1px rgba(0,0,0,.3),0 0 0 1px rgba(0,0,0,.12)}
+.mini-frasco[data-tapa="blanca"]::before{background:#ECE8E3;box-shadow:0 0 0 1px rgba(0,0,0,.18)}
+.mini-frasco[data-tapa="dorada"]::before{background:#C99B3E}
+.mini-frasco[data-tapa="plateada"]::before{background:#B3B8BD}
+.dock .boton{font-size:16px}
+@media (min-width:900px){body{padding-bottom:24px}}
+</style>
+</head>
+<body>
+<header class="cabecera">
+  <div class="envoltura cab-in">
+    <a class="marca" href="#inicio" id="marca"></a>
+    <nav class="cab-nav" aria-label="Secciones">
+      <a href="#servicios">Servicios</a>
+      <a href="#disenos" id="nav-disenos">Diseños</a>
+      <a href="#equipo" id="nav-equipo">Equipo</a>
+      <a href="#contacto">Contacto</a>
+    </nav>
+    <button class="boton chico" type="button" data-agendar>Reservar</button>
+  </div>
+</header>
+<div data-eu-avisos></div>
+
+<main>
+  <div class="pared" id="inicio" data-eu-portada>
+    <div class="envoltura pared-in">
+      <div class="presenta">
+        <h1 id="nombre"></h1>
+        <p class="eslogan" id="eslogan"></p>
+        <div class="estado-fila" id="estado-fila"></div>
+        <div class="presenta-acc">
+          <button class="boton grande" type="button" data-agendar data-eu-boton>
+            <svg class="svg" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4.5" width="18" height="16" rx="3"/><path d="M8 2.5v4M16 2.5v4M3 10h18"/></svg>
+            Reservar mi cita
+          </button>
+        </div>
+      </div>
+
+      <div class="foto-col" id="foto-col">
+        <figure class="polaroid">
+          <span class="cinta" aria-hidden="true"></span>
+          <div class="foto-lado">
+            <div class="foto-marco">
+              <div class="fotos" id="fotos"></div>
+              <button class="ver" type="button" id="ver-foto" aria-label="Ver foto"></button>
+            </div>
+            <p class="calco" id="calco" hidden></p>
+            <div class="puntos" id="puntos" role="group" aria-label="Fotos de la portada" hidden></div>
+          </div>
+          <figcaption class="datos-pie" id="datos-pie" hidden><ul class="datos" id="datos"></ul></figcaption>
+        </figure>
+      </div>
+
+      <section class="servicios" id="servicios" aria-labelledby="t-serv">
+        <h2 id="t-serv">Elige tus servicios</h2>
+        <p class="sub">Toca los frascos que quieras: se suman el precio y el tiempo.</p>
+        <div id="carta"></div>
+      </section>
+    </div>
+  </div>
+
+  <section class="disenos-sec" id="disenos" aria-labelledby="t-dis" hidden>
+    <div class="envoltura">
+      <div class="seccion-cab">
+        <h2 id="t-dis">Elige tu diseño</h2>
+        <p class="sub">Marca «Quiero este» y lo vemos en tu cita.</p>
+      </div>
+      <div class="galeria-d" id="galeria-disenos"></div>
+      <button class="boton sec ver-todos" type="button" id="ver-disenos" hidden></button>
+    </div>
+  </section>
+
+  <section class="bloque" id="equipo" aria-labelledby="t-eq" hidden>
+    <div class="envoltura">
+      <div class="seccion-cab"><h2 id="t-eq">Quién te atiende</h2></div>
+      <div class="equipo-lista" id="lista-equipo"></div>
+    </div>
+  </section>
+
+  <section class="bloque" id="salon" aria-labelledby="t-salon" hidden>
+    <div class="envoltura">
+      <div class="salon-cab">
+        <h2 id="t-salon">El salón</h2>
+        <p class="descripcion" id="descripcion" hidden></p>
+      </div>
+      <div class="mosaico" id="galeria-salon"></div>
+    </div>
+  </section>
+
+  <section class="opiniones-banda" id="opiniones" aria-labelledby="t-op" hidden>
+    <div class="envoltura">
+      <div class="seccion-cab"><h2 id="t-op">Lo que dicen</h2></div>
+      <div class="citas-op" id="lista-opiniones"></div>
+    </div>
+  </section>
+
+  <section class="bloque" id="preguntas" aria-labelledby="t-preg" hidden>
+    <div class="envoltura preg-in">
+      <div class="seccion-cab"><h2 id="t-preg">Preguntas frecuentes</h2><p class="sub" id="preg-otra">¿Tienes otra duda? <a id="preg-wa" href="https://wa.me/" target="_blank" rel="noopener">Escríbenos por WhatsApp</a></p></div>
+      <div class="preguntas" id="lista-preguntas"></div>
+    </div>
+  </section>
+
+  <section class="llamado" aria-labelledby="t-llamado">
+    <div class="mini-repisa" id="mini-repisa" aria-hidden="true"></div>
+    <div class="envoltura llamado-in">
+      <div>
+        <h2 id="t-llamado">¿Te hacemos las uñas esta semana?</h2>
+        <p>Elige tus servicios, marca tu diseño y aparta tu hora en línea.</p>
+      </div>
+      <button class="boton grande" type="button" data-agendar>Reservar mi cita</button>
+    </div>
+  </section>
+
+  <section class="envoltura info" id="contacto" aria-labelledby="t-info">
+    <h2 id="t-info">Visítanos</h2>
+    <div id="info"></div>
+  </section>
+</main>
+
+<footer class="pie envoltura" id="pie"></footer>
+
+<div class="dock vacio" id="dock">
+  <div class="dock-in">
+    <a class="boton wa wa-ico" id="dock-wa" href="https://wa.me/" target="_blank" rel="noopener" aria-label="Escríbenos por WhatsApp">
+      <svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2Zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.2-.4.7-1.4.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.7 11.8 11.8 0 0 0 4.5 4c1.7.7 2.3.8 3.2.6a2.7 2.7 0 0 0 1.8-1.3 2.2 2.2 0 0 0 .1-1.3c0-.1-.2-.2-.4-.3Z"/></svg>
+    </a>
+    <button class="boton" type="button" data-agendar id="dock-reservar">Reservar mi cita</button>
+  </div>
+</div>
+
+<div class="velo" id="velo" hidden></div>
+<div class="hoja" id="hoja-cita" role="dialog" aria-modal="true" aria-labelledby="t-hoja-cita" hidden>
+  <div class="hoja-cab"><h2 id="t-hoja-cita">Reserva tu cita</h2><button class="cerrar" type="button" data-cerrar aria-label="Cerrar"><svg class="svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>
+  <div class="hoja-cuerpo" id="cita-cuerpo"></div>
+  <div class="hoja-pie" id="cita-pie"></div>
+</div>
+<div class="toast" id="toast" role="status" hidden></div>
+
+<script src="/core/config.js"></script>
+<script src="/core/fallas.js"></script>
+<script src="/core/catalogos.js"></script>
+<script src="/t/unas/datos.js"></script>
+<script src="/core/mascotas.js"></script>
+<script src="/core/idiomas.js"></script>
+<script src="/core/mapa.js"></script>
+<script src="/core/sitio.js"></script>
+<script src="/core/agenda.js"></script>
+<script src="/core/belleza.js"></script>
+<script src="/t/unas/app.js"></script>
+</body>
+</html>

@@ -30,6 +30,17 @@ jobs:
             "https://rbssbogagijomskbzezv.supabase.co/rest/v1/eu_sitios?select=id&limit=1" \
             -H "apikey: $ANON" -H "Authorization: Bearer $ANON" || echo "La visita falló (se intenta igual la copia)"
 
+      # Las fotos de inspiración de las citas (Uñas, Salón) se borran a los 60 días. La función también lo hace
+      # con cada cita nueva; esto cubre los días sin citas. Solo borra fotos vencidas: no necesita secretos.
+      - name: Borrar las fotos de inspiración vencidas
+        env:
+          ANON: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InJic3Nib2dhZ2lqb21za2J6ZXp2Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTQzNzEwMDQsImV4cCI6MjEwOTk0NzAwNH0.RXKETjReiRIfCdTiwPDEBgWCfXW-X7S8vXIA4Thq6w4"   # clave pública (la misma de core/config.js)
+        run: |
+          curl -fsS --max-time 30 -X POST \
+            "https://rbssbogagijomskbzezv.supabase.co/functions/v1/eu-avisos" \
+            -H "apikey: $ANON" -H "Authorization: Bearer $ANON" -H "Content-Type: application/json" \
+            -d '{"accion":"limpiar"}' && echo || echo "La limpieza falló (se intenta mañana)"
+
       - name: Instalar pg_dump 17
         run: |
           sudo install -d /usr/share/postgresql-common/pgdg

@@ -1,0 +1,699 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-09T15:45:36+00:00",
+  "title": "Design System: Tiendo (plantillas de belleza)",
+  "extensions": {
+    "colorMeta": {
+      "maquillaje-pared": {
+        "role": "neutral",
+        "displayName": "Berenjena de camerino",
+        "canonical": "#2A1424",
+        "tonalRamp": [
+          "#0D0A0C",
+          "#2C2128",
+          "#4E3B48",
+          "#72586A",
+          "#95788C",
+          "#B79CAE",
+          "#D8C1D1",
+          "#F7EAF3"
+        ]
+      },
+      "maquillaje-pared-2": {
+        "role": "neutral",
+        "displayName": "Berenjena clara",
+        "canonical": "#3A1A30",
+        "tonalRamp": [
+          "#0D0A0C",
+          "#2E2029",
+          "#533849",
+          "#78556B",
+          "#9C748E",
+          "#BE98B0",
+          "#DEBFD2",
+          "#FAE9F3"
+        ]
+      },
+      "maquillaje-mesa": {
+        "role": "neutral",
+        "displayName": "Mesa del tocador",
+        "canonical": "#3B1B31",
+        "tonalRamp": [
+          "#0D0A0C",
+          "#2E2029",
+          "#53384A",
+          "#77556B",
+          "#9C748E",
+          "#BE98B0",
+          "#DEBFD2",
+          "#FAE9F3"
+        ]
+      },
+      "maquillaje-marco": {
+        "role": "neutral",
+        "displayName": "Marco del espejo",
+        "canonical": "#1B0B16",
+        "tonalRamp": [
+          "#0C0A0C",
+          "#2A2227",
+          "#4C3D46",
+          "#6E5A67",
+          "#917B89",
+          "#B39EAB",
+          "#D5C3CE",
+          "#F5EBF1"
+        ]
+      },
+      "maquillaje-marfil": {
+        "role": "neutral",
+        "displayName": "Marfil",
+        "canonical": "#F8EDE4",
+        "tonalRamp": [
+          "#0C0B0A",
+          "#282421",
+          "#47413B",
+          "#685F58",
+          "#8A8078",
+          "#ADA39B",
+          "#CFC8C1",
+          "#F2EEEA"
+        ]
+      },
+      "maquillaje-marfil-2": {
+        "role": "neutral",
+        "displayName": "Marfil suave",
+        "canonical": "#DCC7D1",
+        "tonalRamp": [
+          "#0C0B0B",
+          "#2A2326",
+          "#4B3E44",
+          "#6D5C64",
+          "#8F7C85",
+          "#B29FA8",
+          "#D3C4CB",
+          "#F4ECF0"
+        ]
+      },
+      "maquillaje-oro": {
+        "role": "primary",
+        "displayName": "Oro de tocador",
+        "canonical": "#C9A25C",
+        "tonalRamp": [
+          "#0E0B06",
+          "#302309",
+          "#563D04",
+          "#7C5B13",
+          "#A17B34",
+          "#C39F5F",
+          "#E2C593",
+          "#FCECD1"
+        ]
+      },
+      "maquillaje-oro-hondo": {
+        "role": "primary",
+        "displayName": "Oro claro de enlace",
+        "canonical": "#DDBB78",
+        "tonalRamp": [
+          "#0D0B06",
+          "#2F230B",
+          "#543E0B",
+          "#795C1B",
+          "#9D7D3A",
+          "#BFA164",
+          "#DFC697",
+          "#FBEDD3"
+        ]
+      },
+      "maquillaje-rosa": {
+        "role": "secondary",
+        "displayName": "Rosa satén",
+        "canonical": "#E8B4B8",
+        "tonalRamp": [
+          "#0E0A0A",
+          "#312021",
+          "#58383B",
+          "#7E5458",
+          "#A37478",
+          "#C6979B",
+          "#E4BEC1",
+          "#FEE8EA"
+        ]
+      },
+      "maquillaje-bombillo": {
+        "role": "tertiary",
+        "displayName": "Luz de bombillo",
+        "canonical": "#FFD9A0",
+        "tonalRamp": [
+          "#0E0B07",
+          "#2F230F",
+          "#553D16",
+          "#7A5B28",
+          "#9E7C45",
+          "#C19F6C",
+          "#E0C59D",
+          "#FBECD6"
+        ]
+      },
+      "unas-pared": {
+        "role": "neutral",
+        "displayName": "Verde botella",
+        "canonical": "#0F4A45",
+        "tonalRamp": [
+          "#080C0C",
+          "#162927",
+          "#234A46",
+          "#396C66",
+          "#588E88",
+          "#7EB1AA",
+          "#ABD3CD",
+          "#DEF4F1"
+        ]
+      },
+      "unas-pared-honda": {
+        "role": "neutral",
+        "displayName": "Verde botella hondo",
+        "canonical": "#0A3532",
+        "tonalRamp": [
+          "#090C0C",
+          "#192827",
+          "#2C4845",
+          "#446966",
+          "#628C87",
+          "#87AEAA",
+          "#B2D1CD",
+          "#E2F3F1"
+        ]
+      },
+      "unas-pared-2": {
+        "role": "neutral",
+        "displayName": "Verde repisa",
+        "canonical": "#13554F",
+        "tonalRamp": [
+          "#080C0C",
+          "#142A27",
+          "#1F4A46",
+          "#346D66",
+          "#528F88",
+          "#79B2AA",
+          "#A8D4CE",
+          "#DDF4F1"
+        ]
+      },
+      "unas-tinta": {
+        "role": "neutral",
+        "displayName": "Tinta clara",
+        "canonical": "#F2FAF7",
+        "tonalRamp": [
+          "#0B0B0B",
+          "#232625",
+          "#3E4341",
+          "#5C6361",
+          "#7D8482",
+          "#A0A7A4",
+          "#C5CBC8",
+          "#ECEFEE"
+        ]
+      },
+      "unas-tinta-2": {
+        "role": "neutral",
+        "displayName": "Tinta clara suave",
+        "canonical": "#BCD8D1",
+        "tonalRamp": [
+          "#0A0C0B",
+          "#1E2725",
+          "#344642",
+          "#4F6761",
+          "#6F8982",
+          "#92ABA5",
+          "#BACEC9",
+          "#E6F1EE"
+        ]
+      },
+      "unas-nude": {
+        "role": "primary",
+        "displayName": "Nude de esmalte",
+        "canonical": "#F4C9B8",
+        "tonalRamp": [
+          "#0E0A09",
+          "#2F211C",
+          "#553B30",
+          "#7B584A",
+          "#9F7869",
+          "#C19B8C",
+          "#E1C1B5",
+          "#FCEAE3"
+        ]
+      },
+      "unas-lila": {
+        "role": "secondary",
+        "displayName": "Lila sticker",
+        "canonical": "#B9A7E6",
+        "tonalRamp": [
+          "#0C0A0F",
+          "#272136",
+          "#463A62",
+          "#67568C",
+          "#8876B2",
+          "#AB9AD4",
+          "#CDC1EF",
+          "#F0EBFE"
+        ]
+      },
+      "unas-etiqueta": {
+        "role": "neutral",
+        "displayName": "Etiqueta de frasco",
+        "canonical": "#FFFBF5",
+        "tonalRamp": [
+          "#0B0B0B",
+          "#262523",
+          "#44423E",
+          "#64615C",
+          "#85827C",
+          "#A8A49F",
+          "#CBC9C4",
+          "#F0EEEC"
+        ]
+      },
+      "salon-tapa": {
+        "role": "primary",
+        "displayName": "Fucsia de agenda",
+        "canonical": "#C2185B",
+        "tonalRamp": [
+          "#14070A",
+          "#460A1F",
+          "#7C0236",
+          "#B01051",
+          "#DD3A71",
+          "#FE6C94",
+          "#FFB0C0",
+          "#FFE8EC"
+        ]
+      },
+      "salon-tapa-honda": {
+        "role": "primary",
+        "displayName": "Fucsia hondo",
+        "canonical": "#8E0F45",
+        "tonalRamp": [
+          "#12080A",
+          "#401321",
+          "#721C3B",
+          "#A23158",
+          "#CD5178",
+          "#F0799B",
+          "#FEAFC3",
+          "#FFE8ED"
+        ]
+      },
+      "salon-sobre-tapa": {
+        "role": "neutral",
+        "displayName": "Rosa sobre la tapa",
+        "canonical": "#FFF1F6",
+        "tonalRamp": [
+          "#0C0B0B",
+          "#282425",
+          "#483F42",
+          "#695E62",
+          "#8B7E83",
+          "#ADA1A6",
+          "#D0C6CA",
+          "#F2EDEF"
+        ]
+      },
+      "salon-mesa": {
+        "role": "neutral",
+        "displayName": "Escritorio rosado",
+        "canonical": "#FBF1F4",
+        "tonalRamp": [
+          "#0C0B0B",
+          "#272425",
+          "#464042",
+          "#675F61",
+          "#888082",
+          "#ABA2A5",
+          "#CEC7C9",
+          "#F1EDEE"
+        ]
+      },
+      "salon-hoja": {
+        "role": "neutral",
+        "displayName": "Hoja blanca",
+        "canonical": "#FFFFFF",
+        "tonalRamp": [
+          "#0B0B0B",
+          "#252525",
+          "#424242",
+          "#616161",
+          "#828282",
+          "#A5A5A5",
+          "#C9C9C9",
+          "#EEEEEE"
+        ]
+      },
+      "salon-renglon": {
+        "role": "neutral",
+        "displayName": "Renglón azul",
+        "canonical": "#B4C8E8",
+        "tonalRamp": [
+          "#0A0B0E",
+          "#1F2530",
+          "#364356",
+          "#51627C",
+          "#7183A1",
+          "#94A6C3",
+          "#BCCAE1",
+          "#E7EFFC"
+        ]
+      },
+      "salon-margen": {
+        "role": "tertiary",
+        "displayName": "Margen rojo",
+        "canonical": "#E36B6B",
+        "tonalRamp": [
+          "#120808",
+          "#401516",
+          "#722125",
+          "#A2373B",
+          "#CD5758",
+          "#F07F7D",
+          "#FEB3AF",
+          "#FEE9E7"
+        ]
+      },
+      "salon-tinta": {
+        "role": "neutral",
+        "displayName": "Tinta del salón",
+        "canonical": "#2A1020",
+        "tonalRamp": [
+          "#0D0A0C",
+          "#2D2128",
+          "#513A47",
+          "#755768",
+          "#99778A",
+          "#BB9AAC",
+          "#DBC0CF",
+          "#F9EAF2"
+        ]
+      },
+      "salon-tinta-2": {
+        "role": "neutral",
+        "displayName": "Tinta suave del salón",
+        "canonical": "#6B4A5A",
+        "tonalRamp": [
+          "#0D0A0C",
+          "#2E2127",
+          "#523A45",
+          "#765666",
+          "#9A7687",
+          "#BC9AAA",
+          "#DDC0CD",
+          "#FAE9F1"
+        ]
+      },
+      "salon-boligrafo": {
+        "role": "secondary",
+        "displayName": "Azul bolígrafo",
+        "canonical": "#1F3A8A",
+        "tonalRamp": [
+          "#080B12",
+          "#172343",
+          "#273E79",
+          "#3E5CAA",
+          "#5B7ED4",
+          "#7FA2F5",
+          "#B1C9FE",
+          "#E7EFFE"
+        ]
+      },
+      "salon-cinta": {
+        "role": "tertiary",
+        "displayName": "Cinta amarilla",
+        "canonical": "#E8B84A",
+        "tonalRamp": [
+          "#0E0B04",
+          "#312200",
+          "#553E00",
+          "#7B5C01",
+          "#A47B00",
+          "#C99E39",
+          "#E7C47C",
+          "#FFEDC8"
+        ]
+      },
+      "salon-postit": {
+        "role": "tertiary",
+        "displayName": "Post-it",
+        "canonical": "#FFF0A3",
+        "tonalRamp": [
+          "#0C0B06",
+          "#2A250A",
+          "#4C4207",
+          "#6F6117",
+          "#918337",
+          "#B3A662",
+          "#D5CA95",
+          "#F5EFD2"
+        ]
+      },
+      "whatsapp": {
+        "role": "tertiary",
+        "displayName": "Verde WhatsApp",
+        "canonical": "#0F7A40",
+        "tonalRamp": [
+          "#070D08",
+          "#0A2D17",
+          "#035027",
+          "#14743E",
+          "#39985C",
+          "#66BA81",
+          "#9BDBAC",
+          "#D6F9DF"
+        ]
+      },
+      "blanco": {
+        "role": "neutral",
+        "displayName": "Blanco",
+        "canonical": "#FFFFFF",
+        "tonalRamp": [
+          "#0B0B0B",
+          "#252525",
+          "#424242",
+          "#616161",
+          "#828282",
+          "#A5A5A5",
+          "#C9C9C9",
+          "#EEEEEE"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "maquillaje-display": {
+        "displayName": "Nombre en el espejo",
+        "purpose": "Solo el nombre del negocio dentro del espejo."
+      },
+      "maquillaje-headline": {
+        "displayName": "Títulos del camerino",
+        "purpose": "Títulos de sección en Bodoni."
+      },
+      "maquillaje-body": {
+        "displayName": "Texto (Jost)",
+        "purpose": "Lectura y botones de maquillaje."
+      },
+      "unas-display": {
+        "displayName": "Nombre en la pared",
+        "purpose": "Solo el nombre del negocio."
+      },
+      "unas-headline": {
+        "displayName": "Títulos de etiqueta",
+        "purpose": "Títulos de sección en Unbounded."
+      },
+      "unas-body": {
+        "displayName": "Texto (Figtree)",
+        "purpose": "Lectura y botones de uñas."
+      },
+      "salon-display": {
+        "displayName": "Nombre en la tapa",
+        "purpose": "Solo el nombre del salón, impreso en la tapa."
+      },
+      "salon-headline": {
+        "displayName": "Títulos de agenda",
+        "purpose": "Títulos de sección en Bricolage."
+      },
+      "salon-mano": {
+        "displayName": "Escrito a mano",
+        "purpose": "Horas libres, nombres y notas de la agenda (Kalam)."
+      },
+      "salon-body": {
+        "displayName": "Texto (Figtree)",
+        "purpose": "Lectura y botones del salón."
+      },
+      "boton": {
+        "displayName": "Botón",
+        "purpose": "Etiqueta de botones, en la letra de texto de cada mundo."
+      }
+    },
+    "shadows": [
+      {
+        "name": "hoja-reserva",
+        "value": "0 22px 50px -12px var(--sombra-c)",
+        "purpose": "La hoja de reserva y la barra fija."
+      },
+      {
+        "name": "espejo-colgado",
+        "value": "0 34px 60px -26px var(--sombra-c), 0 12px 24px -14px var(--sombra-c)",
+        "purpose": "Los espejos de maquillaje."
+      },
+      {
+        "name": "placa",
+        "value": "0 8px 14px -8px var(--sombra-c)",
+        "purpose": "Las placas doradas de datos."
+      },
+      {
+        "name": "boton-hover",
+        "value": "0 10px 24px -8px color-mix(in srgb, var(--b-acento) 70%, transparent)",
+        "purpose": "Botón al pasar el mouse."
+      }
+    ],
+    "motion": [
+      {
+        "name": "toque",
+        "value": "transform .18s cubic-bezier(.2,.8,.2,1)",
+        "purpose": "Botón que se encoge a 0.98 al tocarlo."
+      },
+      {
+        "name": "hoja-sube",
+        "value": "transform .36s cubic-bezier(.16,1,.3,1)",
+        "purpose": "La hoja de reserva entra desde abajo."
+      },
+      {
+        "name": "velo",
+        "value": "opacity .28s",
+        "purpose": "Fondo oscuro detrás de la hoja."
+      },
+      {
+        "name": "bombillos",
+        "value": "keyframes encender (una vez al cargar)",
+        "purpose": "Los bombillos del espejo se encienden; nada si el visitante pide menos movimiento."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "tableta",
+        "value": "760px"
+      },
+      {
+        "name": "barra-solo-con-elegidos",
+        "value": "900px"
+      },
+      {
+        "name": "escritorio",
+        "value": "1000px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Botón principal (maquillaje)",
+      "kind": "button",
+      "refersTo": "maquillaje-boton",
+      "description": "Reservar en el Camerino: oro con tinta berenjena.",
+      "html": "<button class=\"ds-boton ds-maq\">Reservar mi cita</button>",
+      "css": ".ds-boton{display:inline-flex;align-items:center;justify-content:center;min-height:52px;padding:0 24px;border:0;border-radius:999px;font:600 15.5px/1.15 Jost,Futura,system-ui,sans-serif;cursor:pointer;transition:transform .18s cubic-bezier(.2,.8,.2,1),box-shadow .22s}.ds-maq{background:#C9A25C;color:#2A1424}.ds-maq:hover{box-shadow:0 10px 24px -8px rgba(201,162,92,.7)}.ds-boton:active{transform:scale(.98)}.ds-maq:focus-visible{outline:3px solid #DDBB78;outline-offset:3px}"
+    },
+    {
+      "name": "Botón principal (uñas)",
+      "kind": "button",
+      "refersTo": "unas-boton",
+      "description": "Reservar en la Pared de esmaltes: nude con verde hondo.",
+      "html": "<button class=\"ds-boton-u\">Reservar mi cita</button>",
+      "css": ".ds-boton-u{display:inline-flex;align-items:center;justify-content:center;min-height:52px;padding:0 24px;border:0;border-radius:999px;background:#F4C9B8;color:#0A3532;font:600 15.5px/1.15 Figtree,'Avenir Next',system-ui,sans-serif;cursor:pointer;transition:transform .18s cubic-bezier(.2,.8,.2,1),box-shadow .22s}.ds-boton-u:hover{box-shadow:0 10px 24px -8px rgba(244,201,184,.7)}.ds-boton-u:active{transform:scale(.98)}.ds-boton-u:focus-visible{outline:3px solid #F4C9B8;outline-offset:3px}"
+    },
+    {
+      "name": "Botón principal (salón)",
+      "kind": "button",
+      "refersTo": "salon-boton",
+      "description": "Reservar en la Agenda: fucsia con blanco.",
+      "html": "<button class=\"ds-boton-s\">Reservar mi cita</button>",
+      "css": ".ds-boton-s{display:inline-flex;align-items:center;justify-content:center;min-height:52px;padding:0 24px;border:0;border-radius:999px;background:#C2185B;color:#FFFFFF;font:600 15.5px/1.15 Figtree,'Avenir Next',system-ui,sans-serif;cursor:pointer;transition:transform .18s cubic-bezier(.2,.8,.2,1),box-shadow .22s}.ds-boton-s:hover{box-shadow:0 10px 24px -8px rgba(194,24,91,.7)}.ds-boton-s:active{transform:scale(.98)}.ds-boton-s:focus-visible{outline:3px solid #C2185B;outline-offset:3px}"
+    },
+    {
+      "name": "Botón de WhatsApp",
+      "kind": "button",
+      "refersTo": "boton-whatsapp",
+      "description": "El mismo verde en las tres plantillas.",
+      "html": "<a class=\"ds-wa\" href=\"#\"><svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M3 21l1.7-5A8.5 8.5 0 1 1 8 19.3z\"/></svg>Escribir por WhatsApp</a>",
+      "css": ".ds-wa{display:inline-flex;align-items:center;gap:10px;min-height:52px;padding:0 24px;border-radius:999px;background:#0F7A40;color:#fff;font:600 15.5px/1.15 Figtree,system-ui,sans-serif;text-decoration:none;transition:box-shadow .22s}.ds-wa:hover{box-shadow:0 10px 24px -8px rgba(15,122,64,.7)}.ds-wa:focus-visible{outline:3px solid #0F7A40;outline-offset:3px}"
+    },
+    {
+      "name": "Opción de persona",
+      "kind": "chip",
+      "refersTo": "",
+      "description": "¿Quién te atiende? Pastilla de 48px; la elegida toma el color principal.",
+      "html": "<div class=\"ds-op-fila\"><button class=\"ds-op\" aria-pressed=\"true\"><span class=\"ds-ini\">QL</span>Quien esté libre</button><button class=\"ds-op\" aria-pressed=\"false\"><span class=\"ds-ini\">CA</span>Carolina</button></div>",
+      "css": ".ds-op-fila{display:flex;gap:8px;flex-wrap:wrap}.ds-op{display:inline-flex;align-items:center;gap:8px;min-height:48px;padding:0 16px 0 8px;border:1.5px solid #9E8591;border-radius:999px;background:#fff;color:#2A1020;font:600 14px Figtree,system-ui,sans-serif;cursor:pointer}.ds-ini{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;background:#FBF4F7;font-size:12px;font-weight:700}.ds-op[aria-pressed=\"true\"]{border-color:#C2185B;background:#C2185B;color:#fff}.ds-op[aria-pressed=\"true\"] .ds-ini{background:rgba(255,255,255,.2)}.ds-op:focus-visible{outline:3px solid #C2185B;outline-offset:3px}"
+    },
+    {
+      "name": "Placa dorada (maquillaje)",
+      "kind": "custom",
+      "refersTo": "maquillaje-placa",
+      "description": "Dato de confianza como tarjeta dorada de invitación: color plano y filete fino, sin metal fingido.",
+      "html": "<ul class=\"ds-placas\"><li><b>+1.200</b><span>novias y quinceañeras</span></li><li><b>10 años</b><span>maquillando</span></li></ul>",
+      "css": ".ds-placas{list-style:none;display:flex;gap:10px;margin:0;padding:16px;background:#2A1424}.ds-placas li{position:relative;flex:1;max-width:180px;text-align:center;padding:9px 12px 10px;border-radius:5px;background:#C9A25C;color:#2A1424;box-shadow:0 8px 14px -8px rgba(8,2,6,.62)}.ds-placas li::before{content:'';position:absolute;inset:4px;border:1px solid rgba(42,20,36,.3);border-radius:3px;pointer-events:none}.ds-placas b{display:block;font:600 21px/1.05 'Bodoni Moda',Didot,Georgia,serif}.ds-placas span{display:block;font:500 12.5px/1.25 Jost,system-ui,sans-serif;margin-top:3px}"
+    },
+    {
+      "name": "Hora libre en renglón (salón)",
+      "kind": "custom",
+      "refersTo": "salon-renglon-libre",
+      "description": "Cada hora libre ocupa un renglón de 44px, escrita a mano en fucsia sobre papel rayado.",
+      "html": "<div class=\"ds-renglones\"><button class=\"ds-libre\">6 pm</button><button class=\"ds-libre\">6:30 pm</button></div>",
+      "css": ".ds-renglones{width:200px;padding:0 12px 0 28px;background:repeating-linear-gradient(#fff 0 43px,#B4C8E8 43px 44px);border-left:1px solid #fff;position:relative}.ds-renglones::before{content:'';position:absolute;left:18px;top:0;bottom:0;width:1px;background:#E36B6B}.ds-libre{display:block;width:100%;height:44px;border:0;background:none;text-align:left;font:700 22px/44px Kalam,cursive;color:#C2185B;cursor:pointer}.ds-libre:hover{text-decoration:underline;text-decoration-thickness:2px}.ds-libre:focus-visible{outline:3px solid #C2185B;outline-offset:-3px}"
+    }
+  ],
+  "narrative": {
+    "northStar": "La calle de las vitrinas",
+    "overview": "**Creative North Star: \"La calle de las vitrinas\"**\n\nTiendo no tiene un solo estilo: es una calle de negocios donde cada plantilla (`t/<id>/`) es la vitrina de su oficio, hecha con los objetos reales de ese oficio. Este archivo registra las tres vitrinas de belleza de esta ronda y el mostrador que comparten por dentro: el motor de reservas `core/belleza.js` + `core/belleza.css`. Las otras trece plantillas (pizzería, arepera, burgers, delicias, sushi, panadería, boutique, licorería, bodegón, farmacia, consultorio, barbería, lavadoras) ya tienen su mundo en su propio código; no heredan nada de aquí. Una plantilla nueva (el restaurante que viene) crea su propio mundo; solo se queda con el motor y con los nombres de variables `--b-*` y `--eu-*`.\n\nLas tres vitrinas: **Camerino de Miss** (maquillaje): un tocador berenjena con espejos de bombillos, la portada dentro del espejo en Bodoni y la reserva sobre la mesa. **Pared de esmaltes** (uñas): una pared verde botella con repisas de frascos que son la lista de precios. **Agenda de recepción** (salón): una agenda fucsia de espiral, la página de hoy con una columna por estilista y las horas libres escritas a mano en renglones. Las tres son páginas para el teléfono primero: el visitante llega desde WhatsApp o Instagram, elige y aparta su cita en un minuto.\n\nTodo texto, precio, foto y dato sale de `datos.js` y el dueño lo cambia en el panel; el diseño aguanta campos vacíos (la sección se esconde) y nombres largos. La página real no muestra la tira «página de ejemplo»; la demo sí.",
+    "keyCharacteristics": [
+      "Un mundo por plantilla: paleta, letra de títulos y objeto insignia propios.",
+      "Objetos reales dibujados con claridad, nunca materiales fingidos con CSS.",
+      "«Reservar mi cita» siempre a mano: fijo abajo en el teléfono, en la primera vista en la computadora.",
+      "Cuatro temas por plantilla, solo cambiando variables de `:root`.",
+      "Fotos reales de Pexels con su origen guardado."
+    ],
+    "rules": [
+      {
+        "name": "The Own-World Rule",
+        "body": "Una plantilla nueva no toma la paleta, la letra ni el objeto insignia de otra. Comparte solo el motor y sus variables.",
+        "section": "colors"
+      },
+      {
+        "name": "The Engine Token Rule",
+        "body": "`core/belleza.css` nunca escribe un color de un mundo. Cada plantilla le entrega su mundo con `--b-*` (reserva) y `--eu-*` (información y pagos).",
+        "section": "colors"
+      },
+      {
+        "name": "The 44px Line Rule",
+        "body": "En la agenda del salón cada hora libre ocupa un renglón exacto (`--r: 44px`) y el texto sobre papel rayado usa `line-height: var(--r)`, para que las líneas no crucen las letras.",
+        "section": "typography"
+      },
+      {
+        "name": "The Real Objects Rule",
+        "body": "Los objetos del oficio se dibujan como lo que son (espejo con bombillos, frascos en repisa, espiral y renglones) y se leen de un vistazo. Los materiales no se fingen: nada de relieve con `text-shadow`, degradados metálicos, tornillos ni biseles. La revisión final quitó el relieve del título del salón y el brillo metálico de las placas por esta razón.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "**Do** darle a cada plantilla nueva su propio mundo (paleta, letra de títulos, objeto insignia) y conectarlo al motor con `--b-*` y `--eu-*`.",
+      "**Do** dejar «Reservar mi cita» dentro de la primera vista en 1440×900 y fijo en la barra de abajo en el teléfono.",
+      "**Do** mantener los toques de 48px o más y los botones de 52px en pastilla.",
+      "**Do** hacer los cuatro temas de cada plantilla solo con variables de `:root`.",
+      "**Do** guardar el origen de cada foto en `img/ORIGEN.json` y en su archivo `.webp.json`.",
+      "**Do** respetar `prefers-reduced-motion`: el motor apaga animaciones y transiciones."
+    ],
+    "donts": [
+      "**Don't** fingir materiales con CSS: nada de relieve con `text-shadow`, degradados metálicos, tornillos ni biseles.",
+      "**Don't** poner una etiqueta pequeña encima de un título (kicker); el título habla solo.",
+      "**Don't** repetir la paleta o la letra de títulos de una plantilla en otra.",
+      "**Don't** escribir colores de un mundo dentro de `core/belleza.css`.",
+      "**Don't** usar emojis ni caracteres como iconos; los iconos son SVG en línea con el mismo trazo."
+    ]
+  }
+}
