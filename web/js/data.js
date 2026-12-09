@@ -16,7 +16,7 @@
   const TREATMENT_CATEGORIES = ['Diagnóstico', 'Prevención', 'Operatoria', 'Endodoncia', 'Periodoncia', 'Cirugía', 'Prótesis', 'Ortodoncia', 'Implantes', 'Estética'];
   const DEFAULT_CONFIG = {
     email: '', openTime: '08:00', closeTime: '17:00', workDays: 'Lunes a viernes', slotMinutes: 30,
-    receiptFooter: 'Gracias por confiar en nosotros.', currency: 'USD',
+    receiptFooter: 'Gracias por confiar en nosotros.', currency: 'USD', recallMonths: 6,
   };
   const PREFIX = { patients: 'p', appointments: 'a', treatments: 't', budgets: 'b', payments: 'pay', history: 'h', consents: 'c', photos: 'ph', activity: 'log' };
   const MODULE_LABEL = { patients: 'Pacientes', appointments: 'Citas', treatments: 'Tratamientos', budgets: 'Presupuestos', payments: 'Pagos', history: 'Historia clínica', consents: 'Consentimientos', photos: 'Fotos' };
