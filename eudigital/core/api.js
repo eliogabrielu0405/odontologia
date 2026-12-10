@@ -34,20 +34,53 @@
     return new ErrorApi(msg, res.status, codigo);
   }
 
+  /* Lo que la persona escribe en «Usuario» → su usuario. Así entra aunque escriba el nombre del negocio
+     («Alele Makeup» → alele-makeup), pegue el enlace de su página (tiendo.store/?n=alele-makeup o
+     alele-makeup.tiendo.store) o ponga @ delante como en Instagram. Un usuario bien escrito no se toca
+     (los que creó el administrador pueden tener dos guiones seguidos) y un correo de otro lado sale tal cual. */
+  EU.usuarioDe = function (texto) {
+    let u = String(texto || "").trim().toLowerCase();
+    const base = String(C.dominioBase || "").toLowerCase();
+    const enlace = /[?&#](?:n|u)=([^&#\s]+)/.exec(u);
+    if (enlace) {
+      try { u = decodeURIComponent(enlace[1]).trim(); } catch (_) { u = enlace[1]; }
+    } else if (base) {
+      const host = u.replace(/^https?:\/\//, "").split(/[/?#:]/)[0];
+      const sub = host.endsWith("." + base) ? host.slice(0, -(base.length + 1)) : "";
+      if (sub && !/^(www|app|panel|admin)$/.test(sub)) u = sub;
+    }
+    if (u.charAt(0) === "@") u = u.slice(1);
+    const propio = "@" + String(C.dominioCorreo || "").toLowerCase();
+    if (propio.length > 1 && u.endsWith(propio)) u = u.slice(0, -propio.length);
+    if (u.includes("@") || /^[a-z0-9-]*$/.test(u)) return u;
+    return EU.slug ? EU.slug(u) : u.replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
+  };
   EU.correoDe = function (usuario) {
-    const u = String(usuario || "").trim().toLowerCase();
+    const u = EU.usuarioDe(usuario);
     return u.includes("@") ? u : u + "@" + C.dominioCorreo;
   };
 
   /* Crea un cliente con su propia sesión guardada.
-     almacen: "local" (queda abierta en el teléfono) o "sesion" (se cierra al cerrar la pestaña). */
-  EU.crearApi = function ({ llave, almacen = "local" }) {
+     almacen: "local" (queda abierta en el teléfono) o "sesion" (se cierra al cerrar la pestaña).
+     exigeSesion: el panel y el administrador no siguen como visitantes cuando la sesión no se pudo renovar
+     (abrirían el panel a medias, sin poder guardar): avisan por qué, para volver a intentar o volver a entrar. */
+  EU.crearApi = function ({ llave, almacen = "local", exigeSesion = false }) {
     const store = (() => {
       try { return almacen === "sesion" ? window.sessionStorage : window.localStorage; } catch (_) { return null; }
     })();
-    let sesion = null;
-    try { sesion = JSON.parse(store.getItem(llave)) || null; } catch (_) { sesion = null; }
+    const leer = () => { try { return JSON.parse(store.getItem(llave)) || null; } catch (_) { return null; } };
+    let sesion = leer();
     let refrescando = null;
+    let fallo = null; // por qué no se pudo renovar la última vez, cuando se puede volver a intentar
+    const sinConexion = () => new ErrorApi("No hay conexión. Revisa tu internet e intenta de nuevo.", 0, "red");
+    // Si la sesión no se pudo renovar por la conexión o por demasiados intentos, sigue guardada y se puede volver
+    // a intentar; si el token ya no servía (vencido o revocado al cambiar la contraseña), hay que volver a entrar.
+    const sinSesion = () => (sesion && fallo) || new ErrorApi("Tu sesión venció. Vuelve a entrar.", 401, "sesion_vencida");
+    // Otra pestaña (o la app instalada) pudo haberla renovado ya: su token nuevo sirve y el nuestro quedó usado
+    function otraMasNueva() {
+      const g = leer();
+      return g && g.refresco && sesion && g.uid === sesion.uid && g.refresco !== sesion.refresco ? g : null;
+    }
 
     function guardar(s) {
       sesion = s;
@@ -65,16 +98,24 @@
       if (!sesion || !sesion.refresco) return false;
       if (refrescando) return refrescando;
       refrescando = (async () => {
+        fallo = null;
         try {
-          const res = await fetch(BASE + "/auth/v1/token?grant_type=refresh_token", {
-            method: "POST",
-            headers: { apikey: C.supabaseKey, "Content-Type": "application/json" },
-            body: JSON.stringify({ refresh_token: sesion.refresco }),
-          });
-          if (!res.ok) { if (res.status >= 400 && res.status < 500) guardar(null); return false; }
-          guardar(aSesion(await res.json()));
-          return true;
-        } catch (_) { return false; }
+          for (let vuelta = 0; vuelta < 2; vuelta++) {
+            const otra = otraMasNueva();
+            if (otra) { sesion = otra; if (Date.now() < otra.vence - 60000) return true; }
+            const res = await fetch(BASE + "/auth/v1/token?grant_type=refresh_token", {
+              method: "POST",
+              headers: { apikey: C.supabaseKey, "Content-Type": "application/json" },
+              body: JSON.stringify({ refresh_token: sesion.refresco }),
+            });
+            if (res.ok) { guardar(aSesion(await res.json())); return true; }
+            // «Demasiados intentos» o una falla del servidor no cierran la sesión: se vuelve a intentar después
+            if (res.status !== 400 && res.status !== 401 && res.status !== 403) { fallo = res.status === 429 ? await leerError(res) : sinConexion(); return false; }
+            // El token ya no sirve: se cierra, salvo que otra pestaña haya guardado uno nuevo mientras tanto
+            if (!otraMasNueva()) { guardar(null); return false; }
+          }
+          return false;
+        } catch (_) { fallo = sinConexion(); return false; }
       })();
       const ok = await refrescando;
       refrescando = null;
@@ -89,12 +130,17 @@
 
     async function pedir(url, op = {}, reintento = false) {
       const headers = Object.assign({ apikey: C.supabaseKey }, op.headers || {});
+      const habia = !!sesion;
       const t = await token();
+      if (!t && habia && exigeSesion) throw sinSesion();
       headers.Authorization = "Bearer " + (t || C.supabaseKey);
       let res;
       try { res = await fetch(url, Object.assign({}, op, { headers })); }
-      catch (_) { throw new ErrorApi("No hay conexión. Revisa tu internet e intenta de nuevo.", 0, "red"); }
-      if (res.status === 401 && sesion && !reintento && (await refrescar())) return pedir(url, op, true);
+      catch (_) { throw sinConexion(); }
+      if (res.status === 401 && sesion && !reintento) {
+        if (await refrescar()) return pedir(url, op, true);
+        if (exigeSesion) throw sinSesion();
+      }
       if (!res.ok) throw await leerError(res);
       return res;
     }
@@ -116,6 +162,7 @@
           });
         } catch (_) { throw new ErrorApi("No hay conexión. Revisa tu internet e intenta de nuevo.", 0, "red"); }
         if (!res.ok) throw await leerError(res);
+        fallo = null;
         guardar(aSesion(await res.json()));
         return sesion;
       },

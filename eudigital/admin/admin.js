@@ -5,7 +5,7 @@
   const EU = window.EU;
   const K = window.EU_CATALOGOS;
   const h = EU.h;
-  const api = EU.crearApi({ llave: "eu:admin", almacen: "sesion" });
+  const api = EU.crearApi({ llave: "eu:admin", almacen: "sesion", exigeSesion: true });
   const app = document.getElementById("app");
   const ORDEN = ["pizzeria", "arepera", "burgers", "delicias", "restaurante", "sushi", "panaderia", "boutique", "licoreria", "bodegon", "farmacia", "repuestos", "consultorio", "barberia", "maquillaje", "unas", "salon", "lavadoras"];
   const plantillas = () => ORDEN.map((id) => (window.EU_PLANTILLAS || {})[id]).filter(Boolean);
