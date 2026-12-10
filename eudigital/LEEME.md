@@ -144,6 +144,7 @@ La portada, el registro y el panel del dueño también se ven en español, ingl�
 - **Panel:** el idioma se guarda en la cuenta (`eu_cuentas.idioma`). Recién registrado se guarda el que eligió; después el panel se abre en el idioma de la cuenta en cualquier teléfono. Se cambia en **Mi suscripción > Idioma del panel**, y también hay selector en la pantalla de entrada.
 - **Tu panel de administración** queda en español y muestra el idioma de cada cliente: una etiqueta 🌐 en su ficha (si no es español) y "Idioma: …" al abrirlo.
 - Los textos están en `core/idiomas-plataforma.js` (usa el mismo traductor de `core/idiomas.js`). Para un texto nuevo del panel o la portada, súmalo ahí con sus tres traducciones; si falta, sale en español.
+- Los campos de cada plantilla en el panel (etiquetas, ayudas y ejemplos de `t/PLANTILLA/datos.js`) están aparte, en `core/idiomas-campos.js`: son unos 950 textos y solo se descargan en el panel cuando no está en español. Si agregas un campo a una plantilla, suma ahí su etiqueta, su ayuda y su ejemplo.
 - Base de datos: columna `idioma` en `eu_cuentas` y función `eu_poner_idioma` (cada dueño solo cambia el de su cuenta). Ver `sql/2026-11-26_idioma_cuenta.sql`.
 - El menú de muestra con el que arranca cada página sigue en español: el dueño lo cambia por el suyo.
 

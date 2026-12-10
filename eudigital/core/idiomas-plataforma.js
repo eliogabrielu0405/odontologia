@@ -1246,6 +1246,8 @@
     "La ola": ["The wave", "A ola", "La ola"],
     "Meneo clásico": ["Classic wiggle", "Rebolado clássico", "Dondolio classico"],
     "Rockero": ["Rocker", "Roqueiro", "Rockettaro"],
+    "Robot": ["Robot", "Robô", "Robot"],
+    "Salsa de lado a lado": ["Side-to-side salsa", "Salsa de um lado para o outro", "Salsa da una parte all'altra"],
     "Tembleque": ["Wobble", "Tremelique", "Tremolio"],
     "Tranquilo": ["Chill", "Tranquilo", "Tranquillo"],
     "Vueltas": ["Spins", "Voltas", "Giravolte"],
@@ -1632,4 +1634,14 @@
 
   EU.idiomaAgregar(D, P);
   if (EU.idioma !== "es") document.title = tr(document.title);
+
+  /* Los campos de cada plantilla en el panel (core/idiomas-campos.js) son muchos textos: se descargan
+     solo en el panel y solo si no está en español. Al llegar, la pantalla se vuelve a traducir. */
+  if (EU.idioma !== "es" && /^\/panel(\/|$)/.test(location.pathname) && !document.getElementById("eu-idiomas-campos")) {
+    const s = document.createElement("script");
+    s.id = "eu-idiomas-campos";
+    s.src = "/core/idiomas-campos.js";
+    s.async = true;
+    (document.head || document.documentElement).appendChild(s);
+  }
 })();

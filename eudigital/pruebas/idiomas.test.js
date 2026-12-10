@@ -1,9 +1,10 @@
 /* La versión en inglés: lo que el traductor de la página tiene que dejar bien. Las plantillas suman sus
    textos después de la primera pasada y su traducción gana a la general; los patrones generales no tocan
    frases del dueño; la portada, el registro y el título de la pestaña (que el panel y el registro cambian
-   después de cargar); y lo que se lee en voz alta en la boutique y la arepera. */
+   después de cargar); lo que se lee en voz alta en la boutique y la arepera; y los campos de cada
+   plantilla en el panel, que llegan en un archivo aparte solo cuando el panel no está en español. */
 "use strict";
-const { contexto, supabase, errores, afirmar, igual, sinErrores } = require("./lib/comun");
+const { contexto, supabase, errores, afirmar, igual, sinErrores, sesionPanel, basePanel } = require("./lib/comun");
 
 async function abrir(base, url, plantilla) {
   const ctx = await contexto({ idioma: "en-US" });
@@ -95,6 +96,44 @@ module.exports = [
         "Monday to Saturday, 9 am to 6 pm.", "BCV rate for December 3: Bs 52,34 per dollar.", "In 1 L and 2 L.",
       ], "frases armadas por las plantillas");
       sinErrores(x.errs, "boutique"); await x.ctx.close();
+    },
+  },
+  {
+    nombre: "Panel en inglés: los campos de cada plantilla llegan aparte y en español no se descargan",
+    async fn(base) {
+      const campos = (u) => u.includes("/core/idiomas-campos.js");
+      // El panel en español y la portada en inglés no descargan los campos de las plantillas
+      for (const [url, idioma] of [["/panel/", "es-VE"], ["/?lang=en", "en-US"]]) {
+        const ctx = await contexto({ idioma });
+        await supabase(ctx, (q) => basePanel(q, "restaurante"));
+        const p = await ctx.newPage(), pedidos = [];
+        p.on("request", (r) => pedidos.push(r.url()));
+        if (url.startsWith("/panel")) await sesionPanel(p);
+        await p.goto(base + url, { waitUntil: "networkidle" }); await p.waitForTimeout(600);
+        igual(pedidos.some(campos), false, "sin los campos en " + url + " (" + idioma + ")");
+        await ctx.close();
+      }
+
+      const ctx = await contexto({ idioma: "en-US" });
+      await supabase(ctx, (q) => basePanel(q, "restaurante"));
+      const p = await ctx.newPage(), errs = errores(p), pedidos = [];
+      p.on("request", (r) => pedidos.push(r.url()));
+      await sesionPanel(p);
+      await p.goto(base + "/panel/?lang=en", { waitUntil: "networkidle" }); await p.waitForTimeout(1200);
+      afirmar(pedidos.some(campos), "el panel en inglés descarga los campos de las plantillas");
+      const menu = p.locator(".pnl-nav-in button").filter({ hasText: "Menu" });
+      igual(await menu.count() > 0, true, "la sección «Carta» del restaurante sale como «Menu»");
+      await menu.first().click(); await p.waitForTimeout(500);
+      await p.getByText("Brasa Burger", { exact: true }).first().click(); await p.waitForTimeout(400);
+      const lista = await textos(p);
+      for (const t of ["The search also finds dishes by these ingredients.", "Optional. It shows in a tag next to the name.", "Square is best. On the menu it shows round."]) {
+        afirmar(lista.includes(t), "ayuda del campo en inglés: " + t);
+      }
+      igual(await p.locator('input[placeholder="New, Spicy, For two…"]').count(), 1, "ejemplo del campo en inglés");
+      // Campos de otras plantillas, ejemplos con «Ej:», botones armados («Nueva: …») y la mascota
+      const r = await p.evaluate(() => ["Recibir pedidos de productos con récipe", "Ej: Harina de maíz", "Agregar precio", "Nueva: Pisos", "Salsa de lado a lado"].map((s) => EU.t(s)));
+      igual(r, ["Take orders for prescription products", "E.g. Corn flour", "Add price", "New: Tiers", "Side-to-side salsa"], "campos de otras plantillas");
+      sinErrores(errs, "el panel en inglés"); await ctx.close();
     },
   },
 ];
