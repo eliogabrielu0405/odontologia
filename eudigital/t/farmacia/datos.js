@@ -127,7 +127,7 @@
       { id: "coral", nombre: "Coral", muestra: ["#C2362C", "#F5B019", "#FBF5F3"], modo: "light",
         vars: { "--verde": "#C2362C", "--verde-hondo": "#86231C", "--sobre-verde": "#FFFFFF", "--fondo": "#FBF5F3", "--menta": "#F7E7E3", "--linea": "#EDDCD7", "--rojo": "#9C2B5E" } },
       { id: "noche", nombre: "Noche", muestra: ["#0E1A15", "#2BD889", "#F5B019"], modo: "dark",
-        vars: { "--verde": "#159B6A", "--verde-hondo": "#0B5B3E", "--fondo": "#0E1714", "--tarjeta": "#16221D", "--menta": "#1C2B25", "--tinta": "#EAF3EE",
+        vars: { "--verde": "#12855B", "--verde-hondo": "#0B5B3E", "--fondo": "#0E1714", "--tarjeta": "#16221D", "--menta": "#1C2B25", "--tinta": "#EAF3EE",
           "--gris": "#A3B4AB", "--linea": "#2A3A33", "--campo": "#111C18" } },
     ],
     colorear(c, col) {

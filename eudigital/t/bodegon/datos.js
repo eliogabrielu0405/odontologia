@@ -80,7 +80,7 @@
       { id: "azul", nombre: "Azul", muestra: ["#1F5FBF", "#FFD23F", "#F3F6FB"], modo: "light",
         vars: { "--rojo": "#1F5FBF", "--rojo-hondo": "#15428A", "--sobre-rojo": "#FFFFFF", "--fondo": "#F3F6FB", "--azulejo": "#E6ECF5", "--linea": "#D7E0EE" } },
       { id: "noche", nombre: "Noche", muestra: ["#15110F", "#FF4A3D", "#FFD23F"], modo: "dark",
-        vars: { "--rojo": "#E8382B", "--rojo-hondo": "#9E2017", "--fondo": "#15110F", "--tarjeta": "#211C19", "--azulejo": "#2A2420", "--tinta": "#F7F1EA",
+        vars: { "--rojo": "#E12618", "--rojo-hondo": "#9E2017", "--fondo": "#15110F", "--tarjeta": "#211C19", "--azulejo": "#2A2420", "--tinta": "#F7F1EA",
           "--gris": "#B4A99E", "--linea": "#3A322C", "--campo": "#1A1513" } },
     ],
     colorear(c, col) {

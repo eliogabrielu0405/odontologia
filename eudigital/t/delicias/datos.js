@@ -35,9 +35,9 @@
       { id: "brasa", nombre: "Brasa", muestra: ["#C8141C", "#FFC20F", "#3A0709"] },
       { id: "noche", nombre: "Noche", muestra: ["#16100F", "#E8262E", "#FFC20F"], modo: "dark",
         vars: { "--fondo": "#16100F", "--tarjeta": "#241A18", "--tinta": "#FBEFEA", "--gris": "#BFAEA9", "--gris-claro": "#8E7C77", "--linea-suave": "#3A2C29",
-          "--crema": "#33241F", "--suave-fondo": "#2E2220", "--campo": "#1C1412", "--rojo": "#E8262E", "--rojo-hondo": "#FF6B70", "--vino": "#4A0C10", "--vino-hondo": "#2A0607", "--velo": "20, 6, 6" } },
-      { id: "huerta", nombre: "Huerta", muestra: ["#1E8E4E", "#FFC20F", "#0E3B22"], modo: "light",
-        vars: { "--rojo": "#1E8E4E", "--rojo-hondo": "#166B3A", "--vino": "#0E3B22", "--vino-hondo": "#082515", "--velo": "8, 37, 21", "--fondo": "#F5F8F1", "--crema": "#EEF6E4", "--linea-suave": "#E1EAD8", "--suave-fondo": "#EDF2E6" } },
+          "--crema": "#33241F", "--suave-fondo": "#2E2220", "--campo": "#1C1412", "--rojo": "#E61821", "--rojo-texto": "#FF6B70", "--rojo-hondo": "#FF6B70", "--vino": "#4A0C10", "--vino-hondo": "#2A0607", "--velo": "20, 6, 6" } },
+      { id: "huerta", nombre: "Huerta", muestra: ["#1C8649", "#FFC20F", "#0E3B22"], modo: "light",
+        vars: { "--rojo": "#1C8649", "--rojo-hondo": "#166B3A", "--vino": "#0E3B22", "--vino-hondo": "#082515", "--velo": "8, 37, 21", "--fondo": "#F5F8F1", "--crema": "#EEF6E4", "--linea-suave": "#E1EAD8", "--suave-fondo": "#EDF2E6" } },
       { id: "cielo", nombre: "Cielo", muestra: ["#2457D6", "#FFB21E", "#0D1F4D"], modo: "light",
         vars: { "--rojo": "#2457D6", "--rojo-hondo": "#1A40A3", "--vino": "#0D1F4D", "--vino-hondo": "#081433", "--velo": "8, 20, 51", "--mostaza": "#FFB21E", "--fondo": "#F3F6FC", "--crema": "#E9F0FF", "--linea-suave": "#DFE6F3", "--suave-fondo": "#E9EEF7" } },
     ],
@@ -46,6 +46,7 @@
       if (c.principal) {
         v["--rojo"] = c.principal;
         v["--sobre-rojo"] = col.sobre(c.principal);
+        v["--rojo-texto"] = c.principal;
         v["--rojo-hondo"] = col.mezclar(c.principal, "#000000", 0.22);
         v["--vino"] = col.mezclar(c.principal, "#000000", 0.7);
         v["--vino-hondo"] = col.mezclar(c.principal, "#000000", 0.82);

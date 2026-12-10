@@ -26,14 +26,14 @@
     mascota: "arepa",
     galeria: GALERIA,
     temas: [
-      { id: "sol", nombre: "Sol", muestra: ["#FFF7DD", "#2F8F4E", "#FFC63F"] },
+      { id: "sol", nombre: "Sol", muestra: ["#FFF7DD", "#297C44", "#FFC63F"] },
       { id: "noche", nombre: "Noche", muestra: ["#1C130B", "#55C27A", "#6A4416"], modo: "dark" },
-      { id: "caribe", nombre: "Caribe", muestra: ["#EAF7F6", "#0F7C8C", "#7FD3C8"], modo: "light",
+      { id: "caribe", nombre: "Caribe", muestra: ["#EAF7F6", "#0E7280", "#7FD3C8"], modo: "light",
         vars: { "--bg": "#EAF7F6", "--line": "#C5E6E1", "--chip": "#D3EFEA", "--ray-a": "#9EE0D6", "--ray-b": "#7FD3C8", "--glow": "#E2FBF7", "--toast": "#0F7C8C",
-          "--leaf": "#0F7C8C", "--leaf-deep": "#0A5864", "--ink": "#12343A", "--muted": "#4F6F73", "--plate-rim": "#C5E6E1" } },
-      { id: "guayaba", nombre: "Guayaba", muestra: ["#FFF1F1", "#C2334D", "#FFB3B8"], modo: "light",
+          "--leaf": "#0E7280", "--leaf-deep": "#0A5864", "--ink": "#12343A", "--muted": "#4D6C70", "--plate-rim": "#C5E6E1" } },
+      { id: "guayaba", nombre: "Guayaba", muestra: ["#FFF1F1", "#BC314B", "#FFB3B8"], modo: "light",
         vars: { "--bg": "#FFF1F1", "--line": "#F5D0D3", "--chip": "#FFE0E2", "--ray-a": "#FFC9CD", "--ray-b": "#FFB3B8", "--glow": "#FFF0F1", "--toast": "#C2334D",
-          "--leaf": "#C2334D", "--leaf-deep": "#8E2034", "--ink": "#3B1219", "--muted": "#7D4B53", "--plate-rim": "#F0CDD1" } },
+          "--leaf": "#BC314B", "--leaf-deep": "#8E2034", "--ink": "#3B1219", "--muted": "#7D4B53", "--plate-rim": "#F0CDD1" } },
     ],
     colorear(c, col) {
       const v = {};

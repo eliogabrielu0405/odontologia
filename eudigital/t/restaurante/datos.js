@@ -28,7 +28,7 @@
     galeria: FOTOS_MESA.map((id) => ({ src: MESA + id + ".webp", nombre: "plato " + id }))
       .concat(FOTOS_CARTA.map((id) => ({ src: CARTA + id + ".webp", nombre: id }))),
     temas: [
-      { id: "brasa", nombre: "Brasa", muestra: ["#15110E", "#D4572A", "#F0A35E"], modo: "dark" },
+      { id: "brasa", nombre: "Brasa", muestra: ["#15110E", "#BF4E26", "#F0A35E"], modo: "dark" },
       { id: "pizarra", nombre: "Pizarra", muestra: ["#0E1714", "#9C2E26", "#D8B25C"], modo: "dark",
         vars: { "--m-fondo": "#0E1714", "--m-fondo-2": "#15211D", "--m-mesa": "#1F2C27", "--m-mesa-2": "#101A16", "--m-borde": "#26352F",
           "--m-aro-txt": "rgba(239,232,218,.40)", "--m-plato": "#22282A", "--m-plato-borde": "#121618", "--m-tinta": "#EFE8DA", "--m-suave": "#A9B5AC",

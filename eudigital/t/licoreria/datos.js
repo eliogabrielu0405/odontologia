@@ -37,7 +37,7 @@
         vars: Object.assign({}, CLARO, { "--rojo": "#8E1B33", "--rojo-hondo": "#6E1427", "--sobre-rojo": "#FFFFFF", "--vino": "#4A0F1C", "--vino-hondo": "#2A0810", "--cabecera": "#2A0810", "--velo": "42, 8, 16" }) },
       { id: "neon", nombre: "Neón", muestra: ["#0B0B14", "#FF3D8B", "#3DE0FF"], modo: "dark",
         vars: { "--fondo": "#0B0B14", "--tarjeta": "#16162A", "--linea-suave": "#2A2A48", "--crema": "#1F1F38", "--suave-fondo": "#1C1C33", "--campo": "#0F0F1D",
-          "--tinta": "#F1F0FF", "--gris": "#A9A8C9", "--gris-claro": "#6F6E92", "--rojo": "#FF3D8B", "--rojo-hondo": "#FF8DBB", "--sobre-rojo": "#FFFFFF",
+          "--tinta": "#F1F0FF", "--gris": "#A9A8C9", "--gris-claro": "#6F6E92", "--rojo": "#FF3D8B", "--rojo-hondo": "#FF8DBB", "--sobre-rojo": "#14060D",
           "--mostaza": "#3DE0FF", "--sobre-mostaza": "#06121A", "--vino": "#3A1E5C", "--vino-hondo": "#07070F", "--cabecera": "#07070F", "--velo": "7, 7, 15" } },
       { id: "esmeralda", nombre: "Esmeralda", muestra: ["#0C1A15", "#D9A441", "#1F7A5C"], modo: "dark",
         vars: { "--fondo": "#0C1A15", "--tarjeta": "#132620", "--linea-suave": "#22392F", "--crema": "#1A3029", "--suave-fondo": "#172C25", "--campo": "#0A1511",
@@ -48,6 +48,7 @@
       if (c.principal) {
         v["--rojo"] = c.principal;
         v["--sobre-rojo"] = col.sobre(c.principal);
+        v["--rojo-texto"] = c.principal;
         v["--rojo-hondo"] = col.mezclar(c.principal, "#ffffff", 0.25);
         v["--vino"] = col.mezclar(c.principal, "#000000", 0.62);
       }

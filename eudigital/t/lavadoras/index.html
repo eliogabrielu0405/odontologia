@@ -18,8 +18,8 @@
 :root {
   --eu-fondo: var(--bg); --eu-tarjeta: var(--card); --eu-texto: var(--tinta); --eu-suave: var(--mu); --eu-linea: var(--line);
   --eu-principal: var(--agua); --eu-sobre-principal: #fff; --eu-acento: var(--sol); --eu-titulos: var(--f-titulos); --eu-cuerpo: var(--f-cuerpo);
-  --rio: #0a3a78; --agua: #1e88e5; --cielo: #5cc8f2; --espuma: #eaf5ff; --sol: #ffd23f; --blanco: #ffffff; --tinta: #0d2342;
-  --bg: #f5faff; --card: #ffffff; --mu: #4b6283; --line: #d5e4f5; --wa: #1c9d55; --campo: #fbfdff;
+  --rio: #0a3a78; --agua: #1671c1; --cielo: #5cc8f2; --espuma: #eaf5ff; --sol: #ffd23f; --blanco: #ffffff; --tinta: #0d2342;
+  --bg: #f5faff; --card: #ffffff; --mu: #4b6283; --line: #d5e4f5; --wa: #177f45; --campo: #fbfdff;
   --banner1: #0a3a78; --banner2: #1060c4;
   --f-titulos: "Bricolage Grotesque", Figtree, system-ui, sans-serif; --f-cuerpo: Figtree, system-ui, -apple-system, "Segoe UI", sans-serif;
   --r: 18px; --sh: 0 1px 2px #0e3b4314, 0 8px 24px #0e3b430f; --eu-mascota-abajo: 96px; color-scheme: light;
@@ -125,7 +125,7 @@ input, select, textarea { width: 100%; min-height: 48px; padding: 10px 12px; bor
 .marcas button { border: 1.5px solid var(--line); background: var(--blanco); color: var(--tinta); border-radius: 16px; padding: 10px 6px 9px; font: 700 15px var(--f-cuerpo); cursor: pointer; display: grid; justify-items: center; gap: 3px; transition: border-color .15s, background-color .15s; }
 .marcas button:hover { border-color: var(--agua); }
 .marcas button svg { width: 52px; height: 48px; }
-.marcas button small { font-size: 12.5px; font-weight: 600; color: var(--wa); }
+.marcas button small { font-size: 12.5px; font-weight: 600; color: var(--wa-txt, var(--wa)); }
 .marcas button small.det { color: var(--mu); font-weight: 500; }
 .marcas button.lleno small:not(.det) { color: var(--mu); }
 .marcas button[aria-pressed="true"] { border-color: var(--rio); background: var(--espuma); box-shadow: inset 0 0 0 1px var(--rio); }

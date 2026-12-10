@@ -43,8 +43,8 @@
       { id: "noche", nombre: "Noche", muestra: ["#000000", "#FF7AAB", "#F2C3D3"], modo: "dark" },
       { id: "lavanda", nombre: "Lavanda", muestra: ["#FFFFFF", "#6B4BB8", "#D9CCF2"], modo: "light",
         vars: { "--chicle": "#6B4BB8", "--palo": "#D9CCF2", "--estudio": "#F3EFFB", "--linea": "#E3DCF0", "--tinta-2": "#5E5670" } },
-      { id: "arena", nombre: "Arena", muestra: ["#FBF8F3", "#9A6B3F", "#E8D9C4"], modo: "light",
-        vars: { "--papel": "#FBF8F3", "--chicle": "#9A6B3F", "--palo": "#E8D9C4", "--estudio": "#F4ECE1", "--linea": "#E9DFD2", "--tinta-2": "#6E6155" } },
+      { id: "arena", nombre: "Arena", muestra: ["#FBF8F3", "#8C6139", "#E8D9C4"], modo: "light",
+        vars: { "--papel": "#FBF8F3", "--chicle": "#8C6139", "--palo": "#E8D9C4", "--estudio": "#F4ECE1", "--linea": "#E9DFD2", "--tinta-2": "#6E6155" } },
     ],
     colorear(c, col) {
       const v = {};

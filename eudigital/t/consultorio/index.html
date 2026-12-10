@@ -20,16 +20,16 @@
   --eu-principal:var(--principal);--eu-sobre-principal:var(--sobre-principal);--eu-acento:var(--acento);--eu-titulos:var(--f-titulos);--eu-cuerpo:var(--f-cuerpo);
   --fondo:#F6FAFA;--tarjeta:#FFFFFF;--tinta:#13303B;--gris:#5D737B;--linea:#E1EBEC;--campo:#FFFFFF;
   --principal:#167C80;--principal-hondo:#0F5F63;--sobre-principal:#FFFFFF;--acento:#8FD5CB;
-  --suave:#EDF6F5;--suave-2:#D7EFEB;--cabecera:#0B2F33;--oro:#F2B33D;--verde-wa:#1FA855;--rojo:#C8443B;
+  --suave:#EDF6F5;--suave-2:#D7EFEB;--cabecera:#0B2F33;--oro:#F2B33D;--verde-wa:#1F7A4D;--rojo:#C8443B;
   --f-titulos:"Plus Jakarta Sans","Segoe UI",system-ui,sans-serif;--f-cuerpo:"Plus Jakarta Sans","Segoe UI",system-ui,sans-serif;
   --radio:18px;--sombra:0 1px 2px rgba(11,47,51,.06),0 8px 24px rgba(11,47,51,.07);--sombra-alta:0 18px 50px rgba(11,47,51,.18);
   --eu-mascota-abajo:96px;color-scheme:light;
 }
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
   --fondo:#0C1A20;--tarjeta:#132630;--tinta:#EAF4F3;--gris:#9DB4B8;--linea:#22404A;--campo:#0B171C;--principal:#4FC3B5;--principal-hondo:#7ED8CD;--sobre-principal:#062024;
-  --acento:#1F8A8A;--suave:#112A31;--suave-2:#173640;--cabecera:#06121A;color-scheme:dark}}
+  --acento:#239B9B;--suave:#112A31;--suave-2:#173640;--cabecera:#06121A;color-scheme:dark}}
 :root[data-theme="dark"]{--fondo:#0C1A20;--tarjeta:#132630;--tinta:#EAF4F3;--gris:#9DB4B8;--linea:#22404A;--campo:#0B171C;--principal:#4FC3B5;--principal-hondo:#7ED8CD;--sobre-principal:#062024;
-  --acento:#1F8A8A;--suave:#112A31;--suave-2:#173640;--cabecera:#06121A;color-scheme:dark}
+  --acento:#239B9B;--suave:#112A31;--suave-2:#173640;--cabecera:#06121A;color-scheme:dark}
 
 [hidden]{display:none!important}
 *{box-sizing:border-box}
@@ -70,8 +70,8 @@ a{color:var(--principal)}
 .boton.sec:hover{background:var(--suave)}
 .boton.vidrio{background:rgba(255,255,255,.14);color:#fff;box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.45);backdrop-filter:blur(6px)}
 .boton.vidrio:hover{background:rgba(255,255,255,.24)}
-.boton.wa{background:var(--verde-wa);color:#fff;box-shadow:0 6px 18px rgba(31,168,85,.3)}
-.boton.wa:hover{background:#178c46}
+.boton.wa{background:var(--verde-wa);color:#fff;box-shadow:0 6px 18px rgba(31,122,77,.3)}
+.boton.wa:hover{background:#17603c}
 /* Los botones a todo el ancho («Request appointment on WhatsApp») bajan a dos líneas en vez de cortarse */
 .boton.ancho{width:100%;white-space:normal;text-align:center;line-height:1.2;padding-top:8px;padding-bottom:8px}
 .boton[aria-disabled="true"]{opacity:.55}
@@ -213,8 +213,8 @@ section.bloque{padding-top:56px;padding-bottom:8px}
 .estrellas .apagada{color:var(--linea)}
 .opinion blockquote{margin:0 0 16px;font-size:15px;line-height:1.55;flex:1}
 .opinion .quien{display:flex;align-items:center;gap:10px}
-.opinion .avatar{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;background:var(--suave-2);color:var(--principal);font-weight:800;flex:none}
-.opinion .quien b{display:block;font-size:14px}
+.opinion .quien .avatar{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;background:var(--suave-2);color:var(--principal-hondo);font-size:14px;font-weight:800;flex:none}
+.opinion .quien b{display:block;font-size:14px;color:var(--tinta)}
 .opinion .quien span{display:block;font-size:12.5px;color:var(--gris)}
 @media (min-width: 1000px){.opiniones{grid-auto-flow:row;grid-template-columns:repeat(3,1fr);overflow:visible;margin:0;padding:0}}
 
@@ -297,7 +297,7 @@ select.entrada{appearance:none;-webkit-appearance:none;background-image:url("dat
 .dia b{font-size:20px;font-weight:800;line-height:1.1}
 .dia i{font-style:normal;font-size:10.5px;color:var(--gris)}
 .dia[aria-pressed="true"]{background:var(--principal);color:var(--sobre-principal);box-shadow:none}
-.dia[aria-pressed="true"] small,.dia[aria-pressed="true"] i{color:inherit;opacity:.85}
+.dia[aria-pressed="true"] small,.dia[aria-pressed="true"] i{color:inherit}
 .dia:disabled{opacity:.4;cursor:not-allowed;background:transparent}
 .dia:disabled b{text-decoration:line-through}
 .franja-t{font-size:12.5px;font-weight:700;color:var(--gris);margin:4px 0 8px;display:flex;align-items:center;gap:6px}

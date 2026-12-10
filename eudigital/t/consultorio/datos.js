@@ -53,9 +53,9 @@
         vars: { "--principal": "#1F5FBF", "--principal-hondo": "#164A96", "--acento": "#9CC3F5", "--suave": "#EEF4FD", "--suave-2": "#DCE8FA", "--cabecera": "#0F2547", "--tinta": "#14233A" } },
       { id: "estetica", nombre: "Estética", muestra: ["#FFFBFA", "#B4546F", "#F2C9C0"], modo: "light",
         vars: { "--fondo": "#FFFBFA", "--principal": "#B4546F", "--principal-hondo": "#8E3D55", "--acento": "#F2C9C0", "--suave": "#FBEFEE", "--suave-2": "#F6E0DE", "--cabecera": "#3B1E28", "--tinta": "#2E1A21", "--gris": "#7A6168", "--linea": "#F0E1DF" } },
-      { id: "noche", nombre: "Noche", muestra: ["#0C1A20", "#4FC3B5", "#1F8A8A"], modo: "dark",
+      { id: "noche", nombre: "Noche", muestra: ["#0C1A20", "#4FC3B5", "#239B9B"], modo: "dark",
         vars: { "--fondo": "#0C1A20", "--tarjeta": "#132630", "--tinta": "#EAF4F3", "--gris": "#9DB4B8", "--linea": "#22404A", "--principal": "#4FC3B5", "--principal-hondo": "#7ED8CD",
-          "--sobre-principal": "#062024", "--acento": "#1F8A8A", "--suave": "#112A31", "--suave-2": "#173640", "--cabecera": "#06121A", "--campo": "#0B171C" } },
+          "--sobre-principal": "#062024", "--acento": "#239B9B", "--suave": "#112A31", "--suave-2": "#173640", "--cabecera": "#06121A", "--campo": "#0B171C" } },
     ],
     colorear(c, col) {
       const v = {};

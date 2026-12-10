@@ -53,16 +53,16 @@
       { id: "clasica", nombre: "Clásica", muestra: ["#121010", "#C9A24A", "#C21F2B"], modo: "dark" },
       { id: "vintage", nombre: "Vintage", muestra: ["#F4ECDD", "#8E1F24", "#1D3E7A"], modo: "light",
         vars: { "--fondo": "#F4ECDD", "--tarjeta": "#FFFAF0", "--tinta": "#1E1712", "--gris": "#6B5D50", "--linea": "#E2D5C0", "--principal": "#8E1F24", "--principal-hondo": "#6E1418",
-          "--sobre-principal": "#FFFFFF", "--acento": "#1D3E7A", "--suave": "#EDE2CF", "--campo": "#FFFDF7", "--cabecera": "#1E1712", "--oro": "#9C7A2E" } },
+          "--sobre-principal": "#FFFFFF", "--acento": "#1D3E7A", "--suave": "#EDE2CF", "--campo": "#FFFDF7", "--cabecera": "#1E1712", "--oro": "#7B6024", "--oro-claro": "#C9A24A", "--oro-fondo": "#9C7A2E" } },
       { id: "urbana", nombre: "Urbana", muestra: ["#0E0F11", "#F2B33D", "#2B2E33"], modo: "dark",
         vars: { "--fondo": "#0E0F11", "--tarjeta": "#17191C", "--linea": "#2B2E33", "--suave": "#1E2125", "--principal": "#F2B33D", "--principal-hondo": "#FFC95C", "--sobre-principal": "#141414", "--acento": "#E5484D", "--oro": "#F2B33D", "--cabecera": "#08090A" } },
       { id: "blanca", nombre: "Blanca", muestra: ["#FFFFFF", "#111111", "#C9A24A"], modo: "light",
         vars: { "--fondo": "#FAFAF8", "--tarjeta": "#FFFFFF", "--tinta": "#121212", "--gris": "#5E5E5E", "--linea": "#E7E5E0", "--principal": "#121212", "--principal-hondo": "#333333",
-          "--sobre-principal": "#FFFFFF", "--acento": "#C21F2B", "--suave": "#F1EFEA", "--campo": "#FFFFFF", "--cabecera": "#121212", "--oro": "#A8832E" } },
+          "--sobre-principal": "#FFFFFF", "--acento": "#C21F2B", "--suave": "#F1EFEA", "--campo": "#FFFFFF", "--cabecera": "#121212", "--oro": "#846724", "--oro-claro": "#C9A24A", "--oro-fondo": "#A8832E" } },
     ],
     colorear(c, col) {
       const v = {};
-      if (c.principal) { v["--principal"] = c.principal; v["--sobre-principal"] = col.sobre(c.principal); v["--principal-hondo"] = col.mezclar(c.principal, "#ffffff", 0.18); v["--oro"] = c.principal; }
+      if (c.principal) { v["--principal"] = c.principal; v["--sobre-principal"] = col.sobre(c.principal); v["--principal-hondo"] = col.mezclar(c.principal, "#ffffff", 0.18); v["--oro"] = c.principal; v["--oro-claro"] = c.principal; v["--oro-fondo"] = c.principal; }
       if (c.acento) v["--acento"] = c.acento;
       if (c.fondo) {
         const oscuro = col.luz(c.fondo) < 0.35;

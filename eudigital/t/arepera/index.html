@@ -17,7 +17,7 @@
 :root{
   --bg:#FFF7DD;--panel:#FFFFFF;--ink:#3A2414;--muted:#7A5E46;--line:#EEDFB6;--chip:#FFF0C2;
   --ray-a:#FFD862;--ray-b:#FFC63F;--glow:#FFF4C4;--plate:#FFFFFF;--plate-rim:#E7D7B4;
-  --bubble:#FFFFFF;--bubble-ink:#3A2414;--toast:#B8732A;--leaf:#2F8F4E;--leaf-deep:#1F6B39;--leaf-ink:#FFFFFF;
+  --bubble:#FFFFFF;--bubble-ink:#3A2414;--toast:#B8732A;--leaf:#297C44;--leaf-deep:#1F6B39;--leaf-ink:#FFFFFF;
   --chili:#D9472B;--chili-ink:#FFFFFF;--scrim:rgba(40,24,10,.5);
   --display:"Baloo 2","Trebuchet MS",system-ui,sans-serif;
   --body:"Nunito","Segoe UI",system-ui,sans-serif;
@@ -177,7 +177,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible{
   display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0 7px 0 20px;cursor:pointer;
   box-shadow:0 5px 0 var(--leaf-deep);transition:transform .12s,box-shadow .12s}
 .cta:active{transform:translateY(3px);box-shadow:0 2px 0 var(--leaf-deep)}
-.cta b{background:rgba(255,255,255,.24);padding:9px 14px;border-radius:999px;font-variant-numeric:tabular-nums}
+.cta b{background:var(--leaf-ink);color:var(--leaf);padding:9px 14px;border-radius:999px;font-variant-numeric:tabular-nums}
 
 /* ---------- Hojas: pedido y datos del local ---------- */
 .scrim{position:fixed;inset:0;background:var(--scrim);opacity:0;pointer-events:none;transition:opacity .25s;z-index:40}

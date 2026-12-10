@@ -26,7 +26,7 @@
   --corteza:#8A4B22;--corteza-hondo:#5E3015;--sobre-corteza:#FFFFFF;
   --frambuesa:#C93A60;--sobre-frambuesa:#FFFFFF;
   --dorado:#E8A93A;--brasa:#FFC861;--tablero:#2A1710;
-  --corteza-texto:var(--corteza);--frambuesa-texto:var(--frambuesa);--wa:#15803D;
+  --corteza-texto:var(--corteza);--frambuesa-texto:color-mix(in srgb,var(--frambuesa) 90%,#000);--wa:#15803D;
   --fondo:#FBF4E9;--tarjeta:#FFFFFF;--miga:#F4E6D3;--campo:#FFFFFF;
   --tinta:#2A1A10;--gris:#6E5848;--linea:#EADBC8;--boton:#3A2216;--sobre-boton:#FFFFFF;
   --f-titulos:"Fraunces",Georgia,"Times New Roman",serif;
@@ -211,7 +211,7 @@ footer{text-align:center;color:var(--gris);font-size:14px;padding-block:18px 8px
 .ver .lbl{flex:1;text-align:left}
 .ver .tot{font:800 22px/1 var(--f-titulos);font-variant-numeric:tabular-nums}
 .badge{min-width:30px;height:30px;padding:0 7px;border-radius:99px;background:var(--dorado);color:#2A1A10;display:grid;place-items:center;font-weight:900;font-variant-numeric:tabular-nums}
-.barra.vacia .ver{opacity:.6}
+.barra.vacia .ver{background:color-mix(in srgb,var(--boton) 70%,var(--tarjeta))}
 .salta{animation:salta .35s}
 @keyframes salta{40%{transform:scale(1.25)}}
 

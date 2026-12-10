@@ -43,13 +43,13 @@
     // El stock es de los productos que se venden (jabón, suavizante…); las lavadoras se alquilan
     stock: [{ ruta: "ofertas", titulo: "Productos" }],
     temas: [
-      { id: "agua", nombre: "Agua", muestra: ["#F5FAFF", "#1E88E5", "#FFD23F"], modo: "light" },
-      { id: "menta", nombre: "Menta", muestra: ["#F3FBF8", "#0F9D86", "#FFC857"], modo: "light",
-        vars: { "--rio": "#0B4F4A", "--agua": "#0F9D86", "--cielo": "#5FD3C0", "--espuma": "#E3F7F2", "--sol": "#FFC857", "--tinta": "#0B2A27", "--bg": "#F3FBF8", "--mu": "#4A6B66", "--line": "#CFE9E2", "--banner1": "#0B4F4A", "--banner2": "#0E7D6E" } },
+      { id: "agua", nombre: "Agua", muestra: ["#F5FAFF", "#1671C1", "#FFD23F"], modo: "light" },
+      { id: "menta", nombre: "Menta", muestra: ["#F3FBF8", "#0C7A68", "#FFC857"], modo: "light",
+        vars: { "--rio": "#0B4F4A", "--agua": "#0C7A68", "--cielo": "#5FD3C0", "--espuma": "#E3F7F2", "--sol": "#FFC857", "--tinta": "#0B2A27", "--bg": "#F3FBF8", "--mu": "#4A6B66", "--line": "#CFE9E2", "--banner1": "#0B4F4A", "--banner2": "#0E7D6E" } },
       { id: "lila", nombre: "Lila", muestra: ["#F8F6FF", "#6B5BD6", "#FFB84D"], modo: "light",
-        vars: { "--rio": "#2E2470", "--agua": "#6B5BD6", "--cielo": "#A99BF5", "--espuma": "#EEEBFF", "--sol": "#FFB84D", "--tinta": "#1E1A3A", "--bg": "#F8F6FF", "--mu": "#5E5880", "--line": "#E0DBF7", "--banner1": "#2E2470", "--banner2": "#5245B8" } },
+        vars: { "--rio": "#2E2470", "--agua": "#6B5BD6", "--cielo": "#A99BF5", "--espuma": "#EEEBFF", "--wa-txt": "#167941", "--sol": "#FFB84D", "--tinta": "#1E1A3A", "--bg": "#F8F6FF", "--mu": "#5E5880", "--line": "#E0DBF7", "--banner1": "#2E2470", "--banner2": "#5245B8" } },
       { id: "noche", nombre: "Noche", muestra: ["#0B131C", "#4EA4F3", "#FFD23F"], modo: "dark",
-        vars: { "--rio": "#9CCBFF", "--agua": "#4EA4F3", "--espuma": "#17293B", "--tinta": "#E5EEF7", "--bg": "#0B131C", "--card": "#131F2B", "--blanco": "#131F2B", "--mu": "#93A5B8", "--line": "#233446", "--banner1": "#06101A", "--banner2": "#0D2A4A", "--campo": "#0F1A25" } },
+        vars: { "--rio": "#9CCBFF", "--agua": "#4EA4F3", "--espuma": "#17293B", "--wa-txt": "#1EA65A", "--tinta": "#E5EEF7", "--bg": "#0B131C", "--card": "#131F2B", "--blanco": "#131F2B", "--mu": "#93A5B8", "--line": "#233446", "--banner1": "#06101A", "--banner2": "#0D2A4A", "--campo": "#0F1A25" } },
     ],
     colorear(c, col) {
       const v = {};

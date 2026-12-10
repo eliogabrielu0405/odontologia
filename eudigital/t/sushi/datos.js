@@ -22,7 +22,7 @@
     vistaPrevia: "/t/sushi/vista.webp",
     varFuente: "--f-display",
     temas: [
-      { id: "sakura", nombre: "Sakura", muestra: ["#16100F", "#E0213A", "#F9C6D3"] },
+      { id: "sakura", nombre: "Sakura", muestra: ["#16100F", "#D01D34", "#F9C6D3"] },
       { id: "matcha", nombre: "Matcha", muestra: ["#13201A", "#3C7A3B", "#CFE3B0"], modo: "light",
         vars: { "--rojo": "#3C7A3B", "--salmon": "#9BBF5A", "--sakura": "#CFE3B0", "--sakura-suave": "#EEF5E2", "--papel": "#FAFCF6", "--negro": "#13201A", "--linea": "#DDE8CF", "--tinta-2": "#56634F" } },
       { id: "tinta", nombre: "Tinta azul", muestra: ["#0E1A2E", "#1F4E99", "#BFD3F2"], modo: "light",

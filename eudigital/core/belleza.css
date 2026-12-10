@@ -127,7 +127,7 @@ button{cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manip
 .dia b{font:var(--b-dia,700 23px/1 var(--b-f-titulos));font-variant-numeric:tabular-nums}
 .dia i{font-style:normal;font-size:11px;color:var(--b-gris)}
 .dia[aria-pressed="true"]{background:var(--b-acento);border-color:var(--b-acento);color:var(--b-sobre-acento)}
-.dia[aria-pressed="true"] small,.dia[aria-pressed="true"] i{color:inherit;opacity:.88}
+.dia[aria-pressed="true"] small,.dia[aria-pressed="true"] i{color:inherit}
 .dia:disabled{opacity:.4;cursor:not-allowed;background:transparent}
 .franja-t{font-size:12.5px;font-weight:700;color:var(--b-gris);margin:8px 0 8px;display:flex;align-items:center;gap:6px}
 .franja-t .svg{width:16px;height:16px}
