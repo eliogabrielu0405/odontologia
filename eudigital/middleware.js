@@ -90,7 +90,10 @@ async function vistaPrevia(request) {
     const r = await fetch(api + "/rest/v1/eu_sitios?select=slug,nombre,plantilla,dominio,negocio:contenido->negocio,compartir:contenido->compartir&estado=eq.activo&limit=1&" + filtro, {
       headers: { apikey: C.supabaseKey, Authorization: "Bearer " + C.supabaseKey },
     });
-    const filas = r.ok ? await r.json() : [];
+    // Si la base no responde bien no se sabe si el negocio existe: el robot sigue a la página normal en vez
+    // de llevarse «Página no disponible», que WhatsApp y Facebook guardan por días como vista del enlace
+    if (!r.ok) throw new Error("eu_sitios " + r.status);
+    const filas = await r.json();
     const s = filas && filas[0];
     if (!s) {
       return responder({

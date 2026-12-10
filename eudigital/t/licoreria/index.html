@@ -424,6 +424,8 @@ body.con-hoja .aviso-flotante{top:calc(env(safe-area-inset-top) + 14px);bottom:a
   .paso.grande button{width:36px;height:36px}
   .paso.grande output{min-width:26px}
   .pedido-paso,.personalizar-cuerpo{padding-left:16px;padding-right:16px}
+  /* La fila de sugerencias llega al borde de la hoja con el mismo margen que el paso, no 4 px más (movía la hoja de lado) */
+  .sugerencias-carril{margin-left:-16px;margin-right:-16px;padding-left:16px;padding-right:16px}
   .linea-foto{display:none!important}
   .repetir .boton{padding:8px 11px}
 }

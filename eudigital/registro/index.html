@@ -19,6 +19,10 @@
 .rg { max-width: 1080px; margin: 0 auto; padding: 0 16px calc(48px + env(safe-area-inset-bottom, 0px)); }
 .rg-cab { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 0; }
 .rg-cab .marca-eu { text-decoration: none; color: inherit; }
+/* El idioma y «Ya tengo cuenta» a la derecha; si el botón no cabe (en inglés «I already have an account»,
+   o con la letra más ancha del teléfono), su texto baja a una segunda línea en vez de salirse de la pantalla */
+.rg-cab .acciones { justify-content: flex-end; }
+.rg-cab .btn { white-space: normal; text-align: center; line-height: 1.2; padding-block: 6px; }
 .rg-titulo { padding: 10px 0 4px; }
 .rg-titulo h1 { font-size: clamp(30px, 6.4vw, 46px); line-height: 1.04; letter-spacing: -.022em; max-width: 18ch; }
 .rg-titulo p { margin-top: 12px; color: var(--suave); font-size: 17px; max-width: 54ch; }
@@ -67,7 +71,8 @@
 <div id="app"><div class="cargando-pantalla"><p><span class="punto-carga"></span>Cargando</p></div></div>
 <noscript><p style="padding:24px">Esta página necesita JavaScript.</p></noscript>
 <script src="/core/idiomas.js"></script>
-<script src="/core/idiomas-plataforma.js"></script>
+<!-- Las traducciones de la plataforma (unos 90 KB) solo se descargan si la página no está en español -->
+<script>if (window.EU && EU.idioma && EU.idioma !== "es") document.write('<script src="/core/idiomas-plataforma.js"><\/script>');</script>
 <script src="/core/config.js"></script>
 <script src="/core/fallas.js"></script>
 <script src="/core/medir.js"></script>

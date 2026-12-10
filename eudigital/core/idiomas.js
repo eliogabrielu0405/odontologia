@@ -428,6 +428,14 @@
     "No diste permiso para ver tu ubicación. Actívalo en tu navegador o márcala en el mapa.": ["You didn't allow access to your location. Turn it on in your browser or mark it on the map.", "Você não permitiu ver sua localização. Ative no navegador ou marque no mapa.", "Non hai dato il permesso per la posizione. Attivalo nel browser o segnala sulla mappa."],
     "No pudimos encontrar tu ubicación. Revisa que el GPS esté encendido o márcala en el mapa.": ["We couldn't find your location. Check that GPS is on or mark it on the map.", "Não conseguimos encontrar sua localização. Verifique se o GPS está ligado ou marque no mapa.", "Non siamo riusciti a trovare la tua posizione. Controlla che il GPS sia acceso o segnala sulla mappa."],
     "No se pudo abrir el mapa. Revisa tu conexión.": ["The map couldn't open. Check your connection.", "Não foi possível abrir o mapa. Verifique sua conexão.", "Impossibile aprire la mappa. Controlla la connessione."],
+    // La entrada por el enlace de un negocio (index.html), antes de abrir su página: ahí no se carga el
+    // diccionario de la plataforma
+    "Abriendo la página": ["Opening the page", "Abrindo a página", "Apertura della pagina"],
+    "Esta página no está disponible": ["This page isn't available", "Esta página não está disponível", "Questa pagina non è disponibile"],
+    "Si eres el dueño del negocio, escríbele a Tiendo.": ["If you're the business owner, write to Tiendo.", "Se você é o dono do negócio, escreva para a Tiendo.", "Se sei il titolare, scrivi a Tiendo."],
+    "No pudimos cargar la página": ["We couldn't load the page", "Não conseguimos carregar a página", "Non siamo riusciti a caricare la pagina"],
+    "Revisa tu conexión a internet y vuelve a intentar.": ["Check your internet connection and try again.", "Verifique sua conexão com a internet e tente de novo.", "Controlla la connessione a internet e riprova."],
+    "Intentar de nuevo": ["Try again", "Tentar de novo", "Riprova"],
   };
 
   /* ---------- Patrones: textos con números, precios o nombres ($1, $2… es lo que va entre paréntesis) ---------- */

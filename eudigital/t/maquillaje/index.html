@@ -238,6 +238,10 @@ h1,h2,h3{font-family:var(--f-titulos);font-weight:500;letter-spacing:-.015em;tex
 .extra-fila b{font-weight:500;font-size:16.5px;min-width:0}
 .extra-fila .guia{flex:1;min-width:14px;border-bottom:1.5px dotted color-mix(in srgb,var(--sobre-mesa) 38%,transparent);transform:translateY(-5px)}
 .extra-fila .precio-g{font-size:22px}
+/* «desde» y el monto: si no caben juntos (en portugués es «a partir de»), «desde» sube encima del monto en vez
+   de estirar la fila fuera de la pantalla. El monto nunca se parte (8,50 € lleva espacio) */
+.extra-fila .precio-g{display:inline-flex;flex-wrap:wrap;justify-content:flex-end;align-items:baseline;column-gap:5px}
+.extra-fila .precio-g small{margin-right:0}
 .extra-meta{margin:3px 0 0;font-size:14px;line-height:1.42;color:var(--sobre-mesa-2)}
 .marca-top{display:inline-block;margin-left:6px;padding:1px 8px;border-radius:999px;background:var(--oro);color:var(--sobre-oro);font-size:12px;font-weight:600;vertical-align:2px}
 .carta-vacia{padding:28px;text-align:center;color:var(--sobre-mesa-2);border:1px dashed var(--borde);border-radius:16px}

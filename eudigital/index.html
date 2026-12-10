@@ -24,13 +24,7 @@ html { scroll-behavior: smooth; }
 .ld-cab .marca-eu { flex: none; }
 /* Si no cabe todo al lado del logo, el botón baja a una segunda línea en vez de salirse de la pantalla */
 .ld-cab nav { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 6px 4px; }
-/* En el teléfono el idioma queda en 🌐 + código; al tocarlo sale la lista del teléfono (el select va encima, invisible) */
-@media (max-width: 479px) {
-  .ld-cab .eu-idioma-sel { position: relative; gap: 4px; padding: 0 9px 0 8px; }
-  .ld-cab .eu-idioma-sel select { position: absolute; inset: 0; width: 100%; min-height: 0; opacity: 0; }
-  .ld-cab .eu-idioma-cod { display: inline; }
-  .ld-cab .eu-idioma-sel::after { content: ""; width: 5px; height: 5px; margin: -3px 0 0 1px; border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(45deg); }
-}
+/* En el teléfono el idioma queda en 🌐 + código: está en core/panel.css (lo comparte con el registro) */
 .ld-cab nav a:not(.btn) { display: none; padding: 8px 10px; border-radius: 8px; color: var(--tinta); font-weight: 700; text-decoration: none; }
 .ld-cab nav a:not(.btn):hover { background: var(--papel); }
 @media (min-width: 820px) { .ld-cab nav a:not(.btn) { display: inline-block; } }
@@ -47,7 +41,8 @@ html { scroll-behavior: smooth; }
 .ld-pais-chips .mira-chip i { font-style: normal; }
 .ld-pais-nota { margin-top: 8px; font-size: 14px; color: var(--suave); max-width: 52ch; }
 .ld-nota { margin-top: 12px; font-size: 15px; color: var(--suave); }
-.btn-grande { min-height: 52px; padding: 0 22px; font-size: 17px; }
+/* Un texto largo (en portugués o italiano, o con la letra grande del teléfono) baja a otra línea en vez de salirse */
+.btn-grande { min-height: 52px; padding: 8px 22px; font-size: 17px; white-space: normal; text-align: center; line-height: 1.2; }
 .ticket { position: relative; justify-self: center; width: min(360px, 100%); padding: 30px 22px 74px; background: var(--papel); border-radius: 6px; transform: rotate(1.6deg);
   font: 15px/1.55 ui-monospace, "SF Mono", Menlo, Consolas, monospace;
   -webkit-mask: radial-gradient(circle 7px at 50% 0, transparent 97%, #000) 0 0 / 18px 51% repeat-x, radial-gradient(circle 7px at 50% 100%, transparent 97%, #000) 0 100% / 18px 51% repeat-x;
@@ -109,6 +104,9 @@ html { scroll-behavior: smooth; }
 /* En el teléfono basta la descripción; la lista completa se ve desde la tableta */
 @media (max-width: 679px) { .ld-pl .plan-puntos { display: none; } }
 .ld-pl .acciones { margin-top: auto; padding-top: 4px; }
+/* Si un botón no cabe al lado de la foto (en portugués «Experimentar este grátis», o con la letra más
+   ancha del teléfono), su texto baja a una segunda línea en vez de salirse de la pantalla */
+.ld-pl .acciones .btn { white-space: normal; text-align: center; line-height: 1.2; padding-block: 6px; }
 @media (min-width: 1000px) {
   .ld-pl { grid-template-columns: minmax(0, 1fr); padding: 12px 12px 16px; }
   .ld-pl-foto img { aspect-ratio: 390 / 360; }
@@ -433,32 +431,14 @@ html { scroll-behavior: smooth; }
 
 <noscript><p style="padding:24px">Esta página necesita JavaScript.</p></noscript>
 <script src="/core/idiomas.js"></script>
-<script src="/core/idiomas-plataforma.js"></script>
 <script src="/core/config.js"></script>
 <script src="/core/fallas.js"></script>
-<script src="/core/medir.js"></script>
-<script src="/core/catalogos.js"></script>
-<script src="/t/sushi/datos.js"></script>
-<script src="/t/arepera/datos.js"></script>
-<script src="/t/pizzeria/datos.js"></script>
-<script src="/t/burgers/datos.js"></script>
-<script src="/t/delicias/datos.js"></script>
-<script src="/t/boutique/datos.js"></script>
-<script src="/t/licoreria/datos.js"></script>
-<script src="/t/consultorio/datos.js"></script>
-<script src="/t/barberia/datos.js"></script>
-<script src="/t/lavadoras/datos.js"></script>
-<script src="/t/bodegon/datos.js"></script>
-<script src="/t/farmacia/datos.js"></script>
-<script src="/t/panaderia/datos.js"></script>
-<script src="/t/restaurante/datos.js"></script>
-<script src="/t/maquillaje/datos.js"></script>
-<script src="/t/unas/datos.js"></script>
-<script src="/t/salon/datos.js"></script>
-<script src="/t/repuestos/datos.js"></script>
 <script>
 /* Si la dirección trae un negocio (?n=usuario, un subdominio o un dominio propio), se abre su página.
-   Si no, se muestra la portada de Tiendo. */
+   Si no, se muestra la portada de Tiendo.
+   Por aquí pasa cada cliente que abre el enlace de un negocio: antes de decidir solo se cargan idiomas,
+   config y fallas (la página del negocio también los usa y le llegan del caché). Lo de la portada se
+   pide solo si se va a mostrar (mostrarPortada), para no demorar a los clientes de los negocios. */
 (function () {
   "use strict";
   var C = window.EU_CONFIG;
@@ -515,12 +495,19 @@ html { scroll-behavior: smooth; }
     location.replace("/t/" + encodeURIComponent(s.plantilla) + "/?" + extra.toString() + location.hash);
   }).catch(function () { noDisponible("No pudimos cargar la página", "Revisa tu conexión a internet y vuelve a intentar.", true); });
 
-  /* La portada carga aparte lo suyo (planes, instalar la app), para no demorar las páginas de los clientes. */
+  /* Lo de la portada, en este orden: las traducciones de la plataforma (solo si no está en español), la
+     medición de la publicidad (nunca en las páginas de los negocios), los catálogos, los datos de cada
+     plantilla, los planes, instalar la app y la portada. Una plantilla nueva se suma a PLANTILLAS. */
   function mostrarPortada() {
-    document.getElementById("portada").hidden = false;
-    ["/core/planes.js", "/core/instalar.js", "/core/portada.js"].forEach(function (src) {
+    var PLANTILLAS = ["sushi", "arepera", "pizzeria", "burgers", "delicias", "boutique", "licoreria", "consultorio", "barberia", "lavadoras", "bodegon", "farmacia", "panaderia", "restaurante", "maquillaje", "unas", "salon", "repuestos"];
+    var datos = PLANTILLAS.map(function (p) { return "/t/" + p + "/datos.js"; });
+    var otroIdioma = window.EU && EU.idioma && EU.idioma !== "es";
+    var lista = (otroIdioma ? ["/core/idiomas-plataforma.js"] : []).concat(["/core/medir.js", "/core/catalogos.js"], datos, ["/core/planes.js", "/core/instalar.js", "/core/portada.js"]);
+    lista.forEach(function (src) {
       var s = document.createElement("script");
       s.src = src; s.async = false;
+      // Se muestra con los datos de las plantillas ya cargados (y en otro idioma, ya traducida)
+      if (src === datos[datos.length - 1]) s.onload = s.onerror = function () { document.getElementById("portada").hidden = false; };
       document.body.append(s);
     });
   }

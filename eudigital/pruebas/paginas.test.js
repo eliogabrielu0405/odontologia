@@ -1,7 +1,7 @@
 /* Páginas públicas y admin: tasa del BCV, «Hecho con Tiendo», entrada por el subdominio (la portada),
    registro de fallas, portada en dos idiomas y en un teléfono pequeño, registro con campaña e invitación, y la sección Fallas. */
 "use strict";
-const { contexto, supabase, errores, sesionAdmin, afirmar, igual, sinErrores } = require("./lib/comun");
+const { contexto, supabase, errores, sesionAdmin, afirmar, igual, sinErrores, sinCortes } = require("./lib/comun");
 
 // Abre una página de negocio con su contenido y lo que devuelve la base
 async function abrirNegocio(base, url, contenido, extra, opCtx) {
@@ -59,6 +59,43 @@ module.exports = [
     },
   },
   {
+    nombre: "Enlace de un negocio: antes de abrir su página no baja lo de la portada; las traducciones de la plataforma solo fuera del español",
+    async fn(base) {
+      // Qué scripts pide cada página (por su Referer), sin contar los de la página a la que salta después
+      const scriptsDe = async (pedidos, ruta) => (await Promise.all(pedidos)).filter((x) => {
+        try { const ref = new URL(x.ref); return ref.pathname === ruta && /\.js$/.test(new URL(x.url).pathname); } catch (_) { return false; }
+      }).map((x) => new URL(x.url).pathname).sort();
+      const abrir = async (idioma, url) => {
+        const ctx = await contexto({ idioma });
+        const pedidos = [];
+        ctx.on("request", (r) => pedidos.push(r.headerValue("referer").then((ref) => ({ url: r.url(), ref }))));
+        await supabase(ctx, ({ url: u }) => (u.includes("eu_sitios") ? { body: [{ id: "s-1", slug: "prueba", nombre: "Prueba", plantilla: "sushi", contenido: { negocio: { whatsapp: "584141234567" } }, actualizado: "2026-12-01", con_marca: false, eu_stock: [] }] } : { body: null }));
+        const p = await ctx.newPage(), errs = errores(p);
+        await p.goto(base + url, { waitUntil: "networkidle" }); await p.waitForTimeout(700);
+        return { ctx, p, errs, pedidos };
+      };
+      for (const [idioma, lang] of [["es-VE", "es"], ["en-US", "en"]]) {
+        // El cliente abre el enlace del negocio: solo idiomas, config y fallas, que la plantilla también usa
+        let x = await abrir(idioma, "/?n=prueba");
+        afirmar(x.p.url().endsWith("/t/sushi/?n=prueba"), "lleva a la plantilla: " + x.p.url());
+        igual(await scriptsDe(x.pedidos, "/"), ["/core/config.js", "/core/fallas.js", "/core/idiomas.js"], "scripts antes de abrir la página del negocio (" + lang + ")");
+        sinErrores(x.errs, "enlace del negocio " + lang); await x.ctx.close();
+        // La portada sí baja lo suyo; las traducciones de la plataforma, solo si no está en español
+        x = await abrir(idioma, "/");
+        const portada = await scriptsDe(x.pedidos, "/");
+        igual(portada.includes("/core/idiomas-plataforma.js"), lang !== "es", "traducciones de la plataforma en la portada (" + lang + ")");
+        ["/core/medir.js", "/core/catalogos.js", "/t/repuestos/datos.js", "/core/portada.js"].forEach((s) => afirmar(portada.includes(s), "la portada carga " + s));
+        afirmar(await x.p.locator("#portada").isVisible(), "la portada se ve");
+        afirmar((await x.p.locator("#boletos").innerText()).length > 50, "planes pintados");
+        sinErrores(x.errs, "portada " + lang); await x.ctx.close();
+        // El registro, igual
+        x = await abrir(idioma, "/registro/" + (lang === "es" ? "" : "?lang=" + lang));
+        igual((await scriptsDe(x.pedidos, "/registro/")).includes("/core/idiomas-plataforma.js"), lang !== "es", "traducciones de la plataforma en el registro (" + lang + ")");
+        sinErrores(x.errs, "registro " + lang); await x.ctx.close();
+      }
+    },
+  },
+  {
     nombre: "Fallas: se anotan solas, sin el ruido de la red y sin datos de la dirección",
     async fn(base) {
       const x = await abrirNegocio(base, "/t/sushi/?n=prueba&prueba=Juan+Perez", {}, { con_marca: true, eu_stock: [] });
@@ -94,17 +131,21 @@ module.exports = [
     },
   },
   {
-    nombre: "Portada en un teléfono de 360 px: nada se sale de lado en los 4 idiomas y el idioma se cambia tocando 🌐",
+    nombre: "Portada y registro en un teléfono de 360 px: nada se sale de lado ni queda cortado en los 4 idiomas, y el idioma se cambia tocando 🌐",
     async fn(base) {
       for (const [idioma, lang] of [["es-VE", ""], ["en-US", "en"], ["pt-BR", "pt"], ["it-IT", "it"]]) {
-        const ctx = await contexto({ idioma, extra: { viewport: { width: 360, height: 740 }, screen: { width: 360, height: 800 } } });
+        // Sin animaciones de entrada, para que todo lo que aparece al bajar ya esté a la vista y se pueda medir
+        const ctx = await contexto({ idioma, extra: { viewport: { width: 360, height: 740 }, screen: { width: 360, height: 800 }, reducedMotion: "reduce" } });
         await supabase(ctx, () => ({ body: null }));
         const p = await ctx.newPage(), errs = errores(p);
+        const cod = (lang || "es").toUpperCase();
+        await p.goto(base + "/registro/" + (lang ? "?lang=" + lang : ""), { waitUntil: "networkidle" }); await p.waitForTimeout(400);
+        await sinCortes(p, "el registro en «" + cod + "»");
+        igual(await p.locator(".rg-cab .eu-idioma-cod").innerText(), cod, "código del idioma en el selector compacto del registro");
         await p.goto(base + "/" + (lang ? "?lang=" + lang : ""), { waitUntil: "networkidle" }); await p.waitForTimeout(500);
-        const [ancho, pantalla] = await p.evaluate(() => [document.documentElement.scrollWidth, document.documentElement.clientWidth]);
-        afirmar(ancho <= pantalla + 1, "la portada en «" + (lang || "es") + "» se sale de lado: mide " + ancho + " px");
-        igual(await p.locator(".ld-cab .eu-idioma-cod").innerText(), (lang || "es").toUpperCase(), "código del idioma en el selector compacto");
-        sinErrores(errs, "la portada a 360 px en " + idioma);
+        await sinCortes(p, "la portada en «" + cod + "»");
+        igual(await p.locator(".ld-cab .eu-idioma-cod").innerText(), cod, "código del idioma en el selector compacto");
+        sinErrores(errs, "la portada y el registro a 360 px en " + idioma);
         if (!lang) {
           // El select va invisible encima del 🌐: al tocarlo sale la lista del teléfono
           const tocado = await p.evaluate(() => { const r = document.querySelector(".ld-cab .eu-idioma-sel").getBoundingClientRect(); const e = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return e && e.tagName; });

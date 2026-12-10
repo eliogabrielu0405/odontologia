@@ -72,7 +72,8 @@ a{color:var(--principal)}
 .boton.vidrio:hover{background:rgba(255,255,255,.24)}
 .boton.wa{background:var(--verde-wa);color:#fff;box-shadow:0 6px 18px rgba(31,168,85,.3)}
 .boton.wa:hover{background:#178c46}
-.boton.ancho{width:100%}
+/* Los botones a todo el ancho («Request appointment on WhatsApp») bajan a dos líneas en vez de cortarse */
+.boton.ancho{width:100%;white-space:normal;text-align:center;line-height:1.2;padding-top:8px;padding-bottom:8px}
 .boton[aria-disabled="true"]{opacity:.55}
 
 /* ---------- Banner ---------- */

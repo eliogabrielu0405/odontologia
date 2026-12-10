@@ -31,10 +31,16 @@ function servidor() {
   });
 }
 
-/* ---------- Navegador (uno para todas las pruebas) ---------- */
+/* ---------- Navegador (uno para todas las pruebas) ----------
+   En Linux usa la misma letra de sistema que GitHub (DejaVu Sans, ver letras-como-github.conf): así lo que
+   se sale de la pantalla con esa letra ancha falla aquí también, antes de subir el cambio. */
 let navegadorCompartido = null;
 async function navegador() {
-  if (!navegadorCompartido) navegadorCompartido = await require("playwright").chromium.launch();
+  if (!navegadorCompartido) {
+    const env = Object.assign({}, process.env);
+    if (process.platform === "linux" && !env.FONTCONFIG_FILE) env.FONTCONFIG_FILE = path.join(__dirname, "letras-como-github.conf");
+    navegadorCompartido = await require("playwright").chromium.launch({ env });
+  }
   return navegadorCompartido;
 }
 async function cerrarNavegador() { if (navegadorCompartido) await navegadorCompartido.close(); navegadorCompartido = null; }
@@ -110,4 +116,45 @@ function igual(real, esperado, mensaje) {
 function sinErrores(lista, donde) { if (lista.length) throw new Error("fallas de JavaScript en " + (donde || "la página") + ": " + lista.join(" | ")); }
 const esperar = (ms) => new Promise((r) => setTimeout(r, ms));
 
-module.exports = { RAIZ, servidor, navegador, cerrarNavegador, contexto, supabase, errores, sesionPanel, sesionAdmin, basePanel, afirmar, igual, sinErrores, esperar };
+/* ---------- Teléfono angosto: nada se sale de lado ni queda cortado por el borde ----------
+   Que la página no se mueva de lado no basta: lo fijo (la barra de «Reservar» abajo, por ejemplo) se corta en
+   el borde sin mover la página. Por eso también se mira cada elemento con texto o que se toca. No cuenta lo
+   que está dentro de algo que se desliza o recorta (un carrusel) ni lo escondido. Y lo que tiene su propio
+   scroll, como el cuerpo de la hoja del pedido, tampoco debe correrse de lado (salvo las filas que se deslizan
+   a propósito y las tablas). Para ver lo que aparece al bajar (las animaciones de entrada), abrir el contexto
+   con extra: { reducedMotion: "reduce" }. */
+async function bordes(p) {
+  return p.evaluate(() => {
+    const W = document.documentElement.clientWidth;
+    const cruza = (b, izq, der) => b.width > 0 && b.height > 0 && ((b.right > der + 1 && b.left < der - 1) || (b.left < izq - 1 && b.right > izq + 1));
+    const conTexto = (el) => [...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim()) || /^(A|BUTTON|INPUT|SELECT|TEXTAREA|LABEL|IMG)$/.test(el.tagName);
+    const escondido = (el) => { for (let a = el; a && a !== document.documentElement; a = a.parentElement) { const o = getComputedStyle(a); if (o.visibility === "hidden" || o.opacity === "0" || o.display === "none") return true; } return false; };
+    const nombre = (el) => { const r = el.getBoundingClientRect(); return "«" + (el.textContent || el.value || "").trim().replace(/\s+/g, " ").slice(0, 40) + "» (" + el.tagName.toLowerCase() + (typeof el.className === "string" && el.className ? "." + el.className.trim().split(/\s+/)[0] : "") + ", de " + Math.round(r.left) + " a " + Math.round(r.right) + " px)"; };
+    const cortados = [], deLado = [];
+    for (const el of document.querySelectorAll("body *")) {
+      if (!cruza(el.getBoundingClientRect(), 0, W) || !conTexto(el)) continue;
+      let tapado = false;
+      for (let a = el.parentElement; a && a !== document.body; a = a.parentElement) if (/(auto|scroll|hidden|clip)/.test(getComputedStyle(a).overflowX)) { tapado = true; break; }
+      if (tapado || escondido(el) || [...el.children].some((h) => cruza(h.getBoundingClientRect(), 0, W))) continue;
+      cortados.push(nombre(el));
+    }
+    for (const c of document.querySelectorAll("body *")) {
+      const o = getComputedStyle(c);
+      if (!/(auto|scroll)/.test(o.overflowX) || c.scrollWidth <= c.clientWidth + 1 || escondido(c)) continue;
+      const fila = (/flex/.test(o.display) && /row/.test(o.flexDirection) && o.flexWrap === "nowrap") || (/grid/.test(o.display) && /column/.test(o.gridAutoFlow)) || o.whiteSpace === "nowrap";
+      if (fila || c.querySelector(":scope > table, :scope > pre")) continue;
+      const rc = c.getBoundingClientRect(), izq = rc.left + c.clientLeft, der = izq + c.clientWidth;
+      const culpa = [...c.querySelectorAll("*")].filter((el) => cruza(el.getBoundingClientRect(), izq, der) && conTexto(el) && !escondido(el) && ![...el.children].some((h) => cruza(h.getBoundingClientRect(), izq, der)));
+      deLado.push((c.id ? "#" + c.id : "." + String(c.className).trim().split(/\s+/)[0]) + " se corre " + (c.scrollWidth - c.clientWidth) + " px por " + (culpa.length ? culpa.slice(0, 2).map(nombre).join(" y ") : "algo sin texto"));
+    }
+    return { ancho: document.documentElement.scrollWidth, pantalla: W, cortados: [...new Set(cortados)].slice(0, 4), deLado: deLado.slice(0, 3) };
+  });
+}
+async function sinCortes(p, donde) {
+  const b = await bordes(p);
+  afirmar(b.ancho <= b.pantalla + 1, donde + " se sale de lado: mide " + b.ancho + " px");
+  afirmar(!b.cortados.length, donde + " queda cortado por el borde: " + b.cortados.join(" | "));
+  afirmar(!b.deLado.length, donde + " tiene algo que se mueve de lado: " + b.deLado.join(" | "));
+}
+
+module.exports = { RAIZ, servidor, navegador, cerrarNavegador, contexto, supabase, errores, sesionPanel, sesionAdmin, basePanel, afirmar, igual, sinErrores, esperar, bordes, sinCortes };

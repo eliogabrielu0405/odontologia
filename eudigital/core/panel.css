@@ -419,6 +419,14 @@ dialog.modal::backdrop { background: rgba(25, 32, 43, .5); }
 .eu-idioma-sel:focus-within { outline: 3px solid var(--carbon); outline-offset: 2px; }
 .eu-idioma-sel select:focus { outline: none; }
 .eu-idioma-cod { display: none; font-weight: 800; letter-spacing: .02em; }
+/* En el teléfono, en la cabecera de la portada y la del registro, el idioma queda en 🌐 + código; al tocarlo
+   sale la lista del teléfono (el select va encima, invisible) */
+@media (max-width: 479px) {
+  :is(.ld-cab, .rg-cab) .eu-idioma-sel { position: relative; gap: 4px; padding: 0 9px 0 8px; }
+  :is(.ld-cab, .rg-cab) .eu-idioma-sel select { position: absolute; inset: 0; width: 100%; min-height: 0; opacity: 0; }
+  :is(.ld-cab, .rg-cab) .eu-idioma-cod { display: inline; }
+  :is(.ld-cab, .rg-cab) .eu-idioma-sel::after { content: ""; width: 5px; height: 5px; margin: -3px 0 0 1px; border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(45deg); }
+}
 .campo > .eu-idioma-sel { align-self: flex-start; }
 /* Stock */
 .stock-lista { display: flex; flex-direction: column; }
