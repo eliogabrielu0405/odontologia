@@ -262,6 +262,28 @@ select.entrada { appearance: none; -webkit-appearance: none; padding-right: 38px
 .lista-vacia { padding: 18px 14px; color: var(--suave); text-align: center; }
 .lista-pie { display: flex; gap: 8px; flex-wrap: wrap; }
 
+/* ---------- IA en el panel ----------
+   El botón va en la tinta azul del talonario, con su chispa; la tira de la lista lleva el borde
+   punteado de un talón por llenar. */
+.ia-campo { display: flex; flex-direction: column; gap: 4px; }
+.ia-fila { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.ia-fila .contador { margin-left: auto; align-self: center; }
+.btn-ia { gap: 6px; white-space: normal; text-align: left; min-height: 36px; padding-block: 5px; }
+.btn-ia .ia-ico { display: inline-flex; flex: none; }
+.btn-ia .ia-icono { width: 16px; height: 16px; color: var(--carbon); }
+.btn-ia[aria-busy="true"] .ia-icono { animation: ia-latido 1s ease-in-out infinite; }
+@keyframes ia-latido { 50% { opacity: .3; transform: scale(.75); } }
+@media (prefers-reduced-motion: reduce) { .btn-ia[aria-busy="true"] .ia-icono { animation: none; } }
+.ia-saldo, .ia-nota { color: var(--suave); font-size: 13px; line-height: 1.4; }
+.ia-nota.mal { color: var(--rojo); font-weight: 700; }
+.ia-barra { display: flex; flex-direction: column; gap: 6px; padding: 10px 12px; border: 1.5px dashed var(--linea); border-radius: 12px; background: var(--papel-2); }
+.ia-sugerencias { display: flex; flex-direction: column; gap: 10px; margin-top: 12px; }
+.ia-sugerencia { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 12px; align-items: start; padding: 12px 14px; border: 1.5px solid var(--linea-2); border-radius: 12px; background: var(--papel); cursor: pointer; }
+.ia-sugerencia:has(input:checked) { border-color: var(--carbon); background: var(--carbon-suave); }
+.ia-sugerencia input { width: 20px; height: 20px; margin: 2px 0 0; accent-color: var(--carbon); }
+.ia-sugerencia > span { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.ia-sugerencia > span > span { color: var(--suave); font-size: 14px; line-height: 1.4; }
+
 /* Pares (dato y valor) */
 .pares { display: flex; flex-direction: column; gap: 8px; }
 .par { display: grid; grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr) auto; gap: 8px; align-items: center; }

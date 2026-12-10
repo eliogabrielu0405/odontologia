@@ -108,6 +108,110 @@
     }
     const idDe = (def) => def._id || (def._id = nuevoId("f"));
 
+    /* ---------- IA en el panel (textos) ----------
+       op.ia lo da el panel del dueño (panel/panel.js): estado() dice si la IA está lista y cuánto le queda
+       este mes, pedir(accion, datos) le pide los textos a la función eu-ia. La IA solo escribe descripciones
+       de productos y servicios (listas con precio) y respuestas de preguntas frecuentes. Nunca opiniones de
+       clientes ni presentaciones del equipo: inventar eso sería engañar a los clientes. */
+    const ICONO_IA = '<svg class="ia-icono" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M10.5 2.5 12.6 8.4l5.9 2.1-5.9 2.1-2.1 5.9-2.1-5.9-5.9-2.1 5.9-2.1z"/><path fill="currentColor" d="m18.5 14.5 1 2.5 2.5 1-2.5 1-1 2.5-1-2.5-2.5-1 2.5-1z"/></svg>';
+    const NO_RESPONDIO = "La IA no respondió esta vez. Intenta de nuevo; no se gastó de tu cupo.";
+    function modoIA(def) {
+      if (!op.ia || !def || !Array.isArray(def.campos)) return null;
+      const desc = def.campos.find((c) => c && (c.clave === "desc" || c.clave === "descripcion") && (c.tipo === "area" || c.tipo === "texto"));
+      if (!desc) return null;
+      if (def.ruta === "preguntas") return { tipo: "preguntas", desc };
+      return def.precio ? { tipo: "productos", desc } : null;
+    }
+    const iaLista = (s) => !!(s && s.lista && s.activa);
+    function textoSaldo(s) {
+      const t = (s && s.texto) || {};
+      const limite = Number(t.limite) || 0, quedan = Math.max(0, limite - (Number(t.usados) || 0));
+      if (quedan === 1) return "Te queda 1 de " + limite + " textos con IA este mes.";
+      return quedan > 0 ? "Te quedan " + quedan + " de " + limite + " textos con IA este mes." : "Ya usaste los " + limite + " textos con IA de este mes. Se renuevan el día 1.";
+    }
+    const refrescarSaldos = () => { const s = op.ia && op.ia.saldo(); if (s) document.querySelectorAll(".ia-saldo").forEach((e) => { e.textContent = textoSaldo(s); }); };
+    function botonIA() {
+      const txt = h("span", {});
+      const btn = h("button", { class: "btn btn-sec btn-chico btn-ia", type: "button" }, h("span", { class: "ia-ico", html: ICONO_IA }), txt);
+      btn._texto = (t) => { txt.textContent = t; };
+      btn._ocupado = (si) => { btn.disabled = si; if (si) { btn.setAttribute("aria-busy", "true"); txt.textContent = "Escribiendo…"; } else btn.removeAttribute("aria-busy"); };
+      return btn;
+    }
+    // Lo que la IA necesita saber de un producto o servicio: nombre, categoría y los datos que el dueño ya
+    // puso (presentaciones, código, ingredientes…), sin precios ni fotos.
+    function datosParaIA(lista, it, descDef) {
+      const campos = (lista.campos || []).filter(Boolean);
+      const tituloClave = lista.titulo || "nombre";
+      const cat = campos.find((c) => c.tipo === "selector" && (c.clave === "cat" || c.clave === "categoria" || (lista.agrupar && c.clave === lista.agrupar.clave)));
+      const nombreDe = (c, v) => { const o = opcionesDe(c).find((x) => x.id === String(v)); return o ? o.nombre : ""; };
+      const detalles = [];
+      campos.forEach((c) => {
+        if (c === cat || c === descDef || c.clave === descDef.clave || c.clave === tituloClave || /^(icono|dibujo|tapa)$/.test(c.clave)) return;
+        const v = it[c.clave];
+        let t = "";
+        if (c.tipo === "texto" || c.tipo === "numero") t = v == null ? "" : String(v).trim();
+        else if (c.tipo === "selector") t = nombreDe(c, v);
+        else if (c.tipo === "multi") t = (Array.isArray(v) ? v : []).map((id) => nombreDe(c, id)).filter(Boolean).slice(0, 8).join(", ");
+        else if (c.tipo === "etiquetas") t = (Array.isArray(v) ? v : []).map((x) => String(x).trim()).filter(Boolean).slice(0, 8).join(", ");
+        else if (c.tipo === "pares") t = (Array.isArray(v) ? v : []).filter(Array.isArray).map((p) => (c.dinero ? String(p[0] || "") : [p[0], p[1]].filter(Boolean).join(": ")).trim()).filter(Boolean).slice(0, 6).join(", ");
+        if (t && t !== "0") detalles.push((c.etiqueta || c.clave) + ": " + t.slice(0, 100));
+      });
+      return {
+        id: String(it.id || ""), nombre: String(it[tituloClave] || "").trim(), categoria: cat ? nombreDe(cat, it[cat.clave]) : "",
+        detalles: detalles.join(" · ").slice(0, 300), actual: String(it[descDef.clave] || "").trim(),
+      };
+    }
+    // «Escribir con IA» debajo de una descripción o de la respuesta de una pregunta (def._ia lo pone la
+    // lista al abrir el elemento). Lo escrito se puede deshacer.
+    function iaEnCampo(def, b, control, el) {
+      const x = def._ia, esPregunta = x.modo === "preguntas";
+      const tituloClave = x.lista.titulo || "nombre";
+      const btn = botonIA();
+      const saldo = h("p", { class: "ia-saldo" });
+      const nota = h("p", { class: "ia-nota", role: "status", hidden: true });
+      const contador = el.querySelector(".contador");
+      const fila = h("div", { class: "ia-fila" }, btn, contador);
+      const caja = h("div", { class: "ia-campo", hidden: true }, fila, saldo, nota);
+      if (contador) caja.hidden = false; // el contador de letras se ve aunque la IA no esté lista
+      btn.hidden = true; saldo.hidden = true;
+      el.insertBefore(caja, el.querySelector(".ayuda") || el.querySelector(".error-campo"));
+      const rotular = () => btn._texto(String(b.get() || "").trim() ? "Mejorar con IA" : esPregunta ? "Escribir la respuesta con IA" : "Escribir con IA");
+      const poner = (v) => { control.value = v; control.dispatchEvent(new Event("input")); };
+      rotular();
+      control.addEventListener("input", () => { if (!btn.disabled) rotular(); });
+      op.ia.estado().then((s) => {
+        if (!iaLista(s)) return;
+        caja.hidden = false; btn.hidden = false; saldo.hidden = false; saldo.textContent = textoSaldo(s);
+      });
+      btn.addEventListener("click", async () => {
+        const it = x.item;
+        const titulo = String(it[tituloClave] || "").trim();
+        if (!titulo || (x.lista.nuevo && titulo === String(x.lista.nuevo[tituloClave] || "").trim())) {
+          el._error(esPregunta ? "Escribe primero la pregunta." : "Escribe primero el nombre."); return;
+        }
+        el._error("");
+        nota.hidden = true; nota.classList.remove("mal");
+        const antes = String(b.get() || "");
+        const max = def.max || (def.tipo === "texto" ? 200 : 300);
+        btn._ocupado(true);
+        try {
+          const r = esPregunta
+            ? await op.ia.pedir("respuesta", { pregunta: titulo, actual: antes, max })
+            : await op.ia.pedir("descripciones", { item: x.lista.item, max, productos: [datosParaIA(x.lista, it, def)] });
+          const nuevo = esPregunta ? r && r.texto : r && r.textos && r.textos[0] && r.textos[0].texto;
+          if (!nuevo) throw new Error(NO_RESPONDIO);
+          poner(String(nuevo).slice(0, max));
+          nota.replaceChildren("Escrito con IA: revísalo antes de guardar. ",
+            h("button", { class: "btn-enlace", type: "button", onclick: () => { poner(antes); nota.hidden = true; control.focus(); } }, "Deshacer"));
+          nota.hidden = false;
+        } catch (e) {
+          nota.textContent = (e && e.message) || NO_RESPONDIO; nota.classList.add("mal"); nota.hidden = false;
+        } finally {
+          btn._ocupado(false); rotular(); refrescarSaldos();
+        }
+      });
+    }
+
     const TIPOS = {
       nota(def) { return h("p", { class: "banda azul" }, def.texto || def.etiqueta || ""); },
 
@@ -124,6 +228,7 @@
           if (def.requerido && !v) el._error("Este dato no puede quedar vacío.");
         });
         el._validar = () => (def.requerido && !String(b.get() || "").trim() ? (el._error("Este dato no puede quedar vacío."), false) : true);
+        if (def._ia && op.ia) iaEnCampo(def, b, inp, el);
         return el;
       },
 
@@ -159,6 +264,7 @@
         pintar();
         const el = caja(def, ta);
         el.insertBefore(cont, ta.nextSibling);
+        if (def._ia && op.ia) iaEnCampo(def, b, ta, el);
         return el;
       },
 
@@ -600,10 +706,118 @@
         const contador = h("span", { class: "suave chico num" });
         const cont = h("div", { class: "lista" });
         const btnNuevo = h("button", { class: "btn btn-sec btn-chico", type: "button", onclick: () => agregar() }, "Agregar " + (def.item || "uno"));
+        const mia = modoIA(def);
+        const barraIA = mia ? barraDeIA() : null;
         const el = h("div", { class: "campo", "data-tipo": "lista" },
           h("div", { class: "hoja-fila" }, h("span", { class: "etq" }, def.etiqueta, " ", contador), btnNuevo),
           def.ayuda ? h("p", { class: "ayuda" }, def.ayuda) : null,
+          barraIA,
           cont);
+        // IA de toda la lista: escribir las descripciones que faltan (hasta 10 de una vez, cuenta como un
+        // texto) o proponer preguntas frecuentes nuevas para elegir cuáles agregar.
+        function barraDeIA() {
+          const clave = mia.desc.clave, tituloClave = def.titulo || "nombre";
+          const btn = botonIA();
+          const saldo = h("p", { class: "ia-saldo" });
+          const nota = h("p", { class: "ia-nota", role: "status", hidden: true });
+          const barra = h("div", { class: "ia-barra", hidden: true }, h("div", { class: "ia-fila" }, btn), saldo, nota);
+          let lista = false;
+          const deFabrica = (it) => !!def.nuevo && String(it[tituloClave] || "").trim() === String(def.nuevo[tituloClave] || "").trim();
+          const faltan = () => items().filter((it) => it && !String(it[clave] || "").trim() && String(it[tituloClave] || "").trim() && !deFabrica(it));
+          barra._rotular = () => {
+            let hay;
+            if (mia.tipo === "preguntas") { hay = !def.maximo || items().length < def.maximo; btn._texto("Proponer preguntas con IA"); }
+            else {
+              const n = faltan().length;
+              hay = n > 0;
+              btn._texto(n > 10 ? "Escribir con IA 10 de las " + n + " descripciones que faltan" : n === 1 ? "Escribir con IA la descripción que falta" : "Escribir con IA las " + n + " descripciones que faltan");
+            }
+            btn.hidden = !hay;
+            barra.hidden = !lista || (!hay && nota.hidden);
+          };
+          op.ia.estado().then((s) => { lista = iaLista(s); if (lista) saldo.textContent = textoSaldo(s); barra._rotular(); });
+          btn.addEventListener("click", async () => {
+            nota.hidden = true; nota.classList.remove("mal");
+            btn._ocupado(true);
+            try {
+              if (mia.tipo === "preguntas") {
+                const existentes = items().map((it) => String(it[tituloClave] || "").trim()).filter(Boolean);
+                const servicios = (EU.obtener(raiz(), "catalogo.productos") || []).map((p) => String((p && p.nombre) || "").trim()).filter(Boolean).slice(0, 30);
+                const r = await op.ia.pedir("preguntas", { existentes, servicios });
+                const sugeridas = ((r && r.preguntas) || []).filter((p) => p && p.pregunta && p.respuesta);
+                if (!sugeridas.length) throw new Error(NO_RESPONDIO);
+                elegirPreguntas(sugeridas);
+              } else {
+                const lote = faltan().slice(0, 10);
+                if (!lote.length) return;
+                const max = mia.desc.max || (mia.desc.tipo === "texto" ? 200 : 300);
+                const r = await op.ia.pedir("descripciones", { item: def.item, max, productos: lote.map((it) => datosParaIA(def, it, mia.desc)) });
+                const escritos = [];
+                ((r && r.textos) || []).forEach((t) => {
+                  const it = lote.find((y) => String(y.id) === String(t && t.id));
+                  if (it && t.texto && !String(it[clave] || "").trim()) { it[clave] = String(t.texto).slice(0, max); escritos.push({ it, texto: it[clave] }); }
+                });
+                if (!escritos.length) throw new Error(NO_RESPONDIO);
+                nota.replaceChildren(escritos.length === 1 ? "Listo: 1 descripción escrita con IA. Revísala antes de guardar. " : "Listo: " + escritos.length + " descripciones escritas con IA. Revísalas antes de guardar. ",
+                  h("button", { class: "btn-enlace", type: "button", onclick: () => {
+                    escritos.forEach((e) => { if (e.it[clave] === e.texto) e.it[clave] = ""; });
+                    nota.hidden = true; pintar(); cambio(def);
+                  } }, "Deshacer"));
+                nota.hidden = false;
+                pintar(); cambio(def);
+              }
+            } catch (e) {
+              nota.textContent = (e && e.message) || NO_RESPONDIO; nota.classList.add("mal"); nota.hidden = false;
+            } finally {
+              btn._ocupado(false); refrescarSaldos(); barra._rotular();
+            }
+          });
+          return barra;
+        }
+        // Las preguntas que propuso la IA: el dueño elige cuáles agregar (sin pasarse del máximo de la lista)
+        function elegirPreguntas(sugeridas) {
+          const clave = mia.desc.clave, tituloClave = def.titulo || "nombre";
+          const caben = def.maximo ? Math.max(0, def.maximo - items().length) : sugeridas.length;
+          EU.modal({
+            titulo: "Preguntas sugeridas",
+            construir: (m) => {
+              const casillas = sugeridas.map((_, i) => h("input", { type: "checkbox", checked: i < caben }));
+              const agregarBtn = h("button", { class: "btn", type: "button" });
+              const contar = () => {
+                const n = casillas.filter((c) => c.checked).length;
+                agregarBtn.textContent = n === 1 ? "Agregar 1 pregunta" : "Agregar " + n + " preguntas";
+                agregarBtn.disabled = !n;
+              };
+              casillas.forEach((c) => c.addEventListener("change", () => {
+                if (c.checked && casillas.filter((x) => x.checked).length > caben) { c.checked = false; EU.aviso(caben === 1 ? "Solo cabe 1 pregunta más." : "Solo caben " + caben + " preguntas más.", true); }
+                contar();
+              }));
+              // append() escribiría «null»: la banda va solo si no caben todas
+              m.cuerpo.append(...[
+                h("p", { class: "ayuda" }, "Elige las que quieras agregar. Después puedes cambiarlas como cualquier otra."),
+                caben < sugeridas.length ? h("p", { class: "banda ambar" }, caben === 1 ? "Solo cabe 1 pregunta más en tu lista." : "Solo caben " + caben + " preguntas más en tu lista.") : null,
+                h("div", { class: "ia-sugerencias" }, sugeridas.map((p, i) => h("label", { class: "ia-sugerencia" }, casillas[i], h("span", {}, h("b", {}, p.pregunta), h("span", {}, p.respuesta)))))].filter(Boolean));
+              agregarBtn.addEventListener("click", () => {
+                const a = items();
+                let n = 0;
+                sugeridas.forEach((p, i) => {
+                  if (!casillas[i].checked || (def.maximo && a.length >= def.maximo)) return;
+                  let id;
+                  do { id = (def.prefijoId || "i") + "-" + EU.claveAzar(5); } while (a.some((y) => y.id === id));
+                  const it = Object.assign(EU.clonar(def.nuevo || {}), { id });
+                  it[tituloClave] = p.pregunta; it[clave] = p.respuesta;
+                  if (def.alFinal === false) a.unshift(it); else a.push(it);
+                  n++;
+                });
+                m.cerrar();
+                pintar(); cambio(def);
+                EU.aviso((n === 1 ? "Agregaste 1 pregunta." : "Agregaste " + n + " preguntas.") + " Recuerda guardar los cambios.");
+              });
+              contar();
+              m.pie.append(h("div", { class: "acciones" }, h("button", { class: "btn btn-sec", type: "button", onclick: () => m.cerrar() }, "No agregar")), agregarBtn);
+            },
+          });
+        }
         const tituloDe = (it) => String(typeof def.tituloDe === "function" ? def.tituloDe(it) : it[def.titulo || "nombre"] || "").trim() || "Sin nombre";
         function miniDe(it) {
           const foto = (EU.miniatura || EU.url)(def.foto ? it[def.foto] : def.fotoDe ? EU.obtener(it, def.fotoDe) : "");
@@ -660,6 +874,7 @@
             a.forEach((it) => cont.append(fila(it)));
           }
           if (!a.length && (!gs || gs.length)) cont.append(h("p", { class: "lista-vacia" }, "Todavía no hay nada aquí. Toca «Agregar " + (def.item || "uno") + "»."));
+          if (barraIA) barraIA._rotular();
         }
         function agregar(grupo) {
           const a = items();
@@ -689,7 +904,9 @@
             titulo: (nuevo ? "Nuevo " : "Editar ") + (def.item || "elemento"),
             alCerrar: () => { pintar(); cambio(def); },
             construir: (m) => {
-              formulario = campos(def.campos || [], it);
+              // La descripción (o la respuesta de una pregunta) lleva el botón de IA cuando la lista lo permite
+              const defs = mia ? (def.campos || []).map((c) => (c === mia.desc ? Object.assign({}, c, { _ia: { modo: mia.tipo, lista: def, item: it } }) : c)) : (def.campos || []);
+              formulario = campos(defs, it);
               m.cuerpo.append(formulario);
               const a = items();
               const mover = (dir) => {

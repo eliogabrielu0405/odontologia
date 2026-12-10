@@ -503,6 +503,40 @@
   }
   function irA(id) { S.seccion = id; pintarNav(); pintarSeccion(); scrollTo({ top: 0, behavior: EU.reducido ? "auto" : "smooth" }); }
 
+  /* ---------- IA en el panel (textos) ---------- */
+  // La función eu-ia dice si la IA está lista (con la clave de Gemini puesta y encendida en el admin) y
+  // cuánto le queda a la cuenta este mes. Se pregunta una vez por página abierta y se actualiza con cada
+  // texto que se pide. Si no contesta, el editor sigue igual, sin los botones de IA.
+  const ia = {
+    actual: null, pidiendo: null,
+    saldo() { return this.actual; },
+    olvidar() { this.actual = null; },
+    estado() {
+      if (this.actual) return Promise.resolve(this.actual);
+      if (!this.pidiendo) {
+        this.pidiendo = api.funcion("eu-ia", { accion: "saldo", pagina: S.sitio.id })
+          .then((r) => (this.actual = r && typeof r === "object" ? r : { lista: false }))
+          .catch(() => ({ lista: false }))
+          .finally(() => { this.pidiendo = null; });
+      }
+      return this.pidiendo;
+    },
+    async pedir(accion, datos) {
+      const t = this.actual && this.actual.texto;
+      try {
+        const r = await api.funcion("eu-ia", Object.assign({ accion, pagina: S.sitio.id }, datos));
+        if (t && r && Number.isFinite(Number(r.restantes))) {
+          t.limite = Number(r.limite) || t.limite;
+          t.usados = Math.max(0, t.limite - Number(r.restantes));
+        }
+        return r;
+      } catch (e) {
+        if (t && /^Ya usaste/.test((e && e.message) || "")) t.usados = t.limite;
+        throw e;
+      }
+    },
+  };
+
   /* ---------- Pantalla principal ---------- */
   let refs = {};
   function pintarPanel() {
@@ -541,6 +575,7 @@
         h("nav", { class: "pnl-nav" }, refs.nav)),
       h("main", { class: "pnl-main" }, refs.editor, vista),
       refs.barra);
+    ia.olvidar();
     S.editor = EU.crearEditor({
       raiz: () => S.borrador,
       plantilla: P,
@@ -548,6 +583,7 @@
       subirFoto,
       nombre: (v) => { if (v === undefined) return S.nombre; S.nombre = v; refs.nombre.textContent = v || "Sin nombre"; },
       alCambiar,
+      ia,
     });
     pintarNav();
     pintarSeccion();

@@ -5,24 +5,8 @@
    Las ayudas de eu_priv (usuario válido, plantilla, país, teléfono, ajustes, alta del usuario) son
    versiones simples: aquí se prueba la lógica del registro, no esas ayudas. */
 "use strict";
-const fs = require("fs");
-const path = require("path");
-const { RAIZ, afirmar, igual } = require("./lib/comun");
-
-function funcionRegistro() {
-  const carpeta = path.join(RAIZ, "sql");
-  const marca = "create or replace function public.eu_registrarse(";
-  const archivos = fs.readdirSync(carpeta).filter((f) => f.endsWith(".sql")).sort().reverse();
-  for (const f of archivos) {
-    const sql = fs.readFileSync(path.join(carpeta, f), "utf8");
-    const i = sql.lastIndexOf(marca);
-    if (i < 0) continue;
-    const fin = sql.indexOf("\nend $$;", i);
-    afirmar(fin > i, "la función de " + f + " termina en «end $$;»");
-    return { archivo: f, sql: sql.slice(i, fin) + "\nend $$;" };
-  }
-  throw new Error("no se encontró eu_registrarse en sql/");
-}
+const { afirmar, igual } = require("./lib/comun");
+const { nuevaBase, funcionSql } = require("./lib/postgres");
 
 const BASE = `
 create schema eu_priv;
@@ -48,19 +32,9 @@ update public.eu_creadores set activo = false where codigo = 'VIEJO5';
 let db;
 async function base() {
   if (db) return db;
-  // Otras pruebas (paises, unidades) ponen globalThis.window para cargar código de la página; PGlite lo ve
-  // y se cree en un navegador. Mientras arranca se esconde y después se devuelve tal cual estaba.
-  const ventana = Object.getOwnPropertyDescriptor(globalThis, "window");
-  delete globalThis.window;
-  try {
-    const { PGlite } = await import("@electric-sql/pglite");
-    db = new PGlite();
-    await db.waitReady;
-  } finally {
-    if (ventana) Object.defineProperty(globalThis, "window", ventana);
-  }
+  db = await nuevaBase();
   await db.exec(BASE);
-  await db.exec(funcionRegistro().sql);
+  await db.exec(funcionSql("public.eu_registrarse"));
   return db;
 }
 

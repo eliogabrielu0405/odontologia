@@ -1317,6 +1317,39 @@
     "Pedir el documento de identidad del paciente": ["Ask for the patient's ID document", "Pedir o documento de identidade do paciente", "Chiedi il documento d'identità del paziente"],
     "Elige el país de tu negocio": ["Choose your business's country", "Escolha o país do seu negócio", "Scegli il paese della tua attività"],
     "Escribe tu WhatsApp completo, con el código de tu país": ["Write your full WhatsApp number, with your country code", "Escreva seu WhatsApp completo, com o código do seu país", "Scrivi il tuo WhatsApp completo, con il prefisso del tuo paese"],
+    // IA en el panel (core/campos.js y la función eu-ia)
+    "Escribir con IA": ["Write with AI", "Escrever com IA", "Scrivi con l'IA"],
+    "Mejorar con IA": ["Improve with AI", "Melhorar com IA", "Migliora con l'IA"],
+    "Escribir la respuesta con IA": ["Write the answer with AI", "Escrever a resposta com IA", "Scrivi la risposta con l'IA"],
+    "Escribir con IA la descripción que falta": ["Write the missing description with AI", "Escrever com IA a descrição que falta", "Scrivi con l'IA la descrizione mancante"],
+    "Proponer preguntas con IA": ["Suggest questions with AI", "Sugerir perguntas com IA", "Proponi domande con l'IA"],
+    "Escribiendo…": ["Writing…", "Escrevendo…", "Sto scrivendo…"],
+    "Escribe primero el nombre.": ["Write the name first.", "Escreva primeiro o nome.", "Scrivi prima il nome."],
+    "Escribe primero la pregunta.": ["Write the question first.", "Escreva primeiro a pergunta.", "Scrivi prima la domanda."],
+    "Escrito con IA: revísalo antes de guardar.": ["Written with AI: check it before saving.", "Escrito com IA: revise antes de salvar.", "Scritto con l'IA: controllalo prima di salvare."],
+    "Listo: 1 descripción escrita con IA.": ["Done: 1 description written with AI.", "Pronto: 1 descrição escrita com IA.", "Fatto: 1 descrizione scritta con l'IA."],
+    "Revísala antes de guardar.": ["Check it before saving.", "Revise antes de salvar.", "Controllala prima di salvare."],
+    "Revísalas antes de guardar.": ["Check them before saving.", "Revise-as antes de salvar.", "Controllale prima di salvare."],
+    "Preguntas sugeridas": ["Suggested questions", "Perguntas sugeridas", "Domande suggerite"],
+    "Elige las que quieras agregar. Después puedes cambiarlas como cualquier otra.": ["Pick the ones you want to add. You can change them later like any other.", "Escolha as que quiser adicionar. Depois você pode mudá-las como qualquer outra.", "Scegli quelle che vuoi aggiungere. Poi puoi modificarle come qualsiasi altra."],
+    "Solo cabe 1 pregunta más en tu lista.": ["There's room for only 1 more question in your list.", "Só cabe mais 1 pergunta na sua lista.", "C'è posto solo per 1 altra domanda nella tua lista."],
+    "Solo cabe 1 pregunta más.": ["There's room for only 1 more question.", "Só cabe mais 1 pergunta.", "C'è posto solo per 1 altra domanda."],
+    "Agregar 1 pregunta": ["Add 1 question", "Adicionar 1 pergunta", "Aggiungi 1 domanda"],
+    "No agregar": ["Don't add", "Não adicionar", "Non aggiungere"],
+    "Agregaste 1 pregunta.": ["You added 1 question.", "Você adicionou 1 pergunta.", "Hai aggiunto 1 domanda."],
+    "Recuerda guardar los cambios.": ["Remember to save your changes.", "Lembre de salvar as alterações.", "Ricorda di salvare le modifiche."],
+    "Se renuevan el día 1.": ["They renew on the 1st.", "Renovam no dia 1.", "Si rinnovano il giorno 1."],
+    "Se renueva el día 1.": ["It renews on the 1st.", "Renova no dia 1.", "Si rinnova il giorno 1."],
+    "Con el plan Premium tienes más.": ["The Premium plan gives you more.", "Com o plano Premium você tem mais.", "Con il piano Premium ne hai di più."],
+    "Llegaste al límite de IA de tu plan este mes.": ["You reached your plan's AI limit for this month.", "Você chegou ao limite de IA do seu plano este mês.", "Hai raggiunto il limite di IA del tuo piano per questo mese."],
+    "La IA no respondió esta vez. Intenta de nuevo; no se gastó de tu cupo.": ["The AI didn't answer this time. Try again; it didn't count against your allowance.", "A IA não respondeu desta vez. Tente de novo; não foi descontado da sua cota.", "L'IA non ha risposto questa volta. Riprova; non è stato scalato dalla tua quota."],
+    "La IA está muy ocupada en este momento. Intenta de nuevo en un minuto; no se gastó de tu cupo.": ["The AI is very busy right now. Try again in a minute; it didn't count against your allowance.", "A IA está muito ocupada agora. Tente de novo em um minuto; não foi descontado da sua cota.", "L'IA è molto occupata in questo momento. Riprova tra un minuto; non è stato scalato dalla tua quota."],
+    "La IA no pudo escribir sobre eso. Revisa el nombre y los datos e intenta de nuevo; no se gastó de tu cupo.": ["The AI couldn't write about that. Check the name and details and try again; it didn't count against your allowance.", "A IA não conseguiu escrever sobre isso. Revise o nome e os dados e tente de novo; não foi descontado da sua cota.", "L'IA non è riuscita a scrivere su questo. Controlla il nome e i dati e riprova; non è stato scalato dalla tua quota."],
+    "La IA todavía no está lista. Prueba más tarde.": ["The AI isn't ready yet. Try again later.", "A IA ainda não está pronta. Tente mais tarde.", "L'IA non è ancora pronta. Riprova più tardi."],
+    "La IA está en pausa por ahora. Prueba más tarde.": ["The AI is paused for now. Try again later.", "A IA está pausada por enquanto. Tente mais tarde.", "L'IA è in pausa per ora. Riprova più tardi."],
+    "Tu cuenta está suspendida. Ponte al día para usar la IA.": ["Your account is suspended. Bring your payments up to date to use the AI.", "Sua conta está suspensa. Fique em dia para usar a IA.", "Il tuo account è sospeso. Mettiti in regola con i pagamenti per usare l'IA."],
+    "Esa función de IA todavía no está disponible.": ["That AI feature isn't available yet.", "Essa função de IA ainda não está disponível.", "Questa funzione di IA non è ancora disponibile."],
+    "Esa página no existe.": ["That page doesn't exist.", "Essa página não existe.", "Quella pagina non esiste."],
   };
 
   const L = (en, pt, it) => [en, pt, it];
@@ -1434,6 +1467,17 @@
     [/^Escribe tu WhatsApp completo\. Ej: ([\d ]+)\.$/, L("Write your full WhatsApp number. e.g. $1.", "Escreva seu WhatsApp completo. Ex.: $1.", "Scrivi il tuo WhatsApp completo. Es.: $1.")],
     [/^Pago: (.+)$/, L("Payment: $1", "Pagamento: $1", "Pagamento: $1")],
     [/^(Ventas|Valor) (€|\$)$/, (m) => elegir(m[1] === "Ventas" ? ["Sales ", "Vendas ", "Vendite "] : ["Value ", "Valor ", "Valore "]) + m[2]],
+    // IA en el panel
+    [/^Escribir con IA las (\d+) descripciones que faltan$/, L("Write the $1 missing descriptions with AI", "Escrever com IA as $1 descrições que faltam", "Scrivi con l'IA le $1 descrizioni mancanti")],
+    [/^Escribir con IA 10 de las (\d+) descripciones que faltan$/, L("Write 10 of the $1 missing descriptions with AI", "Escrever com IA 10 das $1 descrições que faltam", "Scrivi con l'IA 10 delle $1 descrizioni mancanti")],
+    [/^Te queda 1 de (\d+) textos con IA este mes\.$/, L("You have 1 of $1 AI texts left this month.", "Resta 1 de $1 textos com IA este mês.", "Ti resta 1 di $1 testi con l'IA questo mese.")],
+    [/^Te quedan (\d+) de (\d+) textos con IA este mes\.$/, L("You have $1 of $2 AI texts left this month.", "Restam $1 de $2 textos com IA este mês.", "Ti restano $1 di $2 testi con l'IA questo mese.")],
+    [/^Ya usaste los (\d+) textos con IA de este mes\.$/, L("You've used your $1 AI texts for this month.", "Você já usou os $1 textos com IA deste mês.", "Hai già usato i $1 testi con l'IA di questo mese.")],
+    [/^Listo: (\d+) descripciones escritas con IA\.$/, L("Done: $1 descriptions written with AI.", "Pronto: $1 descrições escritas com IA.", "Fatto: $1 descrizioni scritte con l'IA.")],
+    [/^Solo caben (\d+) preguntas más en tu lista\.$/, L("There's room for only $1 more questions in your list.", "Só cabem mais $1 perguntas na sua lista.", "C'è posto solo per altre $1 domande nella tua lista.")],
+    [/^Solo caben (\d+) preguntas más\.$/, L("There's room for only $1 more questions.", "Só cabem mais $1 perguntas.", "C'è posto solo per altre $1 domande.")],
+    [/^(\d+) preguntas$/, L("$1 questions", "$1 perguntas", "$1 domande")], // "Agregar 3 preguntas" pasa por el patrón general de "Agregar …"
+    [/^Agregaste (\d+) preguntas\.$/, L("You added $1 questions.", "Você adicionou $1 perguntas.", "Hai aggiunto $1 domande.")],
   ];
 
   EU.idiomaAgregar(D, P);

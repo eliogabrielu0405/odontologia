@@ -1009,6 +1009,12 @@
     if (d.topeRegistrosHora == null) d.topeRegistrosHora = 100;
     if (d.topeRegistrosDia == null) d.topeRegistrosDia = 500;
     if (d.topeRegistrosConexion == null) d.topeRegistrosConexion = 6;
+    // IA en el panel: los mismos valores por defecto que usa la base (sql/2026-12-10_ia_textos.sql).
+    // El modelo vacío es «el de siempre», así un cambio de modelo en la base no queda tapado por uno guardado.
+    d.ia = Object.assign({ activa: true, topeMes: 50, modeloTexto: "", precioEntrada: 0.3, precioSalida: 2.5 }, d.ia || {});
+    d.ia.cupos = Object.assign({}, d.ia.cupos || {});
+    ["prueba", "basico", "premium"].forEach((p) => { d.ia.cupos[p] = Object.assign({ texto: p === "premium" ? 150 : 30 }, d.ia.cupos[p] || {}); });
+    d.ia.topeCuenta = Object.assign({ prueba: 0.3, basico: 0.3, premium: 3 }, d.ia.topeCuenta || {});
     const ed = EU.crearEditor({ raiz: () => d });
     const enlaceRegistro = location.origin + "/registro/";
     const copiarRegistro = h("button", { class: "btn btn-sec btn-chico", type: "button" }, "Copiar enlace");
@@ -1018,6 +1024,11 @@
       boton.disabled = true; boton.textContent = "Guardando";
       const malo = ["basico", "premium"].flatMap((p) => ["mensual", "anual"].map((c) => d.precios[p][c])).some((n) => !(Number(n) > 0));
       if (malo) { EU.aviso("Revisa los precios de los planes: ninguno puede quedar en cero.", true); boton.disabled = false; boton.textContent = "Guardar ajustes"; return; }
+      d.ia.modeloTexto = String(d.ia.modeloTexto || "").trim();
+      const iaMala = d.ia.modeloTexto && !/^[a-z0-9][a-z0-9.-]{2,60}$/.test(d.ia.modeloTexto)
+        ? "El modelo de Google va en minúsculas y sin espacios. Ej: gemini-3.5-flash-lite"
+        : !(Number(d.ia.topeMes) > 0) ? "El tope general de la IA no puede quedar en cero. Para pausarla, apágala." : "";
+      if (iaMala) { EU.aviso(iaMala, true); boton.disabled = false; boton.textContent = "Guardar ajustes"; return; }
       try {
         await api.guardarFila("eu_ajustes", { id: "eu", datos: d, actualizado: new Date().toISOString() }, "id");
         D.ajustes = EU.clonar(d);
@@ -1054,6 +1065,7 @@
           ed.campo({ tipo: "numero", ruta: "topeRegistrosConexion", etiqueta: "Registros desde una misma conexión al día", min: 1, max: 50, sufijo: "cuentas", si: { ruta: "registroAbierto" },
             ayuda: "Frena a quien crea cuentas en masa. Si haces una charla o un evento donde varios se registran con el mismo wifi, súbelo ese día. Cuando se pasa un tope, el registro dice «Estamos recibiendo muchos registros» y se puede intentar más tarde." }),
           h("div", { class: "dato" }, h("div", { style: "flex:1;min-width:0" }, h("b", {}, "Enlace de registro"), h("p", { class: "suave chico", style: "overflow-wrap:anywhere" }, enlaceRegistro)), copiarRegistro))),
+      seccionIA(ed),
       h("section", { class: "hoja" }, h("div", { class: "hoja-cab" }, h("h2", {}, "Creadores"), h("p", {}, "Descuento para quien usa un código de creador (en cada pago) y comisión para el creador cada vez que ese cliente paga o renueva. La comisión es por mes pagado: 3 meses dan 3 veces la comisión y el plan anual da 10 veces.")),
         h("div", { class: "campos" },
           ed.campo({ tipo: "numero", ruta: "creadores.descuento", etiqueta: "Descuento con código", min: 0, max: 90, sufijo: "%" }),
@@ -1074,6 +1086,48 @@
             { tipo: "area", clave: "datos", etiqueta: "Datos", max: 400, filas: 4, ayuda: "Un dato por línea, así: Banco: Venezuela" },
           ] }])),
       h("div", {}, boton)];
+  }
+
+  /* IA en el panel: lo que va del mes, si falta la clave de Gemini, y los cupos y topes por plan.
+     La clave vive solo en los secretos de Supabase (GEMINI_API_KEY): ni aquí ni en la base. */
+  function seccionIA(ed) {
+    const dolares = (n) => (n > 0 && n < 1 ? "$" + n.toFixed(3) : EU.usd(n));
+    const cifra = (n, t, tono) => h("div", { class: "cifra " + (tono || "") }, h("b", {}, String(n)), h("span", {}, t));
+    const mes = h("div", { class: "ia-admin" }, h("p", { class: "suave" }, "Cargando lo que va del mes"));
+    Promise.all([api.rpc("eu_admin_ia_mes", {}), api.funcion("eu-ia", { accion: "lista" }).catch(() => null)]).then(([m, l]) => {
+      m = m || {};
+      const costo = Number(m.costo) || 0, tope = Number(m.tope) || 0, cuentas = Array.isArray(m.cuentas) ? m.cuentas : [];
+      mes.replaceChildren(...[
+        l && l.lista === false ? h("p", { class: "banda ambar" }, "Falta la clave de Gemini. Ponla en Supabase, en Edge Functions › Secrets, con el nombre GEMINI_API_KEY. Mientras falte, tus clientes no ven los botones de IA.") : null,
+        h("div", { class: "cifras" },
+          cifra(Number(m.pedidos) || 0, "Textos escritos este mes"),
+          cifra(dolares(costo), "Gastado, de un tope de " + EU.usd(tope), tope && costo >= tope * 0.8 ? "ambar" : ""),
+          cifra(Number(m.fallos) || 0, "No salieron (no gastan cupo)")),
+        cuentas.length
+          ? h("div", { class: "campanas" }, h("h3", {}, "Los que más la usan este mes"),
+            h("table", { class: "tabla" },
+              h("thead", {}, h("tr", {}, h("th", {}, "Negocio"), h("th", {}, "Textos"), h("th", {}, "Gasto"))),
+              h("tbody", {}, cuentas.map((c) => h("tr", {}, h("td", {}, String(c.nombre || c.slug || "")), h("td", {}, String(Number(c.pedidos) || 0)), h("td", {}, dolares(Number(c.costo) || 0)))))))
+          : h("p", { class: "suave" }, "Nadie ha usado la IA este mes."),
+      ].filter(Boolean));
+    }).catch((e) => mes.replaceChildren(h("p", { class: "banda rojo" }, "No se pudo ver lo que va del mes: " + e.message)));
+    const plan = (p, nombre) => h("div", { class: "dos-col" },
+      ed.campo({ tipo: "numero", ruta: "ia.cupos." + p + ".texto", etiqueta: nombre + ": textos al mes", min: 0, max: 100000, sufijo: "textos" }),
+      ed.campo({ tipo: "dinero", usd: true, ruta: "ia.topeCuenta." + p, etiqueta: nombre + ": tope al mes", ayuda: p === "prueba" ? "En dólares, lo máximo que gasta una cuenta aunque le queden textos." : null }));
+    return h("section", { class: "hoja" },
+      h("div", { class: "hoja-cab" }, h("h2", {}, "IA en el panel"),
+        h("p", {}, "Tus clientes escriben con IA las descripciones de sus productos y servicios y las respuestas de sus preguntas frecuentes. Un texto es un toque en el botón: una descripción, las que faltan de una lista (hasta 10) o un grupo de preguntas sugeridas. Lo que falla no gasta cupo. Google le cobra el uso a tu clave de Gemini.")),
+      mes,
+      h("div", { class: "campos" },
+        ed.campo({ tipo: "interruptor", ruta: "ia.activa", etiqueta: "IA encendida", ayuda: "Si la apagas, los botones de IA desaparecen de todos los paneles." }),
+        plan("prueba", "Prueba gratis"),
+        plan("basico", "Básico"),
+        plan("premium", "Premium"),
+        ed.campo({ tipo: "dinero", usd: true, ruta: "ia.topeMes", etiqueta: "Tope general del mes", ayuda: "Lo máximo que puede gastar la IA en un mes sumando todas las cuentas. Si se llega, la IA se pausa hasta el día 1." }),
+        h("div", { class: "dos-col" },
+          ed.campo({ tipo: "dinero", usd: true, ruta: "ia.precioEntrada", etiqueta: "Precio de Google: lo que entra", ayuda: "En dólares por millón de tokens. Con estos precios se calcula el gasto y se aplican los topes." }),
+          ed.campo({ tipo: "dinero", usd: true, ruta: "ia.precioSalida", etiqueta: "Precio de Google: lo que sale", ayuda: "En dólares por millón de tokens." })),
+        ed.campo({ tipo: "texto", ruta: "ia.modeloTexto", etiqueta: "Modelo de Google", max: 60, usuario: true, placeholder: "gemini-3.5-flash-lite", ayuda: "Déjalo vacío para usar el de siempre. Si lo cambias, pon también sus precios." })));
   }
 
   /* ---------- Avisos al teléfono ----------
