@@ -957,75 +957,212 @@
     </div>`;
   };
 
+  const STATUS_COLOR = { atendida: 'var(--st-atendida)', confirmada: 'var(--st-confirmada)', programada: 'var(--st-programada)', ausente: 'var(--st-ausente)', cancelada: 'var(--st-cancelada)' };
+  const toMin = (t) => { const [h, m] = String(t || '0:0').split(':').map(Number); return (h || 0) * 60 + (m || 0); };
+  const hhmm = (m) => `${pad(Math.floor(m / 60) % 24)}:${pad(Math.round(m % 60))}`;
+  const nowMinutes = () => { const d = new Date(); return d.getHours() * 60 + d.getMinutes() + d.getSeconds() / 60; };
+  const inMinutes = (m) => (m < 1 ? 'ahora' : m < 60 ? `en ${Math.round(m)} min` : `en ${Math.floor(m / 60)} h ${pad(Math.round(m % 60))} min`);
+  /** Variación contra el período anterior: "▲ 12%" en verde o "▼ 8%" en rojo (con flecha, no solo color). */
+  const deltaChip = (cur, prev, label) => {
+    if (!prev && !cur) return `<span class="delta flat">${label}</span>`;
+    if (!prev) return `<span class="delta up">▲ nuevo · ${label}</span>`;
+    const pct = Math.round(((cur - prev) / prev) * 100);
+    return `<span class="delta ${pct > 0 ? 'up' : pct < 0 ? 'down' : 'flat'}">${pct > 0 ? '▲' : pct < 0 ? '▼' : '='} ${Math.abs(pct)}% · ${label}</span>`;
+  };
+  const kpi = (tone, ic, value, label, foot, chart = '') =>
+    `<div class="card kpi"><div class="kpi-top"><div class="ico ico-${tone}">${icon(ic)}</div><div class="kpi-txt"><div class="val">${value}</div><div class="lbl">${label}</div></div></div>${chart ? `<div class="kpi-chart">${chart}</div>` : ''}<div class="kpi-foot">${foot}</div></div>`;
+
   const dashboard = (el) => {
     const today = isoDate();
     const now = new Date();
     const monthPrefix = today.slice(0, 7);
     const appts = DB.all('appointments');
     const payments = DB.all('payments');
-    const todays = appts.filter((a) => a.date === today && a.status !== 'cancelada').sort((a, b) => a.time.localeCompare(b.time));
-    const upcoming = appts.filter((a) => a.date > today && ['programada', 'confirmada'].includes(a.status)).sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time)).slice(0, 6);
-    const pendingBudgets = DB.all('budgets').filter((b) => b.status === 'pendiente').sort((a, b) => b.date.localeCompare(a.date));
-    const monthIncome = payments.filter((p) => p.date.startsWith(monthPrefix)).reduce((s, p) => s + Number(p.amount), 0);
-    const monthAppts = appts.filter((a) => a.date.startsWith(monthPrefix) && a.date <= today);
-    const attended = monthAppts.filter((a) => a.status === 'atendida').length;
-    const closedMonth = monthAppts.filter((a) => ['atendida', 'ausente'].includes(a.status)).length;
+    const s = DB.settings();
+    const money0 = (n) => compactMoney(n);
+    const seeMoney = can('reports');
     const me = DB.currentUser();
+    const dayName = (d) => parseDate(d).toLocaleDateString('es-VE', { weekday: 'short' }).replace('.', '');
+    const monthName = (m) => parseDate(`${m}-01`).toLocaleDateString('es-VE', { month: 'short' }).replace('.', '');
+    const monthLong = (m) => parseDate(`${m}-01`).toLocaleDateString('es-VE', { month: 'long', year: 'numeric' });
 
-    const weekBars = [];
-    for (let i = 6; i >= 0; i--) {
-      const d = isoDate(addDays(now, -i));
-      weekBars.push({ label: parseDate(d).toLocaleDateString('es-VE', { weekday: 'short' }), value: appts.filter((a) => a.date === d && a.status === 'atendida').length });
-    }
-    const maxBar = Math.max(1, ...weekBars.map((b) => b.value));
+    /* Hoy */
+    const todays = appts.filter((a) => a.date === today && a.status !== 'cancelada').sort((a, b) => a.time.localeCompare(b.time));
+    const doneToday = todays.filter((a) => ['atendida', 'ausente'].includes(a.status)).length;
+    const pendingToday = todays.filter((a) => ['programada', 'confirmada'].includes(a.status));
+    const upcoming = appts.filter((a) => a.date > today && ['programada', 'confirmada'].includes(a.status)).sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time)).slice(0, 5);
+    const pendingBudgets = DB.all('budgets').filter((b) => b.status === 'pendiente').sort((a, b) => b.date.localeCompare(a.date));
     const toRecall = recallDue().filter((x) => !x.r.notified).length;
-    const recentPatients = [...DB.all('patients')].sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || ''))).slice(0, 5);
+
+    /* Mes */
+    const monthAppts = appts.filter((a) => a.date.startsWith(monthPrefix));
+    const statusCount = Object.fromEntries(Object.keys(DB.APPT_STATUS).map((k) => [k, monthAppts.filter((a) => a.status === k).length]));
+    const closedMonth = statusCount.atendida + statusCount.ausente;
+    const attendPct = closedMonth ? Math.round((statusCount.atendida / closedMonth) * 100) : null;
+
+    /* Cifras con tendencia */
+    const last14 = [];
+    for (let i = 13; i >= 0; i--) { const d = isoDate(addDays(now, -i)); last14.push({ d, v: appts.filter((a) => a.date === d && a.status !== 'cancelada').length }); }
+    const months6 = [];
+    for (let i = 5; i >= 0; i--) months6.push(isoDate(new Date(now.getFullYear(), now.getMonth() - i, 1)).slice(0, 7));
+    const patientsAll = DB.all('patients');
+    const newByMonth = months6.map((m) => patientsAll.filter((p) => String(p.createdAt || '').startsWith(m)).length);
+    const prevMonth = months6[4];
+    const dayOfMonth = now.getDate();
+    const sumPays = (pred) => payments.filter(pred).reduce((t, p) => t + Number(p.amount), 0);
+    const monthIncome = sumPays((p) => p.date.startsWith(monthPrefix));
+    const prevSamePeriod = sumPays((p) => p.date.startsWith(prevMonth) && Number(p.date.slice(8, 10)) <= dayOfMonth);
+    const cumul = []; let run = 0;
+    for (let d = 1; d <= dayOfMonth; d++) { run += sumPays((p) => p.date === `${monthPrefix}-${pad(d)}`); cumul.push(run); }
+    const decided = DB.all('budgets').filter((b) => b.date >= isoDate(addDays(now, -90)) && b.status !== 'pendiente');
+    const accepted = decided.filter((b) => b.status !== 'rechazado').length;
+
+    const kpis = [
+      kpi('sky', 'calendar', todays.length, 'Citas hoy', `<span class="delta flat">${doneToday} ${doneToday === 1 ? 'lista' : 'listas'} · ${pendingToday.length} por atender</span>`,
+        Charts.spark(last14.map((x) => x.v), last14.map((x) => `${x.v} citas · ${dayName(x.d)} ${fmtDate(x.d).slice(0, 5)}`))),
+      kpi('teal', 'users', patientsAll.length, 'Pacientes', deltaChip(newByMonth[5], newByMonth[4], `${newByMonth[5]} nuevos este mes`),
+        Charts.spark(newByMonth, newByMonth.map((v, i) => `${v} nuevos · ${monthName(months6[i])}`))),
+      seeMoney
+        ? kpi('violet', 'cash', money(monthIncome), 'Cobrado este mes', deltaChip(monthIncome, prevSamePeriod, 'vs. mes pasado'),
+          Charts.spark(cumul, cumul.map((v, i) => `${money(v)} acumulado al ${i + 1}`)))
+        : kpi('violet', 'check', attendPct == null ? '—' : `${attendPct}%`, 'Asistencia del mes', `<span class="delta flat">${statusCount.atendida} atendidas de ${closedMonth}</span>`),
+      kpi('amber', 'file', pendingBudgets.length, 'Presupuestos pendientes', `<span class="delta flat">${seeMoney ? `${money0(pendingBudgets.reduce((t, b) => t + DB.budgetTotal(b), 0))} por aceptar · ` : ''}${decided.length ? `${Math.round((accepted / decided.length) * 100)}% aceptados` : 'sin datos aún'}</span>`,
+        decided.length ? `<div class="meter" data-tip="${accepted} aceptados de ${decided.length} (últimos 90 días)"><div style="width:${(accepted / decided.length) * 100}%"></div></div>` : ''),
+    ];
+
+    /* Línea del día: horario de atención con cada cita y la marca de "ahora" */
+    const open = Math.min(toMin(s.openTime || '08:00'), ...todays.map((a) => toMin(a.time)));
+    const close = Math.max(toMin(s.closeTime || '17:00'), ...todays.map((a) => toMin(a.time) + (Number(a.duration) || 30)));
+    const span = Math.max(60, close - open);
+    const pos = (m) => Math.max(0, Math.min(100, ((m - open) / span) * 100));
+    const hourTicks = [];
+    for (let m = Math.ceil(open / 60) * 60; m <= close; m += 60) hourTicks.push(`<span style="left:${pos(m)}%">${m / 60}</span>`);
+    const dayline = `<div class="dayline" data-open="${open}" data-span="${span}">
+      <div class="dl-track">${todays.map((a) => { const p = patientById(a.patientId); const st = toMin(a.time); return `<span class="dl-seg st-${a.status}" style="left:${pos(st)}%;width:${Math.max(1.2, pos(st + (Number(a.duration) || 30)) - pos(st))}%" data-tip="${esc(`${a.time} · ${fullName(p)} · ${DB.APPT_STATUS[a.status]}`)}"></span>`; }).join('')}<span class="dl-now" data-now></span></div>
+      <div class="dl-hours">${hourTicks.join('')}</div></div>`;
+
+    /* Gráfico grande */
+    const byMonth = months6.map((m) => (seeMoney ? sumPays((p) => p.date.startsWith(m)) : appts.filter((a) => a.date.startsWith(m) && a.status === 'atendida').length));
+    const bigTotal = byMonth.reduce((a, b) => a + b, 0);
+    const big = Charts.area(months6.map((m, i) => ({ label: monthName(m), tip: monthLong(m), value: byMonth[i] })), { ...(seeMoney ? { fmt: money, axisFmt: money0 } : { fmt: (v) => `${v} atendidos`, axisFmt: String }), ...(el.clientWidth < 600 ? { w: 360, h: 200 } : {}) });
+
+    /* Dona de estados del mes */
+    const donutItems = ['atendida', 'confirmada', 'programada', 'ausente', 'cancelada'].map((k) => ({ label: DB.APPT_STATUS[k], value: statusCount[k] || 0, color: STATUS_COLOR[k] }));
+
+    /* Mapa de ocupación: últimas 8 semanas, por día de la semana y hora */
+    const since = isoDate(addDays(now, -56));
+    const heatAppts = appts.filter((a) => a.date >= since && a.date <= today && a.status !== 'cancelada');
+    const counts = {};
+    heatAppts.forEach((a) => { const k = `${parseDate(a.date).getDay()}-${Math.floor(toMin(a.time) / 60)}`; counts[k] = (counts[k] || 0) + 1; });
+    const hFrom = Math.floor(Math.min(toMin(s.openTime || '08:00'), ...heatAppts.map((a) => toMin(a.time))) / 60);
+    const hTo = Math.ceil(Math.max(toMin(s.closeTime || '17:00'), ...heatAppts.map((a) => toMin(a.time) + 1)) / 60) - 1;
+    const hours = [];
+    for (let hh = hFrom; hh <= Math.min(23, hTo); hh++) hours.push({ h: hh, label: `${hh}:00` });
+    const DAYS = [1, 2, 3, 4, 5, 6, 0].filter((d) => d !== 0 || heatAppts.some((a) => parseDate(a.date).getDay() === 0)).filter((d) => d !== 6 || heatAppts.some((a) => parseDate(a.date).getDay() === 6) || /s[áa]bado/i.test(s.workDays || ''));
+    const DAY_LABEL = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'];
+    const DAY_LONG = ['domingos', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábados'];
+    const heat = Charts.heatmap(hours, DAYS.map((d) => ({ d, label: DAY_LABEL[d] })), (r, c) => counts[`${c.d}-${r.h}`] || 0,
+      { tip: (r, c, v) => `${v} ${v === 1 ? 'cita' : 'citas'} · ${DAY_LONG[c.d]} ${r.h}:00` });
+    let peak = null;
+    Object.entries(counts).forEach(([k, v]) => { if (!peak || v > peak.v) peak = { k, v }; });
+    const peakText = peak ? (() => { const [d, hh] = peak.k.split('-').map(Number); return `Hora más ocupada: ${DAY_LONG[d]} a las ${hh}:00`; })() : 'Aún no hay citas para calcularlo';
+
+    /* Métodos de pago del mes */
+    const byMethod = {};
+    payments.filter((p) => p.date.startsWith(monthPrefix)).forEach((p) => { byMethod[p.method || 'Otro'] = (byMethod[p.method || 'Otro'] || 0) + Number(p.amount); });
+    const methods = Object.entries(byMethod).sort((a, b) => b[1] - a[1]).slice(0, 6);
+    const maxMethod = Math.max(1, ...methods.map((x) => x[1]));
+
+    const agendaRow = (a) => {
+      const p = patientById(a.patientId); const t = treatmentById(a.treatmentId);
+      return `<a class="dt-item st-${a.status}" href="${p ? patientHref(p.id) : '#agenda'}" data-start="${toMin(a.time)}" data-end="${toMin(a.time) + (Number(a.duration) || 30)}">
+        <span class="dt-time">${esc(a.time)}</span><span class="dt-dot"></span>
+        <span class="dt-body"><strong>${esc(fullName(p))}</strong><small>${esc(t ? t.name : a.reason || 'Consulta')} · ${esc(userName(a.dentistId))}</small></span>${apptBadge(a.status)}</a>`;
+    };
 
     el.innerHTML = `
-      ${pageHead(`Hola, ${esc(me ? me.firstName : '')}`, esc(fmtDateLong(now)), `<button class="btn btn-primary" data-new-appt>${icon('plus')}Nueva cita</button>`)}
+      <section class="cockpit">
+        <div class="ck-grid"></div>
+        <div class="ck-main">
+          <p class="ck-eyebrow"><span class="live-dot"></span>Panel del consultorio · <span data-clock>${hhmm(nowMinutes())}</span></p>
+          <h1>Hola, ${esc(me ? me.firstName : '')}</h1>
+          <p class="ck-date">${esc(fmtDateLong(now))}</p>
+          <div class="ck-actions"><button class="btn btn-primary" data-new-appt>${icon('plus')}Nueva cita</button><a class="btn ck-ghost" href="#agenda">${icon('calendar')}Ver agenda</a></div>
+        </div>
+        <div class="ck-next" data-next></div>
+        <div class="ck-ring">${ring(doneToday, todays.length, 'var(--side-accent)', todays.length ? `${doneToday}/${todays.length}` : '0')}<small>Citas de hoy atendidas</small></div>
+        <div class="ck-day">${dayline}</div>
+      </section>
       ${can('team') ? firstSteps() : ''}
-      <div class="grid grid-4">
-        ${statTile('sky', 'calendar', todays.length, 'Citas hoy')}
-        ${statTile('teal', 'users', DB.all('patients').length, 'Pacientes')}
-        ${statTile('amber', 'file', pendingBudgets.length, 'Presupuestos pendientes')}
-        ${statTile('violet', 'cash', money(monthIncome), 'Cobrado este mes')}
-      </div>
+      <div class="grid grid-4 kpis">${kpis.join('')}</div>
       ${toRecall ? `<a class="zone zone-info mt recall-zone" href="#controles">${icon('bell')}<div class="grow"><h4>${toRecall === 1 ? 'A 1 paciente le toca' : `A ${toRecall} pacientes les toca`} su control</h4><p>Avísales por WhatsApp para que vuelvan al consultorio.</p></div><span class="btn btn-sm">Ver controles</span></a>` : ''}
+
+      <div class="grid grid-3 mt">
+        <div class="card span-2 chart-card">
+          <div class="card-head"><div><h3>${seeMoney ? 'Cobrado por mes' : 'Pacientes atendidos por mes'}</h3><small class="muted">Últimos 6 meses · total ${seeMoney ? money(bigTotal) : bigTotal}</small></div>${seeMoney && can('reports') ? '<a href="#reportes">Reportes ›</a>' : ''}</div>
+          <div class="chart-body">${big}</div>
+        </div>
+        <div class="card chart-card">
+          <div class="card-head"><div><h3>Citas del mes</h3><small class="muted">${esc(monthLong(monthPrefix))}</small></div></div>
+          <div class="chart-body">${Charts.donut(donutItems, { center: attendPct == null ? '—' : `${attendPct}%`, sub: 'asistencia' })}</div>
+        </div>
+      </div>
 
       <div class="grid grid-2 mt">
         <div class="card">
-          <div class="card-head"><h3>Agenda de hoy</h3><a href="#agenda">Ver agenda ›</a></div>
-          <div class="card-body">${todays.length ? todays.map((a) => { const p = patientById(a.patientId); const t = treatmentById(a.treatmentId); return `
-            <div class="list-item"><span class="badge b-info time-chip">${esc(a.time)}</span>
-            <div class="grow"><strong>${esc(fullName(p))}</strong><br><small>${esc(t ? t.name : 'Consulta')} · ${esc(userName(a.dentistId))}</small></div>${apptBadge(a.status)}</div>`; }).join('') : '<div class="empty">No hay citas para hoy. <a href="#agenda">Abrir la agenda</a></div>'}</div>
+          <div class="card-head"><div><h3>Agenda de hoy</h3><small class="muted">${U.plural(todays.length, 'cita', 'citas')}</small></div><a href="#agenda">Ver agenda ›</a></div>
+          <div class="card-body today-tl">${todays.length ? todays.map(agendaRow).join('') : '<div class="empty">No hay citas para hoy. <a href="#agenda">Abrir la agenda</a></div>'}</div>
         </div>
-        <div class="card">
-          <div class="card-head"><h3>Próximas citas</h3><a href="#agenda">Ver todas ›</a></div>
-          <div class="card-body">${upcoming.length ? upcoming.map((a) => { const p = patientById(a.patientId); return `
-            <div class="list-item">${p ? avatarFor(p) : ''}<div class="grow"><strong>${esc(fullName(p))}</strong><br><small>${fmtDate(a.date)} · ${esc(a.time)} · ${esc(userName(a.dentistId))}</small></div>${apptBadge(a.status)}</div>`; }).join('') : '<div class="empty">No hay próximas citas.</div>'}</div>
+        <div class="card chart-card">
+          <div class="card-head"><div><h3>Mapa de ocupación</h3><small class="muted">Citas por día y hora · últimas 8 semanas</small></div></div>
+          <div class="chart-body">${heat}<p class="muted small hm-note">${icon('activity')}${esc(peakText)}</p></div>
         </div>
       </div>
 
       <div class="grid grid-3 mt">
-        <div class="card ring-card"><h4>Asistencia del mes</h4>${ring(attended, closedMonth, 'var(--primary)', closedMonth ? `${Math.round((attended / closedMonth) * 100)}%` : '—')}<small class="muted">${attended} atendidas de ${closedMonth}</small></div>
-        <div class="card ring-card span-2"><h4>Pacientes atendidos (últimos 7 días)</h4>
-          <div class="bars short">${weekBars.map((b) => `<div class="bar" title="${b.value} atendidos"><small>${b.value || ''}</small><div style="height:${(b.value / maxBar) * 78}%"></div><small>${esc(b.label)}</small></div>`).join('')}</div>
-        </div>
-      </div>
-
-      <div class="grid grid-2 mt">
-        <div class="card">
+        ${seeMoney ? `<div class="card">
+          <div class="card-head"><div><h3>Cobros por método</h3><small class="muted">Este mes</small></div><a href="#pagos">Cobros ›</a></div>
+          <div class="card-body">${methods.map(([k, v]) => `<div class="hbar" data-tip="${esc(`${money(v)} · ${k}`)}"><div class="top"><span>${esc(k)}</span><strong class="num">${money(v)}</strong></div><div class="track"><div style="width:${(v / maxMethod) * 100}%"></div></div></div>`).join('') || '<div class="empty">Sin cobros este mes.</div>'}</div>
+        </div>` : `<div class="card">
           <div class="card-head"><h3>Pacientes recientes</h3><a href="#pacientes">Ver todos ›</a></div>
-          <div class="card-body">${recentPatients.map((p) => `<div class="list-item">${patientCell(p)}<small class="grow align-end">${fmtDate(p.createdAt)}</small></div>`).join('') || '<div class="empty">Todavía no hay pacientes. <a href="#pacientes">Registra el primero</a></div>'}</div>
+          <div class="card-body">${[...patientsAll].sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || ''))).slice(0, 5).map((p) => `<div class="list-item">${patientCell(p)}</div>`).join('') || '<div class="empty">Todavía no hay pacientes.</div>'}</div>
+        </div>`}
+        <div class="card">
+          <div class="card-head"><h3>Próximas citas</h3><a href="#agenda">Ver todas ›</a></div>
+          <div class="card-body">${upcoming.length ? upcoming.map((a) => { const p = patientById(a.patientId); return `
+            <div class="list-item">${p ? avatarFor(p) : ''}<div class="grow"><strong>${esc(fullName(p))}</strong><br><small>${dayName(a.date)} ${fmtDate(a.date).slice(0, 5)} · ${esc(a.time)}</small></div>${apptBadge(a.status)}</div>`; }).join('') : '<div class="empty">No hay próximas citas.</div>'}</div>
         </div>
         <div class="card">
           <div class="card-head"><h3>Presupuestos pendientes</h3><a href="#presupuestos">Ver todos ›</a></div>
-          <div class="table-wrap"><table><thead><tr><th>Paciente</th><th class="num">Total</th><th>Fecha</th></tr></thead><tbody>
-            ${pendingBudgets.slice(0, 6).map((b) => `<tr><td>${esc(fullName(patientById(b.patientId)))}</td><td class="num money">${money(DB.budgetTotal(b))}</td><td class="muted">${fmtDate(b.date)}</td></tr>`).join('') || '<tr><td colspan="3" class="empty">Sin presupuestos pendientes.</td></tr>'}
-          </tbody></table></div>
+          <div class="card-body">${pendingBudgets.slice(0, 5).map((b) => `<div class="list-item"><div class="grow"><strong>${esc(fullName(patientById(b.patientId)))}</strong><br><small>${fmtDate(b.date)}</small></div>${seeMoney ? `<strong class="money">${money(DB.budgetTotal(b))}</strong>` : ''}</div>`).join('') || '<div class="empty">Sin presupuestos pendientes.</div>'}</div>
         </div>
       </div>`;
 
+    /* Reloj, "ahora" en la línea del día, cita en curso y cuenta regresiva del próximo paciente */
+    const tick = () => {
+      const nm = nowMinutes();
+      const clock = el.querySelector('[data-clock]'); if (clock) clock.textContent = hhmm(nm);
+      const mark = el.querySelector('[data-now]');
+      if (mark) { const p = ((nm - open) / span) * 100; mark.style.left = `${Math.max(0, Math.min(100, p))}%`; mark.hidden = p < 0 || p > 100; }
+      el.querySelectorAll('.dt-item').forEach((it) => it.classList.toggle('now', nm >= Number(it.dataset.start) && nm < Number(it.dataset.end) && !/st-(atendida|ausente)/.test(it.className)));
+      const next = pendingToday.find((a) => toMin(a.time) + (Number(a.duration) || 30) > nm);
+      const box = el.querySelector('[data-next]');
+      if (!box) return;
+      if (next) {
+        const p = patientById(next.patientId); const t = treatmentById(next.treatmentId);
+        const st = toMin(next.time); const live = nm >= st;
+        box.innerHTML = `<p class="ck-label">${live ? '<span class="live-dot"></span>En consulta ahora' : 'Próximo paciente'}</p>
+          <p class="ck-who">${esc(fullName(p))}</p>
+          <p class="ck-meta">${esc(next.time)} · ${esc(t ? t.name : next.reason || 'Consulta')}</p>
+          <p class="ck-count">${live ? `Termina ${inMinutes(st + (Number(next.duration) || 30) - nm)}` : `Llega ${inMinutes(st - nm)}`}</p>
+          ${p ? `<a class="ck-link" href="${patientHref(p.id)}">Abrir ficha ›</a>` : ''}`;
+      } else {
+        box.innerHTML = `<p class="ck-label">Próximo paciente</p><p class="ck-who">${todays.length ? 'Terminaste por hoy' : 'Día libre'}</p><p class="ck-meta">${upcoming[0] ? `Siguiente cita: ${dayName(upcoming[0].date)} ${fmtDate(upcoming[0].date).slice(0, 5)} · ${esc(upcoming[0].time)}` : 'Sin citas por delante'}</p>`;
+      }
+    };
+    tick();
+    const timer = setInterval(() => { if (!el.isConnected || !el.querySelector('.cockpit')) { clearInterval(timer); return; } tick(); }, 20000);
+    Charts.bindTips(el);
     el.querySelector('[data-new-appt]').addEventListener('click', () => openAppointmentModal(null, {}, () => App.render({ keepScroll: true })));
   };
 
