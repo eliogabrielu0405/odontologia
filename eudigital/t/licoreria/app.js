@@ -523,7 +523,7 @@ EU.alListo(function (sitio) {
       return DIAS_CORTOS[d[0]] + " a " + DIAS_CORTOS[d[d.length - 1]];
     };
     if (abiertos.length <= 2) return abiertos.map((g) => nombre(g) + ": " + horas(g.v)).join(" · ");
-    const hoy = dia(new Date().getDay());
+    const hoy = dia(EU.ahora().dia); // el día de la semana donde está el negocio
     return hoy ? "Hoy: " + horas(hoy) : "Hoy cerrado";
   }
   const textoHorario = resumenHorario();

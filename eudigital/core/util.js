@@ -81,6 +81,14 @@
     t = medianoche - EU.desfase(t) * 60000; // por si ese día cambia la hora
     return new Date(t);
   };
+  // El momento (milisegundos) de la hora «min» (minutos desde la medianoche) del día «AAAA-MM-DD» en la zona del
+  // negocio. Igual que en las páginas (core/sitio.js): un dueño de viaje agrega sus citas a la hora de su local.
+  EU.instante = function (iso, min) {
+    const [y, m, d] = String(iso).slice(0, 10).split("-").map(Number);
+    const local = Date.UTC(y, m - 1, d, 0, Number(min) || 0);
+    const t = local - EU.desfase(local) * 60000;
+    return local - EU.desfase(t) * 60000; // otra vez, por si ese día cambia la hora
+  };
   EU.fecha = (iso, conAnio) => {
     if (!iso) return "";
     const soloDia = String(iso).length === 10;

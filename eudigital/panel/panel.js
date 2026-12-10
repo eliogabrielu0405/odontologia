@@ -822,10 +822,27 @@
      aparta ratos sin citas (almuerzo, vacaciones), para un profesional o para todo el negocio. */
   const ESTADOS_CITA = { pendiente: ["Por confirmar", "ambar"], confirmada: ["Confirmada", "verde"], atendida: ["Atendida", "gris"], cancelada: ["Cancelada", "rojo"], bloqueo: ["Horas bloqueadas", "gris"] };
   const pad2 = (n) => String(n).padStart(2, "0");
-  const horaDe = (d) => EU.hora(pad2(d.getHours()) + ":" + pad2(d.getMinutes()));
-  const claveDe = (d) => d.getFullYear() + "-" + pad2(d.getMonth() + 1) + "-" + pad2(d.getDate());
+  // Las horas y los días de la agenda son los del negocio (EU.zona), no los del teléfono: si el dueño abre el
+  // panel de viaje, sus citas salen a la hora de su local y las que agrega se guardan a esa hora.
+  let fmtHoraZona = null, fmtDiaZona = null, zonaFmt = null; // un formateador por zona (armarlo es lo lento)
+  const fmtsZona = () => {
+    if (zonaFmt === EU.zona) return;
+    fmtHoraZona = new Intl.DateTimeFormat("en-US", { timeZone: EU.zona, hourCycle: "h23", hour: "2-digit", minute: "2-digit" });
+    fmtDiaZona = new Intl.DateTimeFormat("en-CA", { timeZone: EU.zona });
+    zonaFmt = EU.zona;
+  };
+  const horaZona = (d) => {
+    fmtsZona();
+    const x = {};
+    fmtHoraZona.formatToParts(d).forEach((p) => { x[p.type] = p.value; });
+    return pad2(Number(x.hour) % 24) + ":" + x.minute;
+  };
+  const horaDe = (d) => EU.hora(horaZona(d));
+  const claveDe = (d) => { fmtsZona(); return fmtDiaZona.format(d); };
+  const otroDia = (k, n) => { const [a, m, d] = k.split("-").map(Number); return new Date(Date.UTC(a, m - 1, d + n)).toISOString().slice(0, 10); };
+  const semanaDe = (k) => { const [a, m, d] = k.split("-").map(Number); return new Date(Date.UTC(a, m - 1, d)).getUTCDay(); };
   // La fecha en el idioma del panel; «es» la deja en español (para los mensajes al cliente)
-  const diaLargo = (d, es) => d.toLocaleDateString(!es && EU.idioma && EU.idioma !== "es" && EU.idiomaInfo ? EU.idiomaInfo.locale : "es-VE", { weekday: "long", day: "numeric", month: "long" });
+  const diaLargo = (d, es) => d.toLocaleDateString(!es && EU.idioma && EU.idioma !== "es" && EU.idiomaInfo ? EU.idiomaInfo.locale : "es-VE", { weekday: "long", day: "numeric", month: "long", timeZone: EU.zona });
   // El teléfono del cliente con el código del país del negocio, como lo pide WhatsApp
   const telWa = (t) => K.telefono(t, EU.pais);
   const equipoAgenda = () => ((S.borrador && S.borrador.equipo && (S.borrador.equipo.doctores || S.borrador.equipo.barberos || S.borrador.equipo.personas)) || []).filter((x) => x && x.id && String(x.nombre || "").trim());
@@ -839,7 +856,7 @@
     return citasEnCamino;
   }
   async function traerCitas() {
-    const hoy = new Date(); hoy.setHours(0, 0, 0, 0);
+    const hoy = EU.inicioDia(EU.hoyISO());
     try {
       S.citas = (await api.select("eu_citas", "select=*&sitio_id=eq." + S.sitio.id + "&fin=gte." + encodeURIComponent(hoy.toISOString()) + "&order=inicio.asc&limit=600")) || [];
       S.citasT = Date.now(); S.citasError = "";
@@ -853,7 +870,7 @@
     agendaReloj = setTimeout(() => { if (S.seccion === "agenda" && !document.hidden) cargarCitas(true); }, 60000);
   }
   async function cargarPasadas() {
-    const hoy = new Date(); hoy.setHours(0, 0, 0, 0);
+    const hoy = EU.inicioDia(EU.hoyISO());
     const desde = new Date(hoy.getTime() - 60 * 86400000);
     try { S.citasPasadas = ((await api.select("eu_citas", "select=*&sitio_id=eq." + S.sitio.id + "&inicio=gte." + encodeURIComponent(desde.toISOString()) + "&fin=lt." + encodeURIComponent(hoy.toISOString()) + "&order=inicio.desc&limit=400")) || []); }
     catch (err) { S.citasPasadas = []; EU.aviso(err.message, true); }
@@ -885,7 +902,7 @@
     const d = ci.datos || {};
     // Belleza: a domicilio (zona, recargo y dirección), hora del evento, diseño elegido, abono y foto de inspiración
     const dir = d.lugar === "domicilio" ? String(d.direccion || "").trim().slice(0, 240) : "";
-    const evento = /^\d{1,2}:\d{2}$/.test(String(d.evento || "")) ? (() => { const [hh, mm] = String(d.evento).split(":").map(Number); const f = new Date(ini); f.setHours(hh, mm, 0, 0); return horaDe(f); })() : "";
+    const evento = /^\d{1,2}:\d{2}$/.test(String(d.evento || "")) ? (() => { const [hh, mm] = String(d.evento).split(":").map(Number); return EU.hora(pad2(hh % 24) + ":" + pad2(mm)); })() : "";
     const conFoto = /^(webp|jpg)$/.test(String(d.foto || ""));
     const extras = [d.cedula ? EU.pais.documento + " " + d.cedula : "", d.primera === "si" ? "Primera vez" : d.primera === "no" ? "Ya es paciente" : "", d.precio != null && d.precio !== "" ? (d.desde ? "desde " : "") + EU.usd(d.precio) : d.total ? (d.desde ? "desde " : "") + EU.usd(d.total) : ""].filter(Boolean);
     return h("article", { class: "cita-fila estado-" + ci.estado },
@@ -951,7 +968,7 @@
         filtro === "proximas" ? h("p", { class: "suave" }, "Comparte tu enlace para que te pidan citas, o agrega tú las que te piden por teléfono.") : null));
       return out;
     }
-    const hoyK = claveDe(new Date()), mananaK = claveDe(new Date(Date.now() + 86400000));
+    const hoyK = EU.hoyISO(), mananaK = otroDia(hoyK, 1);
     const dias = [];
     lista.forEach((c) => { const k = claveDe(new Date(c.inicio)); let g = dias.find((x) => x.k === k); if (!g) { g = { k, fecha: new Date(c.inicio), citas: [] }; dias.push(g); } g.citas.push(c); });
     dias.forEach((g) => {
@@ -965,7 +982,7 @@
   }
   function resumenAgendaHoy() {
     if (!S.P || !S.P.agenda || !S.citas) return null;
-    const hoyK = claveDe(new Date()), ahora = new Date();
+    const hoyK = EU.hoyISO(), ahora = new Date();
     const deHoy = S.citas.filter((c) => !["cancelada", "bloqueo"].includes(c.estado) && claveDe(new Date(c.inicio)) === hoyK);
     const pend = citasPorConfirmar();
     const proximas = deHoy.filter((c) => new Date(c.fin) > ahora).slice(0, 4);
@@ -982,8 +999,9 @@
     const servicios = ((S.borrador.catalogo && S.borrador.catalogo.productos) || []).filter((x) => x && x.nombre);
     const citasCfg = S.borrador.citas || {};
     const paso = Math.max(10, Number(citasCfg.intervalo) || 30);
-    const hoyK = claveDe(new Date());
+    const hoyK = EU.hoyISO();
     const ahora = new Date(); const sugerida = new Date(Math.ceil(ahora.getTime() / (paso * 60000)) * paso * 60000);
+    const horaSugerida = horaZona(sugerida), horaSugeridaFin = horaZona(new Date(sugerida.getTime() + 3600000));
     EU.modal({
       titulo: bloqueo ? "Bloquear horas" : "Agregar una cita",
       construir(m) {
@@ -995,8 +1013,8 @@
         const dia = h("input", { class: "entrada", id: "ag-dia", type: "date", min: hoyK, value: claveDe(sugerida) });
         const hastaDia = bloqueo ? h("input", { class: "entrada", id: "ag-hasta-dia", type: "date", min: hoyK, value: claveDe(sugerida) }) : null;
         const todoDia = bloqueo ? h("input", { type: "checkbox", id: "ag-todo", role: "switch" }) : null;
-        const hora = h("input", { class: "entrada", id: "ag-hora", type: "time", step: 300, value: pad2(sugerida.getHours()) + ":" + pad2(sugerida.getMinutes()) });
-        const horaFin = bloqueo ? h("input", { class: "entrada", id: "ag-fin", type: "time", step: 300, value: pad2((sugerida.getHours() + 1) % 24) + ":" + pad2(sugerida.getMinutes()) }) : null;
+        const hora = h("input", { class: "entrada", id: "ag-hora", type: "time", step: 300, value: horaSugerida });
+        const horaFin = bloqueo ? h("input", { class: "entrada", id: "ag-fin", type: "time", step: 300, value: horaSugeridaFin }) : null;
         const minutos = bloqueo ? null : h("input", { class: "entrada", id: "ag-min", type: "number", min: 5, max: 720, step: 5, value: paso });
         const nota = bloqueo ? null : h("textarea", { class: "entrada", id: "ag-nota", rows: 2, maxlength: 300 });
         if (servicio) servicio.addEventListener("change", () => { const s = servicios.find((x) => x.id === servicio.value); if (s && Number(s.duracion) > 0) minutos.value = Math.round(Number(s.duracion)); });
@@ -1017,7 +1035,8 @@
           error));
         const guardarBtn = h("button", { class: "btn", type: "button" }, bloqueo ? "Bloquear" : "Agregar a la agenda");
         m.pie.append(h("button", { class: "btn btn-sec", type: "button", onclick: m.cerrar }, "Cancelar"), guardarBtn);
-        const fecha = (k, hhmm) => { const [a, mm, d] = k.split("-").map(Number); const [hh, mi] = String(hhmm || "00:00").split(":").map(Number); return new Date(a, mm - 1, d, hh || 0, mi || 0); };
+        // El día y la hora que escribe el dueño son los de su local (EU.zona), esté donde esté su teléfono
+        const fecha = (k, hhmm) => { const [hh, mi] = String(hhmm || "00:00").split(":").map(Number); return new Date(EU.instante(k, (hh || 0) * 60 + (mi || 0))); };
         guardarBtn.addEventListener("click", async () => {
           error.hidden = true;
           const falla = (t) => { error.textContent = EU.t ? EU.t(t) : t; error.hidden = false; };
@@ -1025,16 +1044,18 @@
           if (!dia.value) return falla("Elige el día.");
           const filas = [];
           if (bloqueo) {
-            const desdeD = fecha(dia.value), hastaD = fecha(hastaDia.value || dia.value);
-            if (hastaD < desdeD) return falla("El último día no puede ser antes del primero.");
-            if ((hastaD - desdeD) / 86400000 > 31) return falla("Bloquea como máximo 31 días a la vez.");
-            for (let d = new Date(desdeD); d <= hastaD; d.setDate(d.getDate() + 1)) {
+            const desdeK = dia.value, hastaK = hastaDia.value || dia.value;
+            if (hastaK < desdeK) return falla("El último día no puede ser antes del primero.");
+            const nDias = Math.round((Date.parse(hastaK + "T00:00:00Z") - Date.parse(desdeK + "T00:00:00Z")) / 86400000);
+            if (nDias > 31) return falla("Bloquea como máximo 31 días a la vez.");
+            for (let i = 0; i <= nDias; i++) {
+              const k = otroDia(desdeK, i);
               let a, z;
               if (todoDia.checked) {
-                const hor = (S.borrador.negocio && S.borrador.negocio.horario || {})[d.getDay()];
+                const hor = (S.borrador.negocio && S.borrador.negocio.horario || {})[semanaDe(k)];
                 if (!Array.isArray(hor) || !hor[0]) continue; // ese día no abre
-                a = fecha(claveDe(d), hor[0]); z = fecha(claveDe(d), hor[1]); if (z <= a) z = new Date(z.getTime() + 86400000);
-              } else { a = fecha(claveDe(d), hora.value); z = fecha(claveDe(d), horaFin.value); if (z <= a) return falla("La hora final tiene que ser después de la inicial."); }
+                a = fecha(k, hor[0]); z = fecha(k, hor[1]); if (z <= a) z = new Date(z.getTime() + 86400000);
+              } else { a = fecha(k, hora.value); z = fecha(k, horaFin.value); if (z <= a) return falla("La hora final tiene que ser después de la inicial."); }
               for (let t = a; t < z; t = new Date(Math.min(z, t.getTime() + 12 * 3600000))) {
                 filas.push({ sitio_id: S.sitio.id, inicio: t.toISOString(), fin: new Date(Math.min(z, t.getTime() + 12 * 3600000)).toISOString(), estado: "bloqueo", origen: "panel", recurso: quienId, recurso_nombre: quienNom, cliente: cliente.value.trim().slice(0, 80) || "Horas bloqueadas" });
               }

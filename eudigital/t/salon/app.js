@@ -134,7 +134,7 @@ EU.alListo(function (sitio) {
   const COLS = B.EQUIPO.length ? B.EQUIPO : [null];
   const ULTIMO = B.reservas ? Math.max(3, Math.min(120, Math.round(Number(B.CITA.dias) || 30))) - 1 : 13;
   const N = () => (ancha() ? 7 : 4); // renglones por columna
-  const fechaDe = (i) => { const d = new Date(); return new Date(d.getFullYear(), d.getMonth(), d.getDate() + i); };
+  const fechaDe = (i) => { const [a, m, d] = EU.hoyISO().split("-").map(Number); return new Date(a, m - 1, d + i); }; // desde hoy donde está el negocio
   const abreEse = (f, i) => {
     const H = c.negocio.horario || {}, v = H[f.getDay()] || H[String(f.getDay())];
     return Array.isArray(v) && !!v[0] && !!v[1] && !(i === 0 && c.hoy && c.hoy.cerrado);

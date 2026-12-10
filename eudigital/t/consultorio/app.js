@@ -359,8 +359,7 @@ EU.alListo(function (sitio) {
   function horasDe(fecha) {
     const v = horarioDe(fecha.getDay());
     if (!v) return [];
-    const hoy = new Date();
-    if (claveDia(fecha) === claveDia(hoy) && c.hoy && c.hoy.cerrado) return [];
+    if (claveDia(fecha) === EU.hoyISO() && c.hoy && c.hoy.cerrado) return [];
     const a = aMin(v[0]);
     let z = aMin(v[1]);
     if (a == null || z == null) return [];
@@ -372,7 +371,7 @@ EU.alListo(function (sitio) {
     const out = [];
     for (let m = a; m + dur <= z; m += paso) {
       if (conDescanso && m < dh && m + dur > dd) continue;
-      const t = new Date(fecha.getFullYear(), fecha.getMonth(), fecha.getDate(), Math.floor(m / 60), m % 60).getTime();
+      const t = EU.instante(claveDia(fecha), m); // la hora del negocio, no la del teléfono
       if (t < limite) continue;
       out.push({ m, libre: !EU.agenda || EU.agenda.libre(t, t + dur * 60000, cita.doc, CUPO) });
     }
@@ -380,7 +379,7 @@ EU.alListo(function (sitio) {
   }
   function diasDisponibles() {
     const n = Math.max(3, Math.min(90, Math.round(Number(CITA.dias) || 21)));
-    const hoy = new Date();
+    const hoy = desdeClave(EU.hoyISO()); // hoy donde está el negocio
     return Array.from({ length: n }, (_, i) => {
       const d = new Date(hoy.getFullYear(), hoy.getMonth(), hoy.getDate() + i);
       const horas = horasDe(d);
@@ -577,8 +576,7 @@ EU.alListo(function (sitio) {
   // Con agenda: primero se aparta la hora en la base de datos, después se avisa por WhatsApp
   async function apartarCita() {
     if (faltaAlgo()) return;
-    const f = desdeClave(cita.dia);
-    const ini = new Date(f.getFullYear(), f.getMonth(), f.getDate(), Math.floor(cita.hora / 60), cita.hora % 60);
+    const ini = new Date(EU.instante(cita.dia, cita.hora));
     const fin = new Date(ini.getTime() + duracionCita() * 60000);
     const t = buscar(cita.trat), doc = DOCS.find((d) => d.id === cita.doc);
     const boton = refsCita.apartar;

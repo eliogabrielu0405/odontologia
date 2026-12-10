@@ -192,6 +192,56 @@ module.exports = [
     },
   },
   {
+    nombre: "Reserva desde un teléfono en otra zona horaria (Madrid): se ve y se aparta la hora del negocio, con horario de verano",
+    async fn(base) {
+      // El cliente tiene el teléfono en Madrid (5 horas adelante) y los negocios están en Caracas:
+      // lunes 30 nov, 4:10 pm en Caracas (9:10 pm en Madrid). El dueño bloqueó de 5:30 a 6:30 pm.
+      const ctx = await contexto({ extra: { timezoneId: "Europe/Madrid" } });
+      let reserva = null, plantilla = "barberia";
+      await supabase(ctx, ({ url, cuerpo }) => {
+        if (url.includes("/rpc/eu_horas_ocupadas")) return { body: [{ inicio: t("2026-11-30", 17, 30), fin: t("2026-11-30", 18, 30), recurso: "", bloqueo: true }] };
+        if (url.includes("/rpc/eu_reservar_cita")) { reserva = cuerpo; return { body: JSON.stringify("0b8f6c2e-0000-4000-8000-0000000000ee") }; }
+        if (url.includes("/functions/v1/eu-avisos")) return { body: { enviados: 1 } };
+        if (url.includes("/rpc/")) return { body: null };
+        if (url.includes("eu_sitios")) return { body: [{ id: "s-1", slug: "prueba", nombre: "Prueba " + plantilla, plantilla, contenido: { negocio: { whatsapp: "584141234567" } }, actualizado: new Date().toISOString(), con_marca: true }] };
+        return { body: [] };
+      });
+      const p = await ctx.newPage(), errs = errores(p);
+      await p.clock.setFixedTime(new Date("2026-11-30T16:10:00-04:00"));
+      await p.goto(base + "/t/barberia/?n=prueba", { waitUntil: "networkidle" }); await p.waitForTimeout(500);
+      await p.locator('[data-elegir="s2"]').click(); // 40 minutos
+      await p.locator("[data-agendar]").first().click(); await p.waitForTimeout(700);
+      afirmar(!(await p.locator(".dia").first().isDisabled()), "hoy lunes todavía se puede reservar: en Caracas son las 4:10 pm aunque en Madrid sean las 9:10 pm");
+      await p.locator(".dia").first().click(); await p.waitForTimeout(200);
+      const horas = await p.locator(".hora").evaluateAll((els) => els.map((e) => e.innerText.replace(/\s+/g, " ") + (e.disabled ? "✗" : "")));
+      igual(horas.slice(0, 3), ["5:30 pm✗", "6 pm✗", "6:30 pm"], "las horas son las de Caracas y el bloqueo del dueño tapa las suyas");
+      await p.locator(".hora:not([disabled])").first().click();
+      await p.fill("#c-nombre", "Ana Prueba"); await p.fill("#c-telefono", "0414 555 1234");
+      await p.locator("#cita-pie .boton").first().click(); await p.waitForTimeout(900);
+      afirmar(/quedó apartada/i.test(await p.locator(".listo").innerText()), "debía confirmar que la hora quedó apartada");
+      igual([reserva.p_inicio, reserva.p_fin], ["2026-11-30T22:30:00.000Z", "2026-11-30T23:10:00.000Z"], "se aparta de 6:30 a 7:10 pm de Caracas");
+      sinErrores(errs, "barberia");
+
+      // Uñas (el motor de belleza): el martes a las 9 am de Caracas
+      plantilla = "unas"; reserva = null;
+      await p.goto(base + "/t/unas/?n=prueba", { waitUntil: "networkidle" }); await p.waitForTimeout(500);
+      await p.locator('[data-elegir="s1"]').click();
+      await p.locator("#dock-reservar").click(); await p.waitForTimeout(600);
+      await p.locator(".dia:not([disabled])").first().click(); await p.waitForTimeout(200);
+      igual((await p.locator(".hora:not([disabled])").first().innerText()).trim(), "9 am", "abre a las 9 am de Caracas");
+      await p.locator(".hora:not([disabled])").first().click();
+      await p.fill("#c-nombre", "Ana Prueba"); await p.fill("#c-telefono", "0414 555 1234");
+      await p.locator("#cita-pie .boton").first().click(); await p.waitForTimeout(900);
+      igual(reserva && reserva.p_inicio, "2026-12-01T13:00:00.000Z", "se aparta el martes a las 9 am de Caracas");
+
+      // La hora del negocio con horario de verano: un negocio en España el día que se atrasa la hora (25 oct)
+      igual(await p.evaluate(() => { EU.zona = "Europe/Madrid"; return [EU.instante("2026-10-24", 600), EU.instante("2026-10-25", 600), EU.instante("2026-10-25", 60), EU.instante("2027-03-28", 600)].map((x) => new Date(x).toISOString()); }),
+        ["2026-10-24T08:00:00.000Z", "2026-10-25T09:00:00.000Z", "2026-10-24T23:00:00.000Z", "2027-03-28T08:00:00.000Z"], "10 am antes y después del cambio de hora");
+      sinErrores(errs, "unas");
+      await ctx.close();
+    },
+  },
+  {
     nombre: "Panel (salón): la cita trae domicilio, dirección con mapa, hora del evento, diseño, abono y la foto de inspiración",
     async fn(base) {
       const ctx = await contexto();
@@ -286,6 +336,46 @@ module.exports = [
       afirmar(bloqueos.length === 2 && bloqueos.every((b) => b.estado === "bloqueo" && b.cliente === "Vacaciones"), "sábado y lunes bloqueados, el domingo no: " + JSON.stringify(bloqueos.map((b) => b.inicio)));
       await p.locator(".segmento button").nth(2).click(); await p.waitForTimeout(600);
       igual(await p.locator(".cita-fila .cita-cab b").allInnerTexts(), ["Luis Mora"], "citas pasadas");
+      sinErrores(errs, "el panel");
+      await ctx.close();
+    },
+  },
+  {
+    nombre: "Panel con el teléfono en otra zona horaria (dueño de viaje en Madrid): la Agenda va con la hora del local",
+    async fn(base) {
+      // Martes 1 dic, 9:00 pm en Caracas: en Madrid ya es miércoles 2 a las 2:00 am
+      const ctx = await contexto({ extra: { timezoneId: "Europe/Madrid" } });
+      const HOY = "2026-12-01", MANANA = "2026-12-02";
+      const citas = [
+        { id: "c1", sitio_id: "s1", inicio: t(HOY, 21, 30), fin: t(HOY, 22), recurso: "", recurso_nombre: "", servicio: "Consulta y evaluación", cliente: "María Pérez", telefono: "04141234567", nota: "", datos: {}, estado: "pendiente", origen: "pagina" },
+        { id: "c2", sitio_id: "s1", inicio: t(MANANA, 9), fin: t(MANANA, 9, 45), recurso: "", recurso_nombre: "", servicio: "Limpieza dental", cliente: "José Gómez", telefono: "04121112233", nota: "", datos: {}, estado: "confirmada", origen: "pagina" },
+      ];
+      const posts = [];
+      await supabase(ctx, (q) => {
+        if (q.url.includes("eu_citas")) {
+          if (q.metodo === "POST") { posts.push(q.cuerpo); return { body: q.cuerpo }; }
+          return { body: q.metodo === "GET" && !q.url.includes("fin=lt") ? citas : [] };
+        }
+        return basePanel(q, "consultorio", { plan: "premium" });
+      });
+      const p = await ctx.newPage(), errs = errores(p);
+      await p.clock.setFixedTime(new Date(HOY + "T21:00:00-04:00"));
+      await sesionPanel(p);
+      await p.goto(base + "/panel/", { waitUntil: "networkidle" }); await p.waitForTimeout(1200);
+      afirmar(/1 cita hoy/.test(await p.locator('section.hoja:has(h2:text-is("Agenda de hoy"))').innerText()), "«Agenda de hoy» cuenta la de las 9:30 pm de hoy en Caracas");
+      await p.locator(".pnl-nav-in button").filter({ hasText: "Agenda" }).first().click(); await p.waitForTimeout(600);
+      igual(await p.locator(".agenda-dia h2").allInnerTexts(), ["Hoy · martes, 1 de diciembre", "Mañana · miércoles, 2 de diciembre"], "los días son los del local");
+      igual(await p.locator(".cita-fila .cita-hora b").allInnerTexts(), ["9:30 pm", "9 am"], "las horas son las del local");
+      // Una cita a mano el miércoles a las 10:00 y un bloqueo del sábado entero (abre de 8 am a 12 m)
+      await p.getByRole("button", { name: "Agregar una cita" }).click(); await p.waitForTimeout(300);
+      igual(await p.locator("#ag-dia").getAttribute("min"), HOY, "se puede agregar desde hoy en Caracas");
+      await p.fill("#ag-cliente", "Carlos Díaz"); await p.fill("#ag-dia", MANANA); await p.fill("#ag-hora", "10:00");
+      await p.locator('[role=dialog] button:has-text("Agregar a la agenda"), .modal button:has-text("Agregar a la agenda")').first().click(); await p.waitForTimeout(800);
+      igual(posts[0] && posts[0][0].inicio, t(MANANA, 10), "la cita se guarda a las 10:00 de Caracas");
+      await p.getByRole("button", { name: "Bloquear horas" }).click(); await p.waitForTimeout(300);
+      await p.fill("#ag-dia", "2026-12-05"); await p.fill("#ag-hasta-dia", "2026-12-05"); await p.check("#ag-todo");
+      await p.locator('[role=dialog] button:has-text("Bloquear"), .modal button:has-text("Bloquear")').last().click(); await p.waitForTimeout(800);
+      igual(posts[1] && posts[1].map((b) => [b.inicio, b.fin]), [[t("2026-12-05", 8), t("2026-12-05", 12)]], "el sábado se bloquea de 8 am a 12 m de Caracas");
       sinErrores(errs, "el panel");
       await ctx.close();
     },

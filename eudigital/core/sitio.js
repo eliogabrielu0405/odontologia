@@ -72,6 +72,28 @@
     return { dia: d.getDay(), min: d.getHours() * 60 + d.getMinutes() };
   };
   EU.hoyISO = () => { try { return new Intl.DateTimeFormat("en-CA", { timeZone: EU.zona }).format(new Date()); } catch (_) { return new Date().toISOString().slice(0, 10); } };
+  // El momento (milisegundos) de la hora «min» (minutos desde la medianoche) del día «AAAA-MM-DD» en la zona del
+  // negocio. Las citas se arman con esto y no con la hora del teléfono: quien reserva desde otro país ve y aparta
+  // la hora del negocio (las 9 am de Caracas son las 9 am de Caracas aunque el teléfono esté en Madrid).
+  // Un solo formateador por zona: armarlo es lo lento y la agenda pide cientos de horas a la vez
+  let fmtDesfase = null, zonaDesfase = null;
+  const desfaseZona = (t) => {
+    if (zonaDesfase !== EU.zona) {
+      fmtDesfase = new Intl.DateTimeFormat("en-US", { timeZone: EU.zona, hourCycle: "h23", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" });
+      zonaDesfase = EU.zona;
+    }
+    const x = {};
+    fmtDesfase.formatToParts(new Date(t)).forEach((p) => { x[p.type] = p.value; });
+    return Math.round((Date.UTC(+x.year, +x.month - 1, +x.day, +x.hour % 24, +x.minute) - Math.floor(t / 60000) * 60000) / 60000);
+  };
+  EU.instante = function (dia, min) {
+    const [y, m, d] = String(dia).slice(0, 10).split("-").map(Number);
+    const local = Date.UTC(y, m - 1, d, 0, Number(min) || 0);
+    try {
+      const t = local - desfaseZona(local) * 60000;
+      return local - desfaseZona(t) * 60000; // otra vez, por si ese día cambia la hora (horario de verano)
+    } catch (_) { return new Date(y, m - 1, d, 0, Number(min) || 0).getTime(); } // zona desconocida: la del teléfono
+  };
 
   /* ---------- Dinero ---------- */
   const fmtBs = new Intl.NumberFormat("es-VE", { minimumFractionDigits: 2, maximumFractionDigits: 2 });

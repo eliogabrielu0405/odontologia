@@ -339,7 +339,7 @@
       }
       const v = horarioDe(fecha.getDay());
       if (!v) return [];
-      if (claveDia(fecha) === claveDia(new Date()) && c.hoy && c.hoy.cerrado) return [];
+      if (claveDia(fecha) === EU.hoyISO() && c.hoy && c.hoy.cerrado) return [];
       const a = aMin(v[0]);
       let z = aMin(v[1]);
       if (a == null || z == null) return [];
@@ -352,7 +352,7 @@
       const out = [];
       for (let m = a; m + largo <= z; m += paso) {
         if (conDescanso && m < dh && m + largo > dd) continue;
-        const t = new Date(fecha.getFullYear(), fecha.getMonth(), fecha.getDate(), Math.floor(m / 60), m % 60).getTime();
+        const t = EU.instante(claveDia(fecha), m); // la hora del negocio, no la del teléfono
         if (t < limite) continue;
         const f = t + largo * 60000;
         const libre = !EU.agenda ? true : persona ? EU.agenda.libre(t, f, persona.id, CUPO)
@@ -363,7 +363,7 @@
     }
     const cuantosDias = () => Math.max(3, Math.min(120, Math.round(Number(CITA.dias) || 30)));
     function diasDisponibles() {
-      const hoy = new Date(), p = EQUIPO.find((x) => x.id === cita.persona);
+      const hoy = desdeClave(EU.hoyISO()), p = EQUIPO.find((x) => x.id === cita.persona); // hoy donde está el negocio
       return Array.from({ length: cuantosDias() }, (_, i) => {
         const d = new Date(hoy.getFullYear(), hoy.getMonth(), hoy.getDate() + i);
         const horas = horasDe(d, largoCita(), p);
@@ -373,7 +373,7 @@
     // La primera hora libre (para «Próxima cita libre» en la portada)
     function proximaLibre(idPersona) {
       if (!reservas) return null;
-      const hoy = new Date(), p = EQUIPO.find((x) => x.id === idPersona);
+      const hoy = desdeClave(EU.hoyISO()), p = EQUIPO.find((x) => x.id === idPersona);
       for (let i = 0; i < cuantosDias(); i++) {
         const d = new Date(hoy.getFullYear(), hoy.getMonth(), hoy.getDate() + i);
         const x = horasDe(d, intervalo(), p).find((y) => y.libre);
@@ -384,7 +384,7 @@
     function horasDelDia(fecha, idPersona) { return horasDe(fecha, intervalo(), EQUIPO.find((x) => x.id === idPersona)); }
     // «Hoy, 3:30 pm», «Mañana, 9:00 am» o «sáb 13 dic, 10:00 am», en el idioma de la página
     function cuandoTexto(fecha, m) {
-      const hoy = new Date(), man = new Date(hoy.getFullYear(), hoy.getMonth(), hoy.getDate() + 1);
+      const hoy = desdeClave(EU.hoyISO()), man = new Date(hoy.getFullYear(), hoy.getMonth(), hoy.getDate() + 1);
       const rel = (n) => { try { const s = new Intl.RelativeTimeFormat(LOCALE, { numeric: "auto" }).format(n, "day"); return s.charAt(0).toUpperCase() + s.slice(1); } catch (_) { return n ? "Mañana" : "Hoy"; } };
       const dia = claveDia(fecha) === claveDia(hoy) ? rel(0) : claveDia(fecha) === claveDia(man) ? rel(1)
         : fmt({ weekday: "short", day: "numeric", month: "short" }).format(fecha).replace(/\./g, "");
@@ -771,8 +771,7 @@
     // la cita) y al final se avisa por WhatsApp
     async function apartar() {
       if (faltaAlgo()) return;
-      const f = desdeClave(cita.dia);
-      const ini = new Date(f.getFullYear(), f.getMonth(), f.getDate(), Math.floor(cita.hora / 60), cita.hora % 60);
+      const ini = new Date(EU.instante(cita.dia, cita.hora));
       const fin = new Date(ini.getTime() + largoCita() * 60000);
       const p = EQUIPO.find((x) => x.id === cita.persona);
       const boton = refs.apartar, txt = boton.lastChild;

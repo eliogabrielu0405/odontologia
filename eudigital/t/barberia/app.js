@@ -321,7 +321,7 @@ EU.alListo(function (sitio) {
     if (barbero && !diasDe(barbero).includes(String(fecha.getDay()))) return [];
     const v = horarioDe(fecha.getDay());
     if (!v) return [];
-    if (claveDia(fecha) === claveDia(new Date()) && c.hoy && c.hoy.cerrado) return [];
+    if (claveDia(fecha) === EU.hoyISO() && c.hoy && c.hoy.cerrado) return [];
     const a = aMin(v[0]);
     let z = aMin(v[1]);
     if (a == null || z == null) return [];
@@ -334,7 +334,7 @@ EU.alListo(function (sitio) {
     const out = [];
     for (let m = a; m + largo <= z; m += paso) {
       if (conDescanso && m < dh && m + largo > dd) continue;
-      const t = new Date(fecha.getFullYear(), fecha.getMonth(), fecha.getDate(), Math.floor(m / 60), m % 60).getTime();
+      const t = EU.instante(claveDia(fecha), m); // la hora del negocio, no la del teléfono
       if (t < limite) continue;
       out.push({ m, libre: !EU.agenda || EU.agenda.libre(t, t + largo * 60000, barbero ? barbero.id : "", CUPO) });
     }
@@ -344,7 +344,7 @@ EU.alListo(function (sitio) {
   const largoCita = () => Math.max(Math.max(10, Math.min(120, Number(CITA.intervalo) || 30)), totalDur() || 0);
   function diasDisponibles() {
     const n = Math.max(3, Math.min(60, Math.round(Number(CITA.dias) || 14)));
-    const hoy = new Date(), b = BARBEROS.find((x) => x.id === cita.barbero);
+    const hoy = desdeClave(EU.hoyISO()), b = BARBEROS.find((x) => x.id === cita.barbero); // hoy donde está el negocio
     return Array.from({ length: n }, (_, i) => {
       const d = new Date(hoy.getFullYear(), hoy.getMonth(), hoy.getDate() + i);
       const horas = horasDe(d, totalDur(), b);
@@ -506,8 +506,7 @@ EU.alListo(function (sitio) {
   // Con agenda: primero se aparta la hora en la base de datos, después se avisa por WhatsApp
   async function apartar() {
     if (faltaAlgo()) return;
-    const f = desdeClave(cita.dia);
-    const ini = new Date(f.getFullYear(), f.getMonth(), f.getDate(), Math.floor(cita.hora / 60), cita.hora % 60);
+    const ini = new Date(EU.instante(cita.dia, cita.hora));
     const fin = new Date(ini.getTime() + largoCita() * 60000);
     const b = BARBEROS.find((x) => x.id === cita.barbero);
     const boton = refs.apartar;
