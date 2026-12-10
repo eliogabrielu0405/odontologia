@@ -418,6 +418,7 @@ dialog.modal::backdrop { background: rgba(25, 32, 43, .5); }
 .eu-idioma-sel select { border: 0; background: transparent; color: inherit; font: inherit; min-height: 38px; cursor: pointer; }
 .eu-idioma-sel:focus-within { outline: 3px solid var(--carbon); outline-offset: 2px; }
 .eu-idioma-sel select:focus { outline: none; }
+.eu-idioma-cod { display: none; font-weight: 800; letter-spacing: .02em; }
 .campo > .eu-idioma-sel { align-self: flex-start; }
 /* Stock */
 .stock-lista { display: flex; flex-direction: column; }

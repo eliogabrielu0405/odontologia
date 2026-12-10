@@ -21,7 +21,16 @@ html { scroll-behavior: smooth; }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
 .ld { max-width: 1120px; margin: 0 auto; padding: 0 16px; }
 .ld-cab { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 0; }
-.ld-cab nav { display: flex; align-items: center; gap: 4px; }
+.ld-cab .marca-eu { flex: none; }
+/* Si no cabe todo al lado del logo, el botón baja a una segunda línea en vez de salirse de la pantalla */
+.ld-cab nav { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 6px 4px; }
+/* En el teléfono el idioma queda en 🌐 + código; al tocarlo sale la lista del teléfono (el select va encima, invisible) */
+@media (max-width: 479px) {
+  .ld-cab .eu-idioma-sel { position: relative; gap: 4px; padding: 0 9px 0 8px; }
+  .ld-cab .eu-idioma-sel select { position: absolute; inset: 0; width: 100%; min-height: 0; opacity: 0; }
+  .ld-cab .eu-idioma-cod { display: inline; }
+  .ld-cab .eu-idioma-sel::after { content: ""; width: 5px; height: 5px; margin: -3px 0 0 1px; border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(45deg); }
+}
 .ld-cab nav a:not(.btn) { display: none; padding: 8px 10px; border-radius: 8px; color: var(--tinta); font-weight: 700; text-decoration: none; }
 .ld-cab nav a:not(.btn):hover { background: var(--papel); }
 @media (min-width: 820px) { .ld-cab nav a:not(.btn) { display: inline-block; } }

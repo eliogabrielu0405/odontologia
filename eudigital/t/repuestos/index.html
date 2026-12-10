@@ -161,9 +161,9 @@ svg.dib{display:block;overflow:visible}
 .bloque{padding-top:28px;scroll-margin-top:68px}
 .bloque-h{display:flex;align-items:center;gap:10px;padding-bottom:8px;border-bottom:3px solid var(--tinta)}
 .bloque-h svg{width:46px;height:46px;flex:none}
-.bloque-h h2{margin:0;font:900 34px/1 var(--f-titulos);letter-spacing:-.005em}
+.bloque-h h2{margin:0;font:900 34px/1 var(--f-titulos);letter-spacing:-.005em;overflow-wrap:break-word}
 .bloque-h p{margin:2px 0 0;font:600 15px/1.3 var(--f-tabla);color:var(--gris)}
-.bloque-h .cuantos{margin-left:auto;align-self:flex-end;font:700 15px/1.2 var(--f-tabla);color:var(--gris);white-space:nowrap}
+.bloque-h .cuantos{flex:none;margin-left:auto;align-self:flex-end;font:700 15px/1.2 var(--f-tabla);color:var(--gris);white-space:nowrap}
 .cab-tabla{display:none}
 .filas{margin:0;padding:0;list-style:none}
 .fila{display:grid;grid-template-columns:62px minmax(0,1fr) auto;grid-template-areas:"dib nom pre" "dib nom acc";gap:4px 12px;padding:12px 8px;border-bottom:1px solid var(--regla);align-items:start}
@@ -172,7 +172,7 @@ svg.dib{display:block;overflow:visible}
 .f-dib svg{width:52px;height:52px}
 .f-dib img{width:100%;height:100%;object-fit:cover}
 .f-nom{grid-area:nom;display:flex;flex-direction:column;gap:3px}
-.f-nom h3{margin:0;font:700 17px/1.2 var(--f-tabla)}
+.f-nom h3{margin:0;font:700 17px/1.2 var(--f-tabla);overflow-wrap:break-word}
 .f-nom .desc{margin:0;font-size:14px;line-height:1.35;color:var(--gris)}
 .cod{font:700 14px/1.2 var(--f-tabla);font-variant-numeric:tabular-nums;color:var(--gris)}
 .cod b{color:var(--tinta);font-weight:800}

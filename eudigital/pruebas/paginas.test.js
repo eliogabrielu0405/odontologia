@@ -1,5 +1,5 @@
 /* Páginas públicas y admin: tasa del BCV, «Hecho con Tiendo», entrada por el subdominio (la portada),
-   registro de fallas, portada en dos idiomas, registro con campaña e invitación, y la sección Fallas. */
+   registro de fallas, portada en dos idiomas y en un teléfono pequeño, registro con campaña e invitación, y la sección Fallas. */
 "use strict";
 const { contexto, supabase, errores, sesionAdmin, afirmar, igual, sinErrores } = require("./lib/comun");
 
@@ -89,6 +89,30 @@ module.exports = [
         afirmar((await p.locator("[data-wa-texto]").getAttribute("href")).includes("armen"), "«Te la armamos» con mensaje");
         afirmar(/≈ Bs/.test(await p.locator("#boletos").innerText()), "precios de los planes en bolívares");
         sinErrores(errs, "la portada " + idioma);
+        await ctx.close();
+      }
+    },
+  },
+  {
+    nombre: "Portada en un teléfono de 360 px: nada se sale de lado en los 4 idiomas y el idioma se cambia tocando 🌐",
+    async fn(base) {
+      for (const [idioma, lang] of [["es-VE", ""], ["en-US", "en"], ["pt-BR", "pt"], ["it-IT", "it"]]) {
+        const ctx = await contexto({ idioma, extra: { viewport: { width: 360, height: 740 }, screen: { width: 360, height: 800 } } });
+        await supabase(ctx, () => ({ body: null }));
+        const p = await ctx.newPage(), errs = errores(p);
+        await p.goto(base + "/" + (lang ? "?lang=" + lang : ""), { waitUntil: "networkidle" }); await p.waitForTimeout(500);
+        const [ancho, pantalla] = await p.evaluate(() => [document.documentElement.scrollWidth, document.documentElement.clientWidth]);
+        afirmar(ancho <= pantalla + 1, "la portada en «" + (lang || "es") + "» se sale de lado: mide " + ancho + " px");
+        igual(await p.locator(".ld-cab .eu-idioma-cod").innerText(), (lang || "es").toUpperCase(), "código del idioma en el selector compacto");
+        sinErrores(errs, "la portada a 360 px en " + idioma);
+        if (!lang) {
+          // El select va invisible encima del 🌐: al tocarlo sale la lista del teléfono
+          const tocado = await p.evaluate(() => { const r = document.querySelector(".ld-cab .eu-idioma-sel").getBoundingClientRect(); const e = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return e && e.tagName; });
+          igual(tocado, "SELECT", "al tocar el 🌐 se toca la lista de idiomas");
+          await Promise.all([p.waitForURL(/lang=en/), p.locator(".ld-cab select").selectOption("en")]);
+          await p.waitForLoadState("networkidle");
+          igual(await p.locator("h1").innerText(), "Your business online, with orders and appointments straight to your WhatsApp", "cambió a inglés");
+        }
         await ctx.close();
       }
     },

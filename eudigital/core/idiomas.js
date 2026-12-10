@@ -598,11 +598,14 @@
     caja.setAttribute("data-no-traducir", "");
     const globo = document.createElement("span");
     globo.textContent = "🌐"; globo.setAttribute("aria-hidden", "true");
+    // Código corto (ES, EN…) que solo se ve donde el selector va compacto, como la portada en el teléfono
+    const cod = document.createElement("span");
+    cod.className = "eu-idioma-cod"; cod.textContent = id.toUpperCase(); cod.setAttribute("aria-hidden", "true");
     const sel = document.createElement("select");
     sel.setAttribute("aria-label", "Idioma · Language · Idioma · Lingua");
     LISTA.forEach((l) => { const o = document.createElement("option"); o.value = l.id; o.lang = l.id; o.textContent = l.nombre; if (l.id === id) o.selected = true; sel.append(o); });
     sel.addEventListener("change", () => (alCambiar ? alCambiar(sel.value) : EU.idiomaCambiar(sel.value)));
-    caja.append(globo, sel);
+    caja.append(globo, cod, sel);
     return caja;
   };
 
