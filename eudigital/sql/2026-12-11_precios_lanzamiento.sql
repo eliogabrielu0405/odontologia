@@ -11,3 +11,9 @@ update public.eu_ajustes
          '{precios,basico,anual}', '132'), '{precios,premium,anual}', '220'), '{precios,extra,anual}', '165'),
        actualizado = now()
  where id = 'eu';
+
+-- La página extra: $10 al mes y $110 el año.
+update public.eu_ajustes
+   set datos = jsonb_set(jsonb_set(datos, '{precios,extra,mensual}', '10'), '{precios,extra,anual}', '110'),
+       actualizado = now()
+ where id = 'eu';
