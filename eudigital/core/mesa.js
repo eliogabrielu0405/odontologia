@@ -45,6 +45,7 @@
   };
 
   EU.mesa = function (sec, op) {
+    const tr = (x) => (EU.t ? EU.t(x) : x); // los textos de fábrica en el idioma de quien visita
     const platos = (op.platos || []).filter((p) => p && p.foto).slice(0, 8);
     const N = platos.length;
     if (!N) { sec.hidden = true; return { irA() {}, refrescar() {} }; }
@@ -63,9 +64,9 @@
           <img class="mesa-comida" alt="${esc(p.nombre)}" decoding="async" ${i ? 'loading="lazy"' : 'fetchpriority="high"'} src="${esc(p.foto)}" draggable="false">
           ${(p.ing || []).filter((id) => HAY.has(id)).slice(0, 4).map((id, k) => { const s = SITIOS[k]; return `<span class="mesa-ing" data-k="${s.k}" style="--x:${s.x}%;--y:${s.y}%;--t:${s.t}%;--dur:${s.dur}s;--retraso:-${k * 1.7}s"><img src="${ING + id}.webp" alt="" decoding="async" loading="lazy" draggable="false"></span>`; }).join("")}
         </figure>`).join("")}</div>
-        ${N > 1 ? `<div class="mesa-puntos" role="group" aria-label="${esc(op.titulo || "Platos")}">${platos.map((p, i) => `<button type="button" data-ir="${i}" aria-label="${esc(p.nombre)}"></button>`).join("")}</div>` : ""}
+        ${N > 1 ? `<div class="mesa-puntos" role="group" aria-label="${esc(tr(op.titulo || "Platos"))}">${platos.map((p, i) => `<button type="button" data-ir="${i}" aria-label="${esc(p.nombre)}"></button>`).join("")}</div>` : ""}
         <div class="mesa-info" aria-live="polite">
-          <p class="mesa-cont"><span class="num">01</span><span class="mesa-barra"><i></i></span><span>${String(N).padStart(2, "0")}</span><span class="t">· ${esc(op.titulo || "Platos insignia")}</span></p>
+          <p class="mesa-cont"><span class="num">01</span><span class="mesa-barra"><i></i></span><span>${String(N).padStart(2, "0")}</span><span class="t">· ${esc(tr(op.titulo || "Platos insignia"))}</span></p>
           <div class="mesa-txt"></div>
         </div>
       </div>`;
@@ -97,7 +98,7 @@
         <p class="mesa-linea">${esc(p.linea || "")}</p>
         ${(p.detalles || []).length ? `<ul class="mesa-chips">${p.detalles.slice(0, 4).map((d) => `<li>${esc(d)}</li>`).join("")}</ul>` : ""}
         <div class="mesa-pie"><p class="mesa-precio"><b>${esc(pr.grande)}</b>${pr.chico ? `<small>${esc(pr.chico)}</small>` : ""}</p>
-        <button class="mesa-pedir" type="button" data-pedir="${esc(p.id)}"${p.disponible === false ? " disabled" : ""} data-eu-boton>${esc(p.disponible === false ? (op.textoAgotado || "Agotado") : (op.textoPedir || "Pedir plato"))}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg></button></div></div>`;
+        <button class="mesa-pedir" type="button" data-pedir="${esc(p.id)}"${p.disponible === false ? " disabled" : ""} data-eu-boton>${esc(tr(p.disponible === false ? (op.textoAgotado || "Agotado") : (op.textoPedir || "Pedir plato")))}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg></button></div></div>`;
       num.textContent = String(i + 1).padStart(2, "0");
       puntos.forEach((b, k) => b.setAttribute("aria-current", String(k === i)));
       figs.forEach((f, k) => f.setAttribute("aria-hidden", String(k !== i)));

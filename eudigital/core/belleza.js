@@ -888,12 +888,12 @@
       };
       const PAT = [
         [/^Reservar con (.+)$/, ["Book with $1", "Reservar com $1", "Prenota con $1"]],
-        [/^Con (.+)$/, ["With $1", "Com $1", "Con $1"]],
+        [/^Con ([A-ZÁÉÍÓÚÑ][\wáéíóúñü.'-]*(?: (?:(?:de|del|la|las|los|y) )*[A-ZÁÉÍÓÚÑ][\wáéíóúñü.'-]*)*)$/, ["With $1", "Com $1", "Con $1"]], // solo nombres («Con Andrés»), no las descripciones («Con pinza y gel»)
         [/^Foto (\d+)$/, ["Photo $1", "Foto $1", "Foto $1"]],
         [/^Ver foto (\d+)$/, ["View photo $1", "Ver foto $1", "Vedi foto $1"]],
         [/^Reservar · (desde )?(.+)$/, (m) => ["Book · ", "Reservar · ", "Prenota · "][EU.idiomaCol] + (m[1] ? ["from ", "a partir de ", "da "][EU.idiomaCol] : "") + m[2]],
         [/^(\d+) servicios?( · (?:\d+ h(?: \d+ min)?|\d+ min))?$/, (m) => m[1] + " " + (m[1] === "1" ? ["service", "serviço", "servizio"] : ["services", "serviços", "servizi"])[EU.idiomaCol] + (m[2] || "")],
-        [/^desde (.+)$/, ["from $1", "a partir de $1", "da $1"]],
+        [/^desde (\D{0,4}\d[\d.,]*(?: ?\D{1,4})?)$/, ["from $1", "a partir de $1", "da $1"]], // solo precios («desde $15»)
         [/^Total( desde)? · (\d+ h(?: \d+ min)?|\d+ min)$/, (m) => (m[1] ? ["Total from", "Total a partir de", "Totale da"] : ["Total", "Total", "Totale"])[EU.idiomaCol] + " · " + m[2]],
         [/^Ver todos los servicios \((\d+)\)$/, ["See all services ($1)", "Ver todos os serviços ($1)", "Vedi tutti i servizi ($1)"]],
         [/^Tasa del día: (.+)$/, ["Today's rate: $1", "Taxa do dia: $1", "Tasso del giorno: $1"]],

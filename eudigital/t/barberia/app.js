@@ -608,7 +608,7 @@ EU.alListo(function (sitio) {
     };
     const PAT = [
       [/^Reservar con (.+)$/, ["Book with $1", "Reservar com $1", "Prenota con $1"]],
-      [/^Con (.+)$/, ["With $1", "Com $1", "Con $1"]],
+      [/^Con ([A-ZÁÉÍÓÚÑ][\wáéíóúñü.'-]*(?: (?:(?:de|del|la|las|los|y) )*[A-ZÁÉÍÓÚÑ][\wáéíóúñü.'-]*)*)$/, ["With $1", "Com $1", "Con $1"]], // solo nombres («Con Andrés»), no las descripciones («Con pinza y gel»)
       [/^Foto (\d+)$/, ["Photo $1", "Foto $1", "Foto $1"]],
       [/^Ver foto (\d+)$/, ["View photo $1", "Ver foto $1", "Vedi foto $1"]],
       [/^Reservar · (desde )?(\$[\d.,]+|[\d.,]+ €)$/, (m) => ["Book · ", "Reservar · ", "Prenota · "][EU.idiomaCol] + (m[1] ? ["from ", "a partir de ", "da "][EU.idiomaCol] : "") + m[2]],

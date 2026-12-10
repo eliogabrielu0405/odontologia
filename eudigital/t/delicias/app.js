@@ -107,8 +107,13 @@ EU.alListo(function (sitio) {
   if (!tiposOfrecidos.length) tiposOfrecidos.push("llevar");
   const pagosPara = (tipo) => EU.pagos.disponibles(tipo);
   const nombrePago = (id) => ((c.pagos || []).find((m) => m && m.id === id) || {}).nombre || "";
-  const listaNombres = (lista) => lista.map((f) => f.nombre).join(", ").replace(/, ([^,]*)$/, " o $1");
-  const listaOpciones = (ops) => ops.join(", ").replace(/, ([^,]*)$/, " o $1");
+  // «Carne, pollo o mixto» en el idioma de quien visita («Beef, chicken, or mixed» en inglés)
+  const unirO = (xs) => {
+    try { return new Intl.ListFormat((EU.idiomaInfo && EU.idiomaInfo.locale) || "es-VE", { type: "disjunction" }).format(xs); }
+    catch (_) { return xs.join(", ").replace(/, ([^,]*)$/, " o $1"); }
+  };
+  const listaNombres = (lista) => unirO(lista.map((f) => f.nombre));
+  const listaOpciones = (ops) => unirO(ops);
 
   /* ───────── Estado: el carrito vive en esta pestaña; los datos del cliente, en su teléfono (EU.cliente) ───────── */
   const CLAVE = "eu:delicias:" + (sitio.slug || "demo");

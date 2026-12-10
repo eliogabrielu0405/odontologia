@@ -4,4 +4,4 @@ Disallow: /panel/
 Disallow: /admin/
 Disallow: /tools/
 
-Sitemap: https://tiendo.store/sitemap.xml
+Sitemap: https://www.tiendo.store/sitemap.xml

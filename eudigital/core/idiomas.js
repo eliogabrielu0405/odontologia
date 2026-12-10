@@ -47,6 +47,11 @@
     "Agregar arepa": ["Add arepa", "Adicionar arepa", "Aggiungi arepa"],
     "Agregado al pedido": ["Added to your order", "Adicionado ao pedido", "Aggiunto all'ordine"],
     "Agotado por hoy": ["Sold out today", "Esgotado hoje", "Esaurito per oggi"],
+    "Se acabó por hoy": ["Sold out for today", "Esgotado por hoje", "Esaurito per oggi"],
+    // La mesa de platos insignia (core/mesa.js)
+    "Platos insignia": ["Signature dishes", "Pratos da casa", "Piatti forti"], "Platos": ["Dishes", "Pratos", "Piatti"],
+    "Pedir plato": ["Order dish", "Pedir prato", "Ordina piatto"], "Agotado hoy": ["Sold out today", "Esgotado hoje", "Esaurito oggi"],
+    "Por confirmar": ["To be confirmed", "A confirmar", "Da confermare"],
     "Agotada": ["Sold out", "Esgotada", "Esaurita"],
     "Hecho con": ["Made with", "Feito com", "Fatto con"],
     "Crea la página de tu negocio gratis": ["Create your business page for free", "Crie a página do seu negócio grátis", "Crea gratis la pagina della tua attività"],
@@ -351,6 +356,10 @@
     "Frente": ["Front", "Frente", "Davanti"],
     "Lado": ["Side", "Lado", "Lato"],
     "Espalda": ["Back", "Costas", "Dietro"],
+    "Vista de frente": ["Front view", "Vista frontal", "Vista frontale"],
+    "Vista del lado derecho": ["Right side view", "Vista do lado direito", "Vista dal lato destro"],
+    "Vista de espalda": ["Back view", "Vista de costas", "Vista posteriore"],
+    "Vista del lado izquierdo": ["Left side view", "Vista do lado esquerdo", "Vista dal lato sinistro"],
     "Girar la prenda": ["Turn the item", "Girar a peça", "Gira il capo"],
     "Prenda en 360 grados": ["Item in 360 degrees", "Peça em 360 graus", "Capo a 360 gradi"],
     "Volver al catálogo": ["Back to catalog", "Voltar ao catálogo", "Torna al catalogo"],
@@ -430,8 +439,16 @@
     [/^(\d{1,2}(?::\d\d)? ?[ap]m) a (\d{1,2}(?::\d\d)? ?[ap]m)$/, ["$1 – $2", "$1 – $2", "$1 – $2"]],
     [/^(.+)\. Ver horario, dirección, redes y formas de pago$/, ["$1. See hours, address, social media and payment methods", "$1. Ver horário, endereço, redes e formas de pagamento", "$1. Vedi orari, indirizzo, social e metodi di pagamento"]],
     [/^Ver pedido, (\d+) productos?$/, ["View order, $1 items", "Ver pedido, $1 produtos", "Vedi ordine, $1 prodotti"]],
+    // Botones de la arepera: «Agregar Queso de año, $2.00. Llevas 2» y «Queso de año, agotado».
+    [/^Agregar (.+)\. Llevas (\d+)$/, ["Add $1. You have $2", "Adicionar $1. Você tem $2", "Aggiungi $1. Ne hai $2"]],
+    [/^(.+), agotad([oa])$/, (m) => m[1] + [", sold out", ", esgotad" + m[2], ", esaurit" + m[2]][COL[id]]],
+    // Antes de los generales de «Agregar…» y «Quitar…», que dejarían «Remove uno de Arepa»
+    [/^Agregar otr[oa] (.+)$/, ["Add another $1", "Adicionar mais um $1", "Aggiungi un altro $1"]],
+    [/^Quitar uno de (.+)$/, ["Remove one $1", "Remover um $1", "Togli un $1"]],
+    [/^Quitar (.+) del pedido$/, ["Remove $1 from the order", "Remover $1 do pedido", "Togli $1 dall'ordine"]],
     [/^Agregar (.+)$/, ["Add $1", "Adicionar $1", "Aggiungi $1"]],
     [/^Eliminar (.+)$/, ["Remove $1", "Remover $1", "Elimina $1"]],
+    [/^Quitar foto (\d+)$/, ["Remove photo $1", "Remover foto $1", "Togli la foto $1"]],
     [/^Quitar (.+?) (\d+)$/, ["Remove $1 $2", "Remover $1 $2", "Rimuovi $1 $2"]],
     [/^Quitar (.+)$/, ["Remove $1", "Remover $1", "Rimuovi $1"]],
     [/^Sumar (.+)$/, ["Add $1", "Adicionar $1", "Aggiungi $1"]],
@@ -459,6 +476,12 @@
     [/^(.+), talla (.+), agregado al carrito$/, ["$1, size $2, added to cart", "$1, tamanho $2, adicionado ao carrinho", "$1, taglia $2, aggiunto al carrello"]],
     [/^Abrir carrito, (\d+) prendas?$/, ["Open cart, $1 items", "Abrir carrinho, $1 peças", "Apri carrello, $1 capi"]],
     [/^Cantidad de (.+)$/, ["Quantity of $1", "Quantidade de $1", "Quantità di $1"]],
+    // Prenda girando en 360 (boutique): «Vestido Coqueta, negro con lunares, vista de frente».
+    [/^(.+), vista (de frente|del lado derecho|de espalda|del lado izquierdo)$/, (m) => {
+      const v = { "de frente": 0, "del lado derecho": 1, "de espalda": 2, "del lado izquierdo": 3 }[m[2]];
+      const vistas = [["front view", "right side view", "back view", "left side view"], ["vista frontal", "vista do lado direito", "vista de costas", "vista do lado esquerdo"], ["vista frontale", "vista dal lato destro", "vista posteriore", "vista dal lato sinistro"]][COL[id]];
+      return m[1] + ", " + vistas[v];
+    }],
     [/^Quitamos del carrito (\d+) prendas que se agotaron\.$/, ["We removed $1 items that sold out from your cart.", "Removemos do carrinho $1 peças que esgotaram.", "Abbiamo tolto dal carrello $1 capi esauriti."]],
     [/^Retiras en (.+)\. Te avisamos por WhatsApp cuando esté lista\.$/, ["Pick it up at $1. We'll let you know on WhatsApp when it's ready.", "Retire em $1. Avisamos pelo WhatsApp quando estiver pronto.", "Ritiri in $1. Ti avvisiamo su WhatsApp quando è pronto."]],
     [/^Así se vería la página de (.+)\.$/, ["This is how $1's page would look.", "Assim ficaria a página de $1.", "Ecco come sarebbe la pagina di $1."]],
@@ -492,6 +515,23 @@
     // Países: la moneda y el teléfono de ejemplo del país del negocio
     [/^Precios en ([^.·]+)(\.?)$/, ["Prices in $1$2", "Preços em $1$2", "Prezzi in $1$2"]],
     [/^Escribe tu teléfono completo, por ejemplo ([\d ]+)\.$/, ["Enter your full phone number, e.g. $1.", "Escreva seu telefone completo, por exemplo $1.", "Scrivi il tuo numero completo, ad esempio $1."]],
+    // La tasa del día (core/sitio.js, la boutique)
+    [/^Tasa del día: Bs (.+) por dólar$/, ["Today's rate: Bs $1 per dollar", "Taxa do dia: Bs $1 por dólar", "Tasso del giorno: Bs $1 per dollaro"]],
+    [/^Tasa BCV(?: del (\d{1,2}) de ([a-z]+))?: (.+) Bs\. por dólar\.$/, (m) => {
+      const mes = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"].indexOf(m[2]);
+      const fecha = m[1] && mes >= 0 ? new Intl.DateTimeFormat(EU.idiomaInfo.locale, { day: "numeric", month: "long" }).format(new Date(2026, mes, Number(m[1]))) : "";
+      return (fecha ? ["BCV rate for ", "Taxa BCV de ", "Tasso BCV del "][COL[id]] + fecha : ["BCV rate", "Taxa BCV", "Tasso BCV"][COL[id]]) + ": Bs " + m[3] + [" per dollar.", " por dólar.", " per dollaro."][COL[id]];
+    }],
+    // «Lunes a sábado, de 9 am a 6 pm.» (el horario de la boutique)
+    [/^(Lunes|Martes|Miércoles|Jueves|Viernes|Sábado|Domingo)(?: a (lunes|martes|miércoles|jueves|viernes|sábado|domingo))?, de (\d{1,2}(?::\d{2})? [ap]m) a (\d{1,2}(?::\d{2})? [ap]m)(\.?)$/, (m) => {
+      const dia = (x) => D[x] ? D[x][COL[id]] : x;
+      const [, d1, d2, h1, h2, punto] = m;
+      if (id === "it") return (d2 ? "Da " + dia(d1).toLowerCase() + " a " + dia(d2) : dia(d1)) + ", dalle " + h1 + " alle " + h2 + punto;
+      if (id === "pt") return dia(d1) + (d2 ? " a " + dia(d2) : "") + ", das " + h1 + " às " + h2 + punto;
+      return dia(d1) + (d2 ? " to " + dia(d2) : "") + ", " + h1 + " to " + h2 + punto;
+    }],
+    // Bebidas de dos tamaños (la pizzería): «En 1 L y 2 L.»
+    [/^En (\d[\d.,]* ?(?:L|ml|cl|oz)) y (\d[\d.,]* ?(?:L|ml|cl|oz))\.$/, ["In $1 and $2.", "Em $1 e $2.", "In $1 e $2."]],
     [/^Ej: (.+)$/, ["E.g. $1", "Ex.: $1", "Es.: $1"]],
   ];
 
@@ -584,23 +624,30 @@
 
   /* ---------- Traducir la página (y lo que aparezca después) ---------- */
   if (id === "es") return;
-  const ATR = ["placeholder", "aria-label", "title", "alt"];
+  const ATR = ["placeholder", "aria-label", "aria-valuetext", "title", "alt"];
   const SALTAR = new Set(["SCRIPT", "STYLE", "TEXTAREA", "CODE", "NOSCRIPT"]);
-  const puesto = new WeakMap(); // lo que ya pusimos, para no traducir dos veces
+  /* Lo que ya pusimos y el español de donde salió. Si el texto sigue siendo lo que pusimos, se vuelve a
+     traducir desde el español: así, cuando una plantilla suma sus textos (EU.idiomaAgregar) después de la
+     primera pasada, gana su traducción y no la general que entró antes («Ej: 2 plátanos…» no se queda en
+     «E.g. 2 plátanos…»). Si la página cambió el texto, se traduce el nuevo. */
+  const puesto = new WeakMap(); // nodo de texto → { de, a }
+  const puestoAtr = new WeakMap(); // elemento → { atributo: { de, a } }
   function texto(n) {
     const p = n.parentNode;
     if (!p || SALTAR.has(p.nodeName) || (p.closest && p.closest("[data-no-traducir]"))) return;
-    const v = n.nodeValue;
-    if (puesto.get(n) === v) return;
-    const r = t(v);
-    if (r !== v) { puesto.set(n, r); n.nodeValue = r; }
+    const v = n.nodeValue, antes = puesto.get(n);
+    const de = antes && antes.a === v ? antes.de : v;
+    const r = t(de);
+    if (r !== v) { puesto.set(n, { de, a: r }); n.nodeValue = r; }
   }
   function atributos(el) {
     if (el.closest && el.closest("[data-no-traducir]")) return;
     ATR.forEach((a) => {
       if (!el.hasAttribute || !el.hasAttribute(a)) return;
-      const v = el.getAttribute(a), r = t(v);
-      if (r !== v) el.setAttribute(a, r);
+      const v = el.getAttribute(a), m = puestoAtr.get(el) || {}, antes = m[a];
+      const de = antes && antes.a === v ? antes.de : v;
+      const r = t(de);
+      if (r !== v) { m[a] = { de, a: r }; puestoAtr.set(el, m); el.setAttribute(a, r); }
     });
   }
   function aplicar(raiz) {
@@ -612,8 +659,21 @@
     let n;
     while ((n = w.nextNode())) { if (n.nodeType === 3) texto(n); else atributos(n); }
   }
-  EU.traducirPagina = aplicar;
+  /* El título de la pestaña: el panel y el registro lo cambian después de cargar, así que se vigila y se
+     vuelve a traducir (desde su español, como los textos de la página). */
+  let tituloPuesto = null; // { de, a }
+  function titulo() {
+    const v = document.title;
+    if (!v) return;
+    const de = tituloPuesto && tituloPuesto.a === v ? tituloPuesto.de : v;
+    const r = t(de);
+    if (r !== v) { tituloPuesto = { de, a: r }; document.title = r; }
+  }
+  EU.traducirPagina = (raiz) => { aplicar(raiz); if (raiz === document.body) titulo(); };
   aplicar(document.body);
+  titulo();
+  const etiquetaTitulo = document.querySelector("title");
+  if (etiquetaTitulo) new MutationObserver(titulo).observe(etiquetaTitulo, { childList: true, characterData: true, subtree: true });
   new MutationObserver((ms) => {
     ms.forEach((m) => {
       if (m.type === "childList") m.addedNodes.forEach(aplicar);

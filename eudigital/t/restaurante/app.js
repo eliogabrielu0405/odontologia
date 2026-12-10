@@ -10,6 +10,8 @@ EU.alListo(function (sitio) {
   const c = sitio.c;
   const $ = (id) => document.getElementById(id);
   const esc = EU.esc, usd = EU.usd;
+  const tr = (x) => (EU.t ? EU.t(x) : x); // los textos de fábrica en el idioma de quien visita
+  textosPropios(); // antes de pintar: los títulos se parten en dos (la última palabra en cursiva) y ya no se podrían traducir
   const LINEA = "----------------------------------------";
   const NOTA_MAX = 200;
   const guarda = (tipo) => ({
@@ -154,7 +156,7 @@ EU.alListo(function (sitio) {
   function renderEspeciales() {
     $("especiales").hidden = !ESPS.length;
     if (!ESPS.length) return;
-    $("esp-t").innerHTML = titulo(E.titulo || "Especiales de la casa");
+    $("esp-t").innerHTML = titulo(tr(E.titulo || "Especiales de la casa"));
     $("espTxt").textContent = E.texto || "";
     $("espTxt").hidden = !E.texto;
     $("espPista").innerHTML = ESPS.map((p, i) => {
@@ -179,7 +181,7 @@ EU.alListo(function (sitio) {
   /* ---------- Carta: filtros, buscador y lista ---------- */
   const CK = c.carta || {};
   $("cartaKicker").textContent = CK.kicker || "Nuestra carta";
-  $("carta-t").innerHTML = titulo(CK.titulo || "Nuestra carta");
+  $("carta-t").innerHTML = titulo(tr(CK.titulo || "Nuestra carta"));
   $("cartaTxt").textContent = CK.texto || "";
   $("cartaTxt").hidden = !CK.texto;
   const nombreCat = (id) => ((CATS.find((k) => k.id === id) || {}).nombre || "");
@@ -418,4 +420,42 @@ EU.alListo(function (sitio) {
   let tasaVista = EU.tasa();
   const vigilar = setInterval(() => { if (EU.tasa() !== tasaVista) { tasaVista = EU.tasa(); repintarPrecios(); } }, 1500);
   setTimeout(() => clearInterval(vigilar), 15000);
+
+  /* ---------- Textos de esta plantilla en inglés, portugués e italiano (core/idiomas.js) ---------- */
+  function textosPropios() {
+    if (!EU.idiomaAgregar || EU.idiomaCol == null) return;
+    const D = {
+      "Ir al inicio": ["Go to top", "Ir ao início", "Torna all'inizio"], "Cambiar moneda de los precios": ["Change the price currency", "Mudar a moeda dos preços", "Cambia la valuta dei prezzi"],
+      "Sonido": ["Sound", "Som", "Suono"], "Apagar sonido": ["Turn sound off", "Desligar o som", "Disattiva il suono"], "Prender sonido": ["Turn sound on", "Ligar o som", "Attiva il suono"],
+      "Ver la carta": ["See the menu", "Ver o cardápio", "Vedi il menù"], "Especiales de la casa": ["House specials", "Especiais da casa", "Specialità della casa"],
+      "Anterior": ["Previous", "Anterior", "Precedente"], "Siguiente": ["Next", "Próximo", "Successivo"],
+      "Nuestra carta": ["Our menu", "Nosso cardápio", "Il nostro menù"], "Busca un plato o ingrediente": ["Search for a dish or ingredient", "Busque um prato ou ingrediente", "Cerca un piatto o un ingrediente"],
+      "Buscar en la carta": ["Search the menu", "Buscar no cardápio", "Cerca nel menù"], "Borrar búsqueda": ["Clear search", "Limpar busca", "Cancella la ricerca"],
+      "Categorías de la carta": ["Menu categories", "Categorias do cardápio", "Categorie del menù"], "★ Destacados": ["★ Featured", "★ Destaques", "★ In evidenza"],
+      "Pronto": ["Soon", "Em breve", "Presto"], "Pronto publicaremos la carta.": ["We'll publish our menu soon.", "Em breve publicaremos o cardápio.", "Presto pubblicheremo il menù."],
+      "Visítanos": ["Visit us", "Visite-nos", "Vieni a trovarci"],
+      // «Te guardamos <em>la mesa.</em>» y «Tu <em>pedido</em>»: cada pedazo por separado
+      "Te guardamos": ["We'll save you", "Guardamos", "Ti teniamo"], "la mesa.": ["a table.", "sua mesa.", "il tavolo."],
+      "Tu": ["Your", "Seu", "Il tuo"], "pedido": ["order", "pedido", "ordine"],
+      "Cómo lo quieres": ["How you want it", "Como você quer", "Come lo vuoi"], "Total": ["Total", "Total", "Totale"],
+      "Ej: término medio, sin cebolla, salsas aparte": ["E.g. medium, no onion, sauces on the side", "Ex.: ao ponto, sem cebola, molhos à parte", "Es.: media cottura, senza cipolla, salse a parte"],
+      "Tu mesa está vacía. Elige algo de la carta.": ["Your table is empty. Pick something from the menu.", "Sua mesa está vazia. Escolha algo do cardápio.", "Il tuo tavolo è vuoto. Scegli qualcosa dal menù."],
+      "Precios en bolívares. Tocar para verlos en dólares": ["Prices in bolívares. Tap to see them in dollars", "Preços em bolívares. Toque para vê-los em dólares", "Prezzi in bolívares. Tocca per vederli in dollari"],
+      "Precios en dólares. Tocar para verlos en bolívares": ["Prices in dollars. Tap to see them in bolívares", "Preços em dólares. Toque para vê-los em bolívares", "Prezzi in dollari. Tocca per vederli in bolívares"],
+      // Lo que trae la plantilla de fábrica (si el dueño lo cambia, sale como lo escribió)
+      "Hechos para compartir.": ["Made for sharing.", "Feitos para compartilhar.", "Fatti per condividere."],
+      "Combos y promociones de la semana, para la mesa o para la casa. Con un toque se suman a tu pedido.": ["This week's combos and deals, for the table or for home. One tap adds them to your order.", "Combos e promoções da semana, para a mesa ou para casa. Com um toque entram no seu pedido.", "Combo e promozioni della settimana, al tavolo o a casa. Con un tocco si aggiungono al tuo ordine."],
+      "Pide lo que se te antoje.": ["Order whatever you crave.", "Peça o que der vontade.", "Ordina quello che ti va."],
+      "De la brasa a la mesa: hamburguesas, pizzas de horno de piedra, arroces y pastas. Busca por plato o por ingrediente.": ["From the grill to your table: burgers, stone-oven pizzas, rice dishes and pasta. Search by dish or by ingredient.", "Da brasa para a mesa: hambúrgueres, pizzas de forno a lenha, arrozes e massas. Busque por prato ou por ingrediente.", "Dalla brace alla tavola: hamburger, pizze al forno a pietra, risi e paste. Cerca per piatto o per ingrediente."],
+      "Para compartir": ["For sharing", "Para compartilhar", "Da condividere"], "Solo martes": ["Tuesdays only", "Só às terças", "Solo il martedì"], "Mediodía": ["Lunchtime", "Meio-dia", "Mezzogiorno"],
+    };
+    const PAT = [
+      [/^(\d+) platos? con «(.+)»$/, (m) => m[1] + " " + (m[1] === "1" ? ["dish", "prato", "piatto"] : ["dishes", "pratos", "piatti"])[EU.idiomaCol] + [" matching «", " com «", " con «"][EU.idiomaCol] + m[2] + "»"],
+      [/^No encontramos «(.+)»\. Prueba con otro plato o ingrediente\.$/, ["We couldn't find «$1». Try another dish or ingredient.", "Não encontramos «$1». Tente outro prato ou ingrediente.", "Non abbiamo trovato «$1». Prova con un altro piatto o ingrediente."]],
+      [/^Ver pedido, (\d+) platos?$/, (m) => ["View order, ", "Ver pedido, ", "Vedi ordine, "][EU.idiomaCol] + m[1] + " " + (m[1] === "1" ? ["dish", "prato", "piatto"] : ["dishes", "pratos", "piatti"])[EU.idiomaCol]],
+      [/^(.+): agotado$/, ["$1: sold out", "$1: esgotado", "$1: esaurito"]],
+      [/^(.+) en tu pedido$/, ["$1 added to your order", "$1 no seu pedido", "$1 nel tuo ordine"]],
+    ];
+    EU.idiomaAgregar(D, PAT);
+  }
 });

@@ -1071,7 +1071,7 @@ function crearProbador(raiz, { alTocar = null } = {}) {
         const cerca = Math.abs(px - centro) < 34;
         x.font = `${cerca ? 600 : 400} 13px Jost, Futura, sans-serif`;
         x.fillStyle = cerca ? '#000' : '#6E5964';
-        x.fillText(ETIQUETAS[m], px, largo + 17);
+        x.fillText(window.EU && window.EU.t ? window.EU.t(ETIQUETAS[m]) : ETIQUETAS[m], px, largo + 17); // la cinta se dibuja: no la toca el traductor de la página
       }
     }
   }

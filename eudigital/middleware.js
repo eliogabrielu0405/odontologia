@@ -193,7 +193,9 @@ async function mapaDelSitio(request) {
   const url = new URL(request.url);
   const origen = url.protocol + "//" + url.host;
   const C = await leerConfig(origen);
-  const base = "https://" + (C.dominioBase || url.host);
+  // Las páginas de Tiendo van siempre con www.tiendo.store: tiendo.store (sin www) redirige, y Google no
+  // indexa direcciones que redirigen.
+  const base = C.dominioBase ? "https://www." + C.dominioBase : origen;
   const urls = [base + "/", base + "/registro/", base + "/terminos/", base + "/privacidad/"]
     .concat(Object.keys(PLANTILLAS).map((p) => base + "/t/" + p + "/"));
   try {
