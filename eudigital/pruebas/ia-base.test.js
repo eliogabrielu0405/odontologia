@@ -95,7 +95,7 @@ module.exports = [
       igual(f.plan, "premium", "plan premium"); igual(f.texto.limite, 150, "cupo premium");
       const proximoMadrid = (await q("select (date_trunc('month', now() at time zone 'Europe/Madrid') + interval '1 month')::date::text as d"))[0].d;
       igual(f.renueva, proximoMadrid, "un negocio de España cuenta el mes con la hora de España");
-      igual((await saldo(U.bodeguero, "bodega")).texto.limite, 30, "cupo básico");
+      igual((await saldo(U.bodeguero, "bodega")).texto.limite, 60, "cupo básico");
 
       const r = await reservar(U.dueno, "taller-2");
       igual(r.limite, 30, "límite"); igual(r.restantes, 29, "restantes");
@@ -161,17 +161,17 @@ module.exports = [
     nombre: "IA (base): topes en dólares por cuenta y del mes para todas; modelo y precios desde los ajustes",
     async fn() {
       await limpiar();
-      await gasto("bodega", 0.31, "fallo");
+      await gasto("bodega", 1.01, "fallo");
       await falla(reservar(U.bodeguero, "bodega"), "Llegaste al límite de IA de tu plan este mes.");
-      await ajustes({ topeCuenta: { basico: 1 } });
+      await ajustes({ topeCuenta: { basico: 2 } });
       afirmar((await reservar(U.bodeguero, "bodega")).id, "con el tope subido desde el admin vuelve a funcionar");
-      await gasto("farma", 2.95);
-      afirmar((await reservar(U.farmaceuta, "farma")).id, "el Premium tiene más tope ($3)");
+      await gasto("farma", 2.45);
+      afirmar((await reservar(U.farmaceuta, "farma")).id, "el Premium tiene más tope ($2,50)");
       await gasto("farma", 0.05);
       await falla(reservar(U.farmaceuta, "farma"), "Llegaste al límite de IA de tu plan");
 
       await ajustes({ topeMes: 3 });
-      await falla(reservar(U.dueno, "taller"), "La IA está en pausa por ahora.");   // $3.31 entre todas las cuentas
+      await falla(reservar(U.dueno, "taller"), "La IA está en pausa por ahora.");   // $3.51 entre todas las cuentas
       await ajustes({ topeMes: 100 });
       const r = await reservar(U.dueno, "taller");
       igual(r.modelo, "gemini-3.5-flash-lite", "modelo por defecto");
