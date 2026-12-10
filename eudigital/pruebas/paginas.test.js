@@ -120,6 +120,42 @@ module.exports = [
     },
   },
   {
+    nombre: "Registro: una falla técnica de la base sale en palabras claras y se anota en Fallas; los avisos normales se muestran tal cual",
+    async fn(base) {
+      const ctx = await contexto();
+      let respuesta = { status: 400, body: { code: "55000", message: 'record "v_creador" is not assigned yet', details: null, hint: null } };
+      const fallas = [];
+      await supabase(ctx, ({ url, cuerpo }) => {
+        if (url.includes("/rpc/eu_registrarse")) return respuesta;
+        if (url.includes("/rpc/eu_reportar_falla")) { fallas.push(cuerpo); return { body: null }; }
+        if (url.includes("eu_usuario_libre")) return { body: true };
+        if (url.includes("eu_planes_publicos")) return { body: null };
+        return { body: {} };
+      });
+      const p = await ctx.newPage(), errs = errores(p);
+      await p.goto(base + "/registro/", { waitUntil: "networkidle" });
+      await p.locator("input[name=plantilla]").first().check({ force: true });
+      await p.fill("#nombre", "Repuestos El Tigre"); await p.fill("#usuario", "repuestoseltigre"); await p.fill("#whatsapp", "04141234567"); await p.fill("#clave", "clave-segura-123");
+      await p.waitForTimeout(500);
+      const boton = p.getByRole("button", { name: /Crear mi página/ });
+      await boton.click(); await p.waitForTimeout(1200);
+      const aviso = p.locator("p.banda.rojo[role=alert]");
+      const texto = await aviso.innerText();
+      afirmar(/falla de nuestro lado/.test(texto), "mensaje claro: " + texto);
+      afirmar(!/record|assigned|v_creador/.test(texto), "sin el texto técnico: " + texto);
+      igual(fallas.length, 1, "se anotó en Fallas");
+      afirmar(/^Registro: record "v_creador"/.test(fallas[0].p_mensaje) && /55000/.test(fallas[0].p_detalle), "con el detalle técnico: " + JSON.stringify(fallas[0]));
+      afirmar(!/04141234567|clave-segura/.test(JSON.stringify(fallas[0])), "sin datos de la persona");
+      afirmar(await boton.isEnabled(), "se puede intentar de nuevo");
+      respuesta = { status: 400, body: { code: "P0001", message: "Ese usuario ya está en uso. Prueba con otro.", details: null, hint: null } };
+      await boton.click(); await p.waitForTimeout(1200);
+      igual((await aviso.innerText()).trim(), "Ese usuario ya está en uso. Prueba con otro.", "aviso normal tal cual");
+      igual(fallas.length, 1, "un aviso normal no se anota como falla");
+      sinErrores(errs, "el registro con falla");
+      await ctx.close();
+    },
+  },
+  {
     nombre: "Admin: aviso de fallas en el resumen, sección Fallas y «Ya está resuelta»",
     async fn(base) {
       const ctx = await contexto({ escritorio: true });

@@ -285,7 +285,14 @@
         });
         try { localStorage.setItem("eu:pais", d.pais); } catch (_) { /* sin almacenamiento */ }
       } catch (err) {
-        const texto = err.status === 404 ? "El registro todavía no está disponible. Escríbenos por WhatsApp y te creamos tu página." : err.message || "No se pudo crear tu página. Intenta de nuevo.";
+        // Los avisos de la base para la persona (usuario en uso, código que no existe…) llegan con el código
+        // P0001. Otro código de Postgres es una falla nuestra: no se muestra en inglés técnico, se anota en
+        // Fallas (admin) y se pide intentar de nuevo.
+        const tecnica = err.status !== 404 && /^[0-9A-Z]{5}$/.test(String(err.codigo || "")) && err.codigo !== "P0001";
+        if (tecnica && EU.reportarFalla) EU.reportarFalla("Registro: " + err.message, "código " + err.codigo + " · plantilla " + d.plantilla + " · país " + d.pais);
+        const texto = err.status === 404 ? "El registro todavía no está disponible. Escríbenos por WhatsApp y te creamos tu página."
+          : tecnica ? "No pudimos crear tu página por una falla de nuestro lado. Intenta de nuevo en un rato o escríbenos por WhatsApp y te la creamos."
+          : err.message || "No se pudo crear tu página. Intenta de nuevo.";
         const id = campoDeMensaje(texto);
         if (id && refs[id]) { marcar(id, texto); refs[id].entrada.focus(); }
         error.textContent = texto; error.hidden = false;
