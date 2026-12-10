@@ -22,6 +22,7 @@ const PLANTILLAS = {
   maquillaje: { nombre: "Maquillaje", texto: "Página para maquilladoras: looks con foto y precio, a domicilio con recargo por zona, hora del evento y citas que tu clienta aparta sola." },
   unas: { nombre: "Uñas", texto: "Página para salones de uñas: servicios con su color y precio, galería de diseños, foto de inspiración y citas que tu clienta aparta sola." },
   salon: { nombre: "Salón de belleza", texto: "Página para salones de belleza: peluquería, uñas y más, con tus estilistas, varios servicios en una cita y sus horas libres." },
+  repuestos: { nombre: "Repuestos y lubricantes", texto: "Página para repuesteras y lubricadoras: tu cliente elige su carro, ve el aceite que lleva con los litros y solo los repuestos que le sirven, con código y precio. Pedidos por WhatsApp." },
   lavadoras: { nombre: "Alquiler de lavadoras", texto: "Alquiler de lavadoras por horas: precio al instante, marcas y reservas por WhatsApp." },
   bodegon: { nombre: "Bodegón", texto: "Bodegón y víveres: precios de anaquel, ofertas de la semana, delivery gratis desde un monto y pedidos directo a tu WhatsApp." },
   farmacia: { nombre: "Farmacia", texto: "Farmacia por departamentos: medicinas, cuidado personal, bebés y mascotas, con récipe, promociones y pedidos directo a tu WhatsApp." },

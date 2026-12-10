@@ -4,7 +4,7 @@
   "use strict";
   const EU = window.EU;
   const K = window.EU_CATALOGOS;
-  const EMOJI = { pizzeria: "🍕", arepera: "🫓", burgers: "🍔", delicias: "🍔", sushi: "🍣", boutique: "👗", licoreria: "🍾", consultorio: "🦷", barberia: "💈", lavadoras: "🧺", bodegon: "🛒", farmacia: "💊", panaderia: "🥖", maquillaje: "💄", unas: "💅", salon: "✨", restaurante: "🍽️" };
+  const EMOJI = { pizzeria: "🍕", arepera: "🫓", burgers: "🍔", delicias: "🍔", sushi: "🍣", boutique: "👗", licoreria: "🍾", consultorio: "🦷", barberia: "💈", lavadoras: "🧺", bodegon: "🛒", farmacia: "💊", panaderia: "🥖", maquillaje: "💄", unas: "💅", salon: "✨", restaurante: "🍽️", repuestos: "🔧" };
   const TITULOS = '"Bricolage Grotesque", "Trebuchet MS", system-ui, sans-serif';
   const CUERPO = '"Atkinson Hyperlegible", system-ui, sans-serif';
 
