@@ -1,0 +1,36 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=540">
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&display=block" rel="stylesheet">
+<link rel="stylesheet" href="comun.css">
+<style>
+.titulo{position:absolute;left:36px;right:36px;top:150px}
+.llego{font-size:58px;line-height:1}
+.vzla{font-size:92px;line-height:.95;color:#FFCC00;margin-top:4px}
+.go .llego{animation:subir .6s cubic-bezier(.2,.8,.2,1) .7s forwards}
+.go .vzla{animation:crecer .8s cubic-bezier(.2,.8,.2,1) 1.15s forwards;transform-origin:left center}
+.marca{position:absolute;left:36px;top:378px;display:flex;align-items:center;gap:16px}
+.marca img{width:84px;height:84px;border-radius:22px;box-shadow:0 12px 30px -10px rgba(0,0,0,.5)}
+.marca span{font-size:56px}
+.go .marca{animation:caer 1s cubic-bezier(.2,.8,.2,1) 2.4s forwards}
+.lema{position:absolute;left:36px;right:60px;top:486px;font-size:27px;line-height:1.3;color:#CFEBEE}
+.go .lema{animation:subir .7s ease-out 3.4s forwards}
+.ventana{position:absolute;left:0;top:0;width:540px;height:960px;overflow:hidden;pointer-events:none}.pista{position:absolute;left:0;height:250px;display:flex;gap:18px;width:max-content}
+.p1{top:590px}.go .p1{animation:entrarP .9s ease-out 4.6s forwards,mover1 34s linear 4.6s forwards}
+.tel{width:132px;height:238px;border-radius:22px;border:6px solid #061C21;background:#fff center top/cover no-repeat;box-shadow:0 18px 30px -16px rgba(0,0,0,.7);flex:none}
+@keyframes entrarP{from{opacity:0}to{opacity:1}}
+@keyframes mover1{from{transform:translateX(0)}to{transform:translateX(-1500px)}}
+.chips{position:absolute;left:36px;right:36px;bottom:44px;display:flex;flex-wrap:wrap;gap:12px}
+.chip{padding:12px 20px;border-radius:999px;background:#FF7A59;color:#2A0E06;font-size:24px;font-weight:700}
+.chip.v{background:#FFCC00;color:#2A1F00}.chip.b{background:#fff;color:#0E3B43}
+.go .c1{animation:crecer .5s ease-out 6.5s forwards}.go .c2{animation:crecer .5s ease-out 8.8s forwards}.go .c3{animation:crecer .5s ease-out 11s forwards}.go .c4{animation:crecer .5s ease-out 13.6s forwards}
+</style>
+<div class="cinta"><i></i><i><span class="estrellas"></span></i><i></i></div>
+<div class="titulo"><div class="llego display a">¡Llegó a</div><div class="vzla display a">Venezuela!</div></div>
+<div class="marca a"><img src="/img/icono-192.png" alt=""><span class="display">tiendo</span></div>
+<p class="lema a">Tu negocio en línea, con tu menú y los pedidos directo a tu WhatsApp.</p>
+<div class="ventana"><div class="pista p1 a" id="p1"></div></div>
+<div class="chips"><span class="chip a c1">Precios en $ y en Bs</span><span class="chip v a c2">Pedidos por WhatsApp</span><span class="chip b a c3">Sin comisiones</span><span class="chip a c4">Pensada para Venezuela</span></div>
+<script>
+const E=document.querySelector(".estrellas");for(let i=0;i<8;i++){const b=document.createElement("b");b.style.animationDelay=(0.6+i*0.07)+"s";E.appendChild(b)}
+const T=["arepera","pizzeria","burgers","sushi","restaurante","panaderia","bodegon","farmacia","licoreria","boutique","repuestos","barberia","salon","unas","maquillaje","consultorio","delicias","lavadoras"];
+const p=document.getElementById("p1");for(const t of T.concat(T.slice(0,6))){const d=document.createElement("div");d.className="tel";d.style.backgroundImage=`url(/__video/paginas/tpl-${t}.jpg)`;p.appendChild(d)}
+</script>
