@@ -1,7 +1,9 @@
-/* Plantilla Tecnología y celulares: la pared de ganchos. Arriba ruedan las marcas; el cliente toca la suya
-   y la pared se queda con lo de esa marca más lo que le sirve a cualquiera. Cada producto cuelga con su
-   etiqueta de precio ($ y Bs); los teléfonos se eligen por capacidad y color (el dibujo toma el color).
-   La orden de servicio técnico y el pedido salen por WhatsApp. */
+/* Plantilla Tecnología y celulares: la tienda azul noche con acciones amarillas. Arriba la franja con el
+   horario, el delivery, la dirección y la tasa; luego el banner de la promoción (recibimos tu usado), los
+   cuadros de las marcas que ruedan (el cliente toca la suya y el catálogo se queda con lo que le sirve) y la
+   repisa «Lo más buscado» con las categorías al lado. Cada producto con su precio en $ y en Bs; los teléfonos
+   se eligen por capacidad y color (el dibujo toma el color). La orden de servicio técnico, la cotización del
+   usado y el pedido salen por WhatsApp. */
 EU.alListo(function (sitio) {
   "use strict";
   const memoria = EU.cliente || { datos: () => ({}), recordar() {}, rellenar() {}, ofrecerRepetir() {} };
@@ -22,13 +24,47 @@ EU.alListo(function (sitio) {
   const LINEA = "----------------------------------------";
   const CHEQUE = '<svg viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 7.4 5.6 10.4 11.5 3.8"/></svg>';
   const ESCUDO = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M8 1.6 13.4 3.6v4.1c0 3.2-2.3 5.6-5.4 6.7-3.1-1.1-5.4-3.5-5.4-6.7V3.6z"/><path d="M5.6 8.1 7.3 9.8l3.2-3.4" stroke-linecap="round"/></svg>';
+  const CARRITO = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 3.5h2.6l2.4 11.2h10.7l2.2-8H6.3"/><circle cx="9.5" cy="19.3" r="1.5"/><circle cx="17" cy="19.3" r="1.5"/></svg>';
+  const FLECHA = '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 10h12M11 5l5 5-5 5"/></svg>';
+  const CUADRITOS = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5"/></svg>';
 
-  /* ───────── Dibujos (cuando no hay foto). Los teléfonos llevan el color elegido en --cuerpo ───────── */
-  const TEL = (camaras) => `<rect class="c" x="22" y="6" width="56" height="108" rx="10"/><rect class="s" x="77.2" y="30" width="3" height="15" rx="1.4"/><rect class="s" x="77.2" y="49" width="3" height="9" rx="1.4"/>${camaras}`;
+  /* Íconos de línea de las categorías (los botones de «Categorías») */
+  const LLAVE = '<path d="M14.7 6.3a4 4 0 0 0-5.4 5.1L3.6 17.1a1.9 1.9 0 0 0 2.7 2.7l5.7-5.7a4 4 0 0 0 5.1-5.4l-2.5 2.5-2.4-.4-.4-2.4z"/>';
+  const AUDIF = '<path d="M4 15v-3a8 8 0 0 1 16 0v3"/><rect x="3" y="14" width="4" height="6.5" rx="1.6"/><rect x="17" y="14" width="4" height="6.5" rx="1.6"/>';
+  const ICONOS = {
+    tel: '<rect x="6.5" y="2.5" width="11" height="19" rx="2.5"/><path d="M10.5 18.5h3"/>',
+    tablet: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M11 16.5h2"/>',
+    forro: '<rect x="6.5" y="2.5" width="11" height="19" rx="3"/><rect x="8.6" y="4.6" width="3.8" height="5.4" rx="1.3"/>',
+    vidrio: '<rect x="6.5" y="2.5" width="11" height="19" rx="2.5"/><path d="M9.2 8.6 12.6 5.2M9.2 12.8l5.6-5.6"/>',
+    camara: '<rect x="4" y="4" width="16" height="16" rx="4"/><circle cx="9.5" cy="9.5" r="2"/><circle cx="14.5" cy="14.5" r="2"/>',
+    cargador: '<path d="M9 2.5v4M15 2.5v4"/><rect x="6" y="6.5" width="12" height="11" rx="2.5"/><path d="M12 17.5v4"/>',
+    cable: '<path d="M7 3v4M17 17v4"/><rect x="5" y="7" width="4" height="5" rx="1"/><rect x="15" y="12" width="4" height="5" rx="1"/><path d="M7 12c0 5 10 0 10 0"/>',
+    bateria: '<rect x="3" y="7" width="16" height="10" rx="2.5"/><path d="M21 10.5v3M7 12h6"/>',
+    carro: '<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="2"/><path d="M3.8 10.5h6.3M13.9 10.5h6.3M12 14v6.5"/>',
+    audifonos: AUDIF, diadema: AUDIF,
+    corneta: '<rect x="3" y="6.5" width="18" height="11" rx="5.5"/><circle cx="9" cy="12" r="2.4"/><circle cx="15" cy="12" r="2.4"/>',
+    reloj: '<rect x="6.5" y="6" width="11" height="12" rx="3"/><path d="M9 6V2.5h6V6M9 18v3.5h6V18M12 9.5V12l1.6 1"/>',
+    memoria: '<path d="M8 2.5h7l3 3v16H8z"/><path d="M10.5 2.5v3.5M13 2.5v3.5"/>',
+    pantalla: LLAVE, pila: LLAVE, pin: LLAVE, software: LLAVE, gota: LLAVE,
+    otro: '<path d="M3.5 7.5 12 3l8.5 4.5v9L12 21l-8.5-4.5z"/><path d="M3.5 7.5 12 12l8.5-4.5M12 12v9"/>',
+  };
+  const icono = (id) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONOS[/^tel-/.test(id) ? "tel" : id] || ICONOS.otro}</svg>`;
+
+  /* ───────── Dibujos (cuando no hay foto). Los teléfonos llevan el color elegido en --cuerpo ─────────
+     Cada teléfono se dibuja de frente y de espalda (52 × 108), con las cámaras de su estilo. */
+  const lente = (x, y, r) => `<circle class="lente" cx="${x}" cy="${y}" r="${r}"/><circle class="lente-in" cx="${x}" cy="${y}" r="${(r * 0.45).toFixed(1)}"/>`;
+  const CAMARAS = {
+    "tel-columna": lente(12, 14, 5) + lente(12, 27, 5) + lente(12, 40, 5) + '<circle class="flash" cx="23" cy="14" r="2"/>',
+    "tel-cuadro": '<rect class="isla" x="5" y="5" width="25" height="25" rx="7"/>' + lente(12.5, 12.5, 4.6) + lente(22.5, 22.5, 4.6) + '<circle class="flash" cx="23" cy="12" r="1.8"/><circle class="cam" cx="12.5" cy="23" r="1.1"/>',
+    "tel-redondo": '<circle class="isla" cx="26" cy="24" r="15"/>' + lente(20, 18, 4.4) + lente(32, 18, 4.4) + lente(20, 30, 4) + '<circle class="flash" cx="32" cy="30" r="2"/>',
+  };
+  const espalda = (estilo) => `<rect class="boton" x="-1.6" y="26" width="1.6" height="12" rx=".8"/><rect class="boton" x="-1.6" y="42" width="1.6" height="7" rx=".8"/><rect class="espalda" width="52" height="108" rx="9"/><path class="luz" d="M18 0h12L0 70V42z"/>${CAMARAS[estilo] || CAMARAS["tel-columna"]}`;
+  const frente = () => `<rect class="boton" x="52" y="26" width="1.6" height="12" rx=".8"/><rect class="marco" width="52" height="108" rx="9"/><rect class="pant" x="2.6" y="2.6" width="46.8" height="102.8" rx="7"/><path class="ola" d="M2.6 62C18 50 32 74 49.4 58V98.4a7 7 0 0 1-7 7H9.6a7 7 0 0 1-7-7z"/><path class="ola2" d="M2.6 80C20 68 34 94 49.4 78V98.4a7 7 0 0 1-7 7H9.6a7 7 0 0 1-7-7z"/><rect class="hora" x="17" y="22" width="18" height="5" rx="2.5"/><rect class="hora2" x="20" y="30" width="12" height="2.4" rx="1.2"/><circle class="cam" cx="26" cy="7.5" r="1.8"/>`;
+  const PAR_TEL = (estilo) => `<ellipse class="sombra" cx="70" cy="115" rx="50" ry="3.2"/><g transform="translate(22 10) scale(.96)">${frente()}</g><g transform="translate(64 3) scale(1.03)">${espalda(estilo)}</g>`;
   const DIB = {
-    "tel-columna": () => TEL(`<circle class="lente" cx="34.5" cy="20" r="5.4"/><circle class="lente" cx="34.5" cy="33.5" r="5.4"/><circle class="lente" cx="34.5" cy="47" r="5.4"/><circle class="flash" cx="46" cy="20" r="2.2"/>`),
-    "tel-cuadro": () => TEL(`<rect class="isla" x="27" y="11" width="27" height="27" rx="8"/><circle class="lente" cx="35" cy="19" r="5"/><circle class="lente" cx="46" cy="30" r="5"/><circle class="flash" cx="46.5" cy="18.5" r="2"/><circle class="s" cx="35" cy="31" r="1.3"/>`),
-    "tel-redondo": () => TEL(`<circle class="isla" cx="50" cy="30" r="17"/><circle class="lente" cx="43.5" cy="24" r="5"/><circle class="lente" cx="56.5" cy="24" r="5"/><circle class="lente" cx="43.5" cy="36.5" r="4.4"/><circle class="flash" cx="56.5" cy="36.5" r="2.2"/>`),
+    "tel-columna": () => PAR_TEL("tel-columna"),
+    "tel-cuadro": () => PAR_TEL("tel-cuadro"),
+    "tel-redondo": () => PAR_TEL("tel-redondo"),
     tablet: () => `<rect class="c" x="8" y="18" width="84" height="64" rx="8"/><rect class="v" x="14" y="24" width="72" height="52" rx="3"/><circle class="s" cx="50" cy="21" r="1.2"/>`,
     forro: () => `<rect class="c" x="26" y="8" width="48" height="84" rx="11"/><rect class="f" x="31" y="13" width="18" height="26" rx="6"/><path class="n" d="M74 30v12M74 48v6" stroke-width="3"/>`,
     vidrio: () => `<rect class="v" x="32" y="14" width="44" height="80" rx="9"/><rect class="v" x="24" y="6" width="44" height="80" rx="9"/><path class="n" d="M31 24 44 13M31 38 58 14"/><rect class="s" x="40" y="10" width="12" height="2.6" rx="1.3"/>`,
@@ -52,14 +88,14 @@ EU.alListo(function (sitio) {
   const esTel = (id) => /^tel-/.test(id);
   const svgDibujo = (id, hex) => {
     const d = DIB[id] ? id : "otro";
-    return `<svg class="dib${esTel(d) ? "" : " cuadrado"}" viewBox="${esTel(d) ? "0 0 100 120" : "0 0 100 100"}"${hex ? ` style="--cuerpo:${esc(hex)}"` : ""} aria-hidden="true" focusable="false">${DIB[d]()}</svg>`;
+    return `<svg class="dib${esTel(d) ? " par" : " cuadrado"}" viewBox="${esTel(d) ? "0 0 140 120" : "0 0 100 100"}"${hex ? ` style="--cuerpo:${esc(hex)}"` : ""} aria-hidden="true" focusable="false">${DIB[d]()}</svg>`;
   };
   const fotoDe = (p) => (EU.miniatura || EU.url)(p.foto);
   const imagenHTML = (p, hex) => { const f = fotoDe(p); return f ? `<img src="${esc(f)}" alt="" loading="lazy">` : svgDibujo(p.dibujo, hex); };
 
   /* ───────── Marcas, secciones y productos ───────── */
   const leerPrecio = (v) => { const n = typeof v === "number" ? v : EU.leerDinero(v); return isFinite(n) && n > 0 ? redondear(n) : 0; };
-  const MARCAS = ((c.catalogo || {}).marcas || []).filter((m) => m && m.id && limpiar(m.nombre, 20)).map((m) => ({ id: String(m.id), nombre: limpiar(m.nombre, 20), logo: m.logo || "" }));
+  const MARCAS = ((c.catalogo || {}).marcas || []).filter((m) => m && m.id && limpiar(m.nombre, 20)).map((m) => ({ id: String(m.id), nombre: limpiar(m.nombre, 20), logo: m.logo || "", color: hexValido(m.color) }));
   const POR_MARCA = new Map(MARCAS.map((m) => [m.id, m]));
   const CATS = ((c.catalogo || {}).categorias || []).filter((k) => k && k.id && limpiar(k.nombre, 30)).map((k) => ({ id: String(k.id), nombre: limpiar(k.nombre, 30), dibujo: k.dibujo || "otro", nota: limpiar(k.nota, 120) }));
   const CAT = new Map(CATS.map((k) => [k.id, k]));
@@ -166,31 +202,119 @@ EU.alListo(function (sitio) {
   const logo = (EU.miniatura || EU.url)(n.logo);
   if (logo) $("#logo").outerHTML = `<img class="logo" id="logo" src="${esc(logo)}" alt="Logo de ${esc(sitio.nombre)}" data-eu-logo>`;
   else $("#logo").textContent = sitio.nombre.replace(/^(celulares|tecnolog[ií]a|accesorios|tienda|servicio t[eé]cnico)\s+(y\s+\S+\s+)?/i, "").trim().charAt(0).toUpperCase() || "T";
-  const portada = c.portada || {};
-  if (limpiar(portada.nota, 40)) { $("#nota-portada").textContent = limpiar(portada.nota, 40); $("#nota-portada").hidden = false; }
-  function pintarEstado() {
-    const e = EU.estado();
-    $("#estado").classList.toggle("cerrado", !e.abierto);
-    $("#estado").classList.toggle("abierto", !!e.abierto);
-    $("#estado span").textContent = e.texto;
+  const dir = [n.direccion, n.ciudad].map((x) => limpiar(x, 140)).filter(Boolean).join(", ");
+  const tasaLarga = () => (EU.tasa() > 0 ? "Tasa del día: Bs " + EU.fmtBs.format(EU.tasa()) + " por dólar" : "");
+  function textoDelivery() {
+    if (!OFRECE_DELIVERY) return TIPOS.some((t) => t.id === "llevar") ? "Pasa a buscarlo a la tienda." : "";
+    if (GRATIS > 0) return "Delivery gratis desde " + EU.dineroCorto(GRATIS);
+    if (envio && envio.porDistancia()) return "Delivery según la distancia";
+    const fijo = Math.max(0, Number(c.pedidos.delivery) || 0);
+    return fijo > 0 ? "Delivery " + usd(fijo) : "Delivery a domicilio";
   }
-  pintarEstado();
-  setInterval(pintarEstado, 60000);
+  function horarioHoy() {
+    const H = n.horario || {}, d = EU.ahora().dia, v = H[d] || H[String(d)];
+    return Array.isArray(v) && v[0] && v[1] ? "Horario de hoy: " + EU.hora(v[0]) + " a " + EU.hora(v[1]) : "Hoy no abrimos";
+  }
+
+  /* La franja de arriba: abierto o cerrado, el delivery, la dirección, la tasa y el idioma */
+  function pintarEstado() {
+    const e = EU.estado(), texto = tr(e.texto);
+    $("#estado").classList.toggle("cerrado", !e.abierto);
+    $("#estado span").textContent = texto;
+    const f = $("#franja-datos .f-estado");
+    if (f) { f.textContent = texto; f.classList.toggle("cerrado", !e.abierto); }
+  }
+  function pintarFranja() {
+    const items = [["f-estado", ""], ["f-envio", tr(textoDelivery())], ["f-dir", dir]].filter((x) => x[0] === "f-estado" || x[1]);
+    $("#franja-datos").replaceChildren(...items.map((x) => Object.assign(document.createElement("li"), { className: x[0], textContent: x[1] })));
+    if (EU.tasa() > 0) {
+      $("#tasa-t").textContent = innerWidth < 760 ? "$1 = Bs " + EU.fmtBs.format(EU.tasa()) : tr(tasaLarga());
+      $("#tasa").title = tr(tasaLarga());
+      $("#tasa").hidden = false;
+    }
+    // La barra de idiomas de la plataforma pasa a la franja, con el código del idioma (ES, EN, PT, IT)
+    const idi = document.querySelector("[data-eu-avisos] .eu-tira-idioma");
+    if (idi) {
+      idi.querySelectorAll("button[lang]").forEach((b) => { b.title = b.textContent; b.setAttribute("aria-label", b.textContent); b.textContent = b.lang.slice(0, 2).toUpperCase(); });
+      $("#franja-der").append(idi);
+      const caja = document.querySelector("[data-eu-avisos] .eu-tiras");
+      if (caja && !caja.children.length) caja.remove();
+    }
+  }
+
+  /* La cabecera: las partes de la tienda (computadora) y el botón del pedido */
+  function pintarNav() {
+    const tel = CATS.find((k) => esTel(k.dibujo)), acc = CATS.find((k) => !esTel(k.dibujo) && k.id !== "servicio" && !PRODUCTOS.every((p) => p.cat !== k.id || p.servicio));
+    const links = [["#portada", tr("Inicio"), ""]];
+    if (tel) links.push(["#seccion-" + tel.id, tel.nombre, tel.id]);
+    if (acc) links.push(["#seccion-" + acc.id, tr("Accesorios"), acc.id]);
+    if ((c.servicio || {}).activo !== false) links.push(["#orden", tr("Servicio técnico"), ""]);
+    links.push(["#info-zona", tr("Dónde estamos"), ""]);
+    $("#nav").innerHTML = links.map((l) => `<a href="${esc(l[0])}"${l[2] ? ` data-cat="${esc(l[2])}"` : ""}>${esc(l[1])}</a>`).join("");
+  }
+  const medirCabeza = () => document.documentElement.style.setProperty("--alto-cab", $("#portada").offsetHeight + "px");
+
+  /* El banner de la promoción: el texto del dueño y los teléfonos de la tienda dibujados en sus colores */
+  const promo = Object.assign({ activo: true, titulo: "", texto: "", boton: "", destino: "cambio", foto: "" }, c.promo || {});
+  const croma = (h) => { const v = [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)); return Math.max.apply(null, v) - Math.min.apply(null, v); };
+  function colorVivo(p) {
+    const lista = p.colores.map((x) => x.hex).filter(Boolean);
+    return lista.sort((a, b) => croma(b) - croma(a))[0] || "#2B2E33";
+  }
+  function filaTelefonos() {
+    const tels = PRODUCTOS.filter((p) => esTel(p.dibujo) && !p.agotado && !p.foto).sort((a, b) => (b.destacado ? 1 : 0) - (a.destacado ? 1 : 0));
+    const RESPALDO = [["tel-columna", "#25324F"], ["tel-cuadro", "#C9B26B"], ["tel-redondo", "#2E4E6E"], ["tel-columna", "#7FA88B"]];
+    const usados = new Set();
+    const elegir = (i) => {
+      const p = tels.find((x) => !usados.has(x.id) && !usados.has("c:" + colorVivo(x))) || tels[i % (tels.length || 1)];
+      if (!p) return RESPALDO[i];
+      usados.add(p.id); usados.add("c:" + colorVivo(p));
+      return [p.dibujo, colorVivo(p)];
+    };
+    // [estilo, color, x, altura, de frente]
+    const lugares = [[46, 186, false], [152, 212, true], [272, 236, false], [402, 198, true]];
+    const piso = 292;
+    return `<svg class="dib" viewBox="0 0 540 300" aria-hidden="true" focusable="false"><ellipse class="sombra" cx="276" cy="${piso + 2}" rx="250" ry="7"/>${lugares.map((l, i) => {
+      const t = elegir(i), s = l[1] / 108, y = piso - l[1];
+      return `<g style="--cuerpo:${esc(t[1])}" transform="translate(${l[0]} ${y.toFixed(1)}) scale(${s.toFixed(3)})">${l[2] ? frente() : espalda(t[0])}</g>`;
+    }).join("")}</svg>`;
+  }
+  function pintarPromo() {
+    const t = limpiar(promo.titulo, 70);
+    $("#promo-zona").hidden = promo.activo === false || !t;
+    if ($("#promo-zona").hidden) return;
+    $("#promo-t").textContent = t;
+    const p = limpiar(promo.texto, 160);
+    $("#promo-p").textContent = p; $("#promo-p").hidden = !p;
+    $("#promo-btn-t").textContent = limpiar(promo.boton, 30) || tr("Cotizar mi teléfono");
+    $("#promo-btn").href = promo.destino === "catalogo" ? "#tienda-zona" : "#orden";
+    const foto = (EU.miniatura || EU.url)(promo.foto);
+    $("#promo-fig").innerHTML = foto ? `<img src="${esc(foto)}" alt="">` : filaTelefonos();
+  }
 
   /* ───────── Las marcas que ruedan (como los platos destacados) ───────── */
   const vista = $("#vista-marcas"), riel = $("#marcas");
   const RODAR = (c.menu || {}).rodar !== false;
   const cuantos = (m) => visiblesDe(m).filter((p) => !p.agotado).length;
   const textoCuantos = (x) => x + " " + tr(x === 1 ? "producto" : "productos");
-  function placa(m, copia) {
+  // El cuadro de la marca: su logo (si el dueño lo sube) o la inicial sobre el color de la marca
+  const PALETA = ["#3C5A99", "#2F6F5E", "#8A3B5A", "#7A5A1F", "#3E4A5C", "#5A3E8A"];
+  const tintaSobre = (hex) => { const v = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((x) => (x <= 0.03928 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4))); return 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2] > 0.36 ? "#121826" : "#FFFFFF"; };
+  function cuadroMarca(m, i) {
+    if (!m.id) return `<span class="mono" aria-hidden="true">${CUADRITOS}</span>`;
     const logoM = m.logo ? (EU.miniatura || EU.url)(m.logo) : "";
-    return `<button class="placa${m.id ? "" : " todas"}" type="button" data-marca="${esc(m.id)}" aria-pressed="${marca === m.id}"${copia ? ' tabindex="-1" aria-hidden="true"' : ""}>
-      <span class="ranura" aria-hidden="true"></span>${logoM ? `<img src="${esc(logoM)}" alt="" loading="lazy">` : ""}<b>${esc(m.id ? m.nombre : tr("Todas"))}</b><small>${esc(textoCuantos(cuantos(m.id)))}</small></button>`;
+    if (logoM) return `<span class="mono" aria-hidden="true"><img src="${esc(logoM)}" alt="" loading="lazy"></span>`;
+    const fondo = m.color || PALETA[i % PALETA.length];
+    const letra = /^i[A-Z]/.test(m.nombre) ? "i" : m.nombre.charAt(0).toUpperCase();
+    return `<span class="mono" style="--m:${esc(fondo)};--m-t:${tintaSobre(fondo)}" aria-hidden="true">${esc(letra)}</span>`;
+  }
+  function placa(m, copia, i) {
+    return `<button class="placa${m.id ? "" : " todas"}" type="button" data-marca="${esc(m.id)}" aria-pressed="${marca === m.id}"${copia ? ' tabindex="-1" aria-hidden="true"' : ""}>${cuadroMarca(m, i)}<span class="placa-t"><b>${esc(m.id ? m.nombre : tr("Todas"))}</b><small>${esc(textoCuantos(cuantos(m.id)))}</small></span></button>`;
   }
   const LISTA_PLACAS = () => [{ id: "", nombre: "Todas" }].concat(MARCAS);
   function pintarMarcas() {
     const lista = LISTA_PLACAS();
-    riel.innerHTML = lista.map((m) => placa(m)).join("") + (RODAR && !EU.reducido ? `<span class="copia" aria-hidden="true">${lista.map((m) => placa(m, true)).join("")}</span>` : "");
+    riel.innerHTML = lista.map((m, i) => placa(m, false, i)).join("") + (RODAR && !EU.reducido ? `<span class="copia" aria-hidden="true">${lista.map((m, i) => placa(m, true, i)).join("")}</span>` : "");
     medir();
   }
   function refrescarPlacas() { riel.querySelectorAll(".placa").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.marca === marca))); }
@@ -275,31 +399,32 @@ EU.alListo(function (sitio) {
     }
   }
 
-  /* ───────── La pared: secciones y tarjetas colgadas ───────── */
-  function etiquetaHTML(p) {
-    if (p.agotado) return `<div class="etiqueta"><span class="agot">${tr("Agotado")}</span></div>`;
+  /* ───────── La repisa: secciones y tarjetas de producto ───────── */
+  function precioHTML(p) {
+    if (p.agotado) return `<p class="p-agot">${tr("Agotado")}</p>`;
     const desde = varias(p) || p.servicio;
     const bs = bsTexto(p.precio);
-    return `<div class="etiqueta">${desde ? `<span class="desde">${tr("desde")}</span>` : ""}<b class="precio">${esc(usd(p.precio))}</b>${p.antes ? `<s class="antes">${esc(usd(p.antes))}</s>` : ""}${bs ? `<span class="bs">${esc(bs)}</span>` : ""}</div>`;
+    return `<p class="p-precio"><b>${desde ? `<small>${tr("desde")}</small>` : ""}${esc(usd(p.precio))}</b>${p.antes ? `<s>${esc(usd(p.antes))}</s>` : ""}${bs ? `<span class="bs">${esc(bs)}</span>` : ""}</p>`;
   }
   function sirveHTML(p) {
     const m = marcaElegida();
     if (!m || esTel(p.dibujo) || p.servicio) return "";
-    if (p.universal) return `<span class="sirve">${CHEQUE}${esc(tr("Sirve para todas"))}</span>`;
-    if (p.marcas.includes(m.id)) return `<span class="sirve">${CHEQUE}${esc(tr("Para tu") + " " + m.nombre)}</span>`;
+    if (p.universal) return `<span class="etq sirve">${CHEQUE}${esc(tr("Sirve para todas"))}</span>`;
+    if (p.marcas.includes(m.id)) return `<span class="etq sirve">${CHEQUE}${esc(tr("Para tu") + " " + m.nombre)}</span>`;
     return "";
   }
+  const pedirTxt = () => CARRITO + `<span>${tr("Pedir")}</span>`;
   function controlHTML(p) {
-    if (p.servicio) return `<button class="agregar" type="button" data-cotizar="${esc(p.id)}">${tr("Cotizar")}</button>`;
-    if (p.agotado) return `<button class="agregar" type="button" disabled>${tr("Agotado")}</button>`;
+    if (p.servicio) return `<button class="pedir suave" type="button" data-cotizar="${esc(p.id)}">${tr("Cotizar")}</button>`;
+    if (p.agotado) return `<button class="pedir" type="button" disabled>${tr("Agotado")}</button>`;
     if (conHoja(p)) {
       const cant = enCarrito(p.id);
-      return cant ? `<button class="agregar suave" type="button" data-elegir="${esc(p.id)}">${esc(tr("En tu pedido") + ": " + cant)}</button>`
-        : `<button class="agregar" type="button" data-elegir="${esc(p.id)}">${tr("Elegir")}</button>`;
+      return cant ? `<button class="pedir suave" type="button" data-elegir="${esc(p.id)}">${esc(tr("En tu pedido") + ": " + cant)}</button>`
+        : `<button class="pedir" type="button" data-elegir="${esc(p.id)}" aria-label="${esc(tr("Pedir") + ": " + p.nombre)}">${pedirTxt()}</button>`;
     }
     const ver = versionUnica(p), col = p.colores.length ? p.colores[0].id : "", cant = (carrito.get(k(p.id, ver, col)) || {}).cant || 0;
     const att = `data-ver="${esc(ver)}" data-col="${esc(col)}"`;
-    if (!cant) return `<button class="agregar" type="button" data-mas="${esc(p.id)}" ${att} aria-label="${esc(tr("Agregar") + ": " + p.nombre)}">${tr("Agregar")}</button>`;
+    if (!cant) return `<button class="pedir" type="button" data-mas="${esc(p.id)}" ${att} aria-label="${esc(tr("Pedir") + ": " + p.nombre)}">${pedirTxt()}</button>`;
     return `<div class="paso"><button type="button" data-menos="${esc(p.id)}" ${att} aria-label="${esc(tr("Uno menos") + ": " + p.nombre)}">−</button><span class="num">${cant}</span><button type="button" data-mas="${esc(p.id)}" ${att} aria-label="${esc(tr("Uno más") + ": " + p.nombre)}">+</button></div>`;
   }
   function puntosHTML(p) {
@@ -310,38 +435,38 @@ EU.alListo(function (sitio) {
   function tarjeta(p, i) {
     const quedan = !p.agotado && !p.servicio && !varias(p) ? EU.stock.etiqueta(claveStock(p.id, versionUnica(p))) : "";
     const vis = colorDe(p, colorVisto.get(p.id)) || p.colores[0];
-    const sellos = [p.condicion ? `<span class="sello${p.condicion === "nuevo" ? "" : " usado"}">${tr(CONDICIONES[p.condicion])}</span>` : "", p.antes ? `<span class="sello oferta">${tr("Oferta")}</span>` : ""].join("");
-    return `<li><article class="colgado${p.agotado ? " agotado" : ""}" data-pid="${esc(p.id)}" data-eu-producto style="--i:${Math.min(i, 9)}">
-      <span class="gancho" aria-hidden="true"></span>${etiquetaHTML(p)}
-      <div class="t-cuerpo">
-        <div class="t-img" data-img="${esc(p.id)}">${imagenHTML(p, vis && vis.hex)}</div>
-        ${sellos ? `<div class="sellos">${sellos}</div>` : ""}
+    const sellos = [p.condicion ? `<span class="sello${p.condicion === "nuevo" ? " nuevo" : ""}">${tr(CONDICIONES[p.condicion])}</span>` : "", p.antes ? `<span class="sello oferta">${tr("Oferta")}</span>` : ""].join("");
+    const meta = [p.vers.map((x) => x.nombre).join(" / "), p.estado || (p.desc && !esTel(p.dibujo) ? p.desc : "")].filter(Boolean);
+    const pie = [p.garantia ? `<span class="etq">${ESCUDO}${esc(tr("Garantía") + " " + p.garantia)}</span>` : "", sirveHTML(p), quedan ? `<span class="eu-quedan">${esc(quedan)}</span>` : ""].join("");
+    return `<li><article class="prod${p.agotado ? " agotado" : ""}" data-pid="${esc(p.id)}" data-eu-producto style="--i:${Math.min(i, 9)}">
+      <div class="p-img" data-img="${esc(p.id)}">${imagenHTML(p, vis && vis.hex)}${sellos ? `<div class="sellos">${sellos}</div>` : ""}</div>
+      <div class="p-cuerpo">
         <h3>${esc(p.nombre)}</h3>
-        ${p.vers.length ? `<ul class="vers" aria-label="${esc(tr("Versiones"))}">${p.vers.map((x) => `<li>${esc(x.nombre)}</li>`).join("")}</ul>` : ""}
-        ${p.estado ? `<p class="t-nota">${esc(p.estado)}</p>` : p.desc && !esTel(p.dibujo) ? `<p class="t-nota">${esc(p.desc)}</p>` : ""}
-        ${p.garantia ? `<p class="garantia">${ESCUDO}${esc(tr("Garantía") + " " + p.garantia)}</p>` : ""}
-        ${sirveHTML(p)}${puntosHTML(p)}${quedan ? `<span class="eu-quedan">${esc(quedan)}</span>` : ""}
-        <div class="t-acc" data-ctl="${esc(p.id)}">${controlHTML(p)}</div>
+        ${meta.map((x) => `<p class="p-meta">${esc(x)}</p>`).join("")}
+        ${precioHTML(p)}${puntosHTML(p)}
+        ${pie ? `<div class="p-pie">${pie}</div>` : ""}
+        <div class="p-acc" data-ctl="${esc(p.id)}">${controlHTML(p)}</div>
       </div>
     </article></li>`;
   }
-  const pared = (lista) => `<ul class="ganchos">${lista.map(tarjeta).join("")}</ul>`;
+  const pared = (lista) => `<ul class="repisa">${lista.map(tarjeta).join("")}</ul>`;
   let CON_PRODUCTOS = [];
   function pintarTienda(recolgar) {
     const m = marcaElegida(), lista = visiblesDe(marca);
     CON_PRODUCTOS = CATS.filter((cat) => lista.some((p) => p.cat === cat.id));
-    $("#chips").innerHTML = CON_PRODUCTOS.map((cat, i) => `<button class="chip" type="button" data-cat="${esc(cat.id)}" aria-pressed="${i === 0}">${svgDibujo(cat.dibujo, "transparent")}<span>${esc(cat.nombre)}</span></button>`).join("");
+    $("#chips").innerHTML = CON_PRODUCTOS.map((cat, i) => `<button class="chip" type="button" data-cat="${esc(cat.id)}" aria-pressed="${i === 0}">${icono(cat.dibujo)}<span>${esc(cat.nombre)}</span></button>`).join("");
     const destacados = !m ? PRODUCTOS.filter((p) => p.destacado && !p.agotado).slice(0, 8) : [];
     const titulo = limpiar((c.menu || {}).tituloOfertas, 30) || tr("Lo más buscado");
+    const total = lista.filter((p) => !p.agotado).length;
     const secciones = $("#secciones");
-    secciones.innerHTML = (destacados.length ? `<section class="bloque" id="destacados" aria-labelledby="t-destacados"><div class="bloque-h"><h2 class="cabecera" id="t-destacados">${esc(titulo)}</h2></div>${pared(destacados)}</section>` : "")
+    secciones.innerHTML = (destacados.length ? `<section class="bloque" id="destacados" aria-labelledby="t-destacados"><div class="bloque-h"><h2 id="t-destacados">${esc(titulo)}</h2>${CON_PRODUCTOS.length ? `<button class="ver-todos" type="button" data-cat="${esc(CON_PRODUCTOS[0].id)}">${esc(tr("Ver todos") + " (" + total + ")")}${FLECHA}</button>` : ""}</div>${pared(destacados)}</section>` : "")
       + (CON_PRODUCTOS.map((cat) => {
         const items = lista.filter((p) => p.cat === cat.id);
         return `<section class="bloque" id="seccion-${esc(cat.id)}" aria-labelledby="t-${esc(cat.id)}">
-          <div class="bloque-h"><h2 class="cabecera" id="t-${esc(cat.id)}">${esc(cat.nombre)}</h2>${cat.nota ? `<p>${esc(cat.nota)}</p>` : ""}<span class="cuantos">${esc(textoCuantos(items.length))}</span></div>
+          <div class="bloque-h"><h2 id="t-${esc(cat.id)}">${esc(cat.nombre)}</h2>${cat.nota ? `<p>${esc(cat.nota)}</p>` : ""}<span class="cuantos">${esc(textoCuantos(items.length))}</span></div>
           ${pared(items)}</section>`;
       }).join("") || `<p class="vacio"><b>${m ? esc(tr("Todavía no tenemos productos para") + " " + m.nombre) : tr("Pronto publicaremos nuestros productos.")}</b>${tr("Escríbenos abajo y te decimos si lo conseguimos.")}</p>`);
-    if (recolgar && !EU.reducido) { secciones.classList.remove("recolgar"); void secciones.offsetWidth; secciones.classList.add("recolgar"); setTimeout(() => secciones.classList.remove("recolgar"), 1500); }
+    if (recolgar && !EU.reducido) { secciones.classList.remove("recolocar"); void secciones.offsetWidth; secciones.classList.add("recolocar"); setTimeout(() => secciones.classList.remove("recolocar"), 1500); }
     observarSecciones();
   }
   function refrescarControles(id) {
@@ -357,20 +482,23 @@ EU.alListo(function (sitio) {
   }
 
   /* ───────── Buscador: nombre, capacidad, color o marca ───────── */
+  // Siempre a la vista en la cabecera; al escribir, el banner y las marcas se apartan y salen los resultados
   const conBuscador = (c.menu || {}).buscador !== false && PRODUCTOS.length > 0;
-  $("#abrir-buscar").hidden = !conBuscador;
+  $("#buscador").hidden = !conBuscador;
   function abrirBuscador(si) {
-    $("#buscar-caja").hidden = !si;
-    $("#chips").hidden = si;
-    $("#abrir-buscar").hidden = si || !conBuscador;
     if (si) { $("#buscar").focus(); return; }
+    if (!$("#buscar").value) return;
     $("#buscar").value = "";
     filtrar("");
   }
   function filtrar(texto) {
     const q = normalizar(texto).trim();
+    const antes = document.body.classList.contains("buscando");
     $("#resultados").hidden = !q;
     $("#secciones").hidden = !!q;
+    $("#buscar-cerrar").hidden = !q;
+    document.body.classList.toggle("buscando", !!q);
+    if (!!q !== antes) requestAnimationFrame(() => { const r = $("#tienda-zona").getBoundingClientRect(); if (q && r.top < 0) $("#tienda-zona").scrollIntoView({ block: "start" }); });
     if (!q) return;
     const palabras = q.split(/\s+/);
     const lista = PRODUCTOS.filter((p) => {
@@ -388,6 +516,7 @@ EU.alListo(function (sitio) {
   $("#buscar-cerrar").addEventListener("click", () => abrirBuscador(false));
   $("#buscar").addEventListener("input", (e) => { clearTimeout(buscarT); buscarT = setTimeout(() => filtrar(e.target.value), 120); });
   $("#buscar").addEventListener("keydown", (e) => { if (e.key === "Escape") abrirBuscador(false); if (e.key === "Enter") e.target.blur(); });
+  $("#buscador").addEventListener("submit", (e) => { e.preventDefault(); clearTimeout(buscarT); filtrar($("#buscar").value); });
 
   /* ───────── Orden de servicio técnico (o «busco algo que no veo») por WhatsApp ───────── */
   const serv = c.servicio || {};
@@ -399,29 +528,38 @@ EU.alListo(function (sitio) {
   const fallas = SERVICIOS.map((p) => ({ id: p.id, nombre: p.nombre })).concat([{ id: "__otra", nombre: FALLA_OTRA }]);
   $("#fallas").innerHTML = fallas.map((f, i) => `<input type="checkbox" name="falla" id="falla-${i}" value="${esc(f.id)}"><label for="falla-${i}">${esc(f.id === "__otra" ? tr(FALLA_OTRA) : f.nombre)}</label>`).join("");
   if (limpiar(serv.nota, 80)) $("#orden-nota").textContent = limpiar(serv.nota, 80);
+  // Reparar, dar el usado como parte de pago o preguntar por algo que no está: el dueño apaga los dos primeros
+  const CON_CAMBIO = serv.cambio !== false;
+  const MOTIVOS = ["reparar", "cambio", "busco"].filter((x) => x === "busco" || (x === "reparar" ? CON_SERVICIO : CON_CAMBIO));
+  ["reparar", "cambio", "busco"].forEach((x) => { const no = !MOTIVOS.includes(x); $("#m-" + x).hidden = no; $(`label[for="m-${x}"]`).hidden = no; });
   function motivo(m) {
-    const busco = m === "busco" || !CON_SERVICIO;
-    $("#m-busco").checked = busco; $("#m-reparar").checked = !busco;
-    $("#fallas-caja").hidden = busco;
-    $("#o-texto-l").textContent = busco ? tr("¿Qué buscas?") : tr("Cuéntanos más (opcional)");
-    $("#o-texto").placeholder = busco ? tr("Ej: forro para Galaxy A25 o un iPhone 12 usado") : tr("Ej: se cayó y la pantalla quedó negra");
-    $("#o-enviar-t").textContent = busco ? tr("Preguntar por WhatsApp") : tr("Cotizar por WhatsApp");
+    if (!MOTIVOS.includes(m)) m = MOTIVOS[0];
+    const busco = m === "busco", cambio = m === "cambio";
+    ["reparar", "cambio", "busco"].forEach((x) => { $("#m-" + x).checked = x === m; });
+    $("#fallas-caja").hidden = m !== "reparar";
+    $("#o-texto-l").textContent = busco ? tr("¿Qué buscas?") : cambio ? tr("¿Cómo está tu teléfono? (opcional)") : tr("Cuéntanos más (opcional)");
+    $("#o-texto").placeholder = busco ? tr("Ej: forro para Galaxy A25 o un iPhone 12 usado") : cambio ? tr("Ej: sin rayas, batería al 85 %, con su caja") : tr("Ej: se cayó y la pantalla quedó negra");
+    $("#o-enviar-t").textContent = busco ? tr("Preguntar por WhatsApp") : cambio ? tr("Cotizar mi usado por WhatsApp") : tr("Cotizar por WhatsApp");
     $("#o-error").hidden = true;
   }
-  if (!CON_SERVICIO) {
+  if (MOTIVOS.length < 2) {
     $("#motivos").hidden = true;
     $("#orden-t").textContent = tr("¿No ves lo que buscas?");
     $("#orden-nota").textContent = tr("Escríbenos y te decimos si lo tenemos, con precio.");
+  } else if (!CON_SERVICIO) {
+    $("#orden-t").textContent = tr("Cotiza tu usado");
+    $("#orden-nota").textContent = tr("Te decimos cuánto vale tu teléfono y cuánto te falta para el nuevo.");
   }
-  motivo(CON_SERVICIO ? "reparar" : "busco");
+  motivo(MOTIVOS[0]);
   $("#motivos").addEventListener("change", (e) => { if (e.target.name === "motivo") motivo(e.target.value); });
   function equipoOrden() {
     const v = $("#o-marca").value, m = POR_MARCA.get(v), modelo = limpiar($("#o-modelo").value, 40);
     return [m ? m.nombre : "", modelo].filter(Boolean).join(" ");
   }
   function mensajeOrden() {
-    const busco = $("#m-busco").checked, eq = equipoOrden(), texto = limpiar($("#o-texto").value, 200);
-    if (busco) return ["*Hola, " + sitio.nombre + "* 👋", "Estoy buscando: *" + texto + "*", eq ? "Para mi teléfono: *" + eq + "*" : "", "¿Lo tienen? ¿Cuánto cuesta?"].filter(Boolean).join("\n");
+    const eq = equipoOrden(), texto = limpiar($("#o-texto").value, 200);
+    if ($("#m-busco").checked) return ["*Hola, " + sitio.nombre + "* 👋", "Estoy buscando: *" + texto + "*", eq ? "Para mi teléfono: *" + eq + "*" : "", "¿Lo tienen? ¿Cuánto cuesta?"].filter(Boolean).join("\n");
+    if ($("#m-cambio").checked) return ["*Hola, " + sitio.nombre + "* 👋", "*Quiero dar mi usado como parte de pago* 🔄", "*Mi equipo:* " + eq, texto ? "*Cómo está:* " + texto : "", "¿Cuánto me dan por él?"].filter(Boolean).join("\n");
     const marcadas = [...document.querySelectorAll('#fallas input:checked')].map((i) => { const f = fallas.find((x) => x.id === i.value); return f ? (f.id === "__otra" ? FALLA_OTRA : f.nombre) : ""; }).filter(Boolean);
     return ["*Hola, " + sitio.nombre + "* 👋", "*Orden de servicio técnico* 🔧", "*Equipo:* " + (eq || "Sin decir"), marcadas.length ? "*Falla:* " + marcadas.join(", ") : "", texto ? "*Detalle:* " + texto : "", "¿Cuánto cuesta y cuánto tarda?"].filter(Boolean).join("\n");
   }
@@ -429,6 +567,7 @@ EU.alListo(function (sitio) {
   $("#o-enviar").addEventListener("click", (e) => {
     const busco = $("#m-busco").checked;
     if (busco && !limpiar($("#o-texto").value, 200)) { e.preventDefault(); errorOrden("Escribe qué buscas.", $("#o-texto")); return; }
+    if ($("#m-cambio").checked && !equipoOrden()) { e.preventDefault(); errorOrden("Dinos la marca o el modelo de tu teléfono.", $("#o-marca")); return; }
     if (!busco && !equipoOrden()) { e.preventDefault(); errorOrden("Dinos la marca o el modelo de tu teléfono.", $("#o-marca")); return; }
     if (!busco && !document.querySelector("#fallas input:checked") && !limpiar($("#o-texto").value, 200)) { e.preventDefault(); errorOrden("Marca qué le pasa o cuéntanos en el recuadro.", $("#fallas input")); return; }
     if (EU.enPanel) { e.preventDefault(); errorOrden("En la vista previa no se envían mensajes."); return; }
@@ -444,6 +583,14 @@ EU.alListo(function (sitio) {
     $("#orden").scrollIntoView({ behavior: EU.reducido ? "auto" : "smooth", block: "start" });
     setTimeout(() => $(!$("#o-marca").value ? "#o-marca" : "#o-modelo").focus({ preventScroll: true }), 450);
   }
+  // El botón del banner: lleva a la orden con «Dar mi usado» (o «Reparar») marcado, o al catálogo
+  $("#promo-btn").addEventListener("click", (e) => {
+    e.preventDefault();
+    if (promo.destino === "catalogo") { ($("#secciones .bloque") || $("#tienda-zona")).scrollIntoView({ behavior: EU.reducido ? "auto" : "smooth", block: "start" }); return; }
+    motivo(promo.destino === "reparar" ? "reparar" : "cambio");
+    if (marca && !$("#o-marca").value) $("#o-marca").value = marca;
+    $("#orden").scrollIntoView({ behavior: EU.reducido ? "auto" : "smooth", block: "start" });
+  });
 
   /* ───────── Medidor del delivery gratis ───────── */
   const CAMION = '<svg viewBox="0 0 26 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M1 3h14v11H1zM15 7h5l4 4v3h-9z"/><circle cx="6" cy="16" r="2.5"/><circle cx="19" cy="16" r="2.5"/></svg>';
@@ -470,6 +617,9 @@ EU.alListo(function (sitio) {
   function pintarBarra(saltar) {
     const u = cuenta();
     $("#cuenta").textContent = u;
+    $("#cuenta-cab").textContent = u;
+    $("#cuenta-cab").hidden = !u;
+    $("#ver-pedido-cab").setAttribute("aria-label", tr("Ver mi pedido") + (u ? ": " + u + ", " + usd(total()) : ""));
     $("#total-barra").textContent = u ? usd(total()) : "";
     $("#barra").classList.toggle("vacia", !u);
     $("#ver-pedido").setAttribute("aria-label", tr("Ver mi pedido") + (u ? ": " + u + ", " + usd(total()) : ""));
@@ -574,8 +724,8 @@ EU.alListo(function (sitio) {
       <div class="versiones">${vers.map((x) => {
         const l = { id: p.id, ver: x.nombre, col: col ? col.id : "", cant: (carrito.get(k(p.id, x.nombre, col ? col.id : "")) || {}).cant || 0 };
         const clave = claveStock(p.id, x.nombre), sin = EU.stock.de(clave) === 0, quedan = sin ? "" : EU.stock.etiqueta(clave), nombre = nombreLinea(p, x.nombre, l.col), bs = bsTexto(x.precio);
-        return `<div class="version${sin ? " agotada" : ""}"><b class="v-nom">${esc(x.nombre || tr("Precio"))}</b><div class="der">${sin ? `<button class="agregar" type="button" disabled>${tr("Agotado")}</button>`
-          : l.cant ? pasoHTML(l, nombre) : `<button class="agregar" type="button" data-mas="${esc(p.id)}" data-ver="${esc(x.nombre)}" data-col="${esc(l.col)}" aria-label="${esc(tr("Agregar") + ": " + nombre)}">${tr("Agregar")}</button>`}</div>
+        return `<div class="version${sin ? " agotada" : ""}"><b class="v-nom">${esc(x.nombre || tr("Precio"))}</b><div class="der">${sin ? `<button class="pedir" type="button" disabled>${tr("Agotado")}</button>`
+          : l.cant ? pasoHTML(l, nombre) : `<button class="pedir" type="button" data-mas="${esc(p.id)}" data-ver="${esc(x.nombre)}" data-col="${esc(l.col)}" aria-label="${esc(tr("Agregar") + ": " + nombre)}">${tr("Agregar")}</button>`}</div>
           <div><span class="v-pre">${esc(usd(x.precio))}</span>${bs ? ` <span class="bs">${esc(bs)}</span>` : ""}${quedan ? ` <span class="eu-quedan">${esc(quedan)}</span>` : ""}</div></div>`;
       }).join("")}</div>`;
   }
@@ -672,7 +822,7 @@ EU.alListo(function (sitio) {
     $("#pedido-lleno").hidden = true;
     const caja = $("#pedido-listo");
     caja.hidden = false;
-    caja.innerHTML = `${svgDibujo("tel-columna", "#5B4FD6")}<h3>${tr("¡Ya casi!")}</h3><p>${tr("Se abrió WhatsApp con tu pedido. Toca enviar en el chat para que te lo confirmemos.")}</p>
+    caja.innerHTML = `${svgDibujo("tel-columna", "#2E4E6E")}<h3>${tr("¡Ya casi!")}</h3><p>${tr("Se abrió WhatsApp con tu pedido. Toca enviar en el chat para que te lo confirmemos.")}</p>
       <p class="codigo">${esc(tr("Código de tu pedido") + ": " + cod)}</p>
       <div class="form" style="margin-top:14px"><a class="enviar" href="${esc(url)}" target="_blank" rel="noopener">${tr("Abrir WhatsApp otra vez")}</a>
       <button class="seguir" type="button" id="otra-compra">${tr("Empezar otro pedido")}</button></div>`;
@@ -690,11 +840,11 @@ EU.alListo(function (sitio) {
 
   /* ───────── Eventos ───────── */
   document.addEventListener("click", (e) => {
-    const el = e.target.closest("[data-mas],[data-menos],[data-elegir],[data-cat],[data-cerrar],[data-cerrar-tam],[data-marca],[data-punto],[data-cotizar],#ver-pedido,#velo,#velo-tam");
+    const el = e.target.closest("[data-mas],[data-menos],[data-elegir],[data-cat],[data-cerrar],[data-cerrar-tam],[data-marca],[data-punto],[data-cotizar],#ver-pedido,#ver-pedido-cab,#velo,#velo-tam");
     if (!el) return;
     if (el.id === "velo" || el.hasAttribute("data-cerrar")) { cerrarPedido(); return; }
     if (el.id === "velo-tam" || el.hasAttribute("data-cerrar-tam")) { cerrar($("#hoja-tam"), $("#velo-tam")); return; }
-    if (el.id === "ver-pedido") { abrirPedido(); return; }
+    if (el.id === "ver-pedido" || el.id === "ver-pedido-cab") { abrirPedido(); return; }
     if (el.dataset.marca != null) { const id = el.dataset.marca === marca ? "" : el.dataset.marca; elegirMarca(id, true); return; }
     if (el.dataset.punto) { verColor(el.dataset.punto, el.dataset.col); return; }
     if (el.dataset.cotizar) { cotizar(el.dataset.cotizar); return; }
@@ -702,8 +852,9 @@ EU.alListo(function (sitio) {
     if (el.dataset.mas) { cambiar(el.dataset.mas, el.dataset.ver || "", el.dataset.col || "", 1); return; }
     if (el.dataset.menos) { cambiar(el.dataset.menos, el.dataset.ver || "", el.dataset.col || "", -1); return; }
     if (el.dataset.cat) {
+      if (el.tagName === "A") e.preventDefault();
+      if (document.body.classList.contains("buscando")) abrirBuscador(false);
       const sec = document.getElementById("seccion-" + el.dataset.cat);
-      if ($("#buscar-caja").hidden === false) abrirBuscador(false);
       if (sec) sec.scrollIntoView({ behavior: EU.reducido ? "auto" : "smooth" });
     }
   });
@@ -753,23 +904,27 @@ EU.alListo(function (sitio) {
 
   /* ───────── Información y arranque ───────── */
   $("#info").innerHTML = EU.htmlInfo({ titulo: "La tienda", redes: false });
-  const dir = [n.direccion, n.ciudad].map((x) => limpiar(x, 140)).filter(Boolean).join(", ");
   $("#pie").textContent = [sitio.nombre, dir].filter(Boolean).join(", ");
-  if (EU.tasa() > 0) $("#pie").append(document.createElement("br"), "Tasa del día: Bs " + EU.fmtBs.format(EU.tasa()) + " por dólar");
+  if (EU.tasa() > 0) $("#pie").append(document.createElement("br"), tr(tasaLarga()));
+
+  // La franja fija de abajo (computadora): dónde está, el delivery, la tasa y el horario de hoy
+  function pintarPieFijo() {
+    const items = [];
+    if (dir) { const b = document.createElement("b"); b.textContent = tr("Dónde estamos") + ":"; items.push([b, " " + dir]); }
+    if (textoDelivery()) items.push([tr(textoDelivery())]);
+    if (tasaLarga()) items.push([tr(tasaLarga())]);
+    items.push([tr(horarioHoy())]);
+    $("#pie-fijo-l").replaceChildren(...items.map((x) => { const li = document.createElement("li"); li.append(...x); return li; }));
+    $("#pie-fijo").hidden = false;
+  }
 
   textosPropios(); // antes de pintar: los textos armados («Para tu Samsung») salen ya traducidos
-  // En la computadora, junto al letrero: dónde está, cómo se entrega y la tasa del día
-  (function datosHoy() {
-    const lista = [];
-    const notaEnvio = OFRECE_DELIVERY ? limpiar(envio ? envio.nota() : c.pedidos.notaDelivery, 120) : "";
-    if (notaEnvio) lista.push(notaEnvio);
-    if (TIPOS.some((x) => x.id === "llevar")) lista.push(tr(OFRECE_DELIVERY ? "También puedes pasar a buscarlo." : "Pasa a buscarlo a la tienda."));
-    if (EU.tasa() > 0) lista.push(tr("Tasa del día: Bs " + EU.fmtBs.format(EU.tasa()) + " por dólar"));
-    if (!dir && !lista.length) return;
-    if (dir) { $("#dh-dir").textContent = dir; $("#dh-dir").hidden = false; }
-    $("#dh-lista").replaceChildren(...lista.map((x) => Object.assign(document.createElement("li"), { textContent: x })));
-    $("#datos-hoy").hidden = false;
-  })();
+  pintarFranja();
+  pintarEstado();
+  setInterval(pintarEstado, 60000);
+  pintarNav();
+  pintarPromo();
+  pintarPieFijo();
   pintarMarcas();
   pintarElegida();
   pintarTienda(false);
@@ -777,7 +932,14 @@ EU.alListo(function (sitio) {
   pintarBarra(false);
   // Al abrir, la placa «Todas» se ve completa un momento antes de que empiecen a rodar
   if (marca) { quieto = true; requestAnimationFrame(mostrarPlaca); } else { requestAnimationFrame(medir); reanudarT = setTimeout(rodar, 1800); }
-  if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { const r = rodando; if (r) parar("siempre"); medir(); if (r) rodar(); });
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { const r = rodando; if (r) parar("siempre"); medir(); if (r) rodar(); medirCabeza(); });
+  medirCabeza();
+  let anchoAntes = innerWidth;
+  addEventListener("resize", () => {
+    medirCabeza();
+    if ((anchoAntes < 760) !== (innerWidth < 760) && EU.tasa() > 0) $("#tasa-t").textContent = innerWidth < 760 ? "$1 = Bs " + EU.fmtBs.format(EU.tasa()) : tr(tasaLarga());
+    anchoAntes = innerWidth;
+  });
   memoria.rellenar({ nombre: $("#cliente"), direccion: $("#direccion") });
   memoria.ofrecerRepetir((datos) => {
     if (cuenta()) return 0;
@@ -850,12 +1012,28 @@ EU.alListo(function (sitio) {
       "Audífonos y cornetas": ["Headphones and speakers", "Fones e caixas de som", "Cuffie e casse"], "Relojes y más": ["Watches and more", "Relógios e mais", "Orologi e altro"], "Servicio técnico": ["Repairs", "Assistência técnica", "Assistenza tecnica"],
       "Nuevos y usados, con garantía.": ["New and used, with warranty.", "Novos e usados, com garantia.", "Nuovi e usati, con garanzia."], "El vidrio te lo ponemos gratis en la tienda.": ["We put the screen protector on for free in the store.", "Colocamos a película grátis na loja.", "Il vetro te lo montiamo gratis in negozio."],
       "Revisión gratis. El precio final depende del modelo.": ["Free check-up. The final price depends on the model.", "Avaliação grátis. O preço final depende do modelo.", "Controllo gratuito. Il prezzo finale dipende dal modello."],
+      "Inicio": ["Home", "Início", "Home"], "Accesorios": ["Accessories", "Acessórios", "Accessori"], "Categorías": ["Categories", "Categorias", "Categorie"],
+      "Partes de la tienda": ["Store sections", "Partes da loja", "Sezioni del negozio"], "Datos de la tienda": ["Store details", "Dados da loja", "Dati del negozio"],
+      "Pedir": ["Order", "Pedir", "Ordina"], "Delivery a domicilio": ["Home delivery", "Entrega em domicílio", "Consegna a domicilio"], "Delivery según la distancia": ["Delivery priced by distance", "Entrega conforme a distância", "Consegna in base alla distanza"],
+      "Hoy no abrimos": ["We're closed today", "Hoje não abrimos", "Oggi siamo chiusi"],
+      "Busca celulares, forros, cargadores, marcas…": ["Search phones, cases, chargers, brands…", "Busque celulares, capinhas, carregadores, marcas…", "Cerca cellulari, cover, caricatori, marche…"],
+      "Cotizar mi teléfono": ["Get a quote for my phone", "Avaliar meu celular", "Valuta il mio telefono"], "Dar mi usado como parte de pago": ["Trade in my used phone", "Dar meu usado como parte do pagamento", "Dare il mio usato come parte del pagamento"],
+      "¿Cómo está tu teléfono? (opcional)": ["What condition is your phone in? (optional)", "Como está seu celular? (opcional)", "Com'è il tuo telefono? (facoltativo)"],
+      "Ej: sin rayas, batería al 85 %, con su caja": ["E.g. no scratches, battery at 85%, with its box", "Ex.: sem riscos, bateria em 85 %, com a caixa", "Es.: senza graffi, batteria all'85 %, con la scatola"],
+      "Cotizar mi usado por WhatsApp": ["Get a trade-in quote on WhatsApp", "Avaliar meu usado pelo WhatsApp", "Valuta il mio usato su WhatsApp"], "Cotiza tu usado": ["Get a quote for your used phone", "Avalie seu usado", "Valuta il tuo usato"],
+      "Te decimos cuánto vale tu teléfono y cuánto te falta para el nuevo.": ["We'll tell you what your phone is worth and how much more you need for the new one.", "Dizemos quanto vale seu celular e quanto falta para o novo.", "Ti diciamo quanto vale il tuo telefono e quanto ti manca per il nuovo."],
+      "Trae tu teléfono actual y llévate uno nuevo. Te decimos en el momento cuánto vale.": ["Bring your current phone and take home a new one. We'll tell you on the spot what it's worth.", "Traga seu celular atual e leve um novo. Dizemos na hora quanto ele vale.", "Porta il tuo telefono attuale e portati a casa uno nuovo. Ti diciamo subito quanto vale."],
+      "Toca «Pedir» en un producto para agregarlo.": ["Tap “Order” on a product to add it.", "Toque em «Pedir» num produto para adicioná-lo.", "Tocca «Ordina» su un prodotto per aggiungerlo."],
     };
     const PAT = [
       [/^Te faltan (\$[\d.,]+|[\d.,]+ €) para el delivery gratis$/, ["$1 more for free delivery", "Faltam $1 para a entrega grátis", "Ti mancano $1 per la consegna gratuita"]],
       [/^Delivery gratis en compras desde (\$[\d.,]+|[\d.,]+ €)$/, ["Free delivery on orders from $1", "Entrega grátis em compras a partir de $1", "Consegna gratuita per ordini da $1"]],
       [/^Código de tu pedido: (\w+)$/, ["Your order code: $1", "Código do seu pedido: $1", "Codice del tuo ordine: $1"]],
-      [/^(Agregar|Uno menos|Uno más|Ver mi pedido|En tu pedido|Color|Colores de): (.+)$/, (m) => EU.t(m[1]) + ": " + m[2]],
+      [/^(Agregar|Pedir|Uno menos|Uno más|Ver mi pedido|En tu pedido|Color|Colores de): (.+)$/, (m) => EU.t(m[1]) + ": " + m[2]],
+      [/^Ver todos \((\d+)\)$/, ["See all ($1)", "Ver todos ($1)", "Vedi tutti ($1)"]],
+      [/^Delivery (\$[\d.,]+|[\d.,]+ €)$/, ["Delivery $1", "Entrega $1", "Consegna $1"]],
+      [/^Delivery gratis desde (\$[\d.,]+|[\d.,]+ €)$/, ["Free delivery from $1", "Entrega grátis a partir de $1", "Consegna gratuita da $1"]],
+      [/^Horario de hoy: (.+) a (.+)$/, ["Today's hours: $1 to $2", "Horário de hoje: $1 às $2", "Orario di oggi: $1 - $2"]],
       [/^(\d+) (productos?)$/, (m) => m[1] + " " + EU.t(m[2])],
       [/^Garantía (.+)$/, (m) => EU.t("Garantía") + " " + m[1]],
       [/^Resultados para “(.+)”$/, ["Results for “$1”", "Resultados para “$1”", "Risultati per “$1”"]],

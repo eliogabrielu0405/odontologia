@@ -9,7 +9,7 @@ const { contexto, supabase, errores, sesionPanel, basePanel, afirmar, igual, sin
 const texto = (p, sel) => p.evaluate((s) => { const e = document.querySelector(s); return e ? e.textContent.replace(/\s+/g, " ").trim() : null; }, sel);
 const hay = (p, sel) => p.evaluate((s) => !!document.querySelector(s), sel);
 const tocar = (p, sel) => p.evaluate((s) => document.querySelector(s).click(), sel);
-const enPared = (p) => p.evaluate(() => [...new Set([...document.querySelectorAll("#secciones .colgado[data-pid]")].map((e) => e.dataset.pid))]);
+const enPared = (p) => p.evaluate(() => [...new Set([...document.querySelectorAll("#secciones .prod[data-pid]")].map((e) => e.dataset.pid))]);
 
 async function abrir(base, contenido, alPedir, url) {
   const ctx = await contexto();
@@ -48,7 +48,7 @@ module.exports = [
       afirmar(!/Lo más buscado/.test(await texto(p, "#secciones")), "con marca no salen los destacados");
       igual(await hay(p, "#vista-marcas.rodando"), false, "con una marca elegida las placas no ruedan");
       // El color pinta el dibujo del teléfono
-      await p.evaluate(() => document.querySelector('#secciones .colgado[data-pid="c1"] [data-punto="c1"][data-col="amarillo"]').click()); await p.waitForTimeout(200);
+      await p.evaluate(() => document.querySelector('#secciones .prod[data-pid="c1"] [data-punto="c1"][data-col="amarillo"]').click()); await p.waitForTimeout(200);
       igual(await p.evaluate(() => document.querySelector('#secciones [data-img="c1"] svg').style.getPropertyValue("--cuerpo").toUpperCase()), "#EFE3A0", "el teléfono en amarillo claro");
       // Hoja del equipo: el color elegido ya viene marcado; 256 GB al pedido
       await tocar(p, '#secciones [data-elegir="c1"]'); await p.waitForTimeout(500);
@@ -120,6 +120,16 @@ module.exports = [
       igual(await p.inputValue("#o-texto"), "lápiz óptico", "con lo que buscó");
       await p.fill("#buscar", "256 gb"); await p.waitForTimeout(400);
       afirmar(await hay(p, '#resultados [data-pid="c8"]'), "busca por capacidad");
+      igual(await p.isVisible("#promo-zona"), false, "mientras busca, el banner se aparta");
+      // El banner lleva a «Dar mi usado como parte de pago» y la cotización sale por WhatsApp
+      await tocar(p, "#buscar-cerrar"); await p.waitForTimeout(300);
+      igual(await p.isVisible("#promo-zona"), true, "al cerrar la búsqueda vuelve el banner");
+      await tocar(p, "#promo-btn"); await p.waitForTimeout(600);
+      igual(await p.isChecked("#m-cambio"), true, "el banner marca «Dar mi usado como parte de pago»");
+      igual(await p.isVisible("#fallas-caja"), false, "sin la lista de fallas");
+      await p.fill("#o-texto", "Sin rayas, con su caja"); await p.click("#o-enviar"); await p.waitForTimeout(700);
+      const usado = mensaje(enviados[enviados.length - 1]);
+      afirmar(usado.includes("*Quiero dar mi usado como parte de pago*") && usado.includes("*Mi equipo:* Xiaomi Redmi Note 12") && usado.includes("*Cómo está:* Sin rayas, con su caja"), "la cotización del usado:\n" + usado);
       sinErrores(errs, "la orden de servicio");
       await ctx.close();
     },

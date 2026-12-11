@@ -1,9 +1,10 @@
-/* Plantilla Tecnología y celulares: la pared de ganchos de la tienda de teléfonos en el teléfono.
-   Arriba ruedan las marcas (como los platos destacados): el cliente toca la suya y la pared se queda
-   con los equipos de esa marca y los forros, vidrios y cargadores que le sirven. Cada producto cuelga
-   de su gancho con la etiqueta del precio en $ y en Bs. Celulares con capacidad y color, nuevos o usados,
-   con garantía; servicio técnico con orden de servicio por WhatsApp.
-   Las marcas de teléfonos salen como texto (o con el logo que suba el dueño): sin afiliación. */
+/* Plantilla Tecnología y celulares: la tienda de teléfonos azul noche con acciones amarillas.
+   Arriba la franja con el horario, el delivery, la dirección y la tasa; el banner de la promoción
+   (recibimos tu usado como parte de pago); los cuadros de las marcas que ruedan (el cliente toca la suya
+   y el catálogo se queda con los equipos de esa marca y los forros, vidrios y cargadores que le sirven) y
+   la repisa «Lo más buscado» con las categorías al lado. Precio en $ y en Bs. Celulares con capacidad y
+   color, nuevos o usados, con garantía; servicio técnico y cotización del usado por WhatsApp.
+   Las marcas de teléfonos salen con su inicial en un cuadro de color (o con el logo que suba el dueño): sin afiliación. */
 (function () {
   const K = window.EU_CATALOGOS;
 
@@ -38,9 +39,9 @@
     id: "tecnologia",
     nombre: "Tecnología",
     rubro: "Tecnología y celulares",
-    descripcion: "La pared de ganchos de tu tienda en el teléfono: tus marcas ruedan arriba, el cliente toca la suya y ve los equipos y los forros, vidrios y cargadores que le sirven, con capacidad, color, garantía y precio en $ y en Bs. Y el servicio técnico con orden de servicio. Todo llega por WhatsApp.",
+    descripcion: "Tu tienda de celulares en azul noche y amarillo: la franja con el horario, el delivery y la tasa, un banner para tu promoción (recibimos tu usado), tus marcas que ruedan en cuadros, y el catálogo con capacidad, color, garantía y precio en $ y en Bs. Y el servicio técnico con orden de servicio. Todo llega por WhatsApp.",
     ideal: "Tiendas de celulares, accesorios y servicio técnico",
-    puntos: ["Marcas que ruedan: tocas la tuya y ves lo que le sirve", "Celulares con capacidad, color, nuevo o usado y garantía", "Forros, vidrios y cargadores por marca", "Orden de servicio técnico por WhatsApp"],
+    puntos: ["Marcas que ruedan: tocas la tuya y ves lo que le sirve", "Celulares con capacidad, color, nuevo o usado y garantía", "Banner de promoción y cotización del usado por WhatsApp", "Orden de servicio técnico por WhatsApp"],
     mascota: "",
     deliveryGratis: true, // muestra «Delivery gratis desde» en Entregas y pagos (de entrada apagado: 0)
     tipoNegocio: "MobilePhoneStore", // para Google (schema.org)
@@ -53,38 +54,60 @@
       pasoCatalogo: "Pon tus marcas, equipos y precios",
       boton: "Mira los equipos y accesorios", escanea: "Escanea y mira nuestros equipos", compartir: "Mira nuestros celulares y accesorios aquí:", frase: "Elige tu marca, mira lo que le sirve y pide por WhatsApp.",
     },
+    // El primero es el de la hoja de estilos (azul noche con amarillo); los demás cambian las variables
     temas: [
-      { id: "violeta", nombre: "Violeta", muestra: ["#5B4FD6", "#DFFF4F", "#17142E"], modo: "light" },
-      { id: "blanco", nombre: "Blanco", muestra: ["#ECECEF", "#DFFF4F", "#17142E"], modo: "light",
-        vars: { "--tablero": "#ECECEF", "--hueco": "#D3D3DA", "--sobre-tablero": "#17142E", "--sobre-tablero-2": "#4A4760" } },
-      { id: "celeste", nombre: "Celeste", muestra: ["#1C6FD1", "#DFFF4F", "#0F1B33"], modo: "light",
-        vars: { "--tablero": "#1C6FD1", "--hueco": "#155AAB", "--tinta": "#0F1B33", "--riel": "#0F1B33", "--gris": "#4C5870" } },
-      { id: "coral", nombre: "Coral", muestra: ["#E2533E", "#FFF15A", "#2A0F0B"], modo: "light",
-        vars: { "--tablero": "#D2452F", "--hueco": "#B23825", "--tinta": "#2A0F0B", "--riel": "#2A0F0B", "--gris": "#6A4A44", "--etiqueta": "#FFF15A" } },
-      { id: "menta", nombre: "Menta", muestra: ["#14876A", "#DFFF4F", "#0C211B"], modo: "light",
-        vars: { "--tablero": "#14876A", "--hueco": "#0F6C55", "--tinta": "#0C211B", "--riel": "#0C211B", "--gris": "#455A53" } },
-      { id: "noche", nombre: "Noche", muestra: ["#14121F", "#DFFF4F", "#F1EFFA"], modo: "dark",
-        vars: { "--tablero": "#14121F", "--hueco": "#221F33", "--tarjeta": "#1F1C2E", "--tinta": "#F1EFFA", "--gris": "#B4AFC8", "--regla": "#38334D", "--suave": "#2A2640", "--campo": "#191726", "--riel": "#0B0A12", "--sobre-tablero-2": "#C9C4E0" } },
+      { id: "noche", nombre: "Noche", muestra: ["#0A1220", "#FFC81E", "#F4F7FC"], modo: "dark" },
+      { id: "grafito", nombre: "Grafito", muestra: ["#121316", "#FFC81E", "#F4F5F7"], modo: "dark",
+        vars: { "--fondo": "#121316", "--cabeza": "#16181C", "--franja": "#0B0C0E", "--panel": "#1B1D22", "--pozo": "#23262C", "--pozo-luz": "#2E323A",
+          "--borde": "#2C3038", "--borde-2": "#40454F", "--campo": "#15171A", "--texto": "#F4F5F7", "--texto-2": "#B1B6C0", "--frio": "90,96,110", "--vidrio": "#4A5568" } },
+      { id: "oceano", nombre: "Océano", muestra: ["#071A1E", "#3BE0C6", "#EEFAF8"], modo: "dark",
+        vars: { "--fondo": "#071A1E", "--cabeza": "#0A2025", "--franja": "#04121A", "--panel": "#0D2A30", "--pozo": "#12363D", "--pozo-luz": "#1A4850",
+          "--borde": "#1D434A", "--borde-2": "#2B5B63", "--campo": "#0A2227", "--texto": "#EEFAF8", "--texto-2": "#A7C7C4",
+          "--acento": "#3BE0C6", "--sobre-acento": "#062A26", "--precio": "#3BE0C6", "--acento-suave": "rgba(59,224,198,.14)", "--brillo": "59,224,198", "--frio": "20,90,110", "--foco": "#3BE0C6", "--vidrio": "#2D6A72" } },
+      { id: "morado", nombre: "Morado", muestra: ["#150F24", "#FF8A3D", "#F5F2FD"], modo: "dark",
+        vars: { "--fondo": "#150F24", "--cabeza": "#1A1330", "--franja": "#0D0918", "--panel": "#201838", "--pozo": "#2A2047", "--pozo-luz": "#372A5C",
+          "--borde": "#33285A", "--borde-2": "#4A3C7C", "--campo": "#18122B", "--texto": "#F5F2FD", "--texto-2": "#BDB3D8",
+          "--acento": "#FF8A3D", "--sobre-acento": "#1C0F05", "--precio": "#FFA261", "--acento-suave": "rgba(255,138,61,.15)", "--brillo": "255,138,61", "--frio": "110,70,200", "--foco": "#FF8A3D", "--vidrio": "#5A4A9A" } },
+      { id: "claro", nombre: "Claro", muestra: ["#EEF2F8", "#FFC81E", "#0F1A2C"], modo: "light",
+        vars: { "--fondo": "#EEF2F8", "--cabeza": "#FFFFFF", "--franja": "#0F1A2C", "--panel": "#FFFFFF", "--pozo": "#E6ECF5", "--pozo-luz": "#F7F9FC",
+          "--borde": "#D5DDEA", "--borde-2": "#B9C5D6", "--campo": "#FFFFFF", "--texto": "#0F1A2C", "--texto-2": "#4F5D75",
+          "--precio": "#8F5F00", "--acento-suave": "rgba(255,200,30,.22)", "--frio": "60,110,200", "--trazo": "#4F5D75", "--vidrio": "#9DB4D6", "--cuerpo-base": "#3A3F48",
+          "--verde": "#13824C", "--error": "#B42318", "--foco": "#1F3A8A" } },
+      { id: "azul", nombre: "Azul", muestra: ["#EEF2F8", "#2563EB", "#0F1A2C"], modo: "light",
+        vars: { "--fondo": "#EEF2F8", "--cabeza": "#FFFFFF", "--franja": "#0B1B3F", "--panel": "#FFFFFF", "--pozo": "#E6ECF5", "--pozo-luz": "#F7F9FC",
+          "--borde": "#D5DDEA", "--borde-2": "#B9C5D6", "--campo": "#FFFFFF", "--texto": "#0F1A2C", "--texto-2": "#4F5D75",
+          "--acento": "#2563EB", "--sobre-acento": "#FFFFFF", "--precio": "#1D4ED8", "--acento-suave": "rgba(37,99,235,.12)", "--brillo": "37,99,235", "--frio": "60,110,200",
+          "--tasa": "#9DBBFF", "--trazo": "#4F5D75", "--vidrio": "#9DB4D6", "--cuerpo-base": "#3A3F48", "--verde": "#13824C", "--error": "#B42318", "--foco": "#2563EB" } },
     ],
     colorear(c, col) {
       const v = {};
       if (c.principal) {
-        // El color principal es el del tablero (la pared de ganchos)
-        const oscuro = col.luz(c.principal) < 0.4;
-        v["--tablero"] = c.principal;
-        v["--hueco"] = col.mezclar(c.principal, "#000000", oscuro ? 0.22 : 0.12);
-        v["--sobre-tablero"] = oscuro ? "#FFFFFF" : "#17142E";
-        v["--sobre-tablero-2"] = oscuro ? col.mezclar(c.principal, "#ffffff", 0.78) : "#4A4760";
+        // El color principal es el de los botones («Pedir», «Ver mi pedido») y la marca elegida
+        const h = c.principal.replace("#", "");
+        v["--acento"] = c.principal;
+        v["--sobre-acento"] = col.sobre(c.principal);
+        v["--brillo"] = [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16)).join(",");
+        v["--acento-suave"] = "color-mix(in srgb, " + c.principal + " 16%, transparent)";
+        // El precio se acerca al color del texto para leerse sobre las tarjetas, en claro o en oscuro
+        v["--precio"] = "color-mix(in srgb, " + c.principal + " 62%, var(--texto))";
+        v["--tasa"] = col.mezclar(c.principal, "#ffffff", col.luz(c.principal) < 0.4 ? 0.55 : 0);
+        v["--foco"] = c.principal;
       }
+      if (c.acento) v["--precio"] = "color-mix(in srgb, " + c.acento + " 70%, var(--texto))";
       if (c.fondo) {
-        // «Fondo» es el de las tarjetas que cuelgan
-        const oscuro = col.luz(c.fondo) < 0.35;
-        v["--tarjeta"] = c.fondo;
-        v["--tinta"] = oscuro ? "#F1EFFA" : "#17142E";
-        v["--gris"] = oscuro ? "#B4AFC8" : "#5A5672";
-        v["--regla"] = col.mezclar(c.fondo, oscuro ? "#ffffff" : "#000000", oscuro ? 0.18 : 0.12);
-        v["--suave"] = col.mezclar(c.fondo, oscuro ? "#ffffff" : "#000000", 0.06);
+        const oscuro = col.luz(c.fondo) < 0.35, hacia = oscuro ? "#ffffff" : "#000000";
+        v["--fondo"] = c.fondo;
+        v["--cabeza"] = oscuro ? col.mezclar(c.fondo, "#ffffff", 0.03) : "#ffffff";
+        v["--franja"] = oscuro ? col.mezclar(c.fondo, "#000000", 0.35) : "#0F1A2C";
+        v["--panel"] = oscuro ? col.mezclar(c.fondo, "#ffffff", 0.05) : "#ffffff";
+        v["--pozo"] = col.mezclar(c.fondo, hacia, oscuro ? 0.1 : 0.05);
+        v["--pozo-luz"] = col.mezclar(c.fondo, hacia, oscuro ? 0.16 : 0.02);
+        v["--borde"] = col.mezclar(c.fondo, hacia, oscuro ? 0.14 : 0.14);
+        v["--borde-2"] = col.mezclar(c.fondo, hacia, oscuro ? 0.24 : 0.24);
         v["--campo"] = oscuro ? col.mezclar(c.fondo, "#000000", 0.2) : "#ffffff";
+        v["--texto"] = oscuro ? "#F4F7FC" : "#0F1A2C";
+        v["--texto-2"] = oscuro ? "#A9B5CA" : "#4F5D75";
+        v["--trazo"] = oscuro ? "#D7DFEC" : "#4F5D75";
       }
       return v;
     },
@@ -97,10 +120,11 @@
         campos: [
           { tipo: "lista", ruta: "catalogo.marcas", etiqueta: "Marcas", item: "marca", titulo: "nombre", foto: "logo", prefijoId: "m", maximo: 24,
             ayuda: "En el orden en que quieres que salgan.",
-            nuevo: { nombre: "Marca nueva", logo: "" },
+            nuevo: { nombre: "Marca nueva", logo: "", color: "#3C5A99" },
             campos: [
               { tipo: "texto", clave: "nombre", etiqueta: "Nombre", max: 20, requerido: true, placeholder: "Ej: Samsung" },
-              { tipo: "foto", clave: "logo", etiqueta: "Logo (opcional)", max: 400, galeria: false, ayuda: "Si no subes uno, sale el nombre en letras grandes. Usa solo logos que puedas usar." },
+              { tipo: "color", clave: "color", etiqueta: "Color del cuadro", ayuda: "El cuadro con la inicial de la marca sale de este color." },
+              { tipo: "foto", clave: "logo", etiqueta: "Logo (opcional)", max: 400, galeria: false, ayuda: "Si no subes uno, sale la inicial de la marca en un cuadro de color. Usa solo logos que puedas usar." },
             ] },
         ],
       },
@@ -149,11 +173,17 @@
       },
     ],
     apariencia: [
-      { tipo: "texto", ruta: "portada.nota", etiqueta: "Aviso en el letrero", max: 40, placeholder: "Ej: Recibimos tu usado como parte de pago", ayuda: "Una frase corta debajo del nombre. Déjala vacía para quitarla." },
+      { tipo: "interruptor", ruta: "promo.activo", etiqueta: "Banner de promoción", ayuda: "El cuadro grande de arriba, con tus teléfonos dibujados o tu foto." },
+      { tipo: "texto", ruta: "promo.titulo", etiqueta: "Título del banner", max: 70, placeholder: "Ej: Recibimos tu usado como parte de pago" },
+      { tipo: "area", ruta: "promo.texto", etiqueta: "Texto del banner", max: 160, placeholder: "Ej: Trae tu teléfono actual y llévate uno nuevo." },
+      { tipo: "texto", ruta: "promo.boton", etiqueta: "Botón del banner", max: 30, placeholder: "Ej: Cotizar mi teléfono" },
+      { tipo: "selector", ruta: "promo.destino", etiqueta: "El botón lleva a", opciones: [{ id: "cambio", nombre: "Cotizar el usado (orden de servicio)" }, { id: "reparar", nombre: "Reparar (orden de servicio)" }, { id: "catalogo", nombre: "El catálogo" }] },
+      { tipo: "foto", ruta: "promo.foto", etiqueta: "Foto del banner (opcional)", max: 1200, galeria: false, ayuda: "Si no subes una, salen tus teléfonos dibujados en sus colores." },
       { tipo: "interruptor", ruta: "menu.rodar", etiqueta: "Las marcas ruedan solas", ayuda: "Se detienen cuando el cliente las toca." },
       { tipo: "interruptor", ruta: "menu.buscador", etiqueta: "Buscador de productos" },
       { tipo: "texto", ruta: "menu.tituloOfertas", etiqueta: "Título de los destacados", max: 30, placeholder: "Lo más buscado" },
       { tipo: "interruptor", ruta: "servicio.activo", etiqueta: "Orden de servicio técnico", ayuda: "El formulario para cotizar una reparación por WhatsApp." },
+      { tipo: "interruptor", ruta: "servicio.cambio", etiqueta: "Recibimos usados como parte de pago", ayuda: "En la orden sale «Dar mi usado como parte de pago»." },
       { tipo: "texto", ruta: "servicio.nota", etiqueta: "Nota del servicio técnico", max: 80, placeholder: "Ej: Revisión gratis. Te damos el precio exacto por WhatsApp." },
     ],
   };
@@ -168,14 +198,15 @@
     },
     pedidos: { tipos: ["delivery", "llevar"], delivery: 3, gratisDesde: 0, notaDelivery: "El delivery tiene un costo según la zona." },
     animaciones: { productos: "ninguna", boton: "ninguna", mascota: false, personaje: "ninguna" },
-    portada: { nota: "Recibimos tu usado como parte de pago" },
+    promo: { activo: true, titulo: "Recibimos tu usado como parte de pago", texto: "Trae tu teléfono actual y llévate uno nuevo. Te decimos en el momento cuánto vale.", boton: "Cotizar mi teléfono", destino: "cambio", foto: "" },
     menu: { buscador: true, rodar: true, tituloOfertas: "Lo más buscado" },
-    servicio: { activo: true, nota: "Revisión gratis. Te damos el precio exacto por WhatsApp." },
+    servicio: { activo: true, cambio: true, nota: "Revisión gratis. Te damos el precio exacto por WhatsApp." },
     catalogo: {
+      // Cuadros con la inicial y un color de la demostración (no son los logos de las marcas)
       marcas: [
-        { id: "samsung", nombre: "Samsung", logo: "" }, { id: "iphone", nombre: "iPhone", logo: "" }, { id: "xiaomi", nombre: "Xiaomi", logo: "" },
-        { id: "infinix", nombre: "Infinix", logo: "" }, { id: "tecno", nombre: "Tecno", logo: "" }, { id: "motorola", nombre: "Motorola", logo: "" },
-        { id: "honor", nombre: "Honor", logo: "" },
+        { id: "samsung", nombre: "Samsung", logo: "", color: "#1F3FA8" }, { id: "iphone", nombre: "iPhone", logo: "", color: "#3A3D44" }, { id: "xiaomi", nombre: "Xiaomi", logo: "", color: "#F26B1D" },
+        { id: "infinix", nombre: "Infinix", logo: "", color: "#0E7C66" }, { id: "tecno", nombre: "Tecno", logo: "", color: "#2C6BEA" }, { id: "motorola", nombre: "Motorola", logo: "", color: "#E6E9EE" },
+        { id: "honor", nombre: "Honor", logo: "", color: "#6B4FD8" },
       ],
       categorias: [
         { id: "celulares", nombre: "Celulares", dibujo: "tel-columna", nota: "Nuevos y usados, con garantía." },
