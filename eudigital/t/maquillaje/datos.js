@@ -64,6 +64,12 @@
         vars: { "--pared": "#FFFFFF", "--pared-2": "#FBF7F5", "--pared-3": "#F4ECE9", "--linea": "#E9DEDA", "--marfil": "#2B1D22", "--marfil-2": "#6B585E",
           "--oro": "#9A5B63", "--oro-hondo": "#7E4850", "--sobre-oro": "#FFFFFF", "--rosa": "#8E6A2E", "--sobre-rosa": "#FFFFFF", "--mesa": "#F6EEEC", "--sobre-mesa": "#2B1D22", "--sobre-mesa-2": "#6B585E",
           "--marco": "#E9DEDA", "--cabecera": "#FFFFFF", "--brillo-oro": "#D4B47A", "--campo": "#FFFFFF", "--pase": "#2B1D22", "--sobre-pase": "#FFFFFF", "--sobre-pase-2": "#D9CDD1" } },
+      { id: "rosa", nombre: "Rosa empolvado", muestra: ["#FBF0F1",  "#111111",  "#C77B8B"], modo: "light",
+        vars: { "--pared": "#FBF0F1", "--pared-2": "#FFFFFF", "--pared-3": "#F4E1E4", "--linea": "#EBD3D8", "--marfil": "#1E1418", "--marfil-2": "#66525A", "--oro": "#1E1418", "--oro-hondo": "#000000", "--sobre-oro": "#FFFFFF", "--rosa": "#A4505F", "--sobre-rosa": "#FFFFFF", "--mesa": "#F4E1E4", "--sobre-mesa": "#1E1418", "--sobre-mesa-2": "#66525A", "--marco": "#1E1418", "--cabecera": "#FBF0F1", "--brillo-oro": "#E3B5BF", "--campo": "#FFFFFF", "--pase": "#1E1418", "--sobre-pase": "#FBF0F1", "--sobre-pase-2": "#D9C5CB" } },
+      { id: "glam", nombre: "Glam rojo", muestra: ["#0E0B0C",  "#E0313F",  "#D9B36A"], modo: "dark",
+        vars: { "--pared": "#0E0B0C", "--pared-2": "#1A1516", "--pared-3": "#281F21", "--linea": "#3A2E31", "--marfil": "#F7EEEF", "--marfil-2": "#CFBFC2", "--oro": "#C9283A", "--oro-hondo": "#F25563", "--sobre-oro": "#FFFFFF", "--rosa": "#D9B36A", "--sobre-rosa": "#1A1416", "--mesa": "#281F21", "--sobre-mesa": "#F7EEEF", "--sobre-mesa-2": "#CFBFC2", "--marco": "#050404", "--cabecera": "#0E0B0C", "--campo": "#0A0809", "--pase": "#F7EEEF", "--sobre-pase": "#1A1416", "--sobre-pase-2": "#5E4F52" } },
+      { id: "durazno", nombre: "Durazno", muestra: ["#FFF4EE",  "#7A4A2E",  "#F2A27E"], modo: "light",
+        vars: { "--pared": "#FFF4EE", "--pared-2": "#FFFFFF", "--pared-3": "#F9E4D9", "--linea": "#EFD3C4", "--marfil": "#2E1C14", "--marfil-2": "#6E5244", "--oro": "#7A4A2E", "--oro-hondo": "#5E3722", "--sobre-oro": "#FFFFFF", "--rosa": "#B04F2E", "--sobre-rosa": "#FFFFFF", "--mesa": "#F9E4D9", "--sobre-mesa": "#2E1C14", "--sobre-mesa-2": "#6E5244", "--marco": "#3A2418", "--cabecera": "#FFF4EE", "--brillo-oro": "#F2A27E", "--campo": "#FFFFFF", "--pase": "#3A2418", "--sobre-pase": "#FFF4EE", "--sobre-pase-2": "#E2CBBE" } },
     ],
     colorear(c, col) {
       const v = {};

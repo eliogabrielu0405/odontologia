@@ -42,6 +42,12 @@
       { id: "esmeralda", nombre: "Esmeralda", muestra: ["#0C1A15", "#D9A441", "#1F7A5C"], modo: "dark",
         vars: { "--fondo": "#0C1A15", "--tarjeta": "#132620", "--linea-suave": "#22392F", "--crema": "#1A3029", "--suave-fondo": "#172C25", "--campo": "#0A1511",
           "--tinta": "#EEF5EF", "--gris": "#A8BDB2", "--gris-claro": "#6D8479", "--vino": "#1F5A45", "--vino-hondo": "#06100C", "--cabecera": "#06100C", "--velo": "6, 16, 12" } },
+      { id: "vino", nombre: "Vino tinto", muestra: ["#1A0A0F",  "#D9A441",  "#7A1A30"], modo: "dark",
+        vars: { "--fondo": "#1A0A0F", "--tarjeta": "#26111A", "--linea-suave": "#3E1E2A", "--crema": "#321822", "--suave-fondo": "#2C151E", "--campo": "#14070C", "--tinta": "#F8ECEF", "--gris": "#C7A9B2", "--gris-claro": "#9C7C86", "--vino": "#5A1424", "--vino-hondo": "#0D0407", "--cabecera": "#0D0407", "--velo": "13, 4, 7" } },
+      { id: "tropical", nombre: "Tropical", muestra: ["#F4FBF6",  "#0E6B4A",  "#FF7A59"], modo: "light",
+        vars: { "--fondo": "#F4FBF6", "--tarjeta": "#FFFFFF", "--tinta": "#10241C", "--gris": "#4F6359", "--gris-claro": "#6E8278", "--linea-suave": "#DCEDE3", "--crema": "#E6F4EB", "--suave-fondo": "#E9F3EC", "--campo": "#FFFFFF", "--rojo": "#0E6B4A", "--rojo-texto": "#0E6B4A", "--rojo-hondo": "#0A5038", "--sobre-rojo": "#FFFFFF", "--mostaza": "#FF7A59", "--sobre-mostaza": "#2A0E06", "--vino": "#0A3D2B", "--vino-hondo": "#06261B", "--cabecera": "#06261B", "--velo": "6, 38, 27" } },
+      { id: "barrica", nombre: "Barrica", muestra: ["#17110C",  "#D98A4E",  "#5E3B22"], modo: "dark",
+        vars: { "--fondo": "#17110C", "--tarjeta": "#231A13", "--linea-suave": "#3A2C20", "--crema": "#2E2219", "--suave-fondo": "#291F17", "--campo": "#120D09", "--tinta": "#F7EDE2", "--gris": "#C4B09C", "--gris-claro": "#99846F", "--rojo": "#D98A4E", "--rojo-texto": "#E9A672", "--rojo-hondo": "#E9A672", "--sobre-rojo": "#1A0F07", "--mostaza": "#D9A441", "--vino": "#4A2E1A", "--vino-hondo": "#0B0805", "--cabecera": "#0B0805", "--velo": "11, 8, 5" } },
     ],
     colorear(c, col) {
       const v = {};

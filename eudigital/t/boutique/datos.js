@@ -45,6 +45,12 @@
         vars: { "--chicle": "#6B4BB8", "--palo": "#D9CCF2", "--estudio": "#F3EFFB", "--linea": "#E3DCF0", "--tinta-2": "#5E5670" } },
       { id: "arena", nombre: "Arena", muestra: ["#FBF8F3", "#8C6139", "#E8D9C4"], modo: "light",
         vars: { "--papel": "#FBF8F3", "--chicle": "#8C6139", "--palo": "#E8D9C4", "--estudio": "#F4ECE1", "--linea": "#E9DFD2", "--tinta-2": "#6E6155" } },
+      { id: "terracota", nombre: "Terracota", muestra: ["#FBF5F0",  "#A4462A",  "#EBC9B8"], modo: "light",
+        vars: { "--papel": "#FBF5F0", "--chicle": "#A4462A", "--palo": "#EBC9B8", "--estudio": "#F5E8DF", "--linea": "#EADBD0", "--tinta-2": "#6E5A50" } },
+      { id: "esmeralda", nombre: "Esmeralda", muestra: ["#0C1A15",  "#5FD3A2",  "#D9B36A"], modo: "dark",
+        vars: { "--papel": "#0C1A15", "--tinta": "#F2FAF6", "--tinta-2": "#B4CBBF", "--linea": "#22392F", "--chicle": "#5FD3A2", "--sobre-chicle": "#06120D", "--palo": "#D9B36A", "--estudio": "#132620" } },
+      { id: "mar", nombre: "Mar", muestra: ["#FFFFFF",  "#1B3A6B",  "#C9DAF0"], modo: "light",
+        vars: { "--chicle": "#1B3A6B", "--palo": "#C9DAF0", "--estudio": "#EFF4FB", "--linea": "#DCE4F0", "--tinta-2": "#4F5B70" } },
     ],
     colorear(c, col) {
       const v = {};

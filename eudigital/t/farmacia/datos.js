@@ -129,6 +129,12 @@
       { id: "noche", nombre: "Noche", muestra: ["#0E1A15", "#2BD889", "#F5B019"], modo: "dark",
         vars: { "--verde": "#12855B", "--verde-hondo": "#0B5B3E", "--fondo": "#0E1714", "--tarjeta": "#16221D", "--menta": "#1C2B25", "--tinta": "#EAF3EE",
           "--gris": "#A3B4AB", "--linea": "#2A3A33", "--campo": "#111C18" } },
+      { id: "menta", nombre: "Menta", muestra: ["#0E6E73",  "#F5B019",  "#F2FAF9"], modo: "light",
+        vars: { "--verde": "#0E6E73", "--verde-hondo": "#094B4F", "--sobre-verde": "#FFFFFF", "--fondo": "#F2FAF9", "--menta": "#E0F2F0", "--linea": "#CFE6E3" } },
+      { id: "lila", nombre: "Lila", muestra: ["#6A3FA0",  "#F5B019",  "#F8F5FC"], modo: "light",
+        vars: { "--verde": "#6A3FA0", "--verde-hondo": "#4C2C75", "--sobre-verde": "#FFFFFF", "--fondo": "#F8F5FC", "--menta": "#EEE7F7", "--linea": "#E2D9EF" } },
+      { id: "sol", nombre: "Sol", muestra: ["#1D4E89",  "#FFC21A",  "#FFFBEF"], modo: "light",
+        vars: { "--verde": "#1D4E89", "--verde-hondo": "#133561", "--sobre-verde": "#FFFFFF", "--fondo": "#FFFBEF", "--menta": "#FFF2C7", "--linea": "#EFE3BC" } },
     ],
     colorear(c, col) {
       const v = {};

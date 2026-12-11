@@ -59,6 +59,12 @@
       { id: "blanca", nombre: "Blanca", muestra: ["#FFFFFF", "#111111", "#C9A24A"], modo: "light",
         vars: { "--fondo": "#FAFAF8", "--tarjeta": "#FFFFFF", "--tinta": "#121212", "--gris": "#5E5E5E", "--linea": "#E7E5E0", "--principal": "#121212", "--principal-hondo": "#333333",
           "--sobre-principal": "#FFFFFF", "--acento": "#C21F2B", "--suave": "#F1EFEA", "--campo": "#FFFFFF", "--cabecera": "#121212", "--oro": "#846724", "--oro-claro": "#C9A24A", "--oro-fondo": "#A8832E" } },
+      { id: "poste", nombre: "Poste", muestra: ["#FFFFFF",  "#B3202A",  "#1D3E7A"], modo: "light",
+        vars: { "--fondo": "#F7F8FA", "--tarjeta": "#FFFFFF", "--tinta": "#14171F", "--gris": "#5A5F6B", "--linea": "#E1E4EA", "--principal": "#B3202A", "--principal-hondo": "#8A161E", "--sobre-principal": "#FFFFFF", "--acento": "#1D3E7A", "--suave": "#EEF0F4", "--campo": "#FFFFFF", "--cabecera": "#142C58", "--oro": "#1D3E7A", "--oro-claro": "#F2F4F8", "--oro-fondo": "#C9D4EA" } },
+      { id: "carbon", nombre: "Carbón", muestra: ["#121212",  "#D08A4E",  "#2A2A2A"], modo: "dark",
+        vars: { "--fondo": "#121212", "--tarjeta": "#1C1C1C", "--linea": "#2E2E2E", "--suave": "#222222", "--principal": "#D08A4E", "--principal-hondo": "#E5A36B", "--sobre-principal": "#161210", "--acento": "#E5484D", "--oro": "#D08A4E", "--cabecera": "#0A0A0A" } },
+      { id: "menta", nombre: "Menta fresca", muestra: ["#F2FAF6",  "#0F6B4E",  "#161616"], modo: "light",
+        vars: { "--fondo": "#F2FAF6", "--tarjeta": "#FFFFFF", "--tinta": "#111A16", "--gris": "#52625B", "--linea": "#D6EAE0", "--principal": "#0F6B4E", "--principal-hondo": "#0A4F39", "--sobre-principal": "#FFFFFF", "--acento": "#161616", "--suave": "#E3F2EA", "--campo": "#FFFFFF", "--cabecera": "#161616", "--oro": "#0F6B4E", "--oro-claro": "#9FE0C4", "--oro-fondo": "#9FE0C4" } },
     ],
     colorear(c, col) {
       const v = {};

@@ -32,6 +32,12 @@
         vars: { "--tomato": "#1e763b", "--tomato-soft": "#dcefe1", "--basil": "#c0392b", "--basil-soft": "#f8e1de", "--bg": "#f2f6ef" } },
       { id: "horno", nombre: "Horno de leña", muestra: ["#8a3b12", "#f2a541", "#f7efe6"], modo: "light",
         vars: { "--tomato": "#8a3b12", "--tomato-soft": "#f6e2d4", "--cheese": "#f2a541", "--bg": "#f7efe6", "--surface-2": "#efe3d6", "--line": "#e3d3c2" } },
+      { id: "mantel", nombre: "Mantel", muestra: ["#b81f24",  "#ffffff",  "#fff6f0"], modo: "light",
+        vars: { "--tomato": "#b81f24", "--tomato-soft": "#fbe1df", "--cheese": "#f5c451", "--bg": "#fff6f0", "--surface-2": "#fbeae2", "--line": "#f0d6cb" } },
+      { id: "pizarra", nombre: "Pizarra", muestra: ["#161816",  "#f5c451",  "#c0392b"], modo: "dark",
+        vars: { "--bg": "#161816", "--surface": "#202320", "--surface-2": "#2a2e2a", "--fg": "#f1efe8", "--muted": "#aeb0a8", "--line": "#353935", "--tomato": "#b8322a", "--tomato-soft": "#3a201d", "--tomato-txt": "#f5c451", "--basil-soft": "#22301f" } },
+      { id: "burrata", nombre: "Burrata", muestra: ["#5a6b2a",  "#f5c451",  "#fbf8ef"], modo: "light",
+        vars: { "--tomato": "#5a6b2a", "--tomato-soft": "#ebefd8", "--basil": "#b03a2e", "--basil-soft": "#f6e0dc", "--bg": "#fbf8ef", "--surface-2": "#f3eedd", "--line": "#e6dfc8" } },
     ],
     colorear(c, col) {
       const v = {};

@@ -65,6 +65,12 @@
         vars: { "--tinta-2": "#F2B70F", "--tinta-2-hondo": "#B98500", "--sobre-tinta-2": "#17130F", "--cebra": "#FDF8E8", "--trama": "#F6DE95" } },
       { id: "noche", nombre: "Noche", muestra: ["#141210", "#EE5A12", "#F4EFE9"], modo: "dark",
         vars: { "--papel": "#141210", "--hoja": "#1D1A17", "--cebra": "#221E1A", "--campo": "#1A1714", "--tinta": "#F4EFE9", "--gris": "#B3AA9F", "--regla": "#3A342E", "--trama": "#5A3420" } },
+      { id: "pista", nombre: "Pista", muestra: ["#D1121F",  "#FFFFFF",  "#111111"], modo: "light",
+        vars: { "--tinta-2": "#D1121F", "--tinta-2-hondo": "#A00D17", "--sobre-tinta-2": "#FFFFFF", "--cebra": "#FDF1F1", "--trama": "#F4C2C5" } },
+      { id: "taller", nombre: "Taller azul", muestra: ["#1D3E7A",  "#F28C1E",  "#F3F6FB"], modo: "light",
+        vars: { "--tinta-2": "#1D3E7A", "--tinta-2-hondo": "#142C58", "--sobre-tinta-2": "#FFFFFF", "--cebra": "#EEF2F9", "--trama": "#F7C48C" } },
+      { id: "cromado", nombre: "Cromado", muestra: ["#5B6470",  "#F2C200",  "#F4F5F7"], modo: "light",
+        vars: { "--tinta-2": "#4A525C", "--tinta-2-hondo": "#30363D", "--sobre-tinta-2": "#FFFFFF", "--cebra": "#F2F3F5", "--trama": "#F2D766" } },
     ],
     colorear(c, col) {
       const v = {};

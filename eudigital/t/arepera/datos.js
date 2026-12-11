@@ -34,6 +34,12 @@
       { id: "guayaba", nombre: "Guayaba", muestra: ["#FFF1F1", "#BC314B", "#FFB3B8"], modo: "light",
         vars: { "--bg": "#FFF1F1", "--line": "#F5D0D3", "--chip": "#FFE0E2", "--ray-a": "#FFC9CD", "--ray-b": "#FFB3B8", "--glow": "#FFF0F1", "--toast": "#C2334D",
           "--leaf": "#BC314B", "--leaf-deep": "#8E2034", "--ink": "#3B1219", "--muted": "#7D4B53", "--plate-rim": "#F0CDD1" } },
+      { id: "budare", nombre: "Budare", muestra: ["#FFF6E0",  "#7A4A1E",  "#F2C14E"], modo: "light",
+        vars: { "--bg": "#FFF6E0", "--line": "#EEDDB8", "--chip": "#F8E8C2", "--ray-a": "#F7D88A", "--ray-b": "#F2C14E", "--glow": "#FFF3D2", "--toast": "#7A4A1E", "--leaf": "#7A4A1E", "--leaf-deep": "#5A3514", "--ink": "#2E1D0E", "--muted": "#6B5236", "--plate-rim": "#EBD9B4" } },
+      { id: "llanero", nombre: "Llanero", muestra: ["#1E140C",  "#F08A3C",  "#7A4A22"], modo: "dark",
+        vars: { "--bg": "#1E140C", "--panel": "#2C1E12", "--line": "#4A3220", "--chip": "#3A2817", "--ray-a": "#7A4A22", "--ray-b": "#5E3818", "--glow": "#9A5E2A", "--toast": "#F08A3C", "--leaf": "#F08A3C", "--leaf-deep": "#C96A22", "--leaf-ink": "#2A1405", "--ink": "#FBE9D2", "--muted": "#CDAF8E" } },
+      { id: "tricolor", nombre: "Tricolor", muestra: ["#FFFBEA",  "#1F3F99",  "#C8202F"], modo: "light",
+        vars: { "--bg": "#FFFBEA", "--line": "#EDE4C4", "--chip": "#FFF0B8", "--ray-a": "#FFE27A", "--ray-b": "#F8CF3A", "--glow": "#FFF6CF", "--toast": "#C8202F", "--leaf": "#1F3F99", "--leaf-deep": "#152C70", "--ink": "#14203F", "--muted": "#4E5670", "--plate-rim": "#E8DDB6" } },
     ],
     colorear(c, col) {
       const v = {};

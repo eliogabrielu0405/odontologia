@@ -63,6 +63,12 @@
           "--tinta": "#221A3A", "--tinta-2": "#574C74", "--boton": "#221A3A", "--boton-hondo": "#372B5A", "--sobre-boton": "#FFFFFF",
           "--sticker": "#FF7A66", "--sobre-sticker": "#221A3A", "--sobre-acrilico": "#221A3A", "--sobre-acrilico-2": "#574C74",
           "--cabecera": "#ECE6F8", "--campo": "#FFFFFF", "--banda": "#221A3A", "--sobre-banda": "#F4F0FC", "--sobre-banda-2": "#CFC6E6" } },
+      { id: "coral", nombre: "Coral", muestra: ["#FFF1EC",  "#B33A22",  "#2E1A16"], modo: "light",
+        vars: { "--pared": "#FFF1EC", "--pared-honda": "#FBE0D7", "--pared-2": "#FFFFFF", "--pared-3": "#FCE6DE", "--linea": "#F0CFC3", "--tinta": "#2E1A16", "--tinta-2": "#6E4C42", "--boton": "#B33A22", "--boton-hondo": "#8E2C18", "--sobre-boton": "#FFFFFF", "--sticker": "#2E1A16", "--sobre-sticker": "#FFFFFF", "--sobre-acrilico": "#2E1A16", "--sobre-acrilico-2": "#6E4C42", "--cabecera": "#FFF1EC", "--campo": "#FFFFFF", "--banda": "#9E3019", "--sobre-banda": "#FFF6F2", "--sobre-banda-2": "#F6D2C6" } },
+      { id: "glitter", nombre: "Glitter", muestra: ["#0E0E12",  "#D7D9E0",  "#B9A7E6"], modo: "dark",
+        vars: { "--pared": "#0E0E12", "--pared-honda": "#08080B", "--pared-2": "#18181E", "--pared-3": "#22222A", "--linea": "#33333D", "--tinta": "#F4F5F8", "--tinta-2": "#C3C5CE", "--boton": "#D7D9E0", "--boton-hondo": "#ECEDF1", "--sobre-boton": "#0E0E12", "--sticker": "#B9A7E6", "--sobre-sticker": "#0E0E12", "--sobre-acrilico": "#0E0E12", "--sobre-acrilico-2": "#4A4A55", "--cabecera": "#08080B", "--campo": "#0A0A0E", "--banda": "#D7D9E0", "--sobre-banda": "#0E0E12", "--sobre-banda-2": "#4A4A55" } },
+      { id: "pastel", nombre: "Pastel", muestra: ["#F4FBF8",  "#5B3E8A",  "#F7C6D6"], modo: "light",
+        vars: { "--pared": "#F4FBF8", "--pared-honda": "#E2F3EC", "--pared-2": "#FFFFFF", "--pared-3": "#E9F6F0", "--linea": "#CFE6DC", "--tinta": "#241A33", "--tinta-2": "#5A5068", "--boton": "#5B3E8A", "--boton-hondo": "#46306B", "--sobre-boton": "#FFFFFF", "--sticker": "#F7C6D6", "--sobre-sticker": "#241A33", "--sobre-acrilico": "#241A33", "--sobre-acrilico-2": "#5A5068", "--cabecera": "#F4FBF8", "--campo": "#FFFFFF", "--banda": "#5B3E8A", "--sobre-banda": "#F6F2FC", "--sobre-banda-2": "#D4C8E8" } },
     ],
     colorear(c, col) {
       const v = {};

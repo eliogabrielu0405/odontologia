@@ -50,6 +50,12 @@
         vars: { "--rio": "#2E2470", "--agua": "#6B5BD6", "--cielo": "#A99BF5", "--espuma": "#EEEBFF", "--wa-txt": "#167941", "--sol": "#FFB84D", "--tinta": "#1E1A3A", "--bg": "#F8F6FF", "--mu": "#5E5880", "--line": "#E0DBF7", "--banner1": "#2E2470", "--banner2": "#5245B8" } },
       { id: "noche", nombre: "Noche", muestra: ["#0B131C", "#4EA4F3", "#FFD23F"], modo: "dark",
         vars: { "--rio": "#9CCBFF", "--agua": "#4EA4F3", "--espuma": "#17293B", "--wa-txt": "#1EA65A", "--tinta": "#E5EEF7", "--bg": "#0B131C", "--card": "#131F2B", "--blanco": "#131F2B", "--mu": "#93A5B8", "--line": "#233446", "--banner1": "#06101A", "--banner2": "#0D2A4A", "--campo": "#0F1A25" } },
+      { id: "espuma", nombre: "Espuma", muestra: ["#FFFFFF",  "#1569B0",  "#BFE3FF"], modo: "light",
+        vars: { "--rio": "#0D3F6E", "--agua": "#1569B0", "--cielo": "#8CCBFF", "--espuma": "#EAF5FF", "--sol": "#FFD23F", "--tinta": "#0D2238", "--bg": "#FFFFFF", "--mu": "#4D6278", "--line": "#D7E8F7", "--banner1": "#0D3F6E", "--banner2": "#1569B0" } },
+      { id: "limon", nombre: "Limón", muestra: ["#F7FBEF",  "#4D7A12",  "#C6E66B"], modo: "light",
+        vars: { "--rio": "#2F4A0B", "--agua": "#4D7A12", "--cielo": "#A9D45A", "--espuma": "#EEF6DD", "--wa-txt": "#167941", "--sol": "#FFD23F", "--tinta": "#1E2A10", "--bg": "#F7FBEF", "--mu": "#56653F", "--line": "#DDEBC4", "--banner1": "#2F4A0B", "--banner2": "#4D7A12" } },
+      { id: "mezclilla", nombre: "Mezclilla", muestra: ["#0E1726",  "#E0A82E",  "#3E5F8A"], modo: "dark",
+        vars: { "--rio": "#F0C76A", "--agua": "#E0A82E", "--espuma": "#1A2A40", "--wa-txt": "#1EA65A", "--tinta": "#E8EEF7", "--bg": "#0E1726", "--card": "#16233A", "--blanco": "#16233A", "--mu": "#9AAAC0", "--line": "#26385A", "--banner1": "#0A111D", "--banner2": "#2A4468", "--campo": "#121E32" } },
     ],
     colorear(c, col) {
       const v = {};

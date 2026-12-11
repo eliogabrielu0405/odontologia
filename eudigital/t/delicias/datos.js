@@ -40,6 +40,12 @@
         vars: { "--rojo": "#1C8649", "--rojo-hondo": "#166B3A", "--vino": "#0E3B22", "--vino-hondo": "#082515", "--velo": "8, 37, 21", "--fondo": "#F5F8F1", "--crema": "#EEF6E4", "--linea-suave": "#E1EAD8", "--suave-fondo": "#EDF2E6" } },
       { id: "cielo", nombre: "Cielo", muestra: ["#2457D6", "#FFB21E", "#0D1F4D"], modo: "light",
         vars: { "--rojo": "#2457D6", "--rojo-hondo": "#1A40A3", "--vino": "#0D1F4D", "--vino-hondo": "#081433", "--velo": "8, 20, 51", "--mostaza": "#FFB21E", "--fondo": "#F3F6FC", "--crema": "#E9F0FF", "--linea-suave": "#DFE6F3", "--suave-fondo": "#E9EEF7" } },
+      { id: "ketchup", nombre: "Kétchup", muestra: ["#B71C1C",  "#FFD000",  "#3A0707"], modo: "light",
+        vars: { "--rojo": "#B71C1C", "--rojo-hondo": "#8E1414", "--vino": "#3A0707", "--vino-hondo": "#220404", "--velo": "34, 4, 4", "--mostaza": "#FFD000", "--fondo": "#FFF8F0", "--crema": "#FFEFD6", "--linea-suave": "#F2E1CF", "--suave-fondo": "#FBEFE4" } },
+      { id: "callejero", nombre: "Callejero", muestra: ["#121212",  "#FFC20F",  "#E8262E"], modo: "dark",
+        vars: { "--fondo": "#121212", "--tarjeta": "#1E1E1E", "--tinta": "#F6F3EA", "--gris": "#BDB8AC", "--gris-claro": "#8E897E", "--linea-suave": "#333333", "--crema": "#2A2A2A", "--suave-fondo": "#242424", "--campo": "#161616", "--rojo": "#C2161D", "--rojo-texto": "#FFC20F", "--rojo-hondo": "#FFC20F", "--vino": "#2A2A2A", "--vino-hondo": "#0A0A0A", "--velo": "8, 8, 8" } },
+      { id: "crema", nombre: "Crema", muestra: ["#7A4A26",  "#E8A23A",  "#3A2212"], modo: "light",
+        vars: { "--rojo": "#7A4A26", "--rojo-hondo": "#5E381C", "--vino": "#3A2212", "--vino-hondo": "#24150A", "--velo": "36, 21, 10", "--mostaza": "#E8A23A", "--fondo": "#FBF6EC", "--crema": "#F5EBD8", "--linea-suave": "#EADFCB", "--suave-fondo": "#F3EBDD" } },
     ],
     colorear(c, col) {
       const v = {};

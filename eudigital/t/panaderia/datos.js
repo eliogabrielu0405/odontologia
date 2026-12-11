@@ -125,6 +125,12 @@
       { id: "noche", nombre: "Noche", muestra: ["#1C1410", "#E8A93A", "#D6456B"], modo: "dark",
         vars: { "--corteza": "#9A5A2C", "--corteza-hondo": "#5E3518", "--fondo": "#17110D", "--tarjeta": "#221914", "--miga": "#2B2019", "--tinta": "#F6ECE1",
           "--gris": "#BCA997", "--linea": "#3A2C22", "--campo": "#1C1410" } },
+      { id: "fresa", nombre: "Fresa", muestra: ["#C2185B",  "#7A4A26",  "#FFF3F5"], modo: "light",
+        vars: { "--corteza": "#C2185B", "--corteza-hondo": "#8E1243", "--sobre-corteza": "#FFFFFF", "--frambuesa": "#7A4A26", "--sobre-frambuesa": "#FFFFFF", "--fondo": "#FFF3F5", "--miga": "#FCE1E8", "--linea": "#F2D2DB" } },
+      { id: "cacao", nombre: "Cacao", muestra: ["#1A110C",  "#E0A060",  "#C2185B"], modo: "dark",
+        vars: { "--corteza": "#8A5230", "--corteza-hondo": "#4E2E1A", "--fondo": "#1A110C", "--tarjeta": "#251913", "--miga": "#2F2119", "--tinta": "#F7ECE2", "--gris": "#C1AC99", "--linea": "#3E2D22", "--campo": "#1E140E" } },
+      { id: "pistacho", nombre: "Pistacho", muestra: ["#4E6B1E",  "#8A4B22",  "#F6F9EC"], modo: "light",
+        vars: { "--corteza": "#4E6B1E", "--corteza-hondo": "#364A14", "--sobre-corteza": "#FFFFFF", "--frambuesa": "#8A4B22", "--sobre-frambuesa": "#FFFFFF", "--fondo": "#F6F9EC", "--miga": "#EAF0D5", "--linea": "#DCE5C0" } },
     ],
     colorear(c, col) {
       const v = {};

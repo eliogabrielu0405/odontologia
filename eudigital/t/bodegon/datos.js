@@ -82,6 +82,12 @@
       { id: "noche", nombre: "Noche", muestra: ["#15110F", "#FF4A3D", "#FFD23F"], modo: "dark",
         vars: { "--rojo": "#E12618", "--rojo-hondo": "#9E2017", "--fondo": "#15110F", "--tarjeta": "#211C19", "--azulejo": "#2A2420", "--tinta": "#F7F1EA",
           "--gris": "#B4A99E", "--linea": "#3A322C", "--campo": "#1A1513" } },
+      { id: "cosecha", nombre: "Cosecha", muestra: ["#2E7D32",  "#E8452C",  "#F5F8EF"], modo: "light",
+        vars: { "--rojo": "#2E7D32", "--rojo-hondo": "#1F5A23", "--sobre-rojo": "#FFFFFF", "--amarillo": "#FFB238", "--fondo": "#F5F8EF", "--azulejo": "#E8EFDC", "--linea": "#D8E3C9" } },
+      { id: "kraft", nombre: "Kraft", muestra: ["#1B1A17",  "#C9A66B",  "#F3EADB"], modo: "light",
+        vars: { "--rojo": "#1B1A17", "--rojo-hondo": "#000000", "--sobre-rojo": "#FFFFFF", "--amarillo": "#E0B65A", "--fondo": "#F3EADB", "--azulejo": "#EADDC6", "--linea": "#DCCBAE" } },
+      { id: "neon", nombre: "Neón 24h", muestra: ["#0E1110",  "#2EE68A",  "#FFD23F"], modo: "dark",
+        vars: { "--rojo": "#0E7A48", "--rojo-hondo": "#0A5C36", "--fondo": "#0E1110", "--tarjeta": "#171C1A", "--azulejo": "#1F2623", "--tinta": "#ECF7F1", "--gris": "#A5B5AD", "--linea": "#2B3531", "--campo": "#121614" } },
     ],
     colorear(c, col) {
       const v = {};

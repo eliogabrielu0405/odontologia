@@ -28,6 +28,12 @@
       { id: "tinta", nombre: "Tinta azul", muestra: ["#0E1A2E", "#1F4E99", "#BFD3F2"], modo: "light",
         vars: { "--rojo": "#1F4E99", "--salmon": "#E8A33D", "--sakura": "#BFD3F2", "--sakura-suave": "#E6EEFA", "--papel": "#F7F9FD", "--negro": "#0E1A2E", "--linea": "#D6E0F0", "--tinta-2": "#4D5B70" } },
       { id: "noche", nombre: "Noche", muestra: ["#120C0D", "#FF3B52", "#F6B3C4"], modo: "dark" },
+      { id: "wasabi", nombre: "Wasabi", muestra: ["#121A10",  "#4E7A1A",  "#D8EBA8"], modo: "light",
+        vars: { "--rojo": "#4E7A1A", "--salmon": "#A5C95A", "--sakura": "#D8EBA8", "--sakura-suave": "#F0F7E0", "--papel": "#FBFDF5", "--negro": "#121A10", "--linea": "#E0EBCB", "--tinta-2": "#56634A" } },
+      { id: "laca", nombre: "Laca", muestra: ["#0D0A0A",  "#C0392B",  "#E8B04A"], modo: "dark",
+        vars: { "--papel": "#0D0A0A", "--tarjeta": "#191313", "--sakura-suave": "#2A1B1A", "--tinta": "#FBF1EE", "--tinta-2": "#CDB2AC", "--linea": "#3A2725", "--sakura": "#E8B04A", "--salmon": "#E8B04A", "--rojo": "#FF5E4D", "--rojo-fondo": "#B23A2E" } },
+      { id: "bambu", nombre: "Bambú", muestra: ["#2A2014",  "#7A5A1E",  "#E8D9B5"], modo: "light",
+        vars: { "--rojo": "#7A5A1E", "--salmon": "#5E8A3A", "--sakura": "#E8D9B5", "--sakura-suave": "#F6EFDD", "--papel": "#FCF9F1", "--negro": "#2A2014", "--linea": "#EADFC6", "--tinta-2": "#64584A" } },
     ],
     colorear(c, col) {
       const v = {};

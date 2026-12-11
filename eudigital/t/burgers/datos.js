@@ -33,6 +33,12 @@
         vars: { "--fondo-a": "#1B1512", "--fondo-b": "#2A201A", "--puntos": "#3A2C22", "--tarjeta": "#2A211B", "--tinta-txt": "#FFF4DE", "--suave": "#CDBBA3", "--foto-fondo": "#3A2C22", "--campo": "#1B1512" } },
       { id: "menta", nombre: "Menta", muestra: ["#DDF3E4", "#049804", "#E11413"], modo: "light",
         vars: { "--fondo-a": "#BFE8CC", "--fondo-b": "#E8F7EC", "--puntos": "#7FCB97", "--amarillo": "#BFE8CC", "--rojo": "#0B7A33", "--verde": "#E11413" } },
+      { id: "diner", nombre: "Diner", muestra: ["#E8F6F8",  "#C8102E",  "#7FD3DE"], modo: "light",
+        vars: { "--fondo-a": "#BFE9EF", "--fondo-b": "#EAF8FA", "--puntos": "#86D3DE", "--amarillo": "#BFE9EF", "--rojo": "#C8102E", "--verde": "#0E6E7A" } },
+      { id: "mostaza", nombre: "Mostaza", muestra: ["#F2B705",  "#111111",  "#C8102E"], modo: "light",
+        vars: { "--fondo-a": "#F2B705", "--fondo-b": "#FFE48A", "--puntos": "#D89F00", "--amarillo": "#F2B705", "--rojo": "#111111", "--verde": "#C8102E" } },
+      { id: "humo", nombre: "Humo", muestra: ["#1E1F21",  "#F06A1D",  "#9A9A9A"], modo: "dark",
+        vars: { "--fondo-a": "#1E1F21", "--fondo-b": "#2A2B2E", "--puntos": "#3A3B3F", "--tarjeta": "#2A2B2E", "--tinta-txt": "#F4F1EC", "--suave": "#C2BDB5", "--foto-fondo": "#3A3B3F", "--campo": "#1E1F21", "--rojo": "#C2410C" } },
     ],
     colorear(c, col) {
       const v = {};

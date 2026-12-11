@@ -56,6 +56,12 @@
       { id: "noche", nombre: "Noche", muestra: ["#0C1A20", "#4FC3B5", "#239B9B"], modo: "dark",
         vars: { "--fondo": "#0C1A20", "--tarjeta": "#132630", "--tinta": "#EAF4F3", "--gris": "#9DB4B8", "--linea": "#22404A", "--principal": "#4FC3B5", "--principal-hondo": "#7ED8CD",
           "--sobre-principal": "#062024", "--acento": "#239B9B", "--suave": "#112A31", "--suave-2": "#173640", "--cabecera": "#06121A", "--campo": "#0B171C" } },
+      { id: "menta", nombre: "Menta", muestra: ["#FFFFFF",  "#0F7A6A",  "#A6E3D4"], modo: "light",
+        vars: { "--principal": "#0F7A6A", "--principal-hondo": "#0B5E52", "--acento": "#A6E3D4", "--suave": "#EDF8F5", "--suave-2": "#D9F0EA", "--cabecera": "#0B3B34", "--tinta": "#11302B" } },
+      { id: "lavanda", nombre: "Lavanda", muestra: ["#FCFBFF",  "#5B4BA8",  "#CFC6F0"], modo: "light",
+        vars: { "--fondo": "#FCFBFF", "--principal": "#5B4BA8", "--principal-hondo": "#46388A", "--acento": "#CFC6F0", "--suave": "#F2EFFB", "--suave-2": "#E4DFF6", "--cabecera": "#241C4A", "--tinta": "#1E1A33", "--gris": "#5F5A75", "--linea": "#E6E1F3" } },
+      { id: "infantil", nombre: "Infantil", muestra: ["#FFFDF2",  "#1F6FB2",  "#FFD54F"], modo: "light",
+        vars: { "--fondo": "#FFFDF2", "--principal": "#1F6FB2", "--principal-hondo": "#17568B", "--acento": "#FFD54F", "--suave": "#EEF6FD", "--suave-2": "#DCEBFA", "--cabecera": "#123A61", "--tinta": "#14273D", "--gris": "#56606E", "--linea": "#E8E4D2" } },
     ],
     colorear(c, col) {
       const v = {};

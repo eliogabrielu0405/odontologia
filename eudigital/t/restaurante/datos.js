@@ -42,6 +42,12 @@
         vars: { "--m-fondo": "#1C1F14", "--m-fondo-2": "#252919", "--m-mesa": "#2E331F", "--m-mesa-2": "#181B10", "--m-borde": "#363C25",
           "--m-aro-txt": "rgba(241,238,220,.40)", "--m-plato": "#2A2B24", "--m-plato-borde": "#15160F", "--m-tinta": "#F1EEDC", "--m-suave": "#B9B79C",
           "--m-acento": "#E6B94A", "--m-boton": "#D9852F", "--m-sobre-boton": "#1C1F14", "--m-linea": "rgba(241,238,220,.16)", "--m-crema": "#F1EEDC", "--m-sobre-crema": "#1C1F14", "--m-campo": "#14160E" } },
+      { id: "terraza", nombre: "Terraza", muestra: ["#FBF4EC",  "#A4462A",  "#3E6B48"], modo: "light",
+        vars: { "--m-fondo": "#FBF4EC", "--m-fondo-2": "#FFFFFF", "--m-mesa": "#F3E7DA", "--m-mesa-2": "#E3D2BF", "--m-borde": "#D9C5AF", "--m-aro-txt": "rgba(46,28,18,.42)", "--m-plato": "#FFFFFF", "--m-plato-borde": "#E2D4C4", "--m-tinta": "#2E1C12", "--m-suave": "#6E5646", "--m-acento": "#3E6B48", "--m-boton": "#A4462A", "--m-sobre-boton": "#FFFFFF", "--m-linea": "rgba(46,28,18,.14)", "--m-crema": "#2E1C12", "--m-sobre-crema": "#FBF4EC", "--m-campo": "#FFFFFF" } },
+      { id: "mar", nombre: "Mar", muestra: ["#F4F7FB",  "#173B6C",  "#D9A441"], modo: "light",
+        vars: { "--m-fondo": "#F4F7FB", "--m-fondo-2": "#FFFFFF", "--m-mesa": "#E9EFF7", "--m-mesa-2": "#D3DEEC", "--m-borde": "#C6D3E4", "--m-aro-txt": "rgba(16,32,56,.42)", "--m-plato": "#FFFFFF", "--m-plato-borde": "#D5DEEA", "--m-tinta": "#102038", "--m-suave": "#4E5D72", "--m-acento": "#8A6420", "--m-boton": "#173B6C", "--m-sobre-boton": "#FFFFFF", "--m-linea": "rgba(16,32,56,.14)", "--m-crema": "#102038", "--m-sobre-crema": "#F4F7FB", "--m-campo": "#FFFFFF" } },
+      { id: "vino", nombre: "Vino", muestra: ["#1A0D11",  "#B0324A",  "#E8D3B0"], modo: "dark",
+        vars: { "--m-fondo": "#1A0D11", "--m-fondo-2": "#241318", "--m-mesa": "#2E1A20", "--m-mesa-2": "#140A0D", "--m-borde": "#3A2229", "--m-aro-txt": "rgba(242,230,222,.40)", "--m-plato": "#2A2024", "--m-plato-borde": "#140E10", "--m-tinta": "#F2E6DE", "--m-suave": "#C2ADA8", "--m-acento": "#E8D3B0", "--m-boton": "#A12C43", "--m-sobre-boton": "#FFF4F2", "--m-linea": "rgba(242,230,222,.16)", "--m-crema": "#F2E6DE", "--m-sobre-crema": "#1A0D11", "--m-campo": "#12090C" } },
     ],
     colorear(c, col) {
       const v = {};
