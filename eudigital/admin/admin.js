@@ -400,8 +400,8 @@
         }
         selloPos.replaceChildren(h("span", { class: "sello grande verde golpe" }, "Pagado"));
         selMeses.hidden = true;
-        acciones.replaceChildren(h("p", { class: "banda verde", style: "width:100%" }, "Aprobado: plan " + EU.planes.nombres[meses.plan] + ". Nueva fecha de corte: " + EU.fecha(vence, true) + "."),
-          s && c.telefono ? h("a", { class: "btn btn-sec btn-chico", href: wa(c.telefono, "Hola" + (c.contacto ? " " + c.contacto : "") + ", recibimos tu pago. Tu página " + s.nombre + " queda con el plan " + EU.planes.nombres[meses.plan] + " hasta el " + EU.fecha(vence, true) + ". ¡Gracias!"), target: "_blank", rel: "noopener" }, "Avisarle por WhatsApp") : null);
+        acciones.replaceChildren(...[h("p", { class: "banda verde", style: "width:100%" }, "Aprobado: plan " + EU.planes.nombres[meses.plan] + ". Nueva fecha de corte: " + EU.fecha(vence, true) + "."),
+          s && c.telefono ? h("a", { class: "btn btn-sec btn-chico", href: wa(c.telefono, "Hola" + (c.contacto ? " " + c.contacto : "") + ", recibimos tu pago. Tu página " + s.nombre + " queda con el plan " + EU.planes.nombres[meses.plan] + " hasta el " + EU.fecha(vence, true) + ". ¡Gracias!"), target: "_blank", rel: "noopener" }, "Avisarle por WhatsApp") : null].filter((n) => n != null));
         pintarNav();
       } catch (err) { EU.aviso(err.message, true); aprobar.disabled = rechazar.disabled = false; aprobar.textContent = "Aprobar"; }
     });
@@ -456,7 +456,7 @@
     const copiarBtn = (txt, etiqueta) => { const b = h("button", { class: "btn btn-sec btn-chico", type: "button" }, etiqueta); b.addEventListener("click", () => EU.copiar(txt, b)); return b; };
     const pagosCliente = D.pagos.filter((p) => p.sitio_id === s.id);
     const origen = (c.origen === "registro" ? " Se registró solo el " + EU.fecha(String(c.creado || s.creado).slice(0, 10)) + "." : "") + (c.campana ? " Llegó por: " + c.campana + "." : "");
-    m.cuerpo.replaceChildren(
+    m.cuerpo.replaceChildren(...[
       h("div", { class: "hoja-fila" },
         h("div", {}, h("p", { class: "suave" }, "Usuario " + s.slug + ". Plantilla " + nombrePlantilla(s.plantilla) + ". País: " + paisDe(s).bandera + " " + paisDe(s).nombre + "." + origen
             + " Idioma: " + ({ es: "español", en: "inglés", pt: "portugués", it: "italiano" }[c.idioma || "es"] || c.idioma) + "."),
@@ -484,7 +484,7 @@
           h("button", { class: "btn btn-peligro", type: "button", onclick: () => eliminar(s, m) }, extra.length ? "Eliminar cuenta" : "Eliminar página"))),
       h("section", { class: "campos" },
         h("h3", { style: "font-size:17px" }, "Pagos de este cliente"),
-        pagosCliente.length ? h("div", {}, pagosCliente.map((p) => lineaPago(p, false))) : h("p", { class: "suave" }, "Sin pagos registrados.")));
+        pagosCliente.length ? h("div", {}, pagosCliente.map((p) => lineaPago(p, false))) : h("p", { class: "suave" }, "Sin pagos registrados."))].filter((n) => n != null));
   }
 
   // Páginas adicionales de una cuenta Premium: cada una con su enlace y su plantilla
@@ -1235,9 +1235,9 @@
       const botones = AV.activo
         ? [botonAviso("Mandar aviso de prueba", "", probarAviso, llenar), botonAviso("Desactivar aquí", "btn-sec", async () => { await desactivarAvisos(); EU.aviso("Avisos desactivados en este dispositivo."); }, llenar)]
         : [botonAviso("Activar avisos", "", async () => { await activarAvisos(); EU.aviso("Avisos activados en este dispositivo."); }, llenar)];
-      caja.replaceChildren(cab, estado, h("div", { class: "acciones" }, botones),
+      caja.replaceChildren(...[cab, estado, h("div", { class: "acciones" }, botones),
         lista.length ? h("p", { class: "suave chico" }, "Dispositivos con avisos: " + lista.map((x) => (x.dispositivo || "Dispositivo") + " (desde el " + EU.fecha(x.creado) + ")").join(", ") + ".") : null,
-        h("p", { class: "suave chico" }, "Actívalos en cada dispositivo donde quieras recibirlos. En el teléfono, usa Chrome y deja que la página muestre notificaciones."));
+        h("p", { class: "suave chico" }, "Actívalos en cada dispositivo donde quieras recibirlos. En el teléfono, usa Chrome y deja que la página muestre notificaciones.")].filter((n) => n != null));
     }
     llenar();
     return caja;

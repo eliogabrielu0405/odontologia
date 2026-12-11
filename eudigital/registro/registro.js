@@ -98,13 +98,13 @@
       const p = PL[d.plantilla];
       vista.hidden = !p;
       if (!p) return;
-      vista.replaceChildren(
+      vista.replaceChildren(...[
         h("img", { class: "tel", src: p.vistaPrevia, alt: "Así se ve la plantilla " + p.nombre }),
         h("h3", {}, p.nombre, p.premium ? h("span", { class: "premium-pill" }, "★ Premium") : null),
         p.premium ? h("p", { class: "banda ambar" }, "Es una plantilla del plan Premium. La pruebas gratis igual que las demás; al terminar la prueba, para seguir con ella eliges el plan Premium.") : null,
         h("p", {}, p.descripcion),
         h("ul", {}, (p.puntos || []).map((x) => h("li", {}, x))),
-        h("div", {}, h("a", { class: "btn btn-sec btn-chico", href: "/t/" + p.id + "/" + (d.nombre.trim() ? "?prueba=" + encodeURIComponent(d.nombre.trim()) : ""), target: "_blank", rel: "noopener" }, d.nombre.trim() ? "Verla con tu nombre" : "Abrir la demo")));
+        h("div", {}, h("a", { class: "btn btn-sec btn-chico", href: "/t/" + p.id + "/" + (d.nombre.trim() ? "?prueba=" + encodeURIComponent(d.nombre.trim()) : ""), target: "_blank", rel: "noopener" }, d.nombre.trim() ? "Verla con tu nombre" : "Abrir la demo"))].filter((n) => n != null));
     }
 
     /* Paso 2: el negocio */

@@ -174,6 +174,9 @@ module.exports = [
       await p.goto(base + "/?origen=instagram&ref=donjuan", { waitUntil: "networkidle" });
       await p.locator('a[href^="/registro/"]').first().click(); await p.waitForURL(/registro/); await p.waitForTimeout(800);
       await p.locator("input[name=plantilla]").first().check({ force: true });
+      // La ficha de una plantilla que no es Premium no debe decir «null» donde iría el aviso de Premium
+      const ficha = await p.locator(".rg-vista").innerText();
+      afirmar(ficha.length > 20 && !/\bnull\b/.test(ficha), "la ficha de la plantilla no dice «null»: " + ficha.slice(0, 90));
       await p.fill("#nombre", "Arepas Mary"); await p.fill("#usuario", "arepasmary"); await p.fill("#whatsapp", "04141234567"); await p.fill("#clave", "clave-segura-123");
       await p.waitForTimeout(500);
       await p.getByRole("button", { name: /Crear mi página/ }).click(); await p.waitForTimeout(2500);

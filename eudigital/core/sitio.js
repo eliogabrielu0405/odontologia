@@ -1048,7 +1048,7 @@
     const ref = sitio.slug ? "?origen=pagina-" + encodeURIComponent(sitio.slug) + "&ref=" + encodeURIComponent(sitio.slug) : "?origen=demo-" + encodeURIComponent(PLANTILLA || "");
     const pie = document.createElement("div");
     pie.className = "eu-hecho";
-    pie.innerHTML = '<a href="' + base + ref + '" target="_blank" rel="noopener"><span>Hecho con <b>' + EU.esc(C.marca || "Tiendo") + '</b></span><span class="eu-hecho-cta">Crea la página de tu negocio gratis</span></a>';
+    pie.innerHTML = '<a href="' + base + ref + '" target="_blank" rel="noopener"><span class="eu-hecho-marca"><img src="/img/favicon.svg" alt="" width="20" height="20">Hecho con <b>' + EU.esc(C.marca || "Tiendo") + '</b></span><span class="eu-hecho-cta">Crea la página de tu negocio gratis</span></a>';
     document.body.appendChild(pie);
   }
 

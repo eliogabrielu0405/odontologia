@@ -343,9 +343,9 @@
       const pintarLista = () => {
         const vis = ped.filter((x) => R.filtro === "todos" || (x.estado || "nuevo") === R.filtro);
         const limite = R.verTodos ? vis.length : 40;
-        lista.replaceChildren(...vis.slice(0, limite).map(fichaPedido),
+        lista.replaceChildren(...[...vis.slice(0, limite).map(fichaPedido),
           vis.length > limite ? h("button", { class: "btn btn-plano", type: "button", onclick: () => { R.verTodos = true; pintarLista(); } }, tr("Ver todos") + " (" + entero(vis.length) + ")") : null,
-          !vis.length ? h("p", { class: "suave" }, tr("No hay pedidos aquí.")) : null);
+          !vis.length ? h("p", { class: "suave" }, tr("No hay pedidos aquí.")) : null].filter((n) => n != null));
       };
       const ESTADOS = { nuevo: [tr("Por atender"), "ambar"], listo: [tr(w.listo), "verde"], cancelado: [tr("No se concretó"), "rojo"] };
       const fichaPedido = (x) => {
@@ -379,7 +379,7 @@
             tr(t) + " (" + entero(cuenta[id]) + ")")));
       pintarLista();
       sec.append(h("div", { class: "hoja-cab" }, h("h2", {}, tr(w.pedidos) + " (" + entero(ped.length) + ")"),
-        h("p", {}, tr("Márcalos al entregarlos. Los que no se concretaron no cuentan en tus ventas."))), ped.length > 1 ? filtros : null, lista);
+        h("p", {}, tr("Márcalos al entregarlos. Los que no se concretaron no cuentan en tus ventas."))), ...(ped.length > 1 ? [filtros] : []), lista);
       return sec;
     }
 
@@ -473,7 +473,7 @@
     if (document.fonts && document.fonts.ready) { try { await document.fonts.ready; } catch (_) { /* nada */ } }
     const S = ctx.S, w = palabras(S), r = d.r;
     const W = 1240, H = 1754, M = 84, ANCHO = W - 2 * M;
-    const C = { tinta: "#19202B", suave: "#5A6475", linea: "#E5E9F0", papel2: "#F6F8FB", carbon: "#2A44C8", carbonSuave: "#E8ECFB", verde: "#1F7A4D", rojo: "#C2362F", ambar: "#9A6412" };
+    const C = { tinta: "#19202B", suave: "#5A6475", linea: "#E5E9F0", papel2: "#F6F8FB", carbon: "#1C252E", carbonSuave: "#FFF0C2", verde: "#1F7A4D", rojo: "#C2362F", ambar: "#9A6412" };
     const CUERPO = '"Atkinson Hyperlegible", "Segoe UI", Arial, sans-serif', TITULOS = '"Bricolage Grotesque", "Segoe UI", Arial, sans-serif';
     const paginas = [];
     let c, y;

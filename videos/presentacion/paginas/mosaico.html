@@ -3,11 +3,11 @@
 <link rel="stylesheet" href="comun.css">
 <style>
 h1{position:absolute;left:36px;right:36px;top:64px;font-size:54px;line-height:1.02}.go h1{animation:subir .6s ease-out .1s forwards}
-.sub{position:absolute;left:36px;right:36px;top:192px;font-size:26px;color:#CFEBEE}.go .sub{animation:subir .6s ease-out .4s forwards}
+.sub{position:absolute;left:36px;right:36px;top:192px;font-size:26px;color:#D5DCE3}.go .sub{animation:subir .6s ease-out .4s forwards}
 .grid{position:absolute;left:24px;right:24px;top:262px;display:grid;grid-template-columns:repeat(6,1fr);gap:10px 8px}
-.t{aspect-ratio:9/16.25;border-radius:12px;border:4px solid #061C21;background:#fff center top/cover;box-shadow:0 10px 18px -10px rgba(0,0,0,.7)}
+.t{aspect-ratio:9/16.25;border-radius:12px;border:4px solid #10161B;background:#fff center top/cover;box-shadow:0 10px 18px -10px rgba(0,0,0,.7)}
 .go .t{animation:crecer .45s cubic-bezier(.2,.8,.2,1) forwards}
-.n{font-size:12.5px;font-weight:700;text-align:center;margin-top:5px;color:#E6F4F5;line-height:1.1}
+.n{font-size:12.5px;font-weight:700;text-align:center;margin-top:5px;color:#E8EDF2;line-height:1.1}
 .c{opacity:0}.go .c{animation:aparecer .4s ease-out forwards}
 .grupos{position:absolute;left:36px;right:36px;bottom:56px;display:flex;gap:10px;flex-wrap:wrap}
 .chip{padding:10px 18px;border-radius:999px;font-size:22px;font-weight:700;opacity:0}
@@ -16,7 +16,7 @@ h1{position:absolute;left:36px;right:36px;top:64px;font-size:54px;line-height:1.
 <h1 class="display a">Una plantilla para cada negocio</h1>
 <p class="sub a">18 diseños listos para tu menú o tu catálogo</p>
 <div class="grid" id="g"></div>
-<div class="grupos"><span class="chip" style="background:#FF7A59;color:#2A0E06;animation-delay:2.6s">Comida</span><span class="chip" style="background:#FFCC00;color:#2A1F00;animation-delay:2.9s">Tiendas</span><span class="chip" style="background:#fff;color:#0E3B43;animation-delay:3.2s">Con citas</span></div>
+<div class="grupos"><span class="chip" style="background:#FEB703;color:#1C252E;animation-delay:2.6s">Comida</span><span class="chip" style="background:#fff;color:#1C252E;animation-delay:2.9s">Tiendas</span><span class="chip" style="background:#1C252E;color:#FEB703;box-shadow:inset 0 0 0 3px #FEB703;animation-delay:3.2s">Con citas</span></div>
 <script>
 const T=[["arepera","Arepera"],["pizzeria","Pizzería"],["burgers","Burgers"],["sushi","Sushi"],["delicias","Delicias"],["restaurante","Restaurante"],["panaderia","Panadería"],["bodegon","Bodegón"],["farmacia","Farmacia"],["licoreria","Licorería"],["boutique","Boutique"],["repuestos","Repuestos"],["lavadoras","Lavadoras"],["barberia","Barbería"],["salon","Salón"],["unas","Uñas"],["maquillaje","Maquillaje"],["consultorio","Consultorio"]];
 const g=document.getElementById("g");T.forEach(([id,n],i)=>{const c=document.createElement("div");c.className="c";c.style.animationDelay=(0.5+i*0.09)+"s";c.innerHTML=`<div class="t" style="background-image:url(/__video/paginas/tpl-${id}.jpg);animation-delay:${0.5+i*0.09}s"></div><div class="n">${n}</div>`;g.appendChild(c)});

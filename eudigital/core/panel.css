@@ -1,6 +1,6 @@
 /* Paneles de EU Digital: el del cliente (/panel) y el de EU Digital (/admin).
-   Idea: un talonario de recibos. Hojas blancas sobre una mesa gris azulada,
-   tinta azul de papel carbón y sellos de goma para el estado de los pagos. */
+   Idea: un talonario de recibos. Hojas blancas sobre una mesa gris azulada, tinta carbón
+   y el amarillo del toldo del logo para lo elegido, y sellos de goma para el estado de los pagos. */
 :root {
   --tinta: #19202B;
   --suave: #5A6475;
@@ -9,9 +9,11 @@
   --papel-2: #F6F8FB;
   --linea: #D3DAE4;
   --linea-2: #E5E9F0;
-  --carbon: #2A44C8;
-  --carbon-2: #1F35A3;
-  --carbon-suave: #E8ECFB;
+  --carbon: #1C252E;
+  --carbon-2: #0E1419;
+  --carbon-suave: #FFF0C2;
+  --sol: #FEB703;
+  --sol-2: #F39A05;
   --verde: #1F7A4D;
   --verde-suave: #E2F2E9;
   --rojo: #C2362F;

@@ -537,6 +537,7 @@ Si algo se rompe en una página de un negocio, el panel, la portada, el registro
 
 ## «Hecho con Tiendo» e «Invita y gana»
 
+- **Logo de Tiendo:** bolsa oscura con toldo amarillo, la T blanca y la flecha. El dibujo completo está en `img/marca/tiendo-marca.svg`; el ícono (cuadro oscuro) en `img/favicon.svg`, `img/icono-192.png`, `img/icono-512.png` y `img/icono-512-m.png` (con margen para Android); para redes, `img/marca/perfil-tiendo.png` y `img/marca/nombre-tiendo.png`. Colores de la marca: carbón `#1C252E` y amarillo `#FEB703` (en `core/panel.css`: `--carbon`, `--carbon-suave` y `--sol`). El botón principal de la portada va en amarillo.
 - **Marca al pie:** las páginas del plan Básico y de la prueba muestran «Hecho con Tiendo · Crea la página de tu negocio gratis», con enlace a la portada marcado con el usuario del negocio (`?origen=pagina-usuario&ref=usuario`). Las páginas **Premium no la llevan**. Lo decide la base de datos (`eu_sitios.con_marca`, cambia sola con el plan; el dueño no la puede quitar).
 - **Referidos:** en el panel, **Compartir → Invita a otro negocio y gana un mes gratis**, con su enlace (`/registro/?ref=usuario`), botón de WhatsApp y cuántos invitó y cuántos meses ganó. Cuando apruebas el **primer pago** de un invitado, la base de datos le suma **1 mes** al que lo invitó (una vez por invitado; si estaba suspendido, vuelve a quedar en línea). En la ficha del cliente se ve «Llegó por: pagina-…» o «referido».
 - Ver `sql/2026-12-03_marca_referidos.sql`.
