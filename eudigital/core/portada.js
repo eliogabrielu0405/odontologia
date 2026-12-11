@@ -293,9 +293,24 @@
       : "Escríbenos y te creamos tu página. Al principio la pruebas " + pl.diasPrueba + " días gratis.";
   }
 
-  /* ---------- Instalar la app ---------- */
-  todos("[data-instalar]").forEach((b) => b.addEventListener("click", () => {
-    if (EU.app) EU.app.abrir(); else location.href = "/panel/";
+  /* ---------- Descargar (instalar) la app ----------
+     Con un toque: donde el navegador lo permite (Android, Chrome y Edge en la computadora) sale de una vez
+     la ventanita de instalar. Donde no se puede (iPhone, navegadores dentro de Instagram o Facebook) se
+     abren los pasos. */
+  function avisoInstalada() {
+    const t = document.createElement("p");
+    t.className = "ld-aviso"; t.setAttribute("role", "status");
+    t.textContent = "Listo. Busca el ícono de Tiendo en tu pantalla de inicio.";
+    document.body.append(t);
+    setTimeout(() => t.remove(), 6000);
+  }
+  todos("[data-instalar]").forEach((b) => b.addEventListener("click", async () => {
+    const app = EU.app;
+    if (!app) { location.href = "/panel/"; return; }
+    if (!app.lista) { app.abrir(); return; }
+    const r = await app.instalar();
+    if (r === "ok") avisoInstalada();
+    else if (r === "manual") app.abrir();
   }));
 
   function pintarTodo(animar) {
@@ -309,9 +324,9 @@
   pintarTodo(false);
   pedirTasa();
   mira();
-  // Selector de idioma de la plataforma (core/idiomas.js) en el encabezado
+  // Selector de idioma de la plataforma (core/idiomas.js) en el encabezado, al lado del logo en el teléfono
   const nav = document.querySelector(".ld-cab nav");
-  if (nav && EU.selectorIdiomas) nav.prepend(EU.selectorIdiomas());
+  if (nav && EU.selectorIdiomas) nav.before(EU.selectorIdiomas());
 
   const base = String(C.supabaseUrl || "").replace(/\/+$/, "");
   if (base) {

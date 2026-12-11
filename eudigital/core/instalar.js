@@ -10,7 +10,8 @@
   // Instagram, Facebook, TikTok y otras apps abren los enlaces en su propio navegador, que no instala apps
   const dentroDeApp = /Instagram|FBAN|FBAV|FB_IAB|TikTok|musical_ly|Line\/|; wv\)/.test(ua);
   const oyentes = [];
-  let evento = null;
+  // La portada guarda el permiso de instalar apenas llega (puede llegar antes de que cargue este archivo)
+  let evento = window.EU_INSTALAR || null;
   let repintarVentana = null;
   const avisar = () => [repintarVentana, ...oyentes].forEach((f) => { try { if (f) f(); } catch (_) { /* un oyente roto no frena a los demás */ } });
 

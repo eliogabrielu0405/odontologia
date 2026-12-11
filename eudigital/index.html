@@ -8,6 +8,8 @@
 <meta name="description" content="Páginas de pedidos y citas para restaurantes, tiendas y negocios de Latinoamérica, España y Estados Unidos. Pruébala 15 días gratis: precios en tu moneda, pedidos directo a tu WhatsApp y un panel para cambiar todo desde el teléfono.">
 <link rel="icon" href="/img/favicon.svg" type="image/svg+xml">
 <link rel="manifest" href="/panel/manifest.webmanifest">
+<!-- Guarda el permiso de instalar la app apenas el navegador lo da, antes de que carguen los demás scripts -->
+<script>addEventListener("beforeinstallprompt", function (e) { e.preventDefault(); window.EU_INSTALAR = e; });</script>
 <link rel="apple-touch-icon" href="/img/icono-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -28,6 +30,13 @@ html { scroll-behavior: smooth; }
 .ld-cab nav a:not(.btn) { display: none; padding: 8px 10px; border-radius: 8px; color: var(--tinta); font-weight: 700; text-decoration: none; }
 .ld-cab nav a:not(.btn):hover { background: var(--papel); }
 @media (min-width: 820px) { .ld-cab nav a:not(.btn) { display: inline-block; } }
+.ld-cab > .eu-idioma-sel { margin-left: auto; }
+/* En el teléfono: arriba el logo y el idioma; abajo «Descargar app» y «Entrar a mi panel», lado a lado */
+@media (max-width: 559px) {
+  .ld-cab { flex-wrap: wrap; row-gap: 10px; }
+  .ld-cab nav { flex: 1 1 100%; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; }
+  .ld-cab nav .btn { width: 100%; min-height: 42px; padding: 4px 8px; white-space: normal; text-align: center; line-height: 1.15; }
+}
 
 .ld-hero { display: grid; gap: 30px; padding: 18px 0 46px; align-items: center; }
 .ld-hero h1 { font-size: clamp(34px, 7.4vw, 60px); line-height: 1.02; letter-spacing: -.025em; }
@@ -211,6 +220,17 @@ html { scroll-behavior: smooth; }
   .ld-hero { grid-template-columns: minmax(0, 1.15fr) minmax(0, .85fr); padding: 34px 0 66px; }
 }
 .ld-promo{font-weight:700}
+/* Descargar la app: en la cabecera y como insignia de tienda de apps debajo del botón de prueba */
+.ld-bajar svg { flex: none; }
+.ld-app-insignia { display: inline-flex; align-items: center; gap: 12px; margin-top: 18px; min-height: 64px; padding: 9px 20px 9px 9px; border: 0; border-radius: 16px; background: var(--carbon); color: #fff; font: inherit; text-align: left; cursor: pointer; box-shadow: 0 12px 26px -16px rgba(28, 37, 46, .8); transition: background-color .15s, transform .12s; }
+.ld-app-insignia:hover { background: var(--carbon-2); }
+.ld-app-insignia:active { transform: translateY(1px); }
+.ld-app-insignia img { flex: none; width: 46px; height: 46px; border-radius: 11px; box-shadow: 0 0 0 1px rgba(255, 255, 255, .16); }
+.ld-app-txt { display: grid; gap: 3px; min-width: 0; }
+.ld-app-txt small { font-size: 13px; line-height: 1.2; color: #C9D2DB; }
+.ld-app-txt b { font: 800 19px/1.1 var(--titulos); letter-spacing: -.01em; }
+.ld-app-insignia svg { flex: none; margin-left: 4px; color: var(--sol); }
+.ld-aviso { position: fixed; left: 50%; bottom: calc(22px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); z-index: 60; width: max-content; max-width: min(92vw, 420px); margin: 0; padding: 12px 18px; border-radius: 14px; background: var(--carbon); color: #fff; font-weight: 700; text-align: center; box-shadow: 0 12px 30px -12px rgba(0, 0, 0, .45); }
 </style>
 </head>
 <body class="pnl">
@@ -224,6 +244,7 @@ html { scroll-behavior: smooth; }
         <a href="#plantillas">Plantillas</a>
         <a href="#planes">Planes</a>
         <a href="#pagar">Cómo pagar</a>
+        <button class="btn btn-chico ld-bajar" type="button" data-instalar><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11m-5-5 5 5 5-5M5 20h14"/></svg>Descargar app</button>
         <a class="btn btn-sec btn-chico" href="/panel/">Entrar a mi panel</a>
       </nav>
     </header>
@@ -242,6 +263,7 @@ html { scroll-behavior: smooth; }
           <a class="btn btn-sec btn-grande" href="#planes">Ver planes y precios</a>
         </div>
         <p class="ld-nota" id="nota-hero">Sin tarjeta y sin contrato. Tu página queda en línea apenas te registras.</p>
+        <button class="ld-app-insignia" type="button" data-instalar><img src="/img/icono-192.png" alt="" width="46" height="46"><span class="ld-app-txt"><small>Gratis para Android y iPhone</small><b>Descargar la app</b></span><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11m-5-5 5 5 5-5M5 20h14"/></svg></button>
       </div>
       <div class="ticket-sombra">
         <figure class="ticket" id="ticket" aria-label="Así te llega un pedido al WhatsApp">
@@ -360,7 +382,7 @@ html { scroll-behavior: smooth; }
           <h2 style="font-size:clamp(27px,4.8vw,40px);letter-spacing:-.015em">Tu panel, como app en tu teléfono</h2>
           <p>Instálalo y entras con un toque para cambiar precios, marcar lo que se acabó o ver tus pedidos. No pasa por la tienda de apps y casi no ocupa espacio.</p>
           <div class="acciones">
-            <button class="btn btn-grande" type="button" data-instalar>Instalar la app</button>
+            <button class="btn btn-grande" type="button" data-instalar>Descargar la app</button>
             <a class="btn btn-sec btn-grande" href="/panel/">Entrar a mi panel</a>
           </div>
         </div>

@@ -188,7 +188,7 @@ La vista previa también funciona en Facebook, Instagram, Telegram y X, y el enl
 
 ## El panel como app
 
-Tus clientes pueden instalar su panel en el teléfono o en la computadora, con su ícono, desde la portada (**Instalar la app**), desde el registro o desde su panel (**Mi suscripción > La app de tu panel**). En Android con Chrome se instala con un toque; en iPhone se hace desde Safari con **Compartir > Agregar a inicio** (la ventana explica los pasos). Tu panel de administración también se instala igual.
+Tus clientes pueden instalar su panel en el teléfono o en la computadora, con su ícono, desde la portada (botón **Descargar app** arriba, la insignia **Descargar la app** debajo del botón de prueba y la sección de la app; donde el navegador lo permite instala con un solo toque, sin ventana intermedia), desde el registro o desde su panel (**Mi suscripción > La app de tu panel**). En Android con Chrome se instala con un toque; en iPhone se hace desde Safari con **Compartir > Agregar a inicio** (la ventana explica los pasos). Tu panel de administración también se instala igual.
 
 ## Mascota bailarina
 

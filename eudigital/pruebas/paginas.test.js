@@ -131,6 +131,46 @@ module.exports = [
     },
   },
   {
+    nombre: "Portada: «Descargar app» se ve arriba e instala con un toque; donde no se puede, muestra los pasos",
+    async fn(base) {
+      // 1) Navegador que deja instalar (Android, Chrome): el permiso llega antes de que carguen los scripts
+      let ctx = await contexto({ extra: { viewport: { width: 360, height: 780 } } });
+      await supabase(ctx, () => ({ body: null }));
+      await ctx.addInitScript(() => {
+        document.addEventListener("DOMContentLoaded", () => {
+          const e = new Event("beforeinstallprompt", { cancelable: true });
+          e.prompt = () => { window.__pidioInstalar = (window.__pidioInstalar || 0) + 1; };
+          e.userChoice = Promise.resolve({ outcome: "accepted" });
+          dispatchEvent(e);
+        });
+      });
+      let p = await ctx.newPage(); let errs = errores(p);
+      await p.goto(base + "/", { waitUntil: "networkidle" }); await p.waitForTimeout(600);
+      const arriba = p.locator(".ld-cab [data-instalar]");
+      afirmar(await arriba.isVisible(), "el botón está en la cabecera");
+      igual((await arriba.innerText()).trim(), "Descargar app", "texto del botón");
+      const caja = await arriba.boundingBox();
+      afirmar(caja.y + caja.height < 140 && caja.width >= 140, "se ve arriba y grande en el teléfono: " + JSON.stringify(caja));
+      await arriba.click(); await p.waitForTimeout(400);
+      igual(await p.evaluate(() => window.__pidioInstalar || 0), 1, "un toque abre la ventana de instalar del teléfono");
+      afirmar(/Busca el ícono de Tiendo/.test(await p.locator(".ld-aviso").innerText()), "avisa que ya quedó instalada");
+      igual(await p.locator("#eu-instalar").count(), 0, "no abre la ventana de pasos");
+      afirmar(await p.locator(".ld-app-insignia").count() === 1, "también está la insignia debajo del botón de prueba");
+      sinErrores(errs, "portada con instalar");
+      await ctx.close();
+      // 2) iPhone o navegador sin instalación directa: el toque muestra los pasos
+      ctx = await contexto({ extra: { viewport: { width: 360, height: 780 } } });
+      await supabase(ctx, () => ({ body: null }));
+      p = await ctx.newPage(); errs = errores(p);
+      await p.goto(base + "/", { waitUntil: "networkidle" }); await p.waitForTimeout(600);
+      await p.locator(".ld-cab [data-instalar]").click(); await p.waitForTimeout(300);
+      afirmar(await p.locator("#eu-instalar").isVisible(), "abre la ventana con los pasos");
+      afirmar((await p.locator("#eu-instalar ol li").count()) >= 2, "con los pasos para instalarla");
+      sinErrores(errs, "portada sin instalar directo");
+      await ctx.close();
+    },
+  },
+  {
     nombre: "Portada y registro en un teléfono de 360 px: nada se sale de lado ni queda cortado en los 4 idiomas, y el idioma se cambia tocando 🌐",
     async fn(base) {
       for (const [idioma, lang] of [["es-VE", ""], ["en-US", "en"], ["pt-BR", "pt"], ["it-IT", "it"]]) {
