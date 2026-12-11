@@ -588,3 +588,16 @@ El plan gratis pausa el proyecto si pasa una semana sin visitas y no guarda copi
 - `tools/`: herramientas internas; no se publican.
 - `pruebas/`: las pruebas automáticas; no se publican.
 - `.github/workflows/`: las tareas de GitHub (copia de seguridad diaria y pruebas).
+
+## Ideas para después: más opciones de apariencia
+
+La dueña las aprobó como lista y las hacemos más adelante. Se recomienda empezar por la 1 y la 4.
+
+1. Temas de temporada (Navidad, Carnaval, Día de las Madres, San Valentín), que el negocio pone y quita con un toque.
+2. Más tipos de letra para los títulos.
+3. Forma de los botones: redondos, cuadrados o tipo píldora.
+4. Cómo se ve el menú: lista, cuadrícula con fotos grandes o tarjetas.
+5. Ordenar u ocultar secciones de la página.
+6. Portada con varias fotos que pasan solas, o con un video.
+7. Textura de fondo: papel, madera o liso.
+8. Modo oscuro automático según el teléfono de quien visita.
