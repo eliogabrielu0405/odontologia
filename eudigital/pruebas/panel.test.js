@@ -181,4 +181,45 @@ module.exports = [
       }
     },
   },
+  {
+    nombre: "Página flotante en el teléfono: tu página chiquita mientras editas, se agranda, se oculta y vuelve",
+    async fn(base) {
+      const ctx = await contexto();
+      await supabase(ctx, (q) => basePanel(q, "pizzeria"));
+      const p = await ctx.newPage(), errs = errores(p);
+      await sesionPanel(p);
+      await p.goto(base + "/panel/", { waitUntil: "networkidle" }); await p.waitForTimeout(1000);
+      const mini = p.locator(".pnl-vista.mini");
+      await p.locator(".pnl-nav-in button", { hasText: "Apariencia" }).click(); await p.waitForTimeout(400);
+      afirmar(await mini.isVisible(), "en Apariencia se ve la página flotante");
+      const caja = await mini.boundingBox(), barra = await p.locator(".pnl-guardar").boundingBox();
+      afirmar(caja.y + caja.height <= barra.y, "queda encima de la barra de guardar");
+      // Tocarla la abre en grande; «Volver a editar» la deja chiquita otra vez
+      await p.locator(".mini-ver").click();
+      afirmar(await p.locator(".pnl-vista.abierta").isVisible(), "tocarla la abre en grande");
+      await p.locator(".pnl-vista .vista-cab button").click();
+      afirmar(await mini.isVisible(), "al volver a editar queda chiquita");
+      // Ocultarla se recuerda; «Ver mi página» la trae de vuelta
+      await p.locator(".mini-cerrar").click();
+      afirmar(!(await mini.count()) && await p.locator(".mini-volver").isVisible(), "oculta, con el botón para traerla");
+      await p.reload({ waitUntil: "networkidle" }); await p.waitForTimeout(1000);
+      await p.locator(".pnl-nav-in button", { hasText: "Apariencia" }).click(); await p.waitForTimeout(300);
+      afirmar(!(await mini.count()), "sigue oculta al volver a entrar");
+      await p.locator(".mini-volver").click();
+      afirmar(await mini.isVisible(), "«Ver mi página» la trae de vuelta");
+      // En lo que no es editar la página (Ventas, Compartir) no sale
+      await p.locator(".pnl-nav-in button", { hasText: "Compartir" }).click(); await p.waitForTimeout(300);
+      afirmar(!(await mini.count()) && !(await p.locator(".mini-volver").isVisible()), "en Compartir no sale");
+      sinErrores(errs, "página flotante");
+      await ctx.close();
+      // En la computadora sigue el teléfono de siempre al lado, sin la flotante
+      const ctx2 = await contexto({ escritorio: true });
+      await supabase(ctx2, (q) => basePanel(q, "pizzeria"));
+      const p2 = await ctx2.newPage();
+      await sesionPanel(p2);
+      await p2.goto(base + "/panel/", { waitUntil: "networkidle" }); await p2.waitForTimeout(800);
+      afirmar(await p2.locator(".pnl-vista").isVisible() && !(await p2.locator(".pnl-vista.mini").count()), "en la computadora, la vista de al lado");
+      await ctx2.close();
+    },
+  },
 ];

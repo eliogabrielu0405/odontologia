@@ -565,7 +565,10 @@
     const vista = h("aside", { class: "pnl-vista", "aria-label": "Vista previa" },
       h("div", { class: "vista-cab" }, h("b", {}, "Así se ve"), h("button", { class: "btn btn-sec btn-chico", type: "button", onclick: () => cerrarVista() }, "Volver a editar")),
       h("div", { class: "telefono" }, iframe, cubre),
-      h("p", { class: "vista-nota" }, "Vista previa con tus cambios. Tus clientes los ven cuando guardas."));
+      h("p", { class: "vista-nota" }, "Vista previa con tus cambios. Tus clientes los ven cuando guardas."),
+      // En el teléfono, mientras editas, tu página queda chiquita en una esquina: tocarla la abre en grande
+      h("button", { class: "mini-ver", type: "button", "aria-label": "Ver tu página en grande", onclick: abrirVista }),
+      h("button", { class: "mini-cerrar", type: "button", "aria-label": "Ocultar la página flotante", onclick: () => ocultarMini(true) }, "×"));
     const logo = EU.url(S.borrador.negocio.logo);
     const varias = S.sitios.length > 1;
     refs = {
@@ -578,6 +581,7 @@
       guardar: h("button", { class: "btn", type: "button", onclick: guardar }, "Guardar"),
       descartar: h("button", { class: "btn btn-sec", type: "button", onclick: descartar, hidden: true }, "Descartar"),
       verVista: h("button", { class: "btn btn-sec btn-vista", type: "button", onclick: abrirVista }, "Vista previa"),
+      miniVolver: h("button", { class: "mini-volver", type: "button", hidden: true, onclick: () => ocultarMini(false) }, "Ver mi página"),
     };
     refs.barra = h("div", { class: "pnl-guardar" }, h("div", { class: "pnl-guardar-in" }, refs.estado, refs.verVista, refs.descartar, refs.guardar));
     app.replaceChildren(
@@ -592,7 +596,9 @@
             h("button", { class: "btn btn-plano btn-chico", type: "button", onclick: salir }, "Salir")))),
         h("nav", { class: "pnl-nav" }, refs.nav)),
       h("main", { class: "pnl-main" }, refs.editor, vista),
-      refs.barra);
+      refs.barra, refs.miniVolver);
+    // La página flotante va justo encima de la barra de guardar, que cambia de alto
+    if (window.ResizeObserver) new ResizeObserver(() => document.documentElement.style.setProperty("--barra", refs.barra.offsetHeight + "px")).observe(refs.barra);
     ia.olvidar();
     S.editor = EU.crearEditor({
       raiz: () => S.borrador,
@@ -659,6 +665,7 @@
       h("button", { class: "btn btn-plano btn-chico", type: "button", onclick: () => { S.ayudaTipo = "falla"; irA("ayuda"); } }, "Reportar una falla"), " ",
       h("button", { class: "btn btn-plano btn-chico", type: "button", onclick: () => { S.ayudaTipo = "recomendacion"; irA("ayuda"); } }, "Enviar una recomendación")));
     refs.editor.replaceChildren(...cont.filter(Boolean));
+    ponerMini();
   }
 
   function bandaRespaldo() {
@@ -690,7 +697,26 @@
     const w = refs.iframe.contentWindow;
     if (w) w.postMessage({ tipo: "eu:tema", tema: S.borrador.tema }, location.origin);
   }
-  function vistaVisible() { return matchMedia("(min-width: 1024px)").matches || refs.vista.classList.contains("abierta"); }
+  function vistaVisible() { return matchMedia("(min-width: 1024px)").matches || refs.vista.classList.contains("abierta") || refs.vista.classList.contains("mini"); }
+
+  /* Página flotante (teléfono y tableta): en las secciones donde se edita la página, la vista previa queda
+     chiquita en una esquina y se actualiza con cada cambio. Se puede ocultar (se recuerda) y volver a mostrar. */
+  const LLAVE_MINI = "eu-panel-mini";
+  function miniOculta() { try { return localStorage.getItem(LLAVE_MINI) === "no"; } catch (_) { return false; } }
+  function ocultarMini(si) {
+    try { if (si) localStorage.setItem(LLAVE_MINI, "no"); else localStorage.removeItem(LLAVE_MINI); } catch (_) { /* nada */ }
+    ponerMini();
+  }
+  function ponerMini() {
+    if (!refs.vista) return;
+    const s = secciones().find((x) => x.id === S.seccion);
+    const edita = !!(s && !s.especial) && !matchMedia("(min-width: 1024px)").matches && !refs.vista.classList.contains("abierta");
+    const ver = edita && !miniOculta();
+    refs.vista.classList.toggle("mini", ver);
+    document.body.classList.toggle("con-mini", ver); // espacio abajo para que lo último no quede debajo
+    refs.miniVolver.hidden = !(edita && miniOculta());
+    if (ver && S.vistaPendiente) { S.vistaPendiente = false; recargarVista(); }
+  }
   function recargarVista() {
     clearTimeout(vistaT);
     if (!vistaVisible()) { S.vistaPendiente = true; return; }
@@ -701,6 +727,7 @@
     }, 900);
   }
   function abrirVista() {
+    refs.vista.classList.remove("mini"); refs.miniVolver.hidden = true;
     refs.vista.classList.add("abierta");
     document.body.style.overflow = "hidden";
     refs.cubre.hidden = false;
@@ -708,7 +735,7 @@
     if (w) w.postMessage({ tipo: "eu:recargar" }, location.origin);
     S.vistaPendiente = false;
   }
-  function cerrarVista() { refs.vista.classList.remove("abierta"); document.body.style.overflow = ""; }
+  function cerrarVista() { refs.vista.classList.remove("abierta"); document.body.style.overflow = ""; ponerMini(); }
   addEventListener("message", (e) => {
     if (e.origin !== location.origin || !e.data || !refs.iframe || e.source !== refs.iframe.contentWindow) return;
     if (e.data.tipo === "eu:pedir-borrador") {
@@ -716,7 +743,7 @@
     }
     if (e.data.tipo === "eu:montado") refs.cubre.hidden = true;
   });
-  matchMedia("(min-width: 1024px)").addEventListener("change", () => { if (refs.vista && S.vistaPendiente && vistaVisible()) { S.vistaPendiente = false; recargarVista(); } });
+  matchMedia("(min-width: 1024px)").addEventListener("change", () => { ponerMini(); if (refs.vista && S.vistaPendiente && vistaVisible()) { S.vistaPendiente = false; recargarVista(); } });
 
   function pintarBarra() {
     if (!refs.barra) return;

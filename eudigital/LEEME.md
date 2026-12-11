@@ -75,6 +75,10 @@ Las cuentas se crean desde tu panel o desde el registro. El registro libre de Su
 - **Cada vez que apruebas un pago** de ese negocio (primer pago o renovación) se genera sola la **comisión del creador: $2 si pagó Básico y $2,50 si pagó Premium**, por cada mes pagado: si paga 3 meses son 3 comisiones, y el **plan anual da 10 veces la comisión** ($20 Básico, $25 Premium). En **Creadores** ves las comisiones por pagar, cuántos negocios usaron cada código y cuántos pagaron; las marcas como pagadas y puedes avisarle por WhatsApp.
 - El descuento y las comisiones se cambian en **Ajustes > Creadores**. Si pausas un código, nadie nuevo lo puede usar. Ver `sql/2026-11-28_creadores.sql`.
 
+## Ver tu página mientras editas (panel del cliente)
+
+En la computadora, a la derecha del panel hay un teléfono con tu página que cambia con cada cambio. En el teléfono y la tableta, en las secciones donde se edita la página (Hoy, Mi negocio, el menú, Apariencia…), tu página queda **chiquita en una esquina**, encima de la barra de guardar: al tocarla se abre en grande y «Volver a editar» la deja chiquita otra vez. La **×** la oculta (se recuerda en ese teléfono) y **«Ver mi página»** la trae de vuelta. En Ventas, Agenda, Stock, Compartir, Mis páginas, Mi suscripción y Fallas no sale.
+
 ## Primeros pasos (panel del cliente)
 
 Arriba de **Hoy** sale una lista con barra de progreso («2 de 6 listos») con lo que necesita una página para empezar a recibir pedidos: **poner su WhatsApp** (en rojo: sin él no llega nada), **cambiar los productos y precios de ejemplo**, **subir el logo**, **poner sus formas de pago**, **revisar horario y dirección** y **compartir su enlace**. Cada paso se marca solo al completarlo y su botón lleva directo al campo (lo resalta). Los que no se pueden saber solos tienen «Lo dejo así». Al terminar sale «¡Tu página está lista!». La lista se puede ocultar; si la oculta sin haber puesto el WhatsApp, queda un aviso rojo en Hoy. Lo que revisó y si compartió el enlace se recuerda en ese teléfono. Cada plantilla puede cambiar el texto del paso de productos (`textosPanel.pasoCatalogo`).
