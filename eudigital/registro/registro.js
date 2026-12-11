@@ -7,7 +7,7 @@
   const h = EU.h;
   const api = EU.crearApi({ llave: "eu:panel", almacen: "local" });
   const app = document.getElementById("app");
-  const ORDEN = ["pizzeria", "arepera", "burgers", "delicias", "restaurante", "sushi", "panaderia", "boutique", "licoreria", "bodegon", "farmacia", "repuestos", "consultorio", "barberia", "maquillaje", "unas", "salon", "lavadoras"];
+  const ORDEN = ["pizzeria", "arepera", "burgers", "delicias", "restaurante", "sushi", "panaderia", "boutique", "licoreria", "bodegon", "farmacia", "repuestos", "tecnologia", "consultorio", "barberia", "maquillaje", "unas", "salon", "lavadoras"];
   const PL = window.EU_PLANTILLAS || {};
   const K = window.EU_CATALOGOS;
   const params = new URLSearchParams(location.search);

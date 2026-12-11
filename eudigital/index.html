@@ -425,7 +425,7 @@ html { scroll-behavior: smooth; }
         <details><summary>¿Cobran comisión por cada pedido?</summary><p>No. Pagas tu plan y los pedidos llegan directo a tu WhatsApp, sin intermediarios.</p></details>
         <details><summary>¿Puedo cambiar de plantilla?</summary><p>Con Premium, cuando quieras, y el menú de cada plantilla queda guardado por si vuelves a ella. Con Básico usas la que elegiste; si quieres otra, escríbenos.</p></details>
         <details><summary>¿Puedo tener varias páginas?</summary><p>Con Premium tienes <span data-max>2</span> incluidas y puedes sumar más por <span data-extra>$10</span> al mes cada una: una por sucursal, marca o línea de productos, cada una con su enlace y su plantilla.</p></details>
-        <details><summary>¿Sirve para farmacias, panaderías, bodegones, barberías y tiendas de ropa?</summary><p>Sí. Hay plantillas para comida, panaderías (con tortas por encargo), bodegones, farmacias, licorerías, repuestos y lubricantes, boutiques, barberías, consultorios odontológicos y alquiler de lavadoras. Las de citas apartan la hora sola y la ves en tu panel.</p></details>
+        <details><summary>¿Sirve para farmacias, panaderías, bodegones, barberías y tiendas de ropa?</summary><p>Sí. Hay plantillas para comida, panaderías (con tortas por encargo), bodegones, farmacias, licorerías, repuestos y lubricantes, celulares y accesorios, boutiques, barberías, consultorios odontológicos y alquiler de lavadoras. Las de citas apartan la hora sola y la ves en tu panel.</p></details>
         <details><summary>¿Puedo llevar el inventario?</summary><p>Sí. En tu panel pones cuántas unidades tienes de cada producto (o de cada talla). Cada pedido las descuenta y lo que se acaba sale agotado.</p></details>
         <details><summary>¿En qué países funciona?</summary><p>En Venezuela, Colombia, Panamá, Ecuador, El Salvador, Chile, Argentina, España y Estados Unidos. Tu página trabaja con la moneda y el código de teléfono de tu país; en Venezuela, también con los precios en bolívares a la tasa del BCV.</p></details>
         <details><summary>¿Puedo usar mi propio dominio?</summary><p>Sí. Si tienes o compras un dominio (por ejemplo minegocio.com), escríbenos y tu página se ve ahí.</p></details>
@@ -524,7 +524,7 @@ html { scroll-behavior: smooth; }
      medición de la publicidad (nunca en las páginas de los negocios), los catálogos, los datos de cada
      plantilla, los planes, instalar la app y la portada. Una plantilla nueva se suma a PLANTILLAS. */
   function mostrarPortada() {
-    var PLANTILLAS = ["sushi", "arepera", "pizzeria", "burgers", "delicias", "boutique", "licoreria", "consultorio", "barberia", "lavadoras", "bodegon", "farmacia", "panaderia", "restaurante", "maquillaje", "unas", "salon", "repuestos"];
+    var PLANTILLAS = ["sushi", "arepera", "pizzeria", "burgers", "delicias", "boutique", "licoreria", "consultorio", "barberia", "lavadoras", "bodegon", "farmacia", "panaderia", "restaurante", "maquillaje", "unas", "salon", "repuestos", "tecnologia"];
     var datos = PLANTILLAS.map(function (p) { return "/t/" + p + "/datos.js"; });
     var otroIdioma = window.EU && EU.idioma && EU.idioma !== "es";
     var lista = (otroIdioma ? ["/core/idiomas-plataforma.js"] : []).concat(["/core/medir.js", "/core/catalogos.js"], datos, ["/core/planes.js", "/core/instalar.js", "/core/portada.js"]);

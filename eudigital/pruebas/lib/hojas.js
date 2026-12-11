@@ -49,6 +49,7 @@ const HOJAS = {
   pizzeria: { abierta: "#sheet:not([hidden])", async abrir(p) { await tocar(p, "#menuGrid .card [data-add]"); await pausa(p, 900); await tocar(p, "#cartBtn"); } },
   repuestos: { abierta: "#hoja:not([hidden])", abrir: enBarra("[data-mas]", "#ver-pedido") },
   restaurante: { abierta: "#lado.abierto", abrir: enBarra(".agregar[data-mas]", "#barra") },
+  tecnologia: { abierta: "#hoja:not([hidden])", abrir: enBarra("#secciones [data-mas]", "#ver-pedido") },
   salon: belleza,
   sushi: { abierta: "#panel:not([hidden])", abrir: enBarra(".add[data-add]", "#abrir") },
   unas: belleza,

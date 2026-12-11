@@ -29,6 +29,7 @@ const RUBROS = {
   delicias: "un local de comida rápida", farmacia: "una farmacia", lavadoras: "un negocio de alquiler de lavadoras",
   licoreria: "una licorería", maquillaje: "una maquilladora profesional", panaderia: "una panadería y pastelería",
   pizzeria: "una pizzería", repuestos: "una tienda de repuestos y lubricantes para carros", restaurante: "un restaurante",
+  tecnologia: "una tienda de celulares, accesorios y servicio técnico",
   salon: "un salón de belleza", sushi: "un restaurante de comida japonesa", unas: "un salón de uñas",
 };
 const PAISES = { VE: "Venezuela", AR: "Argentina", CL: "Chile", CO: "Colombia", EC: "Ecuador", SV: "El Salvador", ES: "España", US: "Estados Unidos", PA: "Panamá" };
@@ -38,6 +39,7 @@ const CUIDADOS = {
   consultorio: "Es un consultorio odontológico: no des diagnósticos ni prometas resultados de un tratamiento; cuando haga falta, invita a una valoración.",
   licoreria: "Vende bebidas alcohólicas: no invites a tomar en exceso ni le hables a menores de edad.",
   repuestos: "Vende repuestos y lubricantes: no inventes con qué carros sirve una pieza, códigos, viscosidades, medidas ni especificaciones que no vengan en los datos.",
+  tecnologia: "Vende celulares y accesorios: no inventes modelos compatibles, capacidades, especificaciones, garantías ni el estado de un equipo usado que no vengan en los datos.",
   barberia: BELLEZA, maquillaje: BELLEZA, salon: BELLEZA, unas: BELLEZA,
 };
 
