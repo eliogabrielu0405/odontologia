@@ -47,6 +47,7 @@ module.exports = [
       igual(await p.evaluate(() => document.documentElement.dataset.plantilla), "sushi", "abre su plantilla");
       afirmar(/Prueba Sushi/.test(await p.locator("body").innerText()), "con el nombre del negocio");
       afirmar(await p.locator(".eu-hecho").count() === 1, "«Hecho con Tiendo» queda al final");
+      igual(await p.evaluate(() => (document.querySelector('link[rel="canonical"]') || {}).href), "https://prueba.tiendo.store/", "para Google, la dirección del negocio");
       // Recargar la dirección limpia vuelve a la misma página
       await p.reload({ waitUntil: "networkidle" }); await p.waitForTimeout(700);
       igual(p.url(), "https://prueba.tiendo.store/?cupon=AMIGO10#menu", "al recargar sigue igual");

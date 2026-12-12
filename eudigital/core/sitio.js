@@ -774,6 +774,10 @@
     q.delete("n"); q.delete("negocio");
     const id = identificar(true);
     if (!id || (id.slug && n && n !== id.slug)) return;
+    // Para Google: la dirección buena de esta página es la del negocio, no /t/plantilla/?n=
+    let can = document.querySelector('link[rel="canonical"]');
+    if (!can) { can = document.createElement("link"); can.rel = "canonical"; document.head.appendChild(can); }
+    can.href = location.origin + "/";
     const resto = q.toString();
     try { history.replaceState(history.state, "", "/" + (resto ? "?" + resto : "") + location.hash); } catch (_) { /* se queda como está */ }
   })();
