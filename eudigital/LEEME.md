@@ -29,17 +29,17 @@ La sesión del panel de administración se cierra sola al cerrar la pestaña.
 
 | Plan | Precio | Qué incluye |
 |---|---|---|
-| Prueba gratis | 15 días, sin tarjeta | Una página con la plantilla que elija (también las Premium) |
-| Básico | $10 al mes o $110 al año | Una página con la plantilla que elija, menos las Premium |
-| Premium | $20 al mes o $200 al año | Hasta 5 páginas, cada una con su enlace y su plantilla (también las Premium), y cambia de plantilla cuando quiera |
+| Prueba gratis | 15 días, sin tarjeta | Una página con la plantilla que elija (también las Pro) |
+| Básico | $10 al mes o $110 al año | Una página con la plantilla que elija, menos las Pro |
+| Pro | $15 al mes o $165 al año | Hasta 5 páginas, cada una con su enlace y su plantilla (también las Pro), y cambia de plantilla cuando quiera |
 
-- Los precios, los días de prueba, el tope de páginas de Premium y si el registro está abierto se cambian en **Ajustes > Planes y precios**. La portada, el registro y el panel de cada cliente toman esos valores solos.
+- Los precios, los días de prueba, el tope de páginas de Pro y si el registro está abierto se cambian en **Ajustes > Planes y precios**. La portada, el registro y el panel de cada cliente toman esos valores solos.
 - Cuando termina la prueba, esa noche la página se suspende sola si no ha pagado (las pruebas no tienen días de gracia). Todo lo que cargó queda guardado.
 - El cliente elige plan y periodo en su panel (**Mi suscripción**), ve tus datos de cobro y reporta el pago. Tú lo apruebas en **Pagos**: el recibo dice el plan que dice pagar y lo puedes corregir antes de aprobar. Al aprobar, se le pone ese plan y se corre su fecha de corte (12 meses si pagó el año).
-- Con Premium cada página nueva arranca con el contacto, la tasa y las formas de pago de la principal. Si cambia de plantilla, el menú de la anterior queda guardado: si vuelve a ella, lo recupera.
-- **Páginas adicionales:** Premium incluye las páginas que digas en **Ajustes > Planes y precios** (por defecto 2). Cada página de más cuesta aparte (por defecto $10 al mes o $110 al año, también en Ajustes). Cuando el dueño llega al tope, **Mis páginas** le ofrece «Agregar una página» y su reporte de pago lleva el número de páginas adicionales sumado al total. Tú lo ves y lo puedes corregir antes de aprobar; al aprobar, la cuenta queda con esas páginas (`eu_cuentas.paginas_extra`) y puede crearlas. Ver `sql/2026-11-28_paginas_extra.sql`.
-- Si una cuenta Premium pasa a Básico, sus páginas adicionales quedan en pausa (no se borran) y vuelven solas si paga Premium otra vez.
-- **Plantillas Premium** (por ahora, Delicias): se pueden probar gratis, pero su página principal no puede quedar en Básico. En el panel del cliente el Básico sale bloqueado con la explicación y el reporte de pago solo ofrece Premium. La base de datos también lo frena: si apruebas un pago Básico, creas un cliente Básico o le pones Delicias a una cuenta Básico, sale el aviso y no se guarda. Para pasarlo a Básico, primero cámbiale la plantilla (tú, desde su ficha). La lista de plantillas Premium está en `eu_priv.plantilla_premium` (Supabase) y en `premium: true` del `datos.js` de cada plantilla. Ver `sql/2026-11-26_plantilla_delicias.sql`.
+- Con Pro cada página nueva arranca con el contacto, la tasa y las formas de pago de la principal. Si cambia de plantilla, el menú de la anterior queda guardado: si vuelve a ella, lo recupera.
+- **Páginas adicionales:** Pro incluye las páginas que digas en **Ajustes > Planes y precios** (por defecto 2). Cada página de más cuesta aparte (por defecto $10 al mes o $110 al año, también en Ajustes). Cuando el dueño llega al tope, **Mis páginas** le ofrece «Agregar una página» y su reporte de pago lleva el número de páginas adicionales sumado al total. Tú lo ves y lo puedes corregir antes de aprobar; al aprobar, la cuenta queda con esas páginas (`eu_cuentas.paginas_extra`) y puede crearlas. Ver `sql/2026-11-28_paginas_extra.sql`.
+- Si una cuenta Pro pasa a Básico, sus páginas adicionales quedan en pausa (no se borran) y vuelven solas si paga Pro otra vez.
+- **Plantillas Pro** (por ahora, Delicias): se pueden probar gratis, pero su página principal no puede quedar en Básico. En el panel del cliente el Básico sale bloqueado con la explicación y el reporte de pago solo ofrece Pro. La base de datos también lo frena: si apruebas un pago Básico, creas un cliente Básico o le pones Delicias a una cuenta Básico, sale el aviso y no se guarda. Para pasarlo a Básico, primero cámbiale la plantilla (tú, desde su ficha). La lista de plantillas Pro está en `eu_priv.plantilla_premium` (Supabase) y en `premium: true` del `datos.js` de cada plantilla. Ver `sql/2026-11-26_plantilla_delicias.sql`.
 
 ## Registro propio
 
@@ -60,7 +60,7 @@ Justo debajo de la presentación, la portada tiene un recuadro donde la persona 
 
 ## Crear un cliente tú mismo
 
-1. En tu panel, **Nuevo cliente**: nombre del negocio, usuario (sale solo), país del negocio (su moneda y su código de teléfono), plantilla, WhatsApp donde recibe pedidos, con qué plan empieza (prueba gratis, Básico o Premium) y hasta cuándo está pagado.
+1. En tu panel, **Nuevo cliente**: nombre del negocio, usuario (sale solo), país del negocio (su moneda y su código de teléfono), plantilla, WhatsApp donde recibe pedidos, con qué plan empieza (prueba gratis, Básico o Pro) y hasta cuándo está pagado.
 2. Al crear, te sale la ficha con el enlace de su página, el enlace del panel, el usuario y la contraseña. Mándasela por WhatsApp con el botón.
 3. El cliente entra a `/panel/`, cambia su menú, sus fotos y su tasa, y toca **Guardar**.
 
@@ -72,7 +72,7 @@ Las cuentas se crean desde tu panel o desde el registro. El registro libre de Su
 
 - En tu panel, **Creadores**: creas a cada creador con su nombre, código (por ejemplo MARIA10) y WhatsApp, y copias su enlace (`/registro/?codigo=MARIA10`). Quien entra por ese enlace, o escribe el código al registrarse, queda con el código puesto. También lo puede poner en **Mi suscripción** si todavía no ha pagado nunca (después ya no se puede agregar ni cambiar). Ver también `sql/2026-11-29_comision_renovaciones.sql`.
 - El negocio tiene **10% de descuento en cada pago**, el primero y las renovaciones (el reporte de pago ya sale con el descuento y dice el código).
-- **Cada vez que apruebas un pago** de ese negocio (primer pago o renovación) se genera sola la **comisión del creador: $2 por cada mes pagado, sea Básico o Premium** (se cambia en Ajustes), por cada mes pagado: si paga 3 meses son 3 comisiones, y el **plan anual da 10 veces la comisión** ($20). En **Creadores** ves las comisiones por pagar, cuántos negocios usaron cada código y cuántos pagaron; las marcas como pagadas y puedes avisarle por WhatsApp.
+- **Cada vez que apruebas un pago** de ese negocio (primer pago o renovación) se genera sola la **comisión del creador: $2 por cada mes pagado, sea Básico o Pro** (se cambia en Ajustes), por cada mes pagado: si paga 3 meses son 3 comisiones, y el **plan anual da 10 veces la comisión** ($20). En **Creadores** ves las comisiones por pagar, cuántos negocios usaron cada código y cuántos pagaron; las marcas como pagadas y puedes avisarle por WhatsApp.
 - El descuento y las comisiones se cambian en **Ajustes > Creadores**. Si pausas un código, nadie nuevo lo puede usar. Ver `sql/2026-11-28_creadores.sql`.
 - **Cualquiera puede hacerse afiliado solo** en `www.tiendo.store/afiliados/` (enlace en el pie de la portada): ve cuánto se gana (sale de Ajustes), deja su nombre y su WhatsApp, elige su código (se le propone uno con su nombre y le dice al momento si está libre) y le sale su código y su enlace con botones para copiarlo y compartirlo por WhatsApp. El código funciona de una vez. En **Creadores** sale de primero con el sello **«Nuevo: se inscribió solo»**, cuenta en el número de la pestaña, y tiene «Darle la bienvenida» (WhatsApp) y «Marcar revisado»; si no te convence, «Editar» y apagas «Código activo». Si un negocio que usó su código tiene su mismo WhatsApp, sale un aviso (puede estar usando su propio código). La inscripción se cierra en **Ajustes > Creadores** («Cualquiera puede hacerse afiliado»). Frenos: 3 inscripciones por conexión al día y 40 por hora en total; no se aceptan códigos que empiecen con TIENDO, ADMIN, GRATIS, PRUEBA, TEST o DESCUENTO, ni un WhatsApp que ya es de otro afiliado. Aún no llega aviso al teléfono cuando alguien se inscribe. Ver `sql/2026-12-12_afiliados.sql`, `afiliados/` y `pruebas/afiliados.test.js`.
 
@@ -198,7 +198,7 @@ En el panel del cliente, **Apariencia > Mascota bailarina**: elige entre 19 pers
 - En la arepera y la pizzería viene encendida (arepa y pizza). En burgers, sushi y boutique viene apagada; cada cliente la enciende si quiere.
 - Los personajes están en `core/mascotas.js` y los bailes en `core/mascotas.css`. Para verlos todos juntos: `tools/mascotas.html`.
 
-## Plantilla Delicias (plan Premium)
+## Plantilla Delicias (plan Pro)
 
 Menú moderno de comida rápida, hecho a partir de la página de Son D'licias pero sin su marca (nombre, logo, fotos con su logo, ciudad, teléfono e Instagram). Está en el área de comida rápida, junto a Burgers.
 
@@ -206,7 +206,7 @@ Menú moderno de comida rápida, hecho a partir de la página de Son D'licias pe
 - **Lo que edita el dueño (panel, Menú):** categorías con nombre, nombre corto para el botón, emoji, foto de la franja, nota y el interruptor **Son adicionales** (sus productos se ofrecen al elegir cualquier otro); productos con foto, precio, descripción, **Opciones para elegir**, **Sale en «Lo más pedido»**, **Sugerirlo dentro del pedido** y agotado. En **Apariencia**: foto de la portada, buscador, títulos del carrusel y de las sugerencias, lo que dice la mascota, y los 4 temas (Brasa, Noche, Huerta y Cielo) o sus propios colores.
 - Archivos: `t/delicias/` (`index.html`, `app.js`, `datos.js`, fotos en `img/`, letra Poppins en `vendor/`). Los textos fijos en inglés, portugués e italiano están al final de `t/delicias/app.js`.
 
-## Plantilla Licorería (plan Premium)
+## Plantilla Licorería (plan Pro)
 
 Catálogo nocturno y elegante (negro y dorado, con 4 temas: Reserva, Clásico, Neón y Esmeralda) hecho sobre la base de Delicias, con todo lo mismo: buscador, «Lo más vendido», franjas con foto, carrito, sugerencias, cupones, delivery por distancia, pagos, «Repetir pedido» e idiomas.
 
@@ -465,7 +465,7 @@ La hamburguesa que se abre al bajar tiene una pared al fondo. Ahí sale escrito 
 
 Te llega una notificación al teléfono o a la computadora, aunque tengas el panel cerrado:
 
-- Cuando un cliente reporta un pago ("Pago reportado: Pizzería Luigi, $20.00 por Zelle, Plan Premium, 1 año"). Al tocarla se abre tu panel en **Pagos**. Al cliente, además, le sale el botón **Avisar por WhatsApp** con los datos del pago ya escritos.
+- Cuando un cliente reporta un pago ("Pago reportado: Pizzería Luigi, $20.00 por Zelle, Plan Pro, 1 año"). Al tocarla se abre tu panel en **Pagos**. Al cliente, además, le sale el botón **Avisar por WhatsApp** con los datos del pago ya escritos.
 - Cuando alguien se registra solo ("Nuevo registro: …", con su plantilla y su país). Al tocarla se abre **Clientes > En prueba**.
 
 Para recibirlas, entra a tu panel desde cada dispositivo donde las quieras y toca **Activar avisos** (está en **Resumen** y en **Ajustes > Avisos de pagos**). Ahí mismo puedes mandarte un aviso de prueba y desactivarlos. En el teléfono usa Chrome; en iPhone hay que agregar primero el panel a la pantalla de inicio.
@@ -479,7 +479,7 @@ Cómo está hecho: la función `eu-avisos` de Supabase (`supabase/functions/eu-a
 En el panel de cada negocio aparece **Escribir con IA** debajo de la descripción de cada producto o servicio y de la respuesta de cada pregunta frecuente (con texto, dice **Mejorar con IA**). En la lista de productos, **Escribir con IA las N descripciones que faltan** llena de una vez hasta 10 que estén vacías, sin tocar las que ya tienen texto, y en **Preguntas frecuentes**, **Proponer preguntas con IA** sugiere hasta 5 nuevas para elegir cuáles agregar (sin pasarse del máximo de la lista). Todo lo escrito se puede deshacer y el dueño lo revisa antes de guardar. Nunca escribe opiniones de clientes ni presentaciones del equipo: serían palabras inventadas de personas reales. La Arepera no la tiene porque sus productos no llevan descripción.
 
 - **Qué es «un texto»:** un toque en el botón. Una descripción, las que faltan de una lista (hasta 10) o un grupo de preguntas sugeridas cuentan como uno. Lo que falla (Google saturado, una respuesta rota o bloqueada) no gasta cupo.
-- **Cupos y topes (admin → Ajustes → IA en el panel):** textos al mes por plan (de fábrica: prueba gratis 30, Básico 60, Premium 150; fotos: 2, 4 y 10), un tope en dólares por cuenta al mes, mensajes y fotos juntos (prueba 0,30, Básico 1 y Premium 2,50; hasta marzo de 2027 los planes cuestan $12 y $20 al mes, y el año se paga como 11 meses) y un tope general del mes para todas las cuentas (50). El mes empieza el día 1 en la hora del país del negocio (el tope general, en hora de Caracas). Ahí mismo ves lo que va del mes y quiénes más la usan, la apagas, y cambias el modelo de Google y sus precios. Las páginas extra de una cuenta Premium gastan del cupo de la cuenta.
+- **Cupos y topes (admin → Ajustes → IA en el panel):** textos al mes por plan (de fábrica: prueba gratis 30, Básico 60, Pro 150; fotos: 2, 4 y 10), un tope en dólares por cuenta al mes, mensajes y fotos juntos (prueba 0,30, Básico 1 y Pro 2,50; hasta marzo de 2027 los planes cuestan $10 (Básico) y $15 (Pro) al mes, y el año se paga como 11 meses) y un tope general del mes para todas las cuentas (50). El mes empieza el día 1 en la hora del país del negocio (el tope general, en hora de Caracas). Ahí mismo ves lo que va del mes y quiénes más la usan, la apagas, y cambias el modelo de Google y sus precios. Las páginas extra de una cuenta Pro gastan del cupo de la cuenta.
 - **La clave de Gemini:** se crea en aistudio.google.com, con la facturación activada, y se guarda en Supabase → Edge Functions → Secrets con el nombre `GEMINI_API_KEY`. Nunca va en el código ni en la base. Mientras falte, los botones no aparecen y el admin lo avisa.
 - **Qué se le envía a Google:** el nombre, el tipo y el país del negocio, su eslogan y su descripción, y el nombre, la categoría, los detalles y el texto actual del producto, servicio o pregunta. Nunca precios, fotos, contactos ni datos de clientes. Farmacia, Consultorio, Licorería, Repuestos y las de belleza llevan cuidados propios del rubro (por ejemplo, no indicar dosis, no prometer resultados, no inventar medidas). Está explicado en la política de privacidad.
 - **Cómo está hecho:** la función `eu-ia` de Supabase (`supabase/functions/eu-ia/`) revisa la sesión, aparta el cupo en la base (`eu_ia_reservar`, que también revisa la cuenta, los topes y si la IA está encendida), llama a Gemini y anota los tokens y el costo (`eu_ia_terminar`, tabla `eu_ia_uso`, que se borra a los 13 meses). El contador del panel sale de `eu_ia_saldo` y el resumen del admin, de `eu_admin_ia_mes`. Ver `sql/2026-12-10_ia_textos.sql`.
@@ -489,7 +489,7 @@ En el panel de cada negocio aparece **Escribir con IA** debajo de la descripció
 - Cuando un cliente reporta un pago en su panel, te aparece en **Pagos** con la referencia, la captura y el plan que paga. **Aprobar** le pone ese plan, corre su fecha de corte y, si estaba suspendida, la reactiva.
 - Si te pagan por fuera (efectivo, transferencia), ábrelo en **Clientes** y usa **Registrar un pago**: eliges plan y periodo, el monto sale solo y queda aprobado de una vez.
 - Un cliente puede tener hasta 5 pagos esperando revisión y reportar hasta 8 en un día; así no se te llena la lista con reportes repetidos.
-- **Suspender** oculta la página al instante (en una cuenta Premium, también sus páginas adicionales); **Reactivar** la vuelve a mostrar.
+- **Suspender** oculta la página al instante (en una cuenta Pro, también sus páginas adicionales); **Reactivar** la vuelve a mostrar.
 - En **Ajustes** puedes encender **Suspender solas las páginas vencidas**: cada noche a las 12:30 am se suspenden las que pasaron los días de gracia sin pagar. Las pruebas gratis vencidas se suspenden siempre.
 - **Eliminar** borra la página, sus fotos, sus pagos, sus pedidos y su usuario; en una cuenta con varias páginas, la cuenta entera. Te pide escribir el usuario para confirmar. Una página adicional se puede eliminar sola desde la ficha de la cuenta.
 
@@ -588,7 +588,7 @@ Si algo se rompe en una página de un negocio, el panel, la portada, el registro
 ## «Hecho con Tiendo» e «Invita y gana»
 
 - **Logo de Tiendo:** bolsa oscura con toldo amarillo, la T blanca y la flecha. El dibujo completo está en `img/marca/tiendo-marca.svg`; el ícono (cuadro oscuro) en `img/favicon.svg`, `img/icono-192.png`, `img/icono-512.png` y `img/icono-512-m.png` (con margen para Android); para redes, `img/marca/perfil-tiendo.png` y `img/marca/nombre-tiendo.png`. Colores de la marca: carbón `#1C252E` y amarillo `#FEB703` (en `core/panel.css`: `--carbon`, `--carbon-suave` y `--sol`). El botón principal de la portada va en amarillo.
-- **Marca al pie:** las páginas del plan Básico y de la prueba muestran «Hecho con Tiendo · Crea la página de tu negocio gratis», con enlace a la portada marcado con el usuario del negocio (`?origen=pagina-usuario&ref=usuario`). Las páginas **Premium no la llevan**. Lo decide la base de datos (`eu_sitios.con_marca`, cambia sola con el plan; el dueño no la puede quitar).
+- **Marca al pie:** las páginas del plan Básico y de la prueba muestran «Hecho con Tiendo · Crea la página de tu negocio gratis», con enlace a la portada marcado con el usuario del negocio (`?origen=pagina-usuario&ref=usuario`). Las páginas **Pro no la llevan**. Lo decide la base de datos (`eu_sitios.con_marca`, cambia sola con el plan; el dueño no la puede quitar).
 - **Referidos:** en el panel, **Compartir → Invita a otro negocio y gana un mes gratis**, con su enlace (`/registro/?ref=usuario`), botón de WhatsApp y cuántos invitó y cuántos meses ganó. Cuando apruebas el **primer pago** de un invitado, la base de datos le suma **1 mes** al que lo invitó (una vez por invitado; si estaba suspendido, vuelve a quedar en línea). En la ficha del cliente se ve «Llegó por: pagina-…» o «referido».
 - Ver `sql/2026-12-03_marca_referidos.sql`.
 

@@ -1,4 +1,4 @@
-/* Plantilla Delicias (plan Premium): menú moderno de comida rápida con buscador, «Lo más pedido»,
+/* Plantilla Delicias (plan Pro): menú moderno de comida rápida con buscador, «Lo más pedido»,
    opciones obligatorias (carne, pollo…), adicionales con doble porción y sugerencias en el pedido.
    Aquí están los datos de fábrica, los temas y lo que el cliente puede editar desde su panel. */
 (function () {

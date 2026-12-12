@@ -115,7 +115,7 @@ begin
   v_usados := eu_priv.ia_usados(v_cuenta, p_tipo, v_desde);
   if v_usados >= v_limite then
     raise exception 'Ya usaste los % textos con IA de este mes. Se renuevan el día 1.%', v_limite,
-      case when v_plan in ('prueba', 'basico') then ' Con el plan Premium tienes más.' else '' end;
+      case when v_plan in ('prueba', 'basico') then ' Con el plan Pro tienes más.' else '' end;
   end if;
   if (select coalesce(sum(costo), 0) from public.eu_ia_uso where sitio_id = v_cuenta and creado >= v_desde) >= eu_priv.ia_tope_cuenta(v_plan) then
     raise exception 'Llegaste al límite de IA de tu plan este mes. Se renueva el día 1.';

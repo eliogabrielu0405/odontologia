@@ -74,7 +74,7 @@ function simular(op) {
       igual(o.headers.Authorization, "Bearer servicio", "reservar va con la llave del servidor");
       igual([cuerpo.p_usuario, cuerpo.p_pagina, cuerpo.p_tipo], [DUENO, PAGINA, "texto"], "reserva del dueño para su página");
       S.reservas++;
-      if (S.sinCupo) return json({ code: "P0001", message: "Ya usaste los 30 textos con IA de este mes. Se renuevan el día 1. Con el plan Premium tienes más." }, 400);
+      if (S.sinCupo) return json({ code: "P0001", message: "Ya usaste los 30 textos con IA de este mes. Se renuevan el día 1. Con el plan Pro tienes más." }, 400);
       return json({ id: 77, plan: "basico", restantes: 25, limite: 30, modelo: "modelo-texto", precioEntrada: 0.3, precioSalida: 2.5 });
     }
     if (url === "https://sb.prueba/rest/v1/rpc/eu_ia_terminar") { S.cerrados.push(cuerpo); return new Response(null, { status: 204 }); }
@@ -453,7 +453,7 @@ module.exports = [
 
       // Sin nombre no se pide; el cupo agotado y las fallas salen en la nota
       const ctx = await contexto();
-      const LLENO = "Ya usaste los 30 textos con IA de este mes. Se renuevan el día 1. Con el plan Premium tienes más.";
+      const LLENO = "Ya usaste los 30 textos con IA de este mes. Se renuevan el día 1. Con el plan Pro tienes más.";
       let modo = "lleno";
       const ia = iaSimulada({ saldo: { lista: true, activa: true, plan: "basico", texto: { usados: 29, limite: 30 } }, respuestas: {
         descripciones: () => (modo === "lleno" ? { status: 400, body: { error: LLENO } } : modo === "vacio" ? { body: { textos: [], restantes: 1, limite: 30 } } : null),
@@ -525,7 +525,7 @@ module.exports = [
       for (const x of ["12 Textos escritos este mes", "$0.840 Gastado, de un tope de $50.00", "1 No salieron (no gastan cupo)"]) afirmar(cifras.includes(x), "falta «" + x + "» en: " + cifras);
       const filas = await hoja.locator("table.tabla tbody tr").evaluateAll((trs) => trs.map((tr) => Array.from(tr.cells).map((c) => c.textContent)));
       igual(filas, [["Farmacia Sol", "9", "$0.600"], ["Barbería Don Pepe", "3", "$0.240"]], "los que más la usan");
-      igual(await hoja.getByLabel("Premium: textos al mes").inputValue(), "200", "el cupo guardado");
+      igual(await hoja.getByLabel("Pro: textos al mes").inputValue(), "200", "el cupo guardado");
       igual(await hoja.getByLabel("Básico: textos al mes").inputValue(), "30", "y el de siempre donde no hay");
       await hoja.getByLabel("Básico: textos al mes").fill("40"); await hoja.getByLabel("Básico: textos al mes").blur();
       await hoja.getByLabel("Modelo de Google").fill("Gemini 3 Flash");

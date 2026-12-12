@@ -1,4 +1,4 @@
-/* Plantilla Delicias (plan Premium): menú moderno de comida rápida.
+/* Plantilla Delicias (plan Pro): menú moderno de comida rápida.
    Buscador, «Lo más pedido», franjas con foto por categoría, hoja para elegir la opción (carne, pollo…)
    y los adicionales (con doble o triple porción), sugerencias dentro del pedido y envío por WhatsApp.
    En el teléfono el pedido sube en una hoja de dos pasos; en la computadora queda en una columna fija. */

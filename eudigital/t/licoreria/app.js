@@ -1,4 +1,4 @@
-/* Plantilla Licorería (plan Premium): catálogo nocturno con precio por presentación, combos y aviso de edad.
+/* Plantilla Licorería (plan Pro): catálogo nocturno con precio por presentación, combos y aviso de edad.
    Basada en la plantilla Delicias (mismo carrito, pedido y conexión con la plataforma).
    Buscador, «Lo más pedido», franjas con foto por categoría, hoja para elegir la opción (carne, pollo…)
    y los adicionales (con doble o triple porción), sugerencias dentro del pedido y envío por WhatsApp.

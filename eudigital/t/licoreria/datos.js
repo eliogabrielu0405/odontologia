@@ -1,4 +1,4 @@
-/* Plantilla Licorería (plan Premium): catálogo nocturno y elegante con precio por presentación
+/* Plantilla Licorería (plan Pro): catálogo nocturno y elegante con precio por presentación
    (lata, botella, caja…), combos, sugerencias de hielo y refrescos, y aviso de mayoría de edad.
    Aquí están los datos de fábrica, los temas y lo que el cliente puede editar desde su panel. */
 (function () {

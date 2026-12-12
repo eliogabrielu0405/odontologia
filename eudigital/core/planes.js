@@ -1,18 +1,18 @@
-/* Planes de Tiendo: prueba gratis, Básico y Premium, por mes o por año.
+/* Planes de Tiendo: prueba gratis, Básico y Pro, por mes o por año.
    Los precios, los días de prueba y el tope de páginas se cambian en el panel de administración
    (Ajustes > Planes y precios); los de aquí son los que se usan si todavía no hay ajustes. */
 (function () {
   "use strict";
   const EU = (window.EU = window.EU || {});
   const BASE = { diasPrueba: 15, registroAbierto: true, maxPaginas: 2, metodos: [], whatsapp: "",
-    precios: { basico: { mensual: 10, anual: 110 }, premium: { mensual: 20, anual: 200 }, extra: { mensual: 10, anual: 110 } } };
+    precios: { basico: { mensual: 10, anual: 110 }, premium: { mensual: 15, anual: 165 }, extra: { mensual: 10, anual: 110 } } };
   const num = (v, defecto, min, max) => {
     const n = Number(v);
     return Number.isFinite(n) && n >= min && n <= max ? n : defecto;
   };
 
   EU.planes = {
-    nombres: { prueba: "Prueba gratis", basico: "Básico", premium: "Premium" },
+    nombres: { prueba: "Prueba gratis", basico: "Básico", premium: "Pro" },
     ciclos: { mensual: "Mensual", anual: "Anual" },
 
     /* Acepta lo que devuelve eu_planes_publicos() o los ajustes del administrador (eu_ajustes.datos). */
@@ -50,7 +50,7 @@
     metodosDelPais(lista, pais) {
       return (lista || []).filter((m) => !pais || pais.bcv || !EU.planes.soloVenezuela(m && typeof m === "object" ? m.metodo : m));
     },
-    // "Básico, por mes" / "Premium, por año" / "Prueba gratis"
+    // "Básico, por mes" / "Pro, por año" / "Prueba gratis"
     etiqueta(plan, ciclo) {
       if (plan === "prueba") return "Prueba gratis";
       return "Plan " + (EU.planes.nombres[plan] || "Básico") + (ciclo === "anual" ? ", por año" : ", por mes");
@@ -60,11 +60,11 @@
       pl = pl || EU.planes.leer();
       return [
         { id: "basico", nombre: "Básico", para: "Para un negocio con una sola página.",
-          puntos: ["Una página con la plantilla que elijas (menos las Premium)", "Pedidos directo a tu WhatsApp, sin comisión",
+          puntos: ["Una página con la plantilla que elijas (menos las Pro)", "Pedidos directo a tu WhatsApp, sin comisión",
             EU.pais && !EU.pais.bcv ? "Panel para cambiar precios, fotos y horarios" : "Panel para cambiar precios, fotos y la tasa del día",
             "Código QR, tarjeta para compartir y tus pedidos en cifras", "Stock de tus productos o agenda de citas, según la plantilla"] },
-        { id: "premium", nombre: "Premium", para: "Para varios negocios, sucursales o líneas de productos.",
-          puntos: ["Todo lo del plan Básico", pl.maxPaginas + (pl.maxPaginas === 1 ? " página incluida" : " páginas incluidas") + ", cada una con su enlace. Más páginas por " + EU.planes.dinero(EU.planes.precio(pl, "extra", "mensual")) + " al mes cada una", "Todas las plantillas, también las Premium como Delicias y Licorería", "Cambia de plantilla sin perder tu menú", "Sin el «Hecho con Tiendo» al pie de tu página"] },
+        { id: "premium", nombre: "Pro", para: "Para varios negocios, sucursales o líneas de productos.",
+          puntos: ["Todo lo del plan Básico", pl.maxPaginas + (pl.maxPaginas === 1 ? " página incluida" : " páginas incluidas") + ", cada una con su enlace. Más páginas por " + EU.planes.dinero(EU.planes.precio(pl, "extra", "mensual")) + " al mes cada una", "Todas las plantillas, también las Pro como Delicias y Licorería", "Cambia de plantilla sin perder tu menú", "Sin el «Hecho con Tiendo» al pie de tu página"] },
       ];
     },
   };

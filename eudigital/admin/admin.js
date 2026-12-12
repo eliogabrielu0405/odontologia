@@ -15,7 +15,7 @@
 
   /* ---------- Ayudas ---------- */
   const sitioDe = (id) => D.sitios.find((s) => s.id === id);
-  // Una cuenta = la página principal (lleva el usuario y la suscripción) más sus páginas adicionales (plan Premium)
+  // Una cuenta = la página principal (lleva el usuario y la suscripción) más sus páginas adicionales (plan Pro)
   const principales = () => D.sitios.filter((s) => !s.principal);
   const principalDe = (s) => (s.principal && sitioDe(s.principal)) || s;
   const paginasDe = (s) => D.sitios.filter((x) => x.principal === s.id);
@@ -42,7 +42,7 @@
   const RESERVADOS = ["admin", "panel", "registro", "planes", "www", "app", "api", "core", "img", "sql", "tools", "eudigital", "eu-digital",
     "soporte", "ayuda", "demo", "prueba", "test", "login", "entrar", "pizzeria", "arepera", "burgers", "delicias", "sushi", "boutique", "licoreria", "consultorio", "barberia", "lavadoras", "bodegon", "farmacia", "panaderia", "maquillaje", "unas", "salon", "restaurante", "repuestos", "tecnologia", "detodito", "motos", "t"];
   const sumarDias = (iso, n) => new Date(Date.parse(iso + "T12:00:00Z") + n * 864e5).toISOString().slice(0, 10);
-  const OP_PLAN = [{ id: "basico", nombre: "Básico" }, { id: "premium", nombre: "Premium" }];
+  const OP_PLAN = [{ id: "basico", nombre: "Básico" }, { id: "premium", nombre: "Pro" }];
   const OP_CICLO = [{ id: "mensual", nombre: "Por mes" }, { id: "anual", nombre: "Por año" }];
   function cargando(t) { app.replaceChildren(h("div", { class: "cargando-pantalla" }, h("p", {}, h("span", { class: "punto-carga" }), t || "Cargando"))); }
   function irA(seccion, filtro) { D.seccion = seccion; if (filtro) D.filtro = filtro; pintarNav(); pintarSeccion(); scrollTo({ top: 0 }); }
@@ -275,7 +275,7 @@
     if (planDe(s) === "prueba") {
       const pl = PL();
       return saludo + "La prueba gratis de tu página " + s.nombre + (c.vence ? (EU.diasHasta(c.vence) < 0 ? " terminó el " : " termina el ") + EU.fecha(c.vence) : " está por terminar") + ". " +
-        "Para que siga en línea elige tu plan: Básico por " + EU.planes.dinero(EU.planes.precio(pl, "basico", "mensual")) + " al mes o Premium por " + EU.planes.dinero(EU.planes.precio(pl, "premium", "mensual")) + " al mes. " +
+        "Para que siga en línea elige tu plan: Básico por " + EU.planes.dinero(EU.planes.precio(pl, "basico", "mensual")) + " al mes o Pro por " + EU.planes.dinero(EU.planes.precio(pl, "premium", "mensual")) + " al mes. " +
         "Lo eliges y reportas el pago en tu panel: " + enlacePanel(s);
     }
     return saludo + "El plan " + EU.planes.nombres[planDe(s)] + " de tu página " + s.nombre + (c.vence ? " vence el " + EU.fecha(c.vence) : " está por vencer") + ". " +
@@ -364,10 +364,10 @@
     const ed = EU.crearEditor({ raiz: () => meses, alCambiar: pintarDebe });
     const selMeses = h("div", { class: "campos" },
       h("div", { class: "dos-col" },
-        ed.campo({ tipo: "selector", ruta: "plan", etiqueta: "Plan", opciones: [{ id: "basico", nombre: "Básico" }, { id: "premium", nombre: "Premium" }] }),
+        ed.campo({ tipo: "selector", ruta: "plan", etiqueta: "Plan", opciones: [{ id: "basico", nombre: "Básico" }, { id: "premium", nombre: "Pro" }] }),
         ed.campo({ tipo: "selector", ruta: "ciclo", etiqueta: "Paga", opciones: [{ id: "mensual", nombre: "Mes a mes" }, { id: "anual", nombre: "Un año" }] })),
       ed.campo({ tipo: "selector", ruta: "m", etiqueta: "Meses que se suman", lista: true, si: { ruta: "ciclo", igual: "mensual" }, opciones: Array.from({ length: 12 }, (_, i) => ({ id: String(i + 1), nombre: i + 1 + (i ? " meses" : " mes") })) }),
-      ed.campo({ tipo: "selector", ruta: "extras", etiqueta: "Páginas adicionales", lista: true, si: { ruta: "plan", igual: "premium" }, ayuda: "Además de las " + pl.maxPaginas + " del Premium. Al aprobar, la cuenta queda con esta cantidad.",
+      ed.campo({ tipo: "selector", ruta: "extras", etiqueta: "Páginas adicionales", lista: true, si: { ruta: "plan", igual: "premium" }, ayuda: "Además de las " + pl.maxPaginas + " del Pro. Al aprobar, la cuenta queda con esta cantidad.",
         opciones: Array.from({ length: 11 }, (_, i) => ({ id: String(i), nombre: i ? i + (i === 1 ? " página" : " páginas") : "Ninguna" })) }),
       debe);
     pintarDebe();
@@ -487,7 +487,7 @@
         pagosCliente.length ? h("div", {}, pagosCliente.map((p) => lineaPago(p, false))) : h("p", { class: "suave" }, "Sin pagos registrados."))].filter((n) => n != null));
   }
 
-  // Páginas adicionales de una cuenta Premium: cada una con su enlace y su plantilla
+  // Páginas adicionales de una cuenta Pro: cada una con su enlace y su plantilla
   function seccionPaginas(s, m) {
     const extra = paginasDe(s), premium = planDe(s) === "premium";
     const fila = (x) => {
@@ -508,7 +508,7 @@
       h("h3", { style: "font-size:17px" }, "Páginas de la cuenta"),
       h("p", { class: "suave chico" }, "La principal (" + s.slug + ") lleva el usuario y el plan. " +
         (extra.length ? "Tiene " + extra.length + (extra.length === 1 ? " página adicional." : " páginas adicionales.") : "Todavía no tiene páginas adicionales: las crea el cliente desde su panel.") +
-        (!premium && extra.length ? " Están en pausa porque su plan no es Premium; vuelven solas si paga Premium." : "")),
+        (!premium && extra.length ? " Están en pausa porque su plan no es Pro; vuelven solas si paga Pro." : "")),
       extra.length ? h("div", { class: "paginas-adm" }, extra.map(fila)) : null);
   }
 
@@ -597,7 +597,7 @@
           vence: vence.value || null, contacto: d.contacto.trim() || null, telefono: d.telefono.trim() || null };
         const r = await api.guardarFila("eu_cuentas", fila, "sitio_id");
         D.cuentas[s.id] = (r && r[0]) || Object.assign({}, c, fila);
-        // las páginas adicionales solo se ven con Premium
+        // las páginas adicionales solo se ven con Pro
         const extra = paginasDe(s);
         if (antes !== d.plan && extra.length) {
           const estado = d.plan === "premium" && s.estado === "activo" ? "activo" : "suspendido";
@@ -644,7 +644,7 @@
     try {
       await api.actualizar("eu_sitios", "id=eq." + s.id, { estado });
       s.estado = estado;
-      // la base de datos hace lo mismo: las adicionales se suspenden con la principal y solo vuelven con Premium
+      // la base de datos hace lo mismo: las adicionales se suspenden con la principal y solo vuelven con Pro
       extra.forEach((x) => { if (estado === "suspendido" || planDe(s) === "premium") x.estado = estado; });
       EU.aviso(estado === "activo" ? "Página reactivada." : "Página suspendida.");
       pintarCliente(m, s);
@@ -689,7 +689,7 @@
       titulo: "Cambiar plantilla de " + s.nombre, ancho: true,
       construir: (m) => {
         const tarjetas = plantillas().map((P) => h("button", { class: "plantilla", type: "button", "aria-pressed": String(P.id === elegida), onclick: (e) => { elegida = P.id; m.cuerpo.querySelectorAll(".plantilla").forEach((b) => b.setAttribute("aria-pressed", String(b === e.currentTarget))); } },
-          h("img", { src: P.vistaPrevia, alt: "", loading: "lazy" }), h("b", {}, P.nombre, P.premium ? h("span", { class: "premium-pill" }, "★ Premium") : null), h("p", {}, P.rubro)));
+          h("img", { src: P.vistaPrevia, alt: "", loading: "lazy" }), h("b", {}, P.nombre, P.premium ? h("span", { class: "premium-pill" }, "★ Pro") : null), h("p", {}, P.rubro)));
         m.cuerpo.append(h("p", { class: "banda ambar" }, "La página pasa a la plantilla nueva. Se conservan el nombre, el contacto, la dirección, el horario, las formas de pago y la tasa. El menú de la plantilla de ahora queda guardado: si vuelve a ella, lo recupera."),
           h("div", { class: "plantillas" }, tarjetas));
         const ok = h("button", { class: "btn", type: "button" }, "Cambiar plantilla");
@@ -777,7 +777,7 @@
     const tarjetas = h("div", { class: "plantillas", role: "group", "aria-label": "Plantilla" }, plantillas().map((P) => h("button", {
       class: "plantilla", type: "button", "aria-pressed": "false",
       onclick: (e) => { d.plantilla = P.id; tarjetas.querySelectorAll(".plantilla").forEach((b) => b.setAttribute("aria-pressed", String(b === e.currentTarget))); },
-    }, h("img", { src: P.vistaPrevia, alt: "", loading: "lazy" }), h("b", {}, P.nombre, P.premium ? h("span", { class: "premium-pill" }, "★ Premium") : null), h("p", {}, P.rubro))));
+    }, h("img", { src: P.vistaPrevia, alt: "", loading: "lazy" }), h("b", {}, P.nombre, P.premium ? h("span", { class: "premium-pill" }, "★ Pro") : null), h("p", {}, P.rubro))));
     const error = h("p", { class: "banda rojo", role: "alert", hidden: true });
     const boton = h("button", { class: "btn", type: "submit" }, "Crear página");
     const form = h("form", { class: "campos", novalidate: true },
@@ -789,7 +789,7 @@
           ed.campo({ tipo: "selector", ruta: "pais", etiqueta: "País del negocio", lista: true, opciones: K.paises.map((p) => ({ id: p.id, nombre: K.nombrePais(p) })),
             ayuda: "Su página trabaja con la moneda y el código de teléfono de ese país (los bolívares y la tasa del BCV, solo en Venezuela)." }),
           ed.campo({ tipo: "telefono", ruta: "whatsapp", etiqueta: "WhatsApp donde recibe los pedidos", ayuda: "Si no le pones el código del país, se le pone solo. El cliente lo puede cambiar luego en su panel." }))),
-      h("section", { class: "hoja" }, h("div", { class: "hoja-cab" }, h("h2", {}, "Plantilla"), h("p", {}, "La de su página principal. Con Premium puede crear más páginas desde su panel.")), tarjetas),
+      h("section", { class: "hoja" }, h("div", { class: "hoja-cab" }, h("h2", {}, "Plantilla"), h("p", {}, "La de su página principal. Con Pro puede crear más páginas desde su panel.")), tarjetas),
       h("section", { class: "hoja" }, h("div", { class: "hoja-cab" }, h("h2", {}, "Plan")),
         h("div", { class: "campos" },
           h("div", { class: "dos-col" },
@@ -899,7 +899,7 @@
     const copiarAf = h("button", { class: "btn btn-sec btn-chico", type: "button" }, "Copiar");
     copiarAf.addEventListener("click", () => EU.copiar(enlaceAfiliados, copiarAf));
     const abierta = (D.ajustes.creadores || {}).inscripcion !== false;
-    return [titulo("Creadores", "Códigos para publicidad: " + ajuste.descuento + "% de descuento en cada pago del negocio, y " + EU.usd(ajuste.basico) + " (Básico) o " + EU.usd(ajuste.premium) + " (Premium) para el creador cada vez que ese negocio paga o renueva.",
+    return [titulo("Creadores", "Códigos para publicidad: " + ajuste.descuento + "% de descuento en cada pago del negocio, y " + EU.usd(ajuste.basico) + " (Básico) o " + EU.usd(ajuste.premium) + " (Pro) para el creador cada vez que ese negocio paga o renueva.",
         h("button", { class: "btn", type: "button", onclick: () => editarCreador(null) }, "Nuevo creador")),
       h("section", { class: "hoja" }, h("div", { class: "hoja-cab" }, h("h2", {}, "Comisiones por pagar"), h("p", {}, pend.length ? "Total: " + EU.usd(totalPend) + ". Se generan solas cada vez que apruebas un pago de un negocio que usó un código." : "No hay comisiones pendientes.")),
         pend.length ? h("div", {}, listaPend) : null),
@@ -1011,8 +1011,8 @@
         copiar.addEventListener("click", () => EU.copiar(enlace, copiar));
         return h("article", { class: "plantilla" },
           h("img", { src: P.vistaPrevia, alt: "Vista de la plantilla " + P.nombre, loading: "lazy" }),
-          h("b", {}, P.nombre, P.premium ? h("span", { class: "premium-pill" }, "★ Premium") : null), h("p", {}, P.descripcion),
-          P.premium ? h("p", { class: "suave chico" }, "Solo para el plan Premium (y en la prueba gratis).") : null,
+          h("b", {}, P.nombre, P.premium ? h("span", { class: "premium-pill" }, "★ Pro") : null), h("p", {}, P.descripcion),
+          P.premium ? h("p", { class: "suave chico" }, "Solo para el plan Pro (y en la prueba gratis).") : null,
           P.ideal ? h("p", { class: "suave chico" }, "Ideal para: " + P.ideal + ".") : null,
           h("p", { class: "suave chico" }, ((n) => n + (n === 1 ? " página la usa." : " páginas la usan."))(D.sitios.filter((s) => s.plantilla === P.id).length)),
           h("div", { class: "acciones" }, h("a", { class: "btn btn-chico", href: enlace, target: "_blank", rel: "noopener" }, "Ver demo"), copiar));
@@ -1076,13 +1076,13 @@
             ed.campo({ tipo: "dinero", ruta: "precios.basico.mensual", etiqueta: "Básico, por mes" }),
             ed.campo({ tipo: "dinero", ruta: "precios.basico.anual", etiqueta: "Básico, por año" })),
           h("div", { class: "dos-col" },
-            ed.campo({ tipo: "dinero", ruta: "precios.premium.mensual", etiqueta: "Premium, por mes" }),
-            ed.campo({ tipo: "dinero", ruta: "precios.premium.anual", etiqueta: "Premium, por año" })),
+            ed.campo({ tipo: "dinero", ruta: "precios.premium.mensual", etiqueta: "Pro, por mes" }),
+            ed.campo({ tipo: "dinero", ruta: "precios.premium.anual", etiqueta: "Pro, por año" })),
           h("div", { class: "dos-col" },
             ed.campo({ tipo: "numero", ruta: "diasPrueba", etiqueta: "Días de prueba gratis", min: 1, max: 90, sufijo: "días" }),
-            ed.campo({ tipo: "numero", ruta: "maxPaginasPremium", etiqueta: "Páginas incluidas en Premium", min: 1, max: 20, sufijo: "páginas", ayuda: "Contando la principal." })),
+            ed.campo({ tipo: "numero", ruta: "maxPaginasPremium", etiqueta: "Páginas incluidas en Pro", min: 1, max: 20, sufijo: "páginas", ayuda: "Contando la principal." })),
           h("div", { class: "dos-col" },
-            ed.campo({ tipo: "dinero", ruta: "precios.extra.mensual", etiqueta: "Página adicional, por mes", ayuda: "Para cuentas Premium que quieren más páginas de las incluidas." }),
+            ed.campo({ tipo: "dinero", ruta: "precios.extra.mensual", etiqueta: "Página adicional, por mes", ayuda: "Para cuentas Pro que quieren más páginas de las incluidas." }),
             ed.campo({ tipo: "dinero", ruta: "precios.extra.anual", etiqueta: "Página adicional, por año" })),
           ed.campo({ tipo: "interruptor", ruta: "registroAbierto", etiqueta: "Registro abierto", ayuda: "Cualquiera puede crear su página desde la portada y probarla gratis. Si lo apagas, solo tú creas clientes." }),
           h("div", { class: "dos-col" },
@@ -1097,7 +1097,7 @@
           ed.campo({ tipo: "numero", ruta: "creadores.descuento", etiqueta: "Descuento con código", min: 0, max: 90, sufijo: "%" }),
           h("div", { class: "dos-col" },
             ed.campo({ tipo: "dinero", ruta: "creadores.basico", etiqueta: "Comisión si paga Básico" }),
-            ed.campo({ tipo: "dinero", ruta: "creadores.premium", etiqueta: "Comisión si paga Premium" })),
+            ed.campo({ tipo: "dinero", ruta: "creadores.premium", etiqueta: "Comisión si paga Pro" })),
           ed.campo({ tipo: "interruptor", ruta: "creadores.inscripcion", etiqueta: "Cualquiera puede hacerse afiliado", ayuda: "En " + location.host + "/afiliados/ la persona elige su código y le sale su enlace al momento; te aparece en Creadores como «Nuevo». Si lo apagas, esa página dice que por ahora no estás sumando afiliados." }))),
       h("section", { class: "hoja" }, h("div", { class: "hoja-cab" }, h("h2", {}, "Cobros")),
         ed.campos([
@@ -1149,7 +1149,7 @@
         ed.campo({ tipo: "interruptor", ruta: "ia.activa", etiqueta: "IA encendida", ayuda: "Si la apagas, los botones de IA desaparecen de todos los paneles." }),
         plan("prueba", "Prueba gratis"),
         plan("basico", "Básico"),
-        plan("premium", "Premium"),
+        plan("premium", "Pro"),
         ed.campo({ tipo: "dinero", usd: true, ruta: "ia.topeMes", etiqueta: "Tope general del mes", ayuda: "Lo máximo que puede gastar la IA en un mes sumando todas las cuentas. Si se llega, la IA se pausa hasta el día 1." }),
         h("div", { class: "dos-col" },
           ed.campo({ tipo: "dinero", usd: true, ruta: "ia.precioEntrada", etiqueta: "Precio de Google: lo que entra", ayuda: "En dólares por millón de tokens. Con estos precios se calcula el gasto y se aplican los topes." }),

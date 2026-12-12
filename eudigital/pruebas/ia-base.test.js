@@ -124,7 +124,7 @@ module.exports = [
       const r4 = await reservar(U.bodeguero, "bodega");
       igual(r4.restantes, 0, "quedan 0"); await terminar(r4.id, true);
       const e = await falla(reservar(U.bodeguero, "bodega"), "Ya usaste los 3 textos con IA de este mes. Se renuevan el día 1.");
-      afirmar(e.message.includes("Con el plan Premium tienes más."), "al Básico se le sugiere el Premium");
+      afirmar(e.message.includes("Con el plan Pro tienes más."), "al Básico se le sugiere el Premium");
       await q("update public.eu_ia_uso set creado = now() - interval '11 minutes' where id = $1", [r3.id]);
       const r5 = await reservar(U.bodeguero, "bodega");
       afirmar(r5.id, "un pedido colgado más de 10 minutos ya no ocupa cupo");
@@ -136,7 +136,7 @@ module.exports = [
 
       await terminar((await reservar(U.farmaceuta, "farma")).id, true);
       const p = await falla(reservar(U.farmaceuta, "farma"), "Ya usaste los 1 textos");
-      afirmar(!p.message.includes("Premium tienes más"), "al Premium no se le ofrece el Premium");
+      afirmar(!p.message.includes("Pro tienes más"), "al Premium no se le ofrece el Premium");
     },
   },
   {

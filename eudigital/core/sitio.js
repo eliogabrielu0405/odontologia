@@ -1188,7 +1188,7 @@
     }, true);
   }
 
-  /* ---------- «Hecho con Tiendo» (plan Básico y prueba; las páginas Premium no lo llevan) ----------
+  /* ---------- «Hecho con Tiendo» (plan Básico y prueba; las páginas Pro no lo llevan) ----------
      Enlace a la portada con el usuario del negocio: si alguien se registra desde ahí, el negocio gana
      un mes gratis cuando el invitado pague (ver sql/2026-12-03_marca_referidos.sql). */
   function pieTiendo(sitio) {

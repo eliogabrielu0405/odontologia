@@ -81,9 +81,9 @@
         el("a", { class: "ld-pl-foto", href: demo(k), "aria-label": "Ver la demo de " + t.nombre },
           el("img", { src: t.vistaPrevia, alt: "Vista de la plantilla " + t.nombre, loading: "lazy", width: "390", height: "640" })),
         el("div", { class: "ld-pl-txt" },
-          el("h3", {}, t.nombre, t.premium ? el("span", { class: "premium-pill" }, "★ Premium") : null),
+          el("h3", {}, t.nombre, t.premium ? el("span", { class: "premium-pill" }, "★ Pro") : null),
           el("p", { class: "ld-pl-desc" }, t.descripcion),
-          t.premium ? el("p", { class: "ld-pl-ideal" }, "Incluida en el plan Premium. Puedes probarla gratis.") : null,
+          t.premium ? el("p", { class: "ld-pl-ideal" }, "Incluida en el plan Pro. Puedes probarla gratis.") : null,
           t.ideal ? el("p", { class: "ld-pl-ideal" }, "Ideal para " + t.ideal.charAt(0).toLowerCase() + t.ideal.slice(1) + ".") : null,
           Array.isArray(t.puntos) && t.puntos.length ? el("ul", { class: "plan-puntos" }, t.puntos.map((x) => el("li", {}, x))) : null,
           el("div", { class: "acciones" },
@@ -185,8 +185,8 @@
     const mayor = Math.max(EU.planes.ahorro(pl, "basico"), EU.planes.ahorro(pl, "premium"));
     document.getElementById("ahorro-anual").textContent = mayor > 0 ? "Pagando el año ahorras hasta " + dinero(mayor) + "." : "";
     document.getElementById("nota-planes").textContent = pl.registroAbierto
-      ? "Todos empiezan con la prueba gratis. Durante la prueba o al terminar, eliges Básico o Premium en tu panel, en Mi suscripción. Con Premium tienes " + pl.maxPaginas + " páginas incluidas, una por sucursal o por marca, y más por " + dinero(EU.planes.precio(pl, "extra", "mensual")) + " al mes cada una."
-      : "Escríbenos y te creamos tu página con el plan que elijas. Con Premium tienes " + pl.maxPaginas + " páginas incluidas y más por " + dinero(EU.planes.precio(pl, "extra", "mensual")) + " al mes cada una.";
+      ? "Todos empiezan con la prueba gratis. Durante la prueba o al terminar, eliges Básico o Pro en tu panel, en Mi suscripción. Con Pro tienes " + pl.maxPaginas + " páginas incluidas, una por sucursal o por marca, y más por " + dinero(EU.planes.precio(pl, "extra", "mensual")) + " al mes cada una."
+      : "Escríbenos y te creamos tu página con el plan que elijas. Con Pro tienes " + pl.maxPaginas + " páginas incluidas y más por " + dinero(EU.planes.precio(pl, "extra", "mensual")) + " al mes cada una.";
   }
   todos("[data-ciclo]").forEach((b) => b.addEventListener("click", () => {
     if (ciclo === b.dataset.ciclo) return;

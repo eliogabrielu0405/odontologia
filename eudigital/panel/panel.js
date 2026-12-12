@@ -10,7 +10,7 @@
   const params = new URLSearchParams(location.search);
   const WA_EU = EU.soloNumeros(C.whatsappMarca);
 
-  // Una cuenta puede tener varias páginas (plan Premium). "sitio" es la que se está editando;
+  // Una cuenta puede tener varias páginas (plan Pro). "sitio" es la que se está editando;
   // "principal" es la que lleva el usuario y la suscripción.
   const S = {
     sitio: null, sitios: [], principal: null, cuenta: null, pagos: [], ajustes: {}, planes: EU.planes.leer(), P: null,
@@ -28,10 +28,10 @@
   const llaveBorrador = () => "eu:borrador:" + S.sitio.id;
   const enlacePagina = (s) => EU.enlaceNegocio((s || S.sitio).slug);
   const plan = () => (S.cuenta && S.cuenta.plan) || "basico";
-  // Plantilla del plan Premium en la página principal (con ella no se puede pagar el Básico)
+  // Plantilla del plan Pro en la página principal (con ella no se puede pagar el Básico)
   const premiumEnUso = () => [S.principal].map((s) => s && (window.EU_PLANTILLAS || {})[s.plantilla]).filter((P) => P && P.premium); // con el Básico solo queda en línea la principal
   const nombresPremium = () => premiumEnUso().map((P) => P.nombre).join(", ");
-  const pildoraPremium = (P) => (P && P.premium ? h("span", { class: "premium-pill" }, "★ Premium") : null);
+  const pildoraPremium = (P) => (P && P.premium ? h("span", { class: "premium-pill" }, "★ Pro") : null);
   const ciclo = () => (S.cuenta && S.cuenta.ciclo) || "mensual";
   const estadoCuenta = () => EU.estadoCuenta(S.principal || S.sitio, S.cuenta, S.ajustes.diasGracia);
   // Una página adicional queda en pausa cuando la cuenta baja a un plan de una sola página
@@ -649,7 +649,7 @@
           h("button", { class: "btn btn-plano btn-chico", type: "button", onclick: () => irA("suscripcion") }, est.prueba ? "Elegir un plan" : "Ver cómo pagar")));
       }
       if (enPausa()) {
-        cont.push(h("p", { class: "banda ambar" }, "Esta página está en pausa: tu plan incluye una sola página. Con el plan Premium vuelve a estar en línea. ",
+        cont.push(h("p", { class: "banda ambar" }, "Esta página está en pausa: tu plan incluye una sola página. Con el plan Pro vuelve a estar en línea. ",
           h("button", { class: "btn btn-plano btn-chico", type: "button", onclick: () => irA("suscripcion") }, "Ver los planes")));
       }
     }
@@ -1695,7 +1695,7 @@
           "Página: " + (S.nombre || "") + " (" + S.sitio.slug + ")",
           "Enlace: " + enlacePagina(),
           "Plantilla: " + ((S.P && S.P.nombre) || S.sitio.plantilla),
-          "Plan: " + ({ basico: "Básico", premium: "Premium", prueba: "Prueba gratis" }[plan()] || plan()),
+          "Plan: " + ({ basico: "Básico", premium: "Pro", prueba: "Prueba gratis" }[plan()] || plan()),
           "Equipo: " + disp + ", " + nav + ", pantalla " + screen.width + "×" + screen.height,
           "Fecha: " + new Date().toLocaleString("es-VE"),
         ].join("\n");
@@ -1831,7 +1831,7 @@
             ? (ahorro > 0 ? "Ahorras " + EU.planes.dinero(ahorro) + " frente a pagar mes a mes." : "Un solo pago por los 12 meses.")
             : (ahorro > 0 ? "O " + EU.planes.dinero(EU.planes.precio(pl, x.id, "anual")) + " si pagas el año." : "Pagas cada mes.")),
           h("ul", { class: "plan-puntos" }, x.puntos.map((t) => h("li", {}, t))),
-          bloqueado ? h("p", { class: "banda ambar" }, "Tu página usa la plantilla " + nombresPremium() + ", que es del plan Premium. Si prefieres el Básico, escríbenos y te la cambiamos por otra plantilla sin perder tus datos.") : null,
+          bloqueado ? h("p", { class: "banda ambar" }, "Tu página usa la plantilla " + nombresPremium() + ", que es del plan Pro. Si prefieres el Básico, escríbenos y te la cambiamos por otra plantilla sin perder tus datos.") : null,
           h("button", { class: "btn " + (x.id === "premium" ? "" : "btn-sec"), type: "button", disabled: bloqueado, onclick: () => elegirPlan(x.id, ver) },
             esActual ? "Renovar este plan" : actual === "prueba" ? "Quiero el " + x.nombre : "Pagar el " + x.nombre));
       }));
@@ -1866,7 +1866,7 @@
         h("span", { class: "sello grande " + est.tono }, est.sello)),
       h("p", {}, est.texto),
       vence ? h("p", { class: "suave" }, (actual === "prueba" ? "La prueba termina el " : "Fecha de corte: ") + EU.fecha(vence, true) + ".") : null,
-      actual === "prueba" && premiumEnUso().length ? h("p", { class: "banda azul" }, "Estás probando la plantilla " + nombresPremium() + ", del plan Premium. Al terminar la prueba, elige el Premium para seguir con ella.") : null,
+      actual === "prueba" && premiumEnUso().length ? h("p", { class: "banda azul" }, "Estás probando la plantilla " + nombresPremium() + ", del plan Pro. Al terminar la prueba, elige el Pro para seguir con ella.") : null,
       pendientes.length ? h("p", { class: "banda ambar" }, pendientes.length === 1 ? "Tienes un pago en revisión. Cuando lo aprobemos, tu plan se actualiza solo." : "Tienes " + pendientes.length + " pagos en revisión.") : null,
       h("p", { class: "suave chico" }, S.sitios.length > 1 ? "Tu cuenta tiene " + S.sitios.length + " páginas. " : "Tu página: ",
         S.sitios.length > 1 ? h("button", { class: "btn btn-plano btn-chico", type: "button", onclick: () => irA("paginas") }, "Ver mis páginas")
@@ -1936,7 +1936,7 @@
       meses: "1", monto: 0, moneda: "USD", metodo: metodos[0] || "", referencia: "", nota: "",
       extras: String(pre.extras != null ? pre.extras : Math.max(0, Number(S.cuenta && S.cuenta.paginas_extra) || 0)),
     };
-    // Páginas adicionales (solo Premium): cada una suma su precio por mes o por año
+    // Páginas adicionales (solo Pro): cada una suma su precio por mes o por año
     const nExtras = () => (d.plan === "premium" ? Math.max(0, Math.min(18, Number(d.extras) || 0)) : 0);
     const bruto = () => (d.ciclo === "anual" ? EU.planes.precio(pl, d.plan, "anual") + nExtras() * EU.planes.precio(pl, "extra", "anual")
       : (EU.planes.precio(pl, d.plan, "mensual") + nExtras() * EU.planes.precio(pl, "extra", "mensual")) * (Number(d.meses) || 1));
@@ -1948,7 +1948,7 @@
     const total = () => Math.round((bruto() - descuento()) * 100) / 100;
     d.monto = total();
     const resumen = h("p", { class: "banda azul", "aria-live": "polite" });
-    const baja = h("p", { class: "banda ambar", hidden: true }, "Con el plan Básico queda en línea solo tu página principal. Las demás se pausan, sin borrarse, hasta que vuelvas a Premium.");
+    const baja = h("p", { class: "banda ambar", hidden: true }, "Con el plan Básico queda en línea solo tu página principal. Las demás se pausan, sin borrarse, hasta que vuelvas a Pro.");
     // Si no puso código al registrarse y nunca ha pagado, lo puede poner aquí
     const cajaCodigo = h("div", { class: "campo", hidden: !primerPago || !!codigoCuenta() });
     if (!cajaCodigo.hidden) {
@@ -1999,12 +1999,12 @@
       h("div", { class: "hoja-cab" }, h("h2", {}, "Reportar un pago"), h("p", {}, marca() + " lo revisa y tu fecha de corte se corre sola.")),
       pendientes >= 5 ? h("p", { class: "banda ambar" }, "Tienes 5 pagos esperando revisión. Espera a que los revisemos para reportar otro.") : null,
       h("div", { class: "campos" },
-        ed.campo({ tipo: "selector", ruta: "plan", etiqueta: "Plan que pagas", opciones: premiumEnUso().length ? [{ id: "premium", nombre: "Premium" }] : [{ id: "basico", nombre: "Básico" }, { id: "premium", nombre: "Premium" }],
-          ayuda: premiumEnUso().length ? "Tu página usa la plantilla " + nombresPremium() + ", que es del plan Premium." : "" }),
+        ed.campo({ tipo: "selector", ruta: "plan", etiqueta: "Plan que pagas", opciones: premiumEnUso().length ? [{ id: "premium", nombre: "Pro" }] : [{ id: "basico", nombre: "Básico" }, { id: "premium", nombre: "Pro" }],
+          ayuda: premiumEnUso().length ? "Tu página usa la plantilla " + nombresPremium() + ", que es del plan Pro." : "" }),
         ed.campo({ tipo: "selector", ruta: "ciclo", etiqueta: "Cada cuánto pagas", opciones: [{ id: "mensual", nombre: "Mes a mes" }, { id: "anual", nombre: "Un año" }] }),
         ed.campo({ tipo: "selector", ruta: "meses", etiqueta: "Meses que pagas", lista: true, si: { ruta: "ciclo", igual: "mensual" }, opciones: Array.from({ length: 11 }, (_, i) => ({ id: String(i + 1), nombre: i + 1 + (i ? " meses" : " mes") })) }),
         ed.campo({ tipo: "selector", ruta: "extras", etiqueta: "Páginas adicionales", lista: true, si: { ruta: "plan", igual: "premium" },
-          ayuda: "Además de las " + pl.maxPaginas + " que incluye el Premium. Cada una: " + EU.planes.dinero(EU.planes.precio(pl, "extra", "mensual")) + " al mes o " + EU.planes.dinero(EU.planes.precio(pl, "extra", "anual")) + " al año.",
+          ayuda: "Además de las " + pl.maxPaginas + " que incluye el Pro. Cada una: " + EU.planes.dinero(EU.planes.precio(pl, "extra", "mensual")) + " al mes o " + EU.planes.dinero(EU.planes.precio(pl, "extra", "anual")) + " al año.",
           opciones: Array.from({ length: 11 }, (_, i) => ({ id: String(i), nombre: i ? i + (i === 1 ? " página" : " páginas") : "Ninguna" })) }),
         resumen, baja, cajaCodigo,
         montoCampo, monedaCampo,
@@ -2068,7 +2068,7 @@
   }
 
   /* ---------- Mis páginas ----------
-     Con Premium la cuenta puede tener varias páginas, cada una con su enlace y su plantilla,
+     Con Pro la cuenta puede tener varias páginas, cada una con su enlace y su plantilla,
      y cambiarle la plantilla a cualquiera. El menú de la plantilla anterior queda guardado. */
   function tarjetasPlantilla(elegida, alElegir) {
     const caja = h("div", { class: "plantillas-op", role: "group", "aria-label": "Plantilla" });
@@ -2127,14 +2127,14 @@
 
     if (!premium) {
       out.push(h("section", { class: "hoja" },
-        h("div", { class: "hoja-cab" }, h("h2", {}, "Con Premium tienes más de una"),
+        h("div", { class: "hoja-cab" }, h("h2", {}, "Con Pro tienes más de una"),
           h("p", {}, "Para una segunda sucursal, otro negocio o una línea de productos aparte.")),
         h("ul", { class: "plan-puntos" },
           h("li", {}, "Hasta " + max + " páginas en la misma cuenta, cada una con su enlace y su código QR"),
-          h("li", {}, "Cada página con la plantilla que quieras, también las Premium como Delicias y Licorería"),
+          h("li", {}, "Cada página con la plantilla que quieras, también las Pro como Delicias y Licorería"),
           h("li", {}, "Cambias de plantilla cuando quieras y tu menú anterior queda guardado")),
         h("div", { class: "acciones" },
-          h("button", { class: "btn", type: "button", onclick: () => elegirPlanDesdePaginas() }, "Ver el plan Premium"),
+          h("button", { class: "btn", type: "button", onclick: () => elegirPlanDesdePaginas() }, "Ver el plan Pro"),
           h("span", { class: "suave" }, EU.planes.dinero(EU.planes.precio(S.planes, "premium", "mensual")) + " al mes o " + EU.planes.dinero(EU.planes.precio(S.planes, "premium", "anual")) + " al año"))));
       if (plan() === "basico") {
         out.push(h("p", { class: "suave chico" }, "¿Quieres otra plantilla para tu página sin cambiar de plan? ",

@@ -24,9 +24,9 @@
   const igual = () => Number(cond.basico) === Number(cond.premium);
   function cifras() {
     return h("section", { class: "af-cifras" + (igual() ? " dos" : ""), "aria-label": "Lo que ganas" },
-      igual() ? h("div", { class: "af-cifra fuerte" }, h("b", {}, plata(cond.basico)), h("span", {}, "por cada mes que pague un negocio, en plan Básico o Premium"))
+      igual() ? h("div", { class: "af-cifra fuerte" }, h("b", {}, plata(cond.basico)), h("span", {}, "por cada mes que pague un negocio, en plan Básico o Pro"))
         : h("div", { class: "af-cifra fuerte" }, h("b", {}, plata(cond.basico)), h("span", {}, "por cada mes que pague un negocio en plan Básico")),
-      igual() ? null : h("div", { class: "af-cifra" }, h("b", {}, plata(cond.premium)), h("span", {}, "por cada mes en plan Premium")),
+      igual() ? null : h("div", { class: "af-cifra" }, h("b", {}, plata(cond.premium)), h("span", {}, "por cada mes en plan Pro")),
       h("div", { class: "af-cifra" }, h("b", {}, cond.descuento + "%"), h("span", {}, "de descuento para quien use tu código")));
   }
 
@@ -127,7 +127,7 @@
       h("p", {}, "Y este es tu enlace. Quien se registre con él ya lleva tu código puesto:"),
       h("div", { class: "af-enlace" }, enlace),
       h("div", { class: "acciones" }, copiar, compartir),
-      h("p", { class: "suave chico" }, "Ganas " + (Number(r.basico) === Number(r.premium) || r.basico == null ? plata(r.basico != null ? r.basico : cond.basico) + " por cada mes que pague un negocio, en Básico o Premium" : plata(r.basico) + " por cada mes que pague un negocio en Básico y " + plata(r.premium) + " en Premium") + ", también en las renovaciones. Guarda tu código: toma una captura de esta pantalla."),
+      h("p", { class: "suave chico" }, "Ganas " + (Number(r.basico) === Number(r.premium) || r.basico == null ? plata(r.basico != null ? r.basico : cond.basico) + " por cada mes que pague un negocio, en Básico o Pro" : plata(r.basico) + " por cada mes que pague un negocio en Básico y " + plata(r.premium) + " en Pro") + ", también en las renovaciones. Guarda tu código: toma una captura de esta pantalla."),
       WA ? h("a", { class: "btn btn-sec btn-chico", href: waEU("Hola, me acabo de inscribir como afiliado de Tiendo con el código " + codigo + "."), target: "_blank", rel: "noopener" }, "Escríbenos por WhatsApp") : null);
     app.replaceChildren(h("div", { class: "af" }, cabecera(), h("main", { style: "max-width:560px;margin:18px auto 0" }, hoja)));
     window.scrollTo(0, 0);
