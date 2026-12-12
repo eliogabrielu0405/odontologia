@@ -1202,6 +1202,26 @@
   }
 
   /* ---------- Para Google: descripción y ficha de negocio local (schema.org) ---------- */
+  /* La muestra de una plantilla en Google: que salga como la plantilla de Tiendo para ese tipo de
+     negocio («Página de pedidos para areperas…»), no como un negocio inventado. */
+  function datosDeLaMuestra() {
+    try {
+      const marca = C.marca || "Tiendo";
+      const nicho = String(P.nombre || PLANTILLA || "").trim();
+      document.title = "Página de pedidos por WhatsApp: plantilla " + nicho + " · " + marca;
+      // Frases enteras de la descripción de la plantilla, sin cortar a media palabra
+      let desc = "";
+      String(P.descripcion || "").replace(/\s+/g, " ").trim().split(/(?<=\.)\s+/).forEach((f) => { if (!desc || (desc + " " + f).length <= 160) desc = desc ? desc + " " + f : f; });
+      if (desc && !/[.!?]$/.test(desc)) desc += ".";
+      let m = document.querySelector('meta[name="description"]');
+      if (!m) { m = document.createElement("meta"); m.name = "description"; document.head.appendChild(m); }
+      m.content = (desc ? desc + " " : "") + "Pruébala gratis con tu negocio.";
+      let can = document.querySelector('link[rel="canonical"]');
+      if (!can) { can = document.createElement("link"); can.rel = "canonical"; document.head.appendChild(can); }
+      can.href = "https://" + (C.dominioBase ? "www." + C.dominioBase : location.host) + "/t/" + PLANTILLA + "/";
+    } catch (_) { /* sin datos para buscadores */ }
+  }
+
   function datosParaBuscadores(sitio) {
     try {
       const c = sitio.c, n = c.negocio || {};
@@ -1294,6 +1314,7 @@
     EU.pintarMascotas();
     pieTiendo(sitio);
     if (!sitio.demo && !enPanel) datosParaBuscadores(sitio);
+    else if (sitio.demo && !enPanel && !sitio.prueba) datosDeLaMuestra();
     animaciones(sitio.c);
     if (enPanel) {
       try {
