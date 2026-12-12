@@ -55,6 +55,20 @@
     if (u.includes("@") || /^[a-z0-9-]*$/.test(u)) return u;
     return EU.slug ? EU.slug(u) : u.replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
   };
+  /* El enlace de la página de un negocio: su dominio propio, o su nombre delante del de la plataforma
+     (alele.tiendo.store), así el cliente ve primero el nombre del negocio. En una copia de prueba
+     (localhost, vercel.app) no hay subdominios y queda ?n=usuario. */
+  EU.enlaceNegocio = function (slug, dominio) {
+    if (dominio) return "https://" + dominio + "/";
+    const base = String(C.dominioBase || "").toLowerCase();
+    const host = location.hostname.toLowerCase();
+    if (base && (host === base || host.endsWith("." + base))) return "https://" + encodeURIComponent(slug) + "." + base + "/";
+    return location.origin + "/?n=" + encodeURIComponent(slug);
+  };
+  // Lo mismo para mostrarlo escrito (sin https:// ni la barra del final)
+  EU.enlaceVisible = function (slug) {
+    return EU.enlaceNegocio(slug).replace(/^https?:\/\//, "").replace(/\/$/, "");
+  };
   EU.correoDe = function (usuario) {
     const u = EU.usuarioDe(usuario);
     return u.includes("@") ? u : u + "@" + C.dominioCorreo;

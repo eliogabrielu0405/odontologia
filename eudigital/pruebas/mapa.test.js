@@ -81,7 +81,7 @@ module.exports = [
         afirmar(pedidas[pedidas.length - 1].includes("slug=eq.alele"), "busca el negocio por su usuario en minúsculas");
         afirmar(html.includes('<meta property="og:title" content="Alele &quot;Make&quot; &lt;Up&gt;">'), "el nombre escapado: " + html.match(/og:title[^>]*>/));
         afirmar(html.includes('content="Maquillaje &amp; peinado"'), "el eslogan escapado");
-        afirmar(html.includes('<meta property="og:url" content="https://www.tiendo.store/?n=alele">'), "la dirección del negocio");
+        afirmar(html.includes('<meta property="og:url" content="https://alele.tiendo.store/">'), "la dirección del negocio");
         afirmar(html.includes('href="/t/maquillaje/index.html?n=alele"'), "el enlace para abrir la página");
         afirmar(!html.includes("noindex"), "se puede indexar");
 

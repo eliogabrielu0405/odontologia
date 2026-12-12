@@ -107,7 +107,10 @@ async function vistaPrevia(request) {
     const tarjeta = https(comp.imagen);
     const logo = https(neg.logo);
     const catalogo = s.plantilla === "boutique";
-    const pagina = s.dominio ? "https://" + s.dominio + "/" : origen + "/?n=" + encodeURIComponent(s.slug);
+    // La dirección que se guarda en la vista previa: la del negocio (alele.tiendo.store), no la de Tiendo
+    const pagina = s.dominio ? "https://" + s.dominio + "/"
+      : C.dominioBase && (host === C.dominioBase || host.endsWith("." + C.dominioBase)) ? "https://" + s.slug + "." + C.dominioBase + "/"
+      : origen + "/?n=" + encodeURIComponent(s.slug);
     return responder({
       titulo: String(s.nombre || "").trim() || "Haz tu pedido",
       descripcion: limpiar(neg.eslogan) || limpiar(neg.descripcion) || (catalogo ? "Mira el catálogo y haz tu pedido por WhatsApp." : "Mira el menú y haz tu pedido por WhatsApp."),

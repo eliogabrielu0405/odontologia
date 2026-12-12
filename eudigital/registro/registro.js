@@ -175,7 +175,7 @@
     const enlace = h("p", { class: "rg-enlace" });
     const estado = h("p", { class: "rg-estado", "aria-live": "polite" });
     function pintarEnlace() {
-      enlace.replaceChildren(h("small", {}, "El enlace de tu página"), location.host + "/?n=" + (d.usuario || "tu-negocio"));
+      enlace.replaceChildren(h("small", {}, "El enlace de tu página"), EU.enlaceVisible(d.usuario || "tu-negocio"));
     }
     let revisarT, revisarN = 0;
     function revisarUsuario() {

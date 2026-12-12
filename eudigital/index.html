@@ -500,6 +500,16 @@ html { scroll-behavior: smooth; }
   }
   var id = identificar();
   if (!id) { mostrarPortada(); return; }
+  /* Un enlace viejo (www.tiendo.store/?n=alele) pasa a la dirección con el nombre del negocio delante
+     (alele.tiendo.store), que es la que el cliente ve y guarda. */
+  var aqui = location.hostname.toLowerCase();
+  if (id.slug && C.dominioBase && (aqui === C.dominioBase || aqui === "www." + C.dominioBase) && /^[a-z0-9-]{1,40}$/.test(id.slug)) {
+    var resto = new URLSearchParams(location.search);
+    resto.delete("n"); resto.delete("negocio");
+    var q = resto.toString();
+    location.replace("https://" + id.slug + "." + C.dominioBase + "/" + (q ? "?" + q : "") + location.hash);
+    return;
+  }
   document.getElementById("ruta").hidden = false;
   var base = C.supabaseUrl.replace(/\/+$/, "");
   var filtro = id.slug ? "slug=eq." + encodeURIComponent(id.slug) : "dominio=eq." + encodeURIComponent(id.dominio);

@@ -33,7 +33,7 @@
   // pais: el del negocio (contenido.negocio.pais); las páginas de antes de los países no lo tienen: Venezuela
   const SEL_SITIOS = "select=id,slug,nombre,plantilla,estado,dominio,creado,actualizado,dueno,principal,pais:contenido->negocio->>pais&order=creado.desc";
   const paisDe = (s) => K.pais(principalDe(s).pais || "VE");
-  const enlaceSitio = (s) => (s.dominio ? "https://" + s.dominio : location.origin + "/?n=" + encodeURIComponent(s.slug));
+  const enlaceSitio = (s) => EU.enlaceNegocio(s.slug, s.dominio);
   const enlacePanel = (s) => location.origin + "/panel/?u=" + encodeURIComponent(s.slug);
   const telWa = (t) => { let d = EU.soloNumeros(t); if (d.length === 11 && d.startsWith("0")) d = "58" + d.slice(1); return d; };
   const wa = (tel, texto) => "https://wa.me/" + telWa(tel) + "?text=" + encodeURIComponent(texto);

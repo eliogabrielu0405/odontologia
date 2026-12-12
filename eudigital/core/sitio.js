@@ -747,8 +747,8 @@
   };
 
   /* ---------- Datos del negocio ---------- */
-  function identificar() {
-    const n = (params.get("n") || params.get("negocio") || "").trim().toLowerCase();
+  function identificar(soloDireccion) {
+    const n = soloDireccion ? "" : (params.get("n") || params.get("negocio") || "").trim().toLowerCase();
     if (n) return { slug: n };
     const host = location.hostname.toLowerCase();
     /* Las direcciones gratis de Cloudflare, Vercel y Netlify son de la plataforma, no de un cliente. */
@@ -763,6 +763,20 @@
     return { dominio: host.replace(/^www\./, "") };
   }
   EU.identificar = identificar;
+
+  /* En la dirección del negocio (alele.tiendo.store o su dominio propio) la barra muestra solo eso:
+     la página llega a /t/plantilla/?n=alele y aquí se deja en «/», sin el nombre de la plantilla ni ?n=.
+     Los archivos de las plantillas van con rutas completas (/core/…, /t/…), así que nada se rompe. */
+  (function limpiarDireccion() {
+    if (!/^\/t\//.test(location.pathname) || !history.replaceState) return;
+    const q = new URLSearchParams(location.search);
+    const n = (q.get("n") || q.get("negocio") || "").trim().toLowerCase();
+    q.delete("n"); q.delete("negocio");
+    const id = identificar(true);
+    if (!id || (id.slug && n && n !== id.slug)) return;
+    const resto = q.toString();
+    try { history.replaceState(history.state, "", "/" + (resto ? "?" + resto : "") + location.hash); } catch (_) { /* se queda como está */ }
+  })();
 
   function pedirBorrador() {
     return new Promise((ok) => {

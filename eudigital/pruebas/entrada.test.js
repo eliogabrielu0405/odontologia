@@ -83,7 +83,7 @@ module.exports = [
       const S = cuenta();
       const { ctx, p, errs } = await abrir(base, S);
       try {
-        igual(await p.locator("#usuario-ayuda").innerText(), "Es el que sale en el enlace de tu página: tiendo.store/?n=tu-usuario", "la ayuda dice dónde está el usuario");
+        igual(await p.locator("#usuario-ayuda").innerText(), "Es el que sale en el enlace de tu página: tu-usuario.tiendo.store", "la ayuda dice dónde está el usuario");
         igual(await p.locator("#usuario").getAttribute("aria-describedby"), "usuario-ayuda", "el campo apunta a su ayuda");
 
         igual(await enviar(p), "Escribe tu usuario y tu contraseña.", "vacío");
@@ -121,7 +121,7 @@ module.exports = [
         await p.getByRole("button", { name: "Cámbiala con tu código" }).click();
         await p.waitForSelector("#r-usuario");
         igual(await p.inputValue("#r-usuario"), "alele-makeup", "llega el usuario ya limpio");
-        igual(await p.locator("#r-usuario-ayuda").innerText(), "Es el que sale en el enlace de tu página: tiendo.store/?n=tu-usuario", "la ayuda");
+        igual(await p.locator("#r-usuario-ayuda").innerText(), "Es el que sale en el enlace de tu página: tu-usuario.tiendo.store", "la ayuda");
         const llenar = async (u, cod) => { await p.fill("#r-usuario", u); await p.fill("#r-codigo", cod); await p.fill("#r-clave", NUEVA); await p.fill("#r-repite", NUEVA); };
 
         await llenar("maria@gmail.com", "K7QM-3XHP-9TAD");
@@ -154,7 +154,7 @@ module.exports = [
       const S = cuenta();
       const { ctx, p, errs } = await abrir(base, S, "/panel/?lang=en");
       try {
-        igual(await p.locator("#usuario-ayuda").innerText(), "It's the one in your page's link: tiendo.store/?n=your-username", "la ayuda");
+        igual(await p.locator("#usuario-ayuda").innerText(), "It's the one in your page's link: your-username.tiendo.store", "la ayuda");
         await p.fill("#usuario", "Alele Makup"); await p.fill("#clave", "x");
         await enviar(p);
         await avisoEs(p, "There's no page with the username “alele-makup”. Check it in your page's link.");

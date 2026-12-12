@@ -1,7 +1,9 @@
 /* Páginas públicas y admin: tasa del BCV, «Hecho con Tiendo», entrada por el subdominio (la portada),
    registro de fallas, portada en dos idiomas y en un teléfono pequeño, registro con campaña e invitación, y la sección Fallas. */
 "use strict";
-const { contexto, supabase, errores, sesionAdmin, afirmar, igual, sinErrores, sinCortes } = require("./lib/comun");
+const { RAIZ, contexto, supabase, errores, sesionAdmin, afirmar, igual, sinErrores, sinCortes } = require("./lib/comun");
+const fs = require("fs");
+const path = require("path");
 
 // Abre una página de negocio con su contenido y lo que devuelve la base
 async function abrirNegocio(base, url, contenido, extra, opCtx) {
@@ -20,6 +22,39 @@ async function abrirNegocio(base, url, contenido, extra, opCtx) {
 }
 
 module.exports = [
+  {
+    nombre: "Dirección del negocio: www.tiendo.store/?n= pasa a prueba.tiendo.store y la barra queda sin /t/plantilla ni ?n=",
+    fn: async () => {
+      const ctx = await contexto();
+      // tiendo.store y sus subdominios servidos con los archivos de aquí, como en Vercel
+      await ctx.route(/^https:\/\/([a-z0-9-]+\.)?tiendo\.store\//, (r) => {
+        let ruta = decodeURIComponent(new URL(r.request().url()).pathname);
+        let archivo = path.join(RAIZ, ruta);
+        try { if (fs.statSync(archivo).isDirectory()) archivo = path.join(archivo, "index.html"); } catch (_) { /* no existe */ }
+        if (!fs.existsSync(archivo)) return r.fulfill({ status: 404, body: "no existe" });
+        const ext = path.extname(archivo);
+        r.fulfill({ status: 200, contentType: { ".html": "text/html", ".js": "application/javascript", ".css": "text/css", ".svg": "image/svg+xml", ".webp": "image/webp" }[ext] || "application/octet-stream", body: fs.readFileSync(archivo) });
+      });
+      const pedidas = [];
+      await supabase(ctx, ({ url: u }) => {
+        if (u.includes("eu_sitios")) { pedidas.push(u); return { body: [{ id: "s-1", slug: "prueba", nombre: "Prueba Sushi", plantilla: "sushi", contenido: { negocio: { whatsapp: "584141234567" } }, actualizado: "2026-12-01", con_marca: true, eu_stock: [] }] }; }
+        return { body: null };
+      });
+      const p = await ctx.newPage(), errs = errores(p);
+      await p.goto("https://www.tiendo.store/?n=Prueba&cupon=AMIGO10#menu", { waitUntil: "networkidle" }); await p.waitForTimeout(900);
+      igual(p.url(), "https://prueba.tiendo.store/?cupon=AMIGO10#menu", "la barra muestra el nombre del negocio, con el cupón");
+      afirmar(pedidas.some((u) => u.includes("slug=eq.prueba")), "busca el negocio por el subdominio");
+      igual(await p.evaluate(() => document.documentElement.dataset.plantilla), "sushi", "abre su plantilla");
+      afirmar(/Prueba Sushi/.test(await p.locator("body").innerText()), "con el nombre del negocio");
+      afirmar(await p.locator(".eu-hecho").count() === 1, "«Hecho con Tiendo» queda al final");
+      // Recargar la dirección limpia vuelve a la misma página
+      await p.reload({ waitUntil: "networkidle" }); await p.waitForTimeout(700);
+      igual(p.url(), "https://prueba.tiendo.store/?cupon=AMIGO10#menu", "al recargar sigue igual");
+      igual(await p.evaluate(() => document.documentElement.dataset.plantilla), "sushi", "y sigue en la plantilla");
+      sinErrores(errs, "dirección del negocio");
+      await ctx.close();
+    },
+  },
   {
     nombre: "Tasa: usa la del BCV, respeta la tasa a mano y, si el BCV no responde, usa la del dueño",
     async fn(base) {

@@ -26,7 +26,7 @@
   const firma = () => JSON.stringify({ n: S.nombre, c: S.borrador });
   const sucio = () => S.borrador && firma() !== S.guardado;
   const llaveBorrador = () => "eu:borrador:" + S.sitio.id;
-  const enlacePagina = (s) => location.origin + "/?n=" + encodeURIComponent((s || S.sitio).slug);
+  const enlacePagina = (s) => EU.enlaceNegocio((s || S.sitio).slug);
   const plan = () => (S.cuenta && S.cuenta.plan) || "basico";
   // Plantilla del plan Premium en la página principal (con ella no se puede pagar el Básico)
   const premiumEnUso = () => [S.principal].map((s) => s && (window.EU_PLANTILLAS || {})[s.plantilla]).filter((P) => P && P.premium); // con el Básico solo queda en línea la principal
@@ -46,7 +46,7 @@
     h("a", { href: "/privacidad/", target: "_blank", rel: "noopener" }, "Política de privacidad"));
   /* El usuario: dónde lo ve la persona y qué decirle cuando ninguna página se llama así.
      EU.usuarioDe acepta también el nombre del negocio o el enlace pegado. */
-  const ayudaUsuario = (id) => h("p", { class: "ayuda", id }, "Es el que sale en el enlace de tu página: " + (C.dominioBase || location.host) + "/?n=tu-usuario");
+  const ayudaUsuario = (id) => h("p", { class: "ayuda", id }, "Es el que sale en el enlace de tu página: tu-usuario." + (C.dominioBase || location.host));
   const noHayPagina = (u) => "No hay ninguna página con el usuario «" + u + "». Revísalo en el enlace de tu página.";
   const NO_ES_CORREO = "Tu usuario no es tu correo: es el que sale en el enlace de tu página.";
   // Cuando el usuario y la contraseña (o el código) no coinciden, dice si lo que falla es el usuario.
@@ -2156,7 +2156,7 @@
         const enlace = h("p", { class: "ayuda" });
         const detalle = h("div", {}, detallePlantilla(null));
         const error = h("p", { class: "banda rojo", role: "alert", hidden: true });
-        const pintarEnlace = () => { enlace.textContent = "Su enlace será " + location.host + "/?n=" + (d.slug || "nombre-de-la-pagina"); };
+        const pintarEnlace = () => { enlace.textContent = "Su enlace será " + EU.enlaceVisible(d.slug || "nombre-de-la-pagina"); };
         nombre.addEventListener("input", () => { d.nombre = nombre.value; if (!tocado) { d.slug = EU.slug(nombre.value); slug.value = d.slug; pintarEnlace(); } error.hidden = true; });
         slug.addEventListener("input", () => { tocado = true; d.slug = EU.slug(slug.value); pintarEnlace(); error.hidden = true; });
         slug.addEventListener("blur", () => { slug.value = d.slug; });

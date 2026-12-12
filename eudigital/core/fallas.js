@@ -18,7 +18,7 @@
     if (p.startsWith("/panel")) return "panel";
     if (p.startsWith("/admin")) return "admin";
     if (p.startsWith("/registro")) return "registro";
-    if (p.startsWith("/t/")) return new URLSearchParams(location.search).get("vista") === "borrador" ? "vista previa" : "pagina";
+    if (p.startsWith("/t/") || document.documentElement.dataset.plantilla) return new URLSearchParams(location.search).get("vista") === "borrador" ? "vista previa" : "pagina";
     return "portada";
   }
   function navegador() {
