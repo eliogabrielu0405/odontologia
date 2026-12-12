@@ -604,6 +604,7 @@ El plan gratis pausa el proyecto si pasa una semana sin visitas y no guarda copi
 - `sql/`: los cambios de la base de datos (ya están aplicados).
 - `supabase/functions/`: las funciones que corren en Supabase (ya están instaladas allá); no se publican en Vercel.
 - `t/boutique/vendor/`: el motor de la vista 360 (three.js 0.169, licencia MIT), guardado en la propia página para no depender de otro servicio.
+  - **Fotos de las prendas:** en el panel, «Fotos de la prenda» sale apenas se abre la prenda, debajo de la descripción (`fotos` de cada prenda). Esas fotos valen para todos los colores: salen en la tarjeta, en la portada y en la ficha en vez del 3D. Dentro de cada color está «Fotos solo de este color» (opcional): si un color tiene fotos propias, salen esas al elegirlo (`t/boutique/puente.js`). Prueba: `pruebas/boutique-fotos.test.js`.
 - `tools/`: herramientas internas; no se publican.
 - `pruebas/`: las pruebas automáticas; no se publican.
 - `.github/workflows/`: las tareas de GitHub (copia de seguridad diaria y pruebas).

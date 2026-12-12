@@ -18,6 +18,8 @@ EU.alListo(function (sitio) {
     const propias = (Array.isArray(p.tallas) ? p.tallas : TALLAS).map(texto).filter((t) => TALLAS.includes(t));
     const tallas = propias.length ? propias : TALLAS.slice();
     const agotadas = p.agotado ? tallas.slice() : (Array.isArray(p.agotadas) ? p.agotadas : []).map(texto).filter((t) => tallas.includes(t));
+    // Fotos de la prenda (para todos los colores); las de un color, si las tiene, mandan sobre estas
+    const generales = (Array.isArray(p.fotos) ? p.fotos : []).map(EU.url).filter(Boolean);
     const colores = (p.colores || []).filter((x) => x && x.nombre).slice(0, 8).map((x) => {
       const col = { nombre: texto(x.nombre) };
       if (x.tipo === "lunares" || x.tipo === "vichy") Object.assign(col, { estampado: x.tipo, fondo: hex(x.hex, "#FFFFFF"), tinta: hex(x.tinta, "#1E1B1D") });
@@ -25,9 +27,10 @@ EU.alListo(function (sitio) {
       if (EU.color(x.acento)) col.acento = EU.color(x.acento);
       const fotos = (Array.isArray(x.fotos) ? x.fotos : []).map(EU.url).filter(Boolean);
       if (fotos.length) col.fotos360 = fotos;
+      else if (generales.length) col.fotos360 = generales;
       return col;
     });
-    if (!colores.length) colores.push({ nombre: "Único", hex: "#1E1B1D" });
+    if (!colores.length) colores.push(Object.assign({ nombre: "Único", hex: "#1E1B1D" }, generales.length ? { fotos360: generales } : {}));
     return {
       id: texto(p.id), nombre: texto(p.nombre), categoria: p.categoria, precio: Math.max(0, Number(p.precio) || 0), nuevo: !!p.nuevo,
       modelo: MODELOS.includes(p.modelo) ? p.modelo : MODELO_POR_CATEGORIA[p.categoria] || "vestidoTiras",

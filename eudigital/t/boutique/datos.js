@@ -6,7 +6,7 @@
   const NEGRO = () => liso("negro", "Negro", "#1E1B1D");
   const BLANCO = () => liso("blanco", "Blanco", "#ECE8EA");
   const ROSA = () => liso("rosa", "Rosa palo", "#EBB2C3");
-  const prenda = (o) => Object.assign({ nuevo: false, agotado: false, tallas: TALLAS.slice(), agotadas: [], etiquetas: [], detalles: [], telaAcento: "" }, o);
+  const prenda = (o) => Object.assign({ nuevo: false, agotado: false, tallas: TALLAS.slice(), agotadas: [], etiquetas: [], detalles: [], telaAcento: "", fotos: [] }, o);
   const MODELOS = [
     { id: "vestidoTiras", nombre: "Vestido midi de tiras" },
     { id: "vestidoCoqueta", nombre: "Vestido corto con mangas abullonadas" },
@@ -86,16 +86,18 @@
             nuevo: { nombre: "Nueva categoría" },
             campos: [{ tipo: "texto", clave: "nombre", etiqueta: "Nombre", max: 24, requerido: true }] },
           { tipo: "lista", ruta: "catalogo.productos", etiqueta: "Prendas", item: "prenda", titulo: "nombre", precio: "precio", prefijoId: "p",
-            fotoDe: "colores.0.fotos.0",
+            fotoDe: ["fotos.0", "colores.0.fotos.0"], // la miniatura: la primera foto de la prenda o, si no, la del primer color
             agrupar: { clave: "categoria", desde: "catalogo.categorias" },
-            ayuda: "Cada prenda se ve en 3D con el modelo y los colores que elijas. Si subes fotos en un color, se muestran tus fotos en vez del 3D.",
-            nuevo: { nombre: "Prenda nueva", precio: 25, descripcion: "", modelo: "vestidoTiras", tela: "algodon", nuevo: true, agotado: false, tallas: TALLAS.slice(), agotadas: [], etiquetas: [], detalles: [],
+            ayuda: "Abre una prenda para subir sus fotos. Si no tiene fotos, se ve en 3D con el modelo y los colores que elijas.",
+            nuevo: { nombre: "Prenda nueva", precio: 25, descripcion: "", fotos: [], modelo: "vestidoTiras", tela: "algodon", nuevo: true, agotado: false, tallas: TALLAS.slice(), agotadas: [], etiquetas: [], detalles: [],
               colores: [{ id: "c1", nombre: "Negro", tipo: "liso", hex: "#1E1B1D", tinta: "#FFFFFF", acento: "", fotos: [] }] },
             campos: [
               { tipo: "texto", clave: "nombre", etiqueta: "Nombre", max: 40, requerido: true },
               { tipo: "selector", clave: "categoria", etiqueta: "Categoría", opciones: { desde: "catalogo.categorias" } },
               { tipo: "dinero", clave: "precio", etiqueta: "Precio" },
               { tipo: "area", clave: "descripcion", etiqueta: "Descripción", max: 240 },
+              { tipo: "fotos", clave: "fotos", etiqueta: "Fotos de la prenda", max: 1000, maximo: 36,
+                ayuda: "Con una foto se ve esa foto. Con varias tomadas alrededor del maniquí (cada 10° o 15°), tu clienta la gira con el dedo. Sin fotos, se ve en 3D." },
               { tipo: "interruptor", clave: "nuevo", etiqueta: "Marcar como nueva" },
               { tipo: "selector", clave: "modelo", etiqueta: "Forma en el probador 3D", opciones: MODELOS },
               { tipo: "selector", clave: "tela", etiqueta: "Tela", opciones: TELAS },
@@ -106,8 +108,8 @@
                   { tipo: "selector", clave: "tipo", etiqueta: "Tela", opciones: [{ id: "liso", nombre: "Lisa" }, { id: "lunares", nombre: "Con lunares" }, { id: "vichy", nombre: "De cuadros vichy" }] },
                   { tipo: "color", clave: "hex", etiqueta: "Color de la tela" },
                   { tipo: "color", clave: "tinta", etiqueta: "Color de los lunares o cuadros", ayuda: "Solo si la tela tiene lunares o cuadros." },
-                  { tipo: "fotos", clave: "fotos", etiqueta: "Fotos de la prenda en este color", max: 1000, maximo: 36,
-                    ayuda: "Opcional. Con una foto se ve esa foto. Con varias tomadas alrededor del maniquí (cada 10° o 15°), el cliente la gira." },
+                  { tipo: "fotos", clave: "fotos", etiqueta: "Fotos solo de este color", max: 1000, maximo: 36,
+                    ayuda: "Opcional. Súbelas si este color se ve distinto en foto: salen cuando tu clienta elige el color. Si no, se ven las fotos de la prenda." },
                 ] },
               { tipo: "multi", clave: "tallas", etiqueta: "Tallas que vendes", opciones: { desde: "tallas" } },
               { tipo: "multi", clave: "agotadas", etiqueta: "Tallas agotadas", opciones: { desde: "tallas" } },

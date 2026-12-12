@@ -879,7 +879,8 @@
         }
         const tituloDe = (it) => String(typeof def.tituloDe === "function" ? def.tituloDe(it) : it[def.titulo || "nombre"] || "").trim() || "Sin nombre";
         function miniDe(it) {
-          const foto = (EU.miniatura || EU.url)(def.foto ? it[def.foto] : def.fotoDe ? EU.obtener(it, def.fotoDe) : "");
+          // fotoDe: una ruta o varias (se usa la primera que tenga foto)
+          const foto = (EU.miniatura || EU.url)(def.foto ? it[def.foto] : def.fotoDe ? [].concat(def.fotoDe).map((r) => EU.obtener(it, r)).find(Boolean) || "" : "");
           if (foto) return h("span", { class: "fila-mini" + (def.foto ? " contiene" : "") }, h("img", { src: foto, alt: "", loading: "lazy" }));
           if (def.muestra && EU.color(it[def.muestra])) return h("span", { class: "fila-mini", style: "background:" + EU.color(it[def.muestra]) });
           const letra = def.icono || it.emoji || it.kanji || tituloDe(it).slice(0, 1).toUpperCase();
