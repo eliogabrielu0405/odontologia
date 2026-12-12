@@ -37,7 +37,7 @@ module.exports = [
         const res = await middleware(new Request("https://www.tiendo.store/sitemap.xml"));
         const xml = await res.text();
         const locs = [...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]);
-        igual(locs.slice(0, 4), ["https://www.tiendo.store/", "https://www.tiendo.store/registro/", "https://www.tiendo.store/terminos/", "https://www.tiendo.store/privacidad/"], "las páginas de Tiendo");
+        igual(locs.slice(0, 5), ["https://www.tiendo.store/", "https://www.tiendo.store/registro/", "https://www.tiendo.store/afiliados/", "https://www.tiendo.store/terminos/", "https://www.tiendo.store/privacidad/"], "las páginas de Tiendo");
         afirmar(locs.includes("https://www.tiendo.store/t/bodegon/"), "las demos van con www");
         afirmar(!locs.some((u) => u.startsWith("https://tiendo.store/")), "ninguna dirección que redirige");
         afirmar(locs.includes("https://alele-makeup.tiendo.store/"), "un negocio en su subdominio");

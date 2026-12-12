@@ -53,7 +53,7 @@ module.exports = [
     async fn(base) {
       const malos = [];
       for (const tema of ["light", "dark"]) {
-        for (const [nombre, url] of [["la portada", "/"], ["el registro", "/registro/"]]) {
+        for (const [nombre, url] of [["la portada", "/"], ["el registro", "/registro/"], ["la página de afiliados", "/afiliados/"]]) {
           const ctx = await contexto({ extra: { colorScheme: tema, reducedMotion: "reduce" } });
           await supabase(ctx, () => ({ body: [] }));
           const p = await ctx.newPage();

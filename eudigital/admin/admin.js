@@ -159,7 +159,7 @@
     refs.nav.replaceChildren(...SECCIONES.map((s) => h("button", {
       type: "button", "aria-current": s.id === D.seccion ? "page" : null, onclick: () => irA(s.id),
     }, s.titulo, s.id === "pagos" && n ? h("span", { class: "cuenta", "aria-label": n + " por revisar" }, String(n)) : null,
-      s.id === "creadores" && comisionesPendientes().length ? h("span", { class: "cuenta", "aria-label": comisionesPendientes().length + " comisiones por pagar" }, String(comisionesPendientes().length)) : null,
+      s.id === "creadores" && (comisionesPendientes().length + creadoresNuevos().length) ? h("span", { class: "cuenta", "aria-label": comisionesPendientes().length + " comisiones por pagar y " + creadoresNuevos().length + " afiliados nuevos" }, String(comisionesPendientes().length + creadoresNuevos().length)) : null,
       s.id === "fallas" && fallasRecientes().length ? h("span", { class: "cuenta", "aria-label": fallasRecientes().length + " fallas en las últimas 24 horas" }, String(fallasRecientes().length)) : null)));
   }
   function pintarSeccion() {
@@ -839,12 +839,23 @@
   /* ---------- Creadores: códigos de publicidad y sus comisiones ---------- */
   const comisionesPendientes = () => D.comisiones.filter((x) => x.estado === "pendiente");
   const creadorDe = (id) => D.creadores.find((c) => c.id === id);
+  // Afiliados que se inscribieron solos en /afiliados/ y todavía no revisas (su código ya funciona)
+  const creadoresNuevos = () => D.creadores.filter((c) => c.origen === "inscripcion" && c.revisado === false);
+  async function marcarRevisado(c, b) {
+    b.disabled = true;
+    try {
+      await api.actualizar("eu_creadores", "id=eq." + c.id, { revisado: true });
+      c.revisado = true; EU.aviso("Listo, " + c.nombre + " quedó revisado."); pintarNav(); pintarSeccion();
+    } catch (err) { EU.aviso(err.message, true); b.disabled = false; }
+  }
   function seccionCreadores() {
     const pend = comisionesPendientes();
     const totalPend = pend.reduce((a, x) => a + Number(x.monto), 0);
     const ajuste = Object.assign({ descuento: 10, basico: 2, premium: 2.5 }, D.ajustes.creadores || {});
     const enlaceDe = (c) => location.origin + "/registro/?codigo=" + encodeURIComponent(c.codigo);
-    const filas = D.creadores.map((c) => {
+    const nuevos = creadoresNuevos();
+    const orden = nuevos.concat(D.creadores.filter((c) => !nuevos.includes(c)));
+    const filas = orden.map((c) => {
       const cuentas = principales().filter((s) => cuentaDe(s).creador_id === c.id);
       const suyas = D.comisiones.filter((x) => x.creador_id === c.id);
       const debe = suyas.filter((x) => x.estado === "pendiente").reduce((a, x) => a + Number(x.monto), 0);
@@ -852,13 +863,21 @@
       const copiar = h("button", { class: "btn btn-sec btn-chico", type: "button" }, "Copiar enlace");
       copiar.addEventListener("click", () => EU.copiar(enlaceDe(c), copiar));
       const wa = telWa(c.whatsapp);
-      return h("article", { class: "hoja", style: "display:grid;gap:8px" },
+      const nuevo = nuevos.includes(c);
+      let revisar = null;
+      if (nuevo) { revisar = h("button", { class: "btn btn-chico", type: "button" }, "Marcar revisado"); revisar.addEventListener("click", () => marcarRevisado(c, revisar)); }
+      const yaEsCliente = c.whatsapp && cuentas.some((s) => { const t = EU.soloNumeros(cuentaDe(s).telefono); return t && t.slice(-10) === EU.soloNumeros(c.whatsapp).slice(-10); });
+      return h("article", { class: "hoja", style: "display:grid;gap:8px" + (nuevo ? ";box-shadow:0 0 0 2px var(--carbon)" : "") },
         h("div", { class: "hoja-fila" },
-          h("div", {}, h("h3", { style: "margin:0" }, c.nombre, " ", h("span", { class: "sello " + (c.activo ? "verde" : "gris") }, c.activo ? "Activo" : "Pausado")),
-            h("p", { class: "suave chico" }, "Código ", h("b", {}, c.codigo), c.whatsapp ? " · " + c.whatsapp : "")),
-          h("div", { class: "acciones" }, copiar, h("button", { class: "btn btn-sec btn-chico", type: "button", onclick: () => editarCreador(c) }, "Editar"))),
+          h("div", {}, h("h3", { style: "margin:0" }, c.nombre, " ", h("span", { class: "sello " + (c.activo ? "verde" : "gris") }, c.activo ? "Activo" : "Pausado"),
+              nuevo ? h("span", { class: "sello ambar", style: "margin-left:6px" }, "Nuevo: se inscribió solo") : null),
+            h("p", { class: "suave chico" }, "Código ", h("b", {}, c.codigo), c.whatsapp ? " · " + c.whatsapp : "", c.origen === "inscripcion" ? " · Se inscribió el " + EU.fecha(String(c.creado).slice(0, 10), true) : "")),
+          h("div", { class: "acciones" }, revisar, copiar, h("button", { class: "btn btn-sec btn-chico", type: "button", onclick: () => editarCreador(c) }, "Editar"))),
+        nuevo ? h("p", { class: "chico" }, "Su código ya funciona. Escríbele para darle la bienvenida; si no te convence, ábrelo con «Editar» y apaga «Código activo».") : null,
+        yaEsCliente ? h("p", { class: "banda ambar chico" }, "Ojo: un negocio que usó su código tiene su mismo WhatsApp. Puede que esté usando su propio código para ganarse la comisión.") : null,
         h("p", { class: "chico" }, cuentas.length + (cuentas.length === 1 ? " negocio usó su código" : " negocios usaron su código") + " · " + suyas.length + (suyas.length === 1 ? " pago con comisión" : " pagos con comisión") +
           " · Por pagarle: " + EU.usd(debe) + " · Pagado: " + EU.usd(pagado)),
+        nuevo && wa ? h("a", { class: "btn btn-chico btn-verde", href: "https://wa.me/" + wa + "?text=" + encodeURIComponent("Hola " + c.nombre + ", bienvenido a los afiliados de " + (D.ajustes.marca || C.marca) + ". Tu código " + c.codigo + " ya está activo. Cualquier duda nos escribes por aquí."), target: "_blank", rel: "noopener" }, "Darle la bienvenida") : null,
         debe > 0 && wa ? h("a", { class: "btn btn-chico btn-verde", href: "https://wa.me/" + wa + "?text=" + encodeURIComponent("Hola " + c.nombre + ", te escribimos de " + (D.ajustes.marca || C.marca) + ". Tienes " + EU.usd(debe) + " en comisiones por los negocios que se suscribieron con tu código " + c.codigo + ". ¿Cómo prefieres que te paguemos?"), target: "_blank", rel: "noopener" }, "Avisarle por WhatsApp") : null);
     });
     const listaPend = pend.map((x) => {
@@ -876,10 +895,17 @@
         h("b", {}, EU.usd(x.monto) + " para " + (c ? c.nombre : "creador eliminado")),
         h("p", { class: "suave chico" }, (s ? s.nombre : "Página eliminada") + " pagó el plan " + (EU.planes.nombres[x.plan] || x.plan) + " el " + EU.fecha(String(x.creado).slice(0, 10), true) + ".")), b);
     });
+    const enlaceAfiliados = location.origin + "/afiliados/";
+    const copiarAf = h("button", { class: "btn btn-sec btn-chico", type: "button" }, "Copiar");
+    copiarAf.addEventListener("click", () => EU.copiar(enlaceAfiliados, copiarAf));
+    const abierta = (D.ajustes.creadores || {}).inscripcion !== false;
     return [titulo("Creadores", "Códigos para publicidad: " + ajuste.descuento + "% de descuento en cada pago del negocio, y " + EU.usd(ajuste.basico) + " (Básico) o " + EU.usd(ajuste.premium) + " (Premium) para el creador cada vez que ese negocio paga o renueva.",
         h("button", { class: "btn", type: "button", onclick: () => editarCreador(null) }, "Nuevo creador")),
       h("section", { class: "hoja" }, h("div", { class: "hoja-cab" }, h("h2", {}, "Comisiones por pagar"), h("p", {}, pend.length ? "Total: " + EU.usd(totalPend) + ". Se generan solas cada vez que apruebas un pago de un negocio que usó un código." : "No hay comisiones pendientes.")),
         pend.length ? h("div", {}, listaPend) : null),
+      h("section", { class: "hoja" }, h("div", { class: "hoja-cab" }, h("h2", {}, "Página para hacerse afiliado"),
+          h("p", {}, abierta ? "Cualquiera puede inscribirse solo: deja su nombre y su WhatsApp, elige su código y le sale su enlace. Te aparece aquí arriba como «Nuevo». La cierras en Ajustes > Creadores." : "Está cerrada: quien entre ve «Por ahora no estamos sumando afiliados». La abres en Ajustes > Creadores.")),
+        h("div", { class: "dato" }, h("div", { style: "flex:1;min-width:0" }, h("b", {}, abierta ? "Abierta" : "Cerrada"), h("p", { class: "suave chico", style: "overflow-wrap:anywhere" }, enlaceAfiliados)), copiarAf)),
       D.creadores.length ? h("div", { class: "campos" }, filas) : h("p", { class: "vacio-adm" }, "Todavía no tienes creadores. Crea uno, copia su enlace y compártelo: quien se registre con él ya lleva el código puesto.")];
   }
   function editarCreador(c) {
@@ -1004,7 +1030,7 @@
     if (d.diasPrueba == null) d.diasPrueba = pl.diasPrueba;
     if (d.maxPaginasPremium == null) d.maxPaginasPremium = pl.maxPaginas;
     if (d.registroAbierto == null) d.registroAbierto = true;
-    d.creadores = Object.assign({ descuento: 10, basico: 2, premium: 2.5 }, d.creadores || {});
+    d.creadores = Object.assign({ descuento: 10, basico: 2, premium: 2.5, inscripcion: true }, d.creadores || {});
     // Frenos del registro (la base de datos usa estos mismos valores por defecto)
     if (d.topeRegistrosHora == null) d.topeRegistrosHora = 100;
     if (d.topeRegistrosDia == null) d.topeRegistrosDia = 500;
@@ -1071,7 +1097,8 @@
           ed.campo({ tipo: "numero", ruta: "creadores.descuento", etiqueta: "Descuento con código", min: 0, max: 90, sufijo: "%" }),
           h("div", { class: "dos-col" },
             ed.campo({ tipo: "dinero", ruta: "creadores.basico", etiqueta: "Comisión si paga Básico" }),
-            ed.campo({ tipo: "dinero", ruta: "creadores.premium", etiqueta: "Comisión si paga Premium" })))),
+            ed.campo({ tipo: "dinero", ruta: "creadores.premium", etiqueta: "Comisión si paga Premium" })),
+          ed.campo({ tipo: "interruptor", ruta: "creadores.inscripcion", etiqueta: "Cualquiera puede hacerse afiliado", ayuda: "En " + location.host + "/afiliados/ la persona elige su código y le sale su enlace al momento; te aparece en Creadores como «Nuevo». Si lo apagas, esa página dice que por ahora no estás sumando afiliados." }))),
       h("section", { class: "hoja" }, h("div", { class: "hoja-cab" }, h("h2", {}, "Cobros")),
         ed.campos([
           { tipo: "interruptor", ruta: "autoSuspender", etiqueta: "Suspender solas las páginas vencidas", ayuda: "Todas las noches, a las 12:30 am, se suspenden las páginas que pasaron los días de gracia sin pagar. Las pruebas gratis que terminaron se suspenden siempre, sin días de gracia." },

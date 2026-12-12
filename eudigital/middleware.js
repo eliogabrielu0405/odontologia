@@ -203,7 +203,7 @@ async function mapaDelSitio(request) {
   // Las páginas de Tiendo van siempre con www.tiendo.store: tiendo.store (sin www) redirige, y Google no
   // indexa direcciones que redirigen.
   const base = C.dominioBase ? "https://www." + C.dominioBase : origen;
-  const urls = [base + "/", base + "/registro/", base + "/terminos/", base + "/privacidad/"]
+  const urls = [base + "/", base + "/registro/", base + "/afiliados/", base + "/terminos/", base + "/privacidad/"]
     .concat(Object.keys(PLANTILLAS).map((p) => base + "/t/" + p + "/"));
   try {
     const r = await fetch(C.supabaseUrl.replace(/\/+$/, "") + "/rest/v1/eu_sitios?select=slug,dominio,actualizado&estado=eq.activo&order=actualizado.desc&limit=5000",

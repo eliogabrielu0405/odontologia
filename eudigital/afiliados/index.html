@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#E9EDF3">
+<title>Gana con Tiendo: hazte afiliado · Tiendo</title>
+<meta name="description" content="Recomienda Tiendo a los negocios que conoces y gana una comisión cada vez que pagan su plan. Inscríbete gratis y te sale tu código al momento.">
+<link rel="icon" href="/img/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/img/icono-192.png">
+<link rel="canonical" href="https://www.tiendo.store/afiliados/">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&display=swap">
+<link rel="stylesheet" href="/core/panel.css">
+<style>
+/* Afiliados: a la izquierda cuánto se gana y cómo funciona; a la derecha (o debajo en el teléfono) la hoja
+   para inscribirse. Al terminar, la misma hoja muestra el código y el enlace listos para compartir. */
+.af { max-width: 1040px; margin: 0 auto; padding: 0 16px calc(48px + env(safe-area-inset-bottom, 0px)); }
+.af-cab { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 0; }
+.af-cab .marca-eu { text-decoration: none; color: inherit; }
+.af-titulo { padding: 10px 0 4px; }
+.af-titulo h1 { font-size: clamp(32px, 7vw, 50px); line-height: 1.03; letter-spacing: -.022em; max-width: 16ch; }
+.af-titulo p { margin-top: 12px; color: var(--suave); font-size: 17px; max-width: 52ch; }
+.af-cuerpo { display: grid; gap: 16px; margin-top: 22px; align-items: start; grid-template-columns: minmax(0, 1fr); }
+.af-cifras { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.af-como h2 { font-size: 20px; }
+.af-cifra { padding: 14px 12px; border-radius: 14px; background: var(--papel); border: 1.5px solid var(--linea); }
+.af-cifra b { display: block; font: 800 clamp(24px, 6vw, 32px)/1 var(--titulos); letter-spacing: -.02em; }
+.af-cifra span { display: block; margin-top: 6px; color: var(--suave); font-size: 14px; line-height: 1.3; }
+.af-cifra.fuerte { background: var(--tinta); border-color: var(--tinta); color: #fff; }
+.af-cifra.fuerte span { color: rgba(255, 255, 255, .78); }
+.af-pasos { margin: 0; padding: 0; list-style: none; display: grid; gap: 12px; counter-reset: paso; }
+.af-pasos li { position: relative; padding-left: 40px; font-size: 16px; line-height: 1.45; }
+.af-pasos li::before { counter-increment: paso; content: counter(paso); position: absolute; left: 0; top: -2px; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--tinta); color: #fff; font: 800 15px/1 var(--titulos); }
+.af-pasos b { display: block; }
+.af-ejemplo { font-size: 15px; color: var(--suave); }
+.af-codigo { display: flex; gap: 8px; align-items: stretch; }
+.af-codigo .entrada { flex: 1; min-width: 0; text-transform: uppercase; letter-spacing: .04em; font-weight: 700; }
+.af-estado { font-size: 14px; font-weight: 700; min-height: 20px; }
+.af-estado.ok { color: var(--verde); }
+.af-estado.mal { color: var(--rojo); }
+.af-listo { text-align: center; display: grid; gap: 14px; justify-items: center; }
+.af-listo h2 { font-size: 26px; }
+.af-grande { font: 800 clamp(34px, 9vw, 46px)/1 var(--titulos); letter-spacing: .02em; padding: 12px 18px; border-radius: 14px; background: var(--papel-2); border: 2px dashed var(--linea); overflow-wrap: anywhere; }
+.af-enlace { font-weight: 700; padding: 10px 12px; border-radius: 10px; background: var(--papel-2); border: 1.5px solid var(--linea); overflow-wrap: anywhere; font-size: 15px; width: 100%; }
+.af-listo .acciones { justify-content: center; }
+/* En el teléfono: cifras, la hoja para inscribirse y después cómo funciona. Cada cifra en una fila. */
+@media (max-width: 599px) {
+  .af-cifras { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .af-cifra { display: grid; grid-template-columns: 92px minmax(0, 1fr); align-items: center; gap: 12px; padding: 12px 14px; }
+  .af-cifra span { margin-top: 0; }
+}
+@media (min-width: 900px) {
+  .af-cuerpo { grid-template-columns: minmax(0, 1fr) 400px; grid-template-areas: "cifras form" "como form"; grid-template-rows: auto 1fr; column-gap: 28px; }
+  .af-cifras { grid-area: cifras; }
+  .af-como { grid-area: como; }
+  .af-form { grid-area: form; position: sticky; top: 16px; }
+}
+</style>
+</head>
+<body class="pnl">
+<div id="app"><div class="cargando-pantalla"><p><span class="punto-carga"></span>Cargando</p></div></div>
+<noscript><p style="padding:24px">Esta página necesita JavaScript.</p></noscript>
+<script src="/core/idiomas.js"></script>
+<script src="/core/config.js"></script>
+<script src="/core/fallas.js"></script>
+<script src="/core/catalogos.js"></script>
+<script src="/core/util.js"></script>
+<script src="/core/api.js"></script>
+<script src="/afiliados/afiliados.js"></script>
+</body>
+</html>
