@@ -72,9 +72,11 @@ function simular(op) {
     }
     if (url === "https://sb.prueba/rest/v1/rpc/eu_ia_reservar") {
       igual(o.headers.Authorization, "Bearer servicio", "reservar va con la llave del servidor");
-      igual([cuerpo.p_usuario, cuerpo.p_pagina, cuerpo.p_tipo], [DUENO, PAGINA, "texto"], "reserva del dueño para su página");
+      igual([cuerpo.p_usuario, cuerpo.p_pagina, cuerpo.p_tipo], [DUENO, PAGINA, S.tipo || "texto"], "reserva del dueño para su página");
       S.reservas++;
-      if (S.sinCupo) return json({ code: "P0001", message: "Ya usaste los 30 textos con IA de este mes. Se renuevan el día 1. Con el plan Pro tienes más." }, 400);
+      if (S.sinCupo) return json({ code: "P0001", message: S.sinCupo === true ? "Ya usaste los 30 textos con IA de este mes. Se renuevan el día 1. Con el plan Pro tienes más." : S.sinCupo }, 400);
+      if (S.tipo === "menu") return json({ id: 78, plan: "basico", restantes: 1, limite: 2, modelo: "modelo-texto", precioEntrada: 0.3, precioSalida: 2.5 });
+      if (S.tipo === "colores") return json({ id: 79, plan: "basico", restantes: 4, limite: 5, modelo: "modelo-texto", precioEntrada: 0.3, precioSalida: 2.5 });
       return json({ id: 77, plan: "basico", restantes: 25, limite: 30, modelo: "modelo-texto", precioEntrada: 0.3, precioSalida: 2.5 });
     }
     if (url === "https://sb.prueba/rest/v1/rpc/eu_ia_terminar") { S.cerrados.push(cuerpo); return new Response(null, { status: 204 }); }
@@ -497,6 +499,142 @@ module.exports = [
     },
   },
   {
+    nombre: "IA (función): menú desde una foto y colores del logo, con su propio cupo; la foto va a Google y la respuesta sale limpia",
+    async fn() {
+      const FOTO = { mime: "image/jpeg", datos: "A".repeat(400) };
+      await conFuncion({ GEMINI_API_KEY: "clave-de-prueba" }, async (pedir, mod) => {
+        // La foto se revisa antes de gastar nada
+        igual(mod.leerImagen({ mime: "image/gif", datos: "A".repeat(400) }), null, "un GIF no");
+        igual(mod.leerImagen({ mime: "image/png", datos: "A" }), null, "una foto vacía no");
+        igual(mod.leerImagen({ mime: "image/png", datos: "AB$C".repeat(50) }), null, "algo que no es base64 no");
+        let S = simular({ tipo: "menu" });
+        const mala = await pedir({ accion: "menu", imagen: { mime: "image/gif", datos: "x" } });
+        igual([mala.status, mala.cuerpo.error], [400, "No pudimos leer esa foto. Prueba con otra en JPG o PNG."], "foto inválida");
+        igual(S.reservas, 0, "sin gastar cupo");
+
+        // Menú: dedupe, precio con dos decimales, moneda en letras, cupo «menu»
+        S = simular({ tipo: "menu", sitio: { nombre: "Bodegón La Esquina", plantilla: "bodegon", negocio: { pais: "VE" } }, gemini: [respuestaGemini({ productos: [
+          { nombre: "Harina PAN 1 kg", precio: 1.199, moneda: "usd", descripcion: "La de siempre.", categoria: "Víveres" },
+          { nombre: "harina pan 1 KG", precio: 2, moneda: "USD" },
+          { nombre: "Queso blanco", precio: null, moneda: "", categoria: "Charcutería" },
+          { nombre: "", precio: 3 },
+          { nombre: "Malta", precio: "abc", moneda: "Bs." },
+        ] })] });
+        const r = await pedir({ accion: "menu", imagen: FOTO, item: "producto", categorias: ["Víveres", "Charcutería"], max: 160 });
+        igual(r.status, 200, "respondió");
+        igual(r.cuerpo, { productos: [
+          { nombre: "Harina PAN 1 kg", precio: 1.2, moneda: "USD", descripcion: "La de siempre.", categoria: "Víveres" },
+          { nombre: "Queso blanco", precio: null, moneda: "", descripcion: "", categoria: "Charcutería" },
+          { nombre: "Malta", precio: null, moneda: "BS", descripcion: "", categoria: "" },
+        ], tipo: "menu", restantes: 1, limite: 2 }, "los productos leídos");
+        const g = S.googles[0].cuerpo;
+        igual(g.contents[0].parts[0], { inlineData: { mimeType: "image/jpeg", data: FOTO.datos } }, "la foto va a Google");
+        afirmar(/Víveres/.test(g.contents[0].parts[1].text) && /Charcutería/.test(g.contents[0].parts[1].text), "con las categorías del negocio");
+        igual(S.cerrados.length, 1, "el uso queda anotado");
+
+        // Una foto sin productos: aviso claro, sin anotarlo como falla
+        S = simular({ tipo: "menu", gemini: [respuestaGemini({ productos: [] })] });
+        const vacia = await pedir({ accion: "menu", imagen: FOTO });
+        igual(vacia.status, 422, "sin productos");
+        afirmar(/No encontramos productos/.test(vacia.cuerpo.error), "dice qué pasó: " + vacia.cuerpo.error);
+        igual(S.fallas.length, 0, "no es una falla de la IA");
+
+        // Colores del logo
+        S = simular({ tipo: "colores", gemini: [respuestaGemini({ principal: "#1a7f3c", acento: "rojo", fondo: "#FFFDF5" })] });
+        const c = await pedir({ accion: "colores", imagen: { mime: "image/png", datos: "B".repeat(400) } });
+        igual(c.cuerpo, { principal: "#1A7F3C", acento: "#1A7F3C", fondo: "#FFFDF5", tipo: "colores", restantes: 4, limite: 5 }, "los colores (el acento inválido toma el principal)");
+
+        // Cupo de colores agotado
+        S = simular({ tipo: "colores", sinCupo: "Ya usaste las 5 propuestas de colores con IA de este mes. Se renuevan el día 1. Con el plan Pro tienes más." });
+        const lleno = await pedir({ accion: "colores", imagen: { mime: "image/png", datos: "B".repeat(400) } });
+        igual([lleno.status, lleno.cuerpo.error], [400, "Ya usaste las 5 propuestas de colores con IA de este mes. Se renuevan el día 1. Con el plan Pro tienes más."], "cupo agotado");
+        igual(S.googles.length, 0, "y Google no recibe nada");
+      });
+    },
+  },
+  {
+    nombre: "IA (panel): leer un menú en foto agrega los productos elegidos con precio y pasillo; los colores del logo se ponen y se deshacen",
+    async fn(base) {
+      const FOTO = path.join(RAIZ, "t", "bodegon", "compartir.jpg");
+      const ctx = await contexto();
+      const guardados = [];
+      const ia = iaSimulada({
+        saldo: { lista: true, activa: true, plan: "basico", texto: { usados: 4, limite: 30 }, menu: { usados: 0, limite: 2 }, colores: { usados: 0, limite: 5 }, renueva: "2027-01-01" },
+        respuestas: {
+          menu: (b) => {
+            afirmar(b.imagen && b.imagen.mime === "image/jpeg" && b.imagen.datos.length > 1000, "la foto va achicada en JPG");
+            igual([b.item, b.categorias, b.max], ["producto", ["Víveres"], 160], "con el negocio");
+            return { body: { productos: [
+              { nombre: "Arroz blanco 1 kg", precio: 1.5, moneda: "USD", descripcion: "Grano entero.", categoria: "víveres" },
+              { nombre: "Harina de maíz", precio: 1.1, moneda: "USD", descripcion: "", categoria: "Víveres" },
+              { nombre: "Mantequilla", precio: 90, moneda: "VES", descripcion: "", categoria: "Lácteos" },
+            ], tipo: "menu", restantes: 1, limite: 2 } };
+          },
+          colores: () => ({ body: { principal: "#1A7F3C", acento: "#F2B705", fondo: "#FFFDF5", tipo: "colores", restantes: 4, limite: 5 } }),
+        },
+      });
+      await supabase(ctx, (q) => {
+        if (q.url.includes("eu_sitios") && q.metodo === "PATCH") guardados.push(q.cuerpo);
+        return ia.manejar(q) || basePanel(q, "bodegon", { contenido: BODEGON });
+      });
+      const { p, errs } = await abrirPanel(ctx, base + "/panel/");
+      await pestana(p, "Productos");
+      const barra = p.locator(".ia-barra:visible");
+      const btnMenu = barra.getByRole("button", { name: "Agregar desde una foto de tu menú o lista de precios" });
+      afirmar(await btnMenu.isVisible(), "el botón del menú");
+      igual(await textoDe(barra.locator('.ia-saldo[data-cupo="menu"]')), "Te quedan 2 de 2 lecturas de menú con IA este mes.", "su cupo");
+      await barra.locator('input[type="file"]').setInputFiles(FOTO); await p.waitForTimeout(1200);
+      const modal = p.locator("dialog.modal");
+      igual(await textoDe(modal.locator("h2, .modal-titulo").first()), "Productos de tu menú", "la ventana para elegir");
+      igual(await modal.locator(".ia-sugerencia input[type=checkbox]").evaluateAll((cs) => cs.map((c) => c.checked)), [true, false, true], "la harina ya está en la lista: va sin marcar");
+      afirmar(/1 no trae precio o lo trae en otra moneda: pónselo después de agregarlo\./.test(await modal.locator(".modal-cuerpo").innerText()), "avisa del precio en bolívares");
+      igual(await textoDe(modal.locator(".modal-pie > button.btn")), "Agregar 2", "el botón");
+      await modal.locator(".modal-pie > button.btn").click(); await p.waitForTimeout(500);
+      igual(await textoDe(barra.locator('.ia-saldo[data-cupo="menu"]')), "Te queda 1 lectura de menú con IA este mes.", "el cupo baja");
+      igual(await textoDe(barra.locator(".ia-saldo:not([data-cupo])")), "Te quedan 26 de 30 textos con IA este mes.", "el de textos queda igual");
+
+      // Colores del logo: sin logo subido, se elige una foto
+      await pestana(p, "Apariencia");
+      const campo = p.locator('.ia-campo[data-tipo="iaColores"]');
+      afirmar(await campo.isVisible(), "el botón de colores");
+      igual(await textoDe(campo.locator(".ia-saldo")), "Te quedan 5 de 5 propuestas de colores con IA este mes.", "su cupo");
+      await campo.locator('input[type="file"]').setInputFiles(FOTO); await p.waitForTimeout(1200);
+      const pedidoColores = ia.pedidos.find((x) => x.accion === "colores");
+      igual(pedidoColores.imagen.mime, "image/png", "el logo va en PNG");
+      const codigos = () => p.locator('.campo-color input.entrada').evaluateAll((es) => es.map((e) => e.value));
+      igual(await codigos(), ["#1A7F3C", "#F2B705", "#FFFDF5"], "los colores puestos");
+      afirmar(/Listo: tu página tiene los colores de tu logo/.test(await textoDe(campo.locator(".ia-nota"))), "lo dice");
+      igual(await textoDe(campo.locator(".ia-saldo")), "Te quedan 4 de 5 propuestas de colores con IA este mes.", "el cupo baja");
+      await campo.getByRole("button", { name: "Deshacer" }).click(); await p.waitForTimeout(300);
+      igual(await p.locator(".campo-color .muestra-vacia").count(), 3, "deshacer los quita");
+      await campo.locator('input[type="file"]').setInputFiles(FOTO); await p.waitForTimeout(1200);
+
+      await p.getByRole("button", { name: "Guardar" }).click(); await p.waitForTimeout(1200);
+      const ultimo = guardados.filter((c) => c && c.contenido).pop();
+      afirmar(ultimo, "guardó la página");
+      const prods = ultimo.contenido.catalogo.productos;
+      igual(prods.length, 5, "tres y los dos nuevos");
+      igual([prods[3].nombre, prods[3].precio, prods[3].desc, prods[3].cat], ["Arroz blanco 1 kg", 1.5, "Grano entero.", "c1"], "con precio, descripción y pasillo");
+      igual([prods[4].nombre, prods[4].precio, prods[4].cat], ["Mantequilla", 1, undefined], "en bolívares queda el precio de un producto nuevo; sin pasillo que se parezca, sin pasillo");
+      afirmar(/^p-[a-z0-9]{5}$/i.test(prods[3].id), "con un número nuevo: " + prods[3].id);
+      igual(ultimo.contenido.tema.colores, { principal: "#1a7f3c", acento: "#f2b705", fondo: "#fffdf5" }, "y los colores");
+      sinErrores(errs, "el panel");
+      await ctx.close();
+
+      // Sin cupo de menú en el plan: no sale el botón
+      const ctx2 = await contexto();
+      const ia2 = iaSimulada({ saldo: { lista: true, activa: true, plan: "prueba", texto: { usados: 0, limite: 30 }, menu: { usados: 0, limite: 0 }, colores: { usados: 0, limite: 0 } } });
+      await supabase(ctx2, (q) => ia2.manejar(q) || basePanel(q, "bodegon", { contenido: BODEGON }));
+      const { p: p2, errs: errs2 } = await abrirPanel(ctx2, base + "/panel/");
+      await pestana(p2, "Productos");
+      igual(await p2.getByRole("button", { name: "Agregar desde una foto de tu menú o lista de precios" }).count(), 0, "sin botón de menú");
+      await pestana(p2, "Apariencia");
+      afirmar(await p2.locator('.ia-campo[data-tipo="iaColores"]').isHidden(), "ni de colores");
+      sinErrores(errs2, "el panel");
+      await ctx2.close();
+    },
+  },
+  {
     nombre: "IA (admin): lo que va del mes, aviso si falta la clave de Gemini, y cupos y topes que se guardan en los ajustes",
     async fn(base) {
       const ctx = await contexto({ escritorio: true });
@@ -527,6 +665,8 @@ module.exports = [
       igual(filas, [["Farmacia Sol", "9", "$0.600"], ["Barbería Don Pepe", "3", "$0.240"]], "los que más la usan");
       igual(await hoja.getByLabel("Pro: textos al mes").inputValue(), "200", "el cupo guardado");
       igual(await hoja.getByLabel("Básico: textos al mes").inputValue(), "30", "y el de siempre donde no hay");
+      igual(await hoja.getByLabel("Pro: menús en foto al mes").inputValue(), "5", "el cupo de menús");
+      igual(await hoja.getByLabel("Básico: colores del logo al mes").inputValue(), "5", "y el de colores");
       await hoja.getByLabel("Básico: textos al mes").fill("40"); await hoja.getByLabel("Básico: textos al mes").blur();
       await hoja.getByLabel("Modelo de Google").fill("Gemini 3 Flash");
       await a.getByRole("button", { name: "Guardar ajustes" }).click(); await a.waitForTimeout(500);
@@ -536,7 +676,7 @@ module.exports = [
       await a.getByRole("button", { name: "Guardar ajustes" }).click(); await a.waitForTimeout(800);
       igual(guardados.length, 1, "se guardó");
       igual(guardados[0].datos.ia, { activa: true, topeMes: 50, modeloTexto: "gemini-3-flash", precioEntrada: 0.3, precioSalida: 2.5,
-        cupos: { premium: { texto: 200 }, prueba: { texto: 30 }, basico: { texto: 40 } }, topeCuenta: { prueba: 0.3, basico: 0.3, premium: 3 } }, "los ajustes de la IA");
+        cupos: { premium: { texto: 200, menu: 5, colores: 10 }, prueba: { texto: 30, menu: 1, colores: 3 }, basico: { texto: 40, menu: 2, colores: 5 } }, topeCuenta: { prueba: 0.3, basico: 0.3, premium: 3 } }, "los ajustes de la IA");
       sinErrores(errs, "el admin");
       // Con la clave puesta no hay aviso
       lista = true;

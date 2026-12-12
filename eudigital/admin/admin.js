@@ -1039,7 +1039,8 @@
     // El modelo vacío es «el de siempre», así un cambio de modelo en la base no queda tapado por uno guardado.
     d.ia = Object.assign({ activa: true, topeMes: 50, modeloTexto: "", precioEntrada: 0.3, precioSalida: 2.5 }, d.ia || {});
     d.ia.cupos = Object.assign({}, d.ia.cupos || {});
-    ["prueba", "basico", "premium"].forEach((p) => { d.ia.cupos[p] = Object.assign({ texto: p === "premium" ? 150 : 30 }, d.ia.cupos[p] || {}); });
+    const FABRICA = { prueba: { texto: 30, menu: 1, colores: 3 }, basico: { texto: 30, menu: 2, colores: 5 }, premium: { texto: 150, menu: 5, colores: 10 } };
+    ["prueba", "basico", "premium"].forEach((p) => { d.ia.cupos[p] = Object.assign({}, FABRICA[p], d.ia.cupos[p] || {}); });
     d.ia.topeCuenta = Object.assign({ prueba: 0.3, basico: 0.3, premium: 3 }, d.ia.topeCuenta || {});
     const ed = EU.crearEditor({ raiz: () => d });
     const enlaceRegistro = location.origin + "/registro/";
@@ -1140,10 +1141,12 @@
     }).catch((e) => mes.replaceChildren(h("p", { class: "banda rojo" }, "No se pudo ver lo que va del mes: " + e.message)));
     const plan = (p, nombre) => h("div", { class: "dos-col" },
       ed.campo({ tipo: "numero", ruta: "ia.cupos." + p + ".texto", etiqueta: nombre + ": textos al mes", min: 0, max: 100000, sufijo: "textos" }),
-      ed.campo({ tipo: "dinero", usd: true, ruta: "ia.topeCuenta." + p, etiqueta: nombre + ": tope al mes", ayuda: p === "prueba" ? "En dólares, lo máximo que gasta una cuenta aunque le queden textos." : null }));
+      ed.campo({ tipo: "dinero", usd: true, ruta: "ia.topeCuenta." + p, etiqueta: nombre + ": tope al mes", ayuda: p === "prueba" ? "En dólares, lo máximo que gasta una cuenta aunque le queden textos." : null }),
+      ed.campo({ tipo: "numero", ruta: "ia.cupos." + p + ".menu", etiqueta: nombre + ": menús en foto al mes", min: 0, max: 1000, sufijo: "fotos" }),
+      ed.campo({ tipo: "numero", ruta: "ia.cupos." + p + ".colores", etiqueta: nombre + ": colores del logo al mes", min: 0, max: 1000, sufijo: "veces" }));
     return h("section", { class: "hoja" },
       h("div", { class: "hoja-cab" }, h("h2", {}, "IA en el panel"),
-        h("p", {}, "Tus clientes escriben con IA las descripciones de sus productos y servicios y las respuestas de sus preguntas frecuentes. Un texto es un toque en el botón: una descripción, las que faltan de una lista (hasta 10) o un grupo de preguntas sugeridas. Lo que falla no gasta cupo. Google le cobra el uso a tu clave de Gemini.")),
+        h("p", {}, "Tus clientes escriben con IA las descripciones de sus productos y servicios y las respuestas de sus preguntas frecuentes. Un texto es un toque en el botón: una descripción, las que faltan de una lista (hasta 10) o un grupo de preguntas sugeridas. También pueden llenar su lista de productos con una foto de su menú y sacar los colores de su página de su logo; cada cosa tiene su propio cupo. Lo que falla no gasta cupo. Google le cobra el uso a tu clave de Gemini.")),
       mes,
       h("div", { class: "campos" },
         ed.campo({ tipo: "interruptor", ruta: "ia.activa", etiqueta: "IA encendida", ayuda: "Si la apagas, los botones de IA desaparecen de todos los paneles." }),

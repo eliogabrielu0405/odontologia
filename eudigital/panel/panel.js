@@ -441,6 +441,7 @@
         { titulo: "Colores", campos: [
           { tipo: "temas", etiqueta: "Tema", ayuda: "Cada tema cambia los colores de toda la página." },
           { tipo: "grupo", etiqueta: "Colores propios (opcional)", ayuda: "Pintan encima del tema. Úsalos para poner los colores de tu marca.", campos: [
+            { tipo: "iaColores" },
             { tipo: "color", ruta: "tema.colores.principal", etiqueta: "Color principal", opcional: true },
             { tipo: "color", ruta: "tema.colores.acento", etiqueta: "Color de acento", opcional: true },
             { tipo: "color", ruta: "tema.colores.fondo", etiqueta: "Color de fondo", opcional: true },
@@ -546,8 +547,10 @@
       }
       return this.pidiendo;
     },
+    // tipo: «texto» (descripciones y preguntas), «menu» (leer un menú en foto) o «colores» (del logo)
     async pedir(accion, datos) {
-      const t = this.actual && this.actual.texto;
+      const tipo = accion === "menu" || accion === "colores" ? accion : "texto";
+      const t = this.actual && this.actual[tipo];
       try {
         const r = await api.funcion("eu-ia", Object.assign({ accion, pagina: S.sitio.id }, datos));
         if (t && r && Number.isFinite(Number(r.restantes))) {

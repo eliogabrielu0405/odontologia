@@ -140,6 +140,36 @@ module.exports = [
     },
   },
   {
+    nombre: "IA (base): menú en foto y colores del logo, cada uno con su cupo por plan y su aviso; no gastan del de textos",
+    async fn() {
+      await limpiar();
+      const t = await saldo(U.dueno, "taller");
+      igual([t.menu, t.colores], [{ limite: 1, usados: 0 }, { limite: 3, usados: 0 }], "la prueba gratis: 1 menú y 3 colores");
+      const b = await saldo(U.bodeguero, "bodega");
+      igual([b.menu.limite, b.colores.limite], [2, 5], "Básico: 2 y 5");
+      const f = await saldo(U.farmaceuta, "farma");
+      igual([f.menu.limite, f.colores.limite], [5, 10], "Pro: 5 y 10");
+
+      const r = await reservar(U.dueno, "taller", "menu", "menu");
+      igual([r.tipo, r.limite, r.restantes], ["menu", 1, 0], "el menú aparta de su cupo");
+      await terminar(r.id, true);
+      const s = await saldo(U.dueno, "taller");
+      igual([s.menu.usados, s.texto.usados], [1, 0], "y no del de textos");
+      const e = await falla(reservar(U.dueno, "taller", "menu", "menu"), "Ya usaste la lectura de menú con IA de este mes. Se renuevan el día 1.");
+      afirmar(e.message.includes("Con el plan Pro tienes más."), "a la prueba se le sugiere el Pro");
+
+      await ajustes({ cupos: { basico: { colores: 2 } } });
+      for (let i = 0; i < 2; i++) await terminar((await reservar(U.bodeguero, "bodega", "colores", "colores")).id, true);
+      await falla(reservar(U.bodeguero, "bodega", "colores", "colores"), "Ya usaste las 2 propuestas de colores con IA de este mes.");
+      igual((await saldo(U.bodeguero, "bodega")).colores, { limite: 2, usados: 2 }, "el cupo del admin manda");
+      afirmar((await reservar(U.bodeguero, "bodega")).id, "los textos siguen");
+      await ajustes({ cupos: { premium: { menu: 1 } } });
+      await terminar((await reservar(U.farmaceuta, "farma", "menu", "menu")).id, true);
+      const p = await falla(reservar(U.farmaceuta, "farma", "menu", "menu"), "Ya usaste la lectura de menú");
+      afirmar(!p.message.includes("Pro tienes más"), "al Pro no se le ofrece el Pro");
+    },
+  },
+  {
     nombre: "IA (base): solo el dueño (o el admin), cuenta suspendida, interruptor del admin y funciones que no existen todavía",
     async fn() {
       await limpiar();

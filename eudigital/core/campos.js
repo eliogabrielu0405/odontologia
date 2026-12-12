@@ -130,7 +130,7 @@
       if (quedan === 1) return "Te queda 1 de " + limite + " textos con IA este mes.";
       return quedan > 0 ? "Te quedan " + quedan + " de " + limite + " textos con IA este mes." : "Ya usaste los " + limite + " textos con IA de este mes. Se renuevan el día 1.";
     }
-    const refrescarSaldos = () => { const s = op.ia && op.ia.saldo(); if (s) document.querySelectorAll(".ia-saldo").forEach((e) => { e.textContent = textoSaldo(s); }); };
+    const refrescarSaldos = () => { const s = op.ia && op.ia.saldo(); if (s) document.querySelectorAll(".ia-saldo").forEach((e) => { e.textContent = e.dataset.cupo ? textoCupo(s, e.dataset.cupo) : textoSaldo(s); }); };
     function botonIA() {
       const txt = h("span", {});
       const btn = h("button", { class: "btn btn-sec btn-chico btn-ia", type: "button" }, h("span", { class: "ia-ico", html: ICONO_IA }), txt);
@@ -138,6 +138,41 @@
       btn._ocupado = (si) => { btn.disabled = si; if (si) { btn.setAttribute("aria-busy", "true"); txt.textContent = "Escribiendo…"; } else btn.removeAttribute("aria-busy"); };
       return btn;
     }
+    // Cuántas lecturas de menú o propuestas de colores le quedan este mes
+    function quedanDe(s, tipo) { const t = (s && s[tipo]) || {}; return Math.max(0, (Number(t.limite) || 0) - (Number(t.usados) || 0)); }
+    function textoCupo(s, tipo) {
+      const t = (s && s[tipo]) || {}, limite = Number(t.limite) || 0, quedan = quedanDe(s, tipo);
+      const nombre = tipo === "menu" ? ["lectura de menú", "lecturas de menú"] : ["propuesta de colores", "propuestas de colores"];
+      if (!quedan) return limite === 1 ? "Ya usaste la " + nombre[0] + " con IA de este mes. Se renueva el día 1." : "Ya usaste las " + limite + " " + nombre[1] + " con IA de este mes. Se renuevan el día 1.";
+      return quedan === 1 ? "Te queda 1 " + nombre[0] + " con IA este mes." : "Te quedan " + quedan + " de " + limite + " " + nombre[1] + " con IA este mes.";
+    }
+    // Una foto (archivo o enlace) achicada para mandarla a la IA: JPEG (el menú) o PNG (el logo, que puede
+    // tener partes transparentes). Devuelve { mime, datos } en base64.
+    function imagenParaIA(fuente, max, png) {
+      return new Promise((ok, mal) => {
+        const img = new Image();
+        let url = "";
+        if (typeof fuente === "string") { img.crossOrigin = "anonymous"; url = fuente; }
+        else url = URL.createObjectURL(fuente);
+        img.onload = () => {
+          try {
+            const k = Math.min(1, max / Math.max(img.naturalWidth || 1, img.naturalHeight || 1));
+            const cv = document.createElement("canvas");
+            cv.width = Math.max(1, Math.round((img.naturalWidth || 1) * k)); cv.height = Math.max(1, Math.round((img.naturalHeight || 1) * k));
+            const cx = cv.getContext("2d");
+            if (!png) { cx.fillStyle = "#fff"; cx.fillRect(0, 0, cv.width, cv.height); }
+            cx.drawImage(img, 0, 0, cv.width, cv.height);
+            const mime = png ? "image/png" : "image/jpeg";
+            const datos = cv.toDataURL(mime, 0.85).split(",")[1] || "";
+            if (typeof fuente !== "string") URL.revokeObjectURL(url);
+            datos.length > 100 ? ok({ mime, datos }) : mal(new Error("vacía"));
+          } catch (e) { mal(e); }
+        };
+        img.onerror = () => mal(new Error("No pudimos abrir esa foto. Prueba con otra en JPG o PNG."));
+        img.src = url;
+      });
+    }
+    const ICONO_FOTO = '<svg class="ia-icono" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M9 4 7.2 6H4a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-3.2L15 4zm3 4.5a4.5 4.5 0 1 1 0 9 4.5 4.5 0 0 1 0-9zm0 2a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z"/></svg>';
     // Lo que la IA necesita saber de un producto o servicio: nombre, categoría y los datos que el dueño ya
     // puso (presentaciones, código, ingredientes…), sin precios ni fotos.
     function datosParaIA(lista, it, descDef) {
@@ -214,6 +249,57 @@
     }
 
     const TIPOS = {
+      // Sacar los colores del logo con IA (Apariencia → Colores propios). Usa el logo que ya subió o una
+      // foto que elija. Lo que propone se puede deshacer.
+      iaColores() {
+        const el = h("div", { class: "campo ia-campo", "data-tipo": "iaColores", hidden: true });
+        if (!op.ia) return el;
+        const btn = botonIA();
+        btn._texto("Sacar los colores de mi logo con IA");
+        const archivo = h("input", { type: "file", accept: "image/*", hidden: true });
+        const saldo = h("p", { class: "ia-saldo", "data-cupo": "colores" });
+        const nota = h("p", { class: "ia-nota", role: "status", hidden: true });
+        el.append(h("div", { class: "ia-fila" }, btn, archivo), saldo, nota);
+        const rutas = ["principal", "acento", "fondo"];
+        const repintarColores = () => document.querySelectorAll(".campo-color").forEach((c) => c._repintar && c._repintar());
+        op.ia.estado().then((s) => {
+          if (!iaLista(s) || !(Number(s.colores && s.colores.limite) > 0)) return;
+          el.hidden = false; saldo.textContent = textoCupo(s, "colores");
+        });
+        async function pedir(fuente) {
+          nota.hidden = true; nota.classList.remove("mal");
+          btn._ocupado(true); btn._texto("Mirando tu logo…");
+          try {
+            const imagen = await imagenParaIA(fuente, 512, true);
+            const r = await op.ia.pedir("colores", { imagen });
+            if (!r || !EU.color(r.principal)) throw new Error(NO_RESPONDIO);
+            const antes = EU.clonar(EU.obtener(raiz(), "tema.colores") || {});
+            rutas.forEach((k) => { if (EU.color(r[k])) EU.poner(raiz(), "tema.colores." + k, EU.color(r[k])); });
+            cambio({ ruta: "tema.colores.principal" });
+            repintarColores();
+            nota.replaceChildren(h("span", {}, "Listo: tu página tiene los colores de tu logo. Mírala y cámbialos si quieres."), " ",
+              h("button", { class: "btn-enlace", type: "button", onclick: () => {
+                EU.poner(raiz(), "tema.colores", antes); cambio({ ruta: "tema.colores.principal" }); repintarColores(); nota.hidden = true;
+              } }, "Deshacer"));
+            nota.hidden = false;
+          } catch (e) {
+            nota.textContent = (e && e.message) || NO_RESPONDIO; nota.classList.add("mal"); nota.hidden = false;
+          } finally {
+            btn._ocupado(false); btn._texto("Sacar los colores de mi logo con IA");
+            const s = op.ia.saldo(); if (s) saldo.textContent = textoCupo(s, "colores");
+          }
+        }
+        btn.addEventListener("click", () => {
+          const s = op.ia.saldo();
+          if (s && !quedanDe(s, "colores")) { nota.textContent = textoCupo(s, "colores"); nota.classList.add("mal"); nota.hidden = false; return; }
+          const logo = EU.url(EU.obtener(raiz(), "negocio.logo"));
+          // Con logo subido se usa ese; si no se puede leer (o no hay), se pide una foto
+          if (logo) pedir(logo).catch(() => archivo.click()); else archivo.click();
+        });
+        archivo.addEventListener("change", () => { const f = archivo.files && archivo.files[0]; archivo.value = ""; if (f) pedir(f); });
+        return el;
+      },
+
       nota(def) { return h("p", { class: "banda azul" }, def.texto || def.etiqueta || ""); },
 
       texto(def, obj) {
@@ -424,6 +510,7 @@
         const b = enlace(def, obj);
         const fila = h("div", { class: "color-fila" });
         const el = caja(def, fila);
+        el.classList.add("campo-color");
         const pintar = () => {
           const v = EU.color(b.get());
           fila.replaceChildren();
@@ -445,6 +532,7 @@
           }
         };
         pintar();
+        el._repintar = pintar;
         return el;
       },
 
@@ -779,8 +867,16 @@
           const btn = botonIA();
           const saldo = h("p", { class: "ia-saldo" });
           const nota = h("p", { class: "ia-nota", role: "status", hidden: true });
-          const barra = h("div", { class: "ia-barra", hidden: true }, h("div", { class: "ia-fila" }, btn), saldo, nota);
-          let lista = false;
+          // Leer un menú en foto (solo en las listas de productos con precio)
+          const conMenu = mia.tipo === "productos";
+          const archivoMenu = conMenu ? h("input", { type: "file", accept: "image/*", hidden: true }) : null;
+          const btnMenu = conMenu ? botonIA() : null;
+          if (btnMenu) { btnMenu.querySelector(".ia-ico").innerHTML = ICONO_FOTO; btnMenu._texto("Agregar desde una foto de tu menú o lista de precios"); btnMenu.hidden = true; }
+          const saldoMenu = h("p", { class: "ia-saldo", "data-cupo": "menu", hidden: true });
+          // El botón del menú y su cupo entran solo si el plan tiene lecturas de menú
+          const filaIA = h("div", { class: "ia-fila" }, btn);
+          const barra = h("div", { class: "ia-barra", hidden: true }, filaIA, saldo, nota);
+          let lista = false, menuOk = false;
           const deFabrica = (it) => !!def.nuevo && String(it[tituloClave] || "").trim() === String(def.nuevo[tituloClave] || "").trim();
           const faltan = () => items().filter((it) => it && !String(it[clave] || "").trim() && String(it[tituloClave] || "").trim() && !deFabrica(it));
           barra._rotular = () => {
@@ -792,9 +888,47 @@
               btn._texto(n > 10 ? "Escribir con IA 10 de las " + n + " descripciones que faltan" : n === 1 ? "Escribir con IA la descripción que falta" : "Escribir con IA las " + n + " descripciones que faltan");
             }
             btn.hidden = !hay;
-            barra.hidden = !lista || (!hay && nota.hidden);
+            saldo.hidden = !hay;
+            if (btnMenu) { btnMenu.hidden = !menuOk; saldoMenu.hidden = !menuOk; }
+            barra.hidden = !lista || (!hay && !menuOk && nota.hidden);
           };
-          op.ia.estado().then((s) => { lista = iaLista(s); if (lista) saldo.textContent = textoSaldo(s); barra._rotular(); });
+          op.ia.estado().then((s) => {
+            lista = iaLista(s); if (lista) saldo.textContent = textoSaldo(s);
+            menuOk = lista && conMenu && Number(s.menu && s.menu.limite) > 0;
+            if (menuOk) { saldoMenu.textContent = textoCupo(s, "menu"); filaIA.append(btnMenu, archivoMenu); saldo.after(saldoMenu); }
+            barra._rotular();
+          });
+          if (btnMenu) {
+            btnMenu.addEventListener("click", () => {
+              const s = op.ia.saldo();
+              if (s && !quedanDe(s, "menu")) { nota.textContent = textoCupo(s, "menu"); nota.classList.add("mal"); nota.hidden = false; return; }
+              if (def.maximo && items().length >= def.maximo) { nota.textContent = "Tu lista ya está llena (máximo " + def.maximo + ")."; nota.classList.add("mal"); nota.hidden = false; return; }
+              archivoMenu.click();
+            });
+            archivoMenu.addEventListener("change", async () => {
+              const f = archivoMenu.files && archivoMenu.files[0];
+              archivoMenu.value = "";
+              if (!f) return;
+              nota.hidden = true; nota.classList.remove("mal");
+              btnMenu._ocupado(true); btnMenu._texto("Leyendo tu menú…");
+              try {
+                const imagen = await imagenParaIA(f, 1600, false);
+                const cat = (def.campos || []).find((c) => c && c.tipo === "selector" && (c.clave === "cat" || c.clave === "categoria" || (def.agrupar && c.clave === def.agrupar.clave)));
+                const categorias = cat ? opcionesDe(cat).map((o) => o.nombre).filter(Boolean) : [];
+                const max = mia.desc.max || (mia.desc.tipo === "texto" ? 200 : 300);
+                const r = await op.ia.pedir("menu", { imagen, item: def.item, categorias, max });
+                const leidos = ((r && r.productos) || []).filter((p) => p && p.nombre);
+                if (!leidos.length) throw new Error("No encontramos productos en esa foto. Prueba con una foto más cerca, derecha y con buena luz.");
+                elegirProductos(leidos, cat);
+              } catch (e) {
+                nota.textContent = (e && e.message) || NO_RESPONDIO; nota.classList.add("mal"); nota.hidden = false;
+              } finally {
+                btnMenu._ocupado(false); btnMenu._texto("Agregar desde una foto de tu menú o lista de precios");
+                const s = op.ia.saldo(); if (s) saldoMenu.textContent = textoCupo(s, "menu");
+                barra._rotular();
+              }
+            });
+          }
           btn.addEventListener("click", async () => {
             nota.hidden = true; nota.classList.remove("mal");
             btn._ocupado(true);
@@ -832,6 +966,65 @@
             }
           });
           return barra;
+        }
+        // Los productos que la IA leyó en la foto del menú: el dueño elige cuáles agregar. El precio se copia
+        // solo si está en la moneda en que el negocio escribe sus precios (en Venezuela, dólares); si no,
+        // queda el de un producto nuevo y se avisa para que lo cambie.
+        function elegirProductos(leidos, cat) {
+          const clave = mia.desc.clave, tituloClave = def.titulo || "nombre", precioClave = typeof def.precio === "string" ? def.precio : "precio";
+          const moneda = String((EU.pais && EU.pais.moneda) || "USD").toUpperCase();
+          const sirve = (p) => p.precio != null && (!p.moneda || p.moneda === moneda);
+          const caben = def.maximo ? Math.max(0, def.maximo - items().length) : leidos.length;
+          const ya = new Set(items().map((it) => String(it[tituloClave] || "").trim().toLowerCase()));
+          const opcionesCat = cat ? opcionesDe(cat) : [];
+          const sinAcento = (t) => String(t || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim();
+          const catDe = (nombre) => { const n = sinAcento(nombre); const o = n && opcionesCat.find((x) => sinAcento(x.nombre) === n); return o ? o.id : null; };
+          const dinero = (n) => (EU.dinero ? EU.dinero(n) : "$" + Number(n).toFixed(2));
+          EU.modal({
+            titulo: "Productos de tu menú",
+            construir: (m) => {
+              const casillas = leidos.map((p, i) => h("input", { type: "checkbox", checked: i < caben && !ya.has(p.nombre.toLowerCase()) }));
+              const agregarBtn = h("button", { class: "btn", type: "button" });
+              const contar = () => {
+                const n = casillas.filter((c) => c.checked).length;
+                agregarBtn.textContent = "Agregar " + n;
+                agregarBtn.disabled = !n;
+              };
+              casillas.forEach((c) => c.addEventListener("change", () => {
+                if (c.checked && casillas.filter((x) => x.checked).length > caben) { c.checked = false; EU.aviso(caben === 1 ? "Solo cabe 1 más en tu lista." : "Solo caben " + caben + " más en tu lista.", true); }
+                contar();
+              }));
+              const sinPrecio = leidos.filter((p) => !sirve(p)).length;
+              m.cuerpo.append(...[
+                h("p", { class: "ayuda" }, "Esto es lo que la IA leyó en tu foto. Elige lo que quieras agregar y revisa nombres y precios antes de guardar."),
+                caben < leidos.length ? h("p", { class: "banda ambar" }, caben === 1 ? "Solo cabe 1 más en tu lista." : "Solo caben " + caben + " más en tu lista.") : null,
+                sinPrecio ? h("p", { class: "banda ambar" }, sinPrecio === 1 ? "1 no trae precio o lo trae en otra moneda: pónselo después de agregarlo." : sinPrecio + " no traen precio o lo traen en otra moneda: pónselo después de agregarlos.") : null,
+                h("div", { class: "ia-sugerencias" }, leidos.map((p, i) => h("label", { class: "ia-sugerencia" }, casillas[i],
+                  h("span", {}, h("b", {}, p.nombre + (sirve(p) ? " · " + dinero(p.precio) : "")), [p.categoria, p.descripcion].filter(Boolean).length ? h("span", {}, [p.categoria, p.descripcion].filter(Boolean).join(" · ")) : null))))].filter(Boolean));
+              agregarBtn.addEventListener("click", () => {
+                const a = items();
+                let n = 0;
+                leidos.forEach((p, i) => {
+                  if (!casillas[i].checked || (def.maximo && a.length >= def.maximo)) return;
+                  let id;
+                  do { id = (def.prefijoId || "i") + "-" + EU.claveAzar(5); } while (a.some((y) => y.id === id));
+                  const it = Object.assign(EU.clonar(def.nuevo || {}), { id });
+                  it[tituloClave] = p.nombre;
+                  if (sirve(p)) it[precioClave] = p.precio;
+                  if (p.descripcion) it[clave] = p.descripcion;
+                  const c = cat && catDe(p.categoria);
+                  if (c != null) it[cat.clave] = c;
+                  if (def.alFinal === false) a.unshift(it); else a.push(it);
+                  n++;
+                });
+                m.cerrar();
+                pintar(); cambio(def);
+                EU.aviso((n === 1 ? "Agregaste 1 a tu lista." : "Agregaste " + n + " a tu lista.") + " Revísalos y recuerda guardar los cambios.");
+              });
+              contar();
+              m.pie.append(h("div", { class: "acciones" }, h("button", { class: "btn btn-sec", type: "button", onclick: () => m.cerrar() }, "No agregar")), agregarBtn);
+            },
+          });
         }
         // Las preguntas que propuso la IA: el dueño elige cuáles agregar (sin pasarse del máximo de la lista)
         function elegirPreguntas(sugeridas) {
