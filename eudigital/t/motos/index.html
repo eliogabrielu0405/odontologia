@@ -1,0 +1,567 @@
+<!doctype html>
+<html lang="es" data-plantilla="motos">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0A0A0A">
+<title>Motos</title>
+<link rel="icon" href="/img/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Montserrat:wght@400;500;600;700;800&display=swap">
+<link rel="stylesheet" href="/core/sitio.css">
+<link rel="stylesheet" href="/core/mascotas.css">
+<style>:root{--eu-mascota-abajo:120px;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}img{max-width:100%}</style>
+<style>
+/* VOICE everyday con volumen: el mostrador de repuestos de noche, luces de pista
+   IDEA el mostrador de la tienda bajo luz roja: negro, un rojo de señal para cada acción, letras de pista y cortes en diagonal como una placa
+   PICTURE la moto de la portada con el título grande, y la placa «¿Qué moto tienes?» que filtra la tienda
+   COLOUR fondo #0A0A0A, paneles #151515 y #1F1F1F, texto blanco, rojo #E10613 en botones; el rojo como texto va en #FF4D57
+   TYPE Bebas Neue en títulos, secciones y precios; Montserrat en el texto
+   LAYOUT teléfono: buscador fijo, banda de foto con el título encima, la placa de la moto, secciones de a dos, tienda de a dos;
+          computadora: título y placa a la izquierda, la foto a la derecha cortada en diagonal; tienda de a cuatro */
+:root{
+  --eu-fondo:var(--fondo);--eu-tarjeta:var(--panel);--eu-texto:var(--texto);--eu-suave:var(--gris);--eu-linea:var(--regla);
+  --eu-principal:var(--principal);--eu-sobre-principal:var(--sobre-principal);--eu-acento:var(--principal);--eu-titulos:var(--f-titulos);--eu-cuerpo:var(--f-texto);
+  --fondo:#0A0A0A;--panel:#151515;--panel-2:#1F1F1F;--texto:#FFFFFF;--gris:#B5B5B5;--regla:#2E2E2E;
+  --principal:#E10613;--principal-hondo:#A50000;--sobre-principal:#FFFFFF;--acento-texto:#FF4D57;
+  --verde:#4ADE80;--verde-fondo:#1E7A45;--cabeza:#0A0A0A;--sobre-cabeza:#FFFFFF;--gris-cabeza:#B5B5B5;
+  --f-titulos:"Bebas Neue","Arial Narrow",Impact,sans-serif;
+  --f-texto:"Montserrat",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --corte:polygon(10px 0,100% 0,calc(100% - 10px) 100%,0 100%);
+  color-scheme:dark;
+}
+:root[data-theme="light"]{color-scheme:light}
+
+[hidden]{display:none!important}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:84px;background:var(--fondo)}
+body{margin:0;background:var(--fondo);color:var(--texto);font:16px/1.55 var(--f-texto);padding-bottom:110px;-webkit-text-size-adjust:100%;overflow-x:clip}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:30;background:var(--cabeza)}
+::selection{background:var(--principal);color:var(--sobre-principal)}
+button,input,textarea,select{font:inherit;color:inherit}
+input,textarea{caret-color:var(--principal)}
+::placeholder{color:var(--gris);opacity:1}
+button{-webkit-tap-highlight-color:transparent;touch-action:manipulation;cursor:pointer}
+.gutter{padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.ancho{max-width:1240px;margin:0 auto}
+:focus-visible{outline:3px solid var(--acento-texto);outline-offset:2px}
+.num{font-variant-numeric:tabular-nums}
+a{color:inherit;text-underline-offset:3px}
+.eu-tira-idioma{background:var(--cabeza);color:var(--gris-cabeza)}
+.eu-tira-idioma button[aria-current="true"]{background:#2A2A2A;color:#fff;box-shadow:none}
+
+/* Franja y cabecera */
+.tira{background:var(--cabeza);color:var(--gris-cabeza);border-bottom:1px solid #1C1C1C}
+.tira-in{display:flex;flex-wrap:wrap;align-items:center;gap:4px 18px;min-height:34px;padding-block:5px;font:600 13px/1.25 var(--f-texto)}
+.pastilla{display:inline-flex;align-items:center;gap:7px}
+.pastilla i{width:9px;height:9px;border-radius:50%;background:#7A7F86;flex:none}
+#estado.abierto{color:#fff}
+#estado.abierto i{background:#3DD27A;box-shadow:0 0 0 3px rgba(61,210,122,.22)}
+#estado.cerrado i{background:#F2655A}
+.nota-tira{color:#fff}
+.cabeza{background:rgba(10,10,10,.96);color:var(--sobre-cabeza);position:sticky;top:calc(env(safe-area-inset-top,0px) - var(--sube-movil,64px));z-index:22;border-bottom:1px solid #1C1C1C;-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
+.cabeza-in{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;padding-block:10px}
+.marca-fila{display:flex;align-items:center;gap:12px}
+.marca{display:flex;gap:12px;align-items:center;flex:1;text-decoration:none}
+.logo{flex:none;width:52px;height:52px;object-fit:contain;border-radius:8px;background:#000}
+.logo-letra{flex:none;width:48px;height:48px;background:var(--principal);color:var(--sobre-principal);display:grid;place-items:center;font:400 30px/1 var(--f-titulos);clip-path:polygon(8px 0,100% 0,calc(100% - 8px) 100%,0 100%)}
+.cabeza h1{margin:0;font:400 clamp(26px,7vw,34px)/.95 var(--f-titulos);letter-spacing:.02em;text-transform:uppercase;text-wrap:balance}
+.eslogan{margin:2px 0 0;font:600 13px/1.25 var(--f-texto);color:var(--gris-cabeza)}
+.wa-mini{flex:none;display:inline-flex;align-items:center;justify-content:center;gap:8px;height:44px;padding:0 14px;background:#167C45;color:#fff;font:700 14px/1 var(--f-texto);text-decoration:none;clip-path:var(--corte)}
+.wa-mini svg{width:20px;height:20px;flex:none}
+.wa-mini span{display:none}
+.nav{display:none}
+.buscar-caja{display:flex;align-items:center;height:50px;background:#fff;color:#0A0A0A;clip-path:polygon(0 0,100% 0,calc(100% - 12px) 100%,0 100%)}
+.buscar-caja:focus-within{box-shadow:inset 0 0 0 3px var(--principal)}
+.buscar-caja input{flex:1;height:100%;border:none;background:none;padding:0 6px 0 2px;font:600 16px/1 var(--f-texto);color:#0A0A0A;outline:none}
+.buscar-caja input::placeholder{color:#5F646B}
+.buscar-caja input::-webkit-search-cancel-button{display:none}
+.lupa{flex:none;width:48px;height:50px;border:none;background:none;color:#0A0A0A;display:grid;place-items:center}
+.lupa svg{width:21px;height:21px}
+.buscar-cerrar{flex:none;height:38px;margin-right:16px;padding:0 12px;border:none;background:#0A0A0A;color:#fff;font:700 14px/1 var(--f-texto)}
+
+/* Portada: la foto, el título de pista y la placa de la moto */
+.portada{position:relative;background:#000;overflow:hidden}
+.portada-foto{position:relative;height:min(46vh,340px);min-height:240px}
+.portada-foto img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 40%}
+.portada-foto::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(10,10,10,.1) 0%,rgba(10,10,10,.2) 45%,rgba(10,10,10,.92) 88%,var(--fondo) 100%)}
+.portada-txt{position:relative;margin-top:-96px;z-index:2;padding-bottom:22px}
+.portada h2{margin:0;font:400 clamp(52px,15vw,112px)/.9 var(--f-titulos);letter-spacing:.01em;text-transform:uppercase;text-wrap:balance;overflow-wrap:break-word;color:#fff}
+.portada h2 .rojo{display:block;color:var(--acento-texto)}
+.portada-p{margin:14px 0 0;font:500 16px/1.55 var(--f-texto);color:#E2E2E2;max-width:52ch}
+.portada-btns{display:flex;flex-wrap:wrap;gap:10px;margin-top:20px}
+.btn{min-height:52px;padding:0 24px;border:none;background:var(--principal);color:var(--sobre-principal);font:800 15px/1 var(--f-texto);letter-spacing:.03em;text-transform:uppercase;display:inline-flex;align-items:center;justify-content:center;gap:9px;text-decoration:none;clip-path:var(--corte);transition:background .15s,transform .12s}
+.btn:hover{background:var(--principal-hondo)}
+.btn:active{transform:scale(.97)}
+.btn.borde{background:transparent;color:#fff;box-shadow:inset 0 0 0 2px #fff}
+.btn.borde:hover{background:rgba(255,255,255,.1)}
+.portada .btn.borde{clip-path:none}
+
+/* La placa «¿Qué moto tienes?» */
+.placa{position:relative;margin-top:22px;background:var(--panel);border-left:4px solid var(--principal);padding:16px 16px 18px}
+.placa::before{content:"";position:absolute;right:0;top:0;width:64px;height:58px;background:repeating-linear-gradient(115deg,transparent 0 10px,rgba(225,6,19,.16) 10px 18px);pointer-events:none}
+.placa h3{margin:0;font:400 30px/1 var(--f-titulos);letter-spacing:.02em;text-transform:uppercase}
+.placa p{margin:4px 0 12px;font:500 14px/1.4 var(--f-texto);color:var(--gris)}
+.placa-fila{position:relative;display:flex;gap:8px}
+.sel{flex:1;position:relative}
+.sel select{width:100%;height:52px;appearance:none;-webkit-appearance:none;border:1.5px solid var(--regla);background:var(--panel-2);color:var(--texto);padding:0 44px 0 14px;font:700 16px/1 var(--f-texto);border-radius:0}
+.sel::after{content:"";position:absolute;right:16px;top:50%;width:10px;height:10px;margin-top:-7px;border-right:2.5px solid var(--texto);border-bottom:2.5px solid var(--texto);transform:rotate(45deg);pointer-events:none}
+.sel select:focus-visible{outline:3px solid var(--acento-texto);outline-offset:1px}
+.placa.elegida{border-left-color:var(--verde)}
+.placa .tu-moto{display:flex;align-items:center;gap:8px;margin:10px 0 0;font:700 15px/1.3 var(--f-texto);color:var(--verde)}
+.placa .tu-moto svg{width:18px;height:18px;flex:none}
+.quitar-moto{height:52px;padding:0 14px;border:1.5px solid var(--regla);background:transparent;font:700 14px/1 var(--f-texto)}
+
+/* Atributos cortos */
+.puntos{margin:0;padding:18px 0 0;list-style:none;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.puntos li{display:flex;align-items:center;gap:10px;padding:12px;background:var(--panel);font:700 14px/1.25 var(--f-texto);border-bottom:2px solid var(--principal)}
+.puntos svg{width:22px;height:22px;flex:none;color:var(--acento-texto)}
+
+/* Títulos de sección */
+.sec{padding-top:44px}
+.sec-h{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:4px 16px;margin-bottom:14px}
+.sec-h h2{margin:0;font:400 clamp(38px,10vw,64px)/.92 var(--f-titulos);letter-spacing:.01em;text-transform:uppercase;overflow-wrap:break-word}
+.sec-h h2 .rojo{color:var(--acento-texto)}
+.sec-h p{margin:0;font:600 15px/1.35 var(--f-texto);color:var(--gris)}
+.raya{display:block;width:72px;height:6px;margin-bottom:12px;background:var(--principal);clip-path:polygon(6px 0,100% 0,calc(100% - 6px) 100%,0 100%)}
+
+/* Secciones con foto */
+.cats{margin:0;padding:0;list-style:none;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.cat{position:relative;display:block;width:100%;aspect-ratio:1/1;padding:0;border:none;overflow:hidden;background:var(--panel);color:#fff;text-align:left}
+.cat img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;filter:saturate(.75) contrast(1.05);transition:transform .45s cubic-bezier(.2,.8,.2,1),filter .3s}
+.cat::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,0) 35%,rgba(0,0,0,.88) 100%)}
+.cat span{position:absolute;left:12px;right:12px;bottom:10px;z-index:1;font:400 clamp(24px,6.6vw,32px)/.95 var(--f-titulos);letter-spacing:.02em;text-transform:uppercase}
+.cat small{display:block;margin-top:4px;font:700 13px/1 var(--f-texto);letter-spacing:0;text-transform:none;color:#D6D6D6}
+.cat:hover img{transform:scale(1.06);filter:saturate(1.05)}
+.cat[aria-pressed="true"]{box-shadow:inset 0 0 0 3px var(--principal)}
+.cat[aria-pressed="true"]::before{content:"";position:absolute;right:0;top:0;z-index:2;width:44px;height:44px;background:var(--principal);clip-path:polygon(0 0,100% 0,100% 100%)}
+
+/* Filtros activos */
+.filtros{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}
+.filtro{display:inline-flex;align-items:center;gap:8px;min-height:38px;padding:0 12px;border:1.5px solid var(--regla);background:var(--panel);font:700 14px/1 var(--f-texto)}
+.filtro b{font-weight:800}
+.filtro svg{width:14px;height:14px}
+
+/* La tienda */
+.lista{margin:0;padding:0;list-style:none;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.lista>li{display:flex;min-width:0}
+.pieza{position:relative;width:100%;display:flex;flex-direction:column;background:var(--panel);border:1px solid var(--regla);transition:border-color .2s,transform .2s}
+.pieza:hover{border-color:color-mix(in srgb,var(--principal) 60%,var(--regla))}
+.foto{position:relative;display:block;width:100%;padding:0;border:none;background:var(--panel-2);aspect-ratio:1/1;overflow:hidden;cursor:zoom-in}
+.foto img{display:block;width:100%;height:100%;object-fit:cover;transition:transform .45s cubic-bezier(.2,.8,.2,1)}
+.pieza:hover .foto img{transform:scale(1.05)}
+.foto .sin{display:grid;place-items:center;width:100%;height:100%;color:#555}
+.foto .sin svg{width:42%;height:42%}
+.cuantas{position:absolute;right:6px;bottom:6px;display:inline-flex;align-items:center;gap:5px;padding:4px 8px;background:rgba(10,10,10,.85);color:#fff;font:700 12px/1 var(--f-texto)}
+.cuantas svg{width:13px;height:13px}
+.oferta{position:absolute;left:0;top:10px;padding:5px 12px 5px 8px;background:var(--principal);color:var(--sobre-principal);font:800 12px/1 var(--f-texto);letter-spacing:.04em;text-transform:uppercase;clip-path:polygon(0 0,100% 0,calc(100% - 8px) 100%,0 100%)}
+.agotado-sello{position:absolute;inset:auto 0 0;padding:7px;background:rgba(10,10,10,.88);color:#fff;text-align:center;font:400 20px/1 var(--f-titulos);letter-spacing:.06em;text-transform:uppercase}
+.pieza.sin-stock .foto img{filter:grayscale(.8);opacity:.6}
+.pieza-b{flex:1;display:flex;flex-direction:column;gap:6px;padding:10px 10px 12px}
+.sirve{display:flex;align-items:flex-start;gap:6px;font:700 12px/1.25 var(--f-texto);color:var(--gris)}
+.sirve.si{color:var(--verde)}
+.sirve svg{width:14px;height:14px;flex:none;margin-top:1px}
+.pieza h3{margin:0;font:700 15px/1.25 var(--f-texto);overflow-wrap:break-word}
+.pieza h3 button{all:unset;cursor:pointer;display:inline}
+.pieza h3 button:focus-visible{outline:3px solid var(--acento-texto);outline-offset:2px}
+.precios{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 8px;margin-top:auto}
+.precio{font:400 30px/1 var(--f-titulos);letter-spacing:.02em;font-variant-numeric:tabular-nums;white-space:nowrap}
+.antes{font:600 14px/1.2 var(--f-texto);color:var(--gris);text-decoration:line-through;white-space:nowrap}
+.bs{display:block;width:100%;font:600 13px/1.3 var(--f-texto);color:var(--gris);white-space:nowrap;font-variant-numeric:tabular-nums}
+.pieza .eu-quedan{align-self:flex-start}
+
+.agregar{width:100%;min-height:46px;padding:0 12px;border:none;background:var(--principal);color:var(--sobre-principal);font:800 14px/1 var(--f-texto);letter-spacing:.04em;text-transform:uppercase;display:flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap;clip-path:var(--corte);transition:background .15s,transform .12s}
+.agregar:hover{background:var(--principal-hondo)}
+.agregar:active{transform:scale(.97)}
+.agregar[disabled]{background:var(--panel-2);color:var(--gris);cursor:default}
+.paso{display:grid;grid-template-columns:42px minmax(24px,1fr) 42px;align-items:center;min-height:46px;background:var(--panel-2);border:1.5px solid var(--regla)}
+.paso button{height:44px;border:none;background:none;font-size:22px;font-weight:700;color:var(--texto)}
+.paso button:last-child{background:var(--principal);color:var(--sobre-principal)}
+.paso span{text-align:center;font:800 17px/1 var(--f-texto);font-variant-numeric:tabular-nums}
+.paso.mini{grid-template-columns:34px 30px 34px;min-height:36px}
+.paso.mini button{height:34px;font-size:19px}
+
+.vacio{padding:28px 16px;text-align:center;color:var(--gris);background:var(--panel);border:1px solid var(--regla)}
+.vacio b{display:block;color:var(--texto);font:400 30px/1 var(--f-titulos);letter-spacing:.02em;text-transform:uppercase;margin-bottom:6px}
+
+/* ¿No ves tu repuesto? */
+.pregunta{display:grid;gap:12px;background:var(--panel);border-top:4px solid var(--principal);padding:22px 16px}
+.pregunta h2{margin:0;font:400 clamp(36px,9vw,56px)/.92 var(--f-titulos);letter-spacing:.01em;text-transform:uppercase}
+.pregunta>p{margin:0;font-size:15px;color:var(--gris);max-width:60ch}
+.pregunta label{font:700 14px/1.2 var(--f-texto)}
+.pregunta .campos{display:grid;gap:12px}
+.wa{display:inline-flex;align-items:center;justify-content:center;gap:9px;min-height:52px;padding:0 22px;background:#167C45;color:#fff;font:800 15px/1 var(--f-texto);letter-spacing:.02em;text-transform:uppercase;text-decoration:none;border:none;clip-path:var(--corte)}
+.wa svg{width:22px;height:22px;flex:none}
+
+/* Servicios */
+.servicios{margin:0;padding:0;list-style:none;display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
+.servicio{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 14px;padding:16px;background:var(--panel);border-left:4px solid var(--principal)}
+.servicio svg{grid-row:span 2;width:30px;height:30px;color:var(--acento-texto)}
+.servicio h3{margin:0;font:400 26px/1 var(--f-titulos);letter-spacing:.02em;text-transform:uppercase}
+.servicio p{margin:0;font-size:15px;color:var(--gris)}
+
+/* Galería del local */
+.galeria{margin:0;padding:0;list-style:none;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.galeria li:first-child{grid-column:1/-1}
+.galeria button{display:block;width:100%;padding:0;border:none;background:var(--panel-2);aspect-ratio:1/1;overflow:hidden;cursor:zoom-in}
+.galeria li:first-child button{aspect-ratio:16/10}
+.galeria li:last-child:nth-child(even){grid-column:1/-1}
+.galeria li:last-child:nth-child(even) button{aspect-ratio:16/10}
+.galeria img{width:100%;height:100%;object-fit:cover;filter:saturate(.85);transition:transform .45s cubic-bezier(.2,.8,.2,1)}
+.galeria button:hover img{transform:scale(1.04)}
+
+.info{padding-block:44px 8px}
+.info-caja{background:var(--panel);border:1px solid var(--regla);padding:20px 16px}
+.info h2{margin:0 0 12px;font:400 clamp(36px,9vw,56px)/.92 var(--f-titulos);letter-spacing:.01em;text-transform:uppercase}
+.info .eu-redes{margin-top:14px}
+footer{text-align:center;color:var(--gris);font-size:13px;padding-block:22px 8px}
+
+/* Cómo se ve la tienda (Apariencia): lista o tarjetas */
+html[data-eu-vista="lista"] .lista{grid-template-columns:minmax(0,1fr);gap:8px}
+html[data-eu-vista="lista"] .pieza{display:grid;grid-template-columns:104px minmax(0,1fr);}
+html[data-eu-vista="lista"] .foto{aspect-ratio:auto;height:100%;min-height:128px}
+html[data-eu-vista="lista"] .pieza-b{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"sirve sirve" "nom nom" "pre acc";align-items:end;gap:6px 10px}
+html[data-eu-vista="lista"] .sirve{grid-area:sirve}
+html[data-eu-vista="lista"] .pieza h3{grid-area:nom}
+html[data-eu-vista="lista"] .precios{grid-area:pre;margin:0}
+html[data-eu-vista="lista"] .acc{grid-area:acc;min-width:120px}
+html[data-eu-vista="lista"] .agotado-sello{font-size:15px}
+html[data-eu-vista="tarjetas"] .lista{grid-template-columns:minmax(0,1fr);gap:14px}
+html[data-eu-vista="tarjetas"] .foto{aspect-ratio:4/3}
+
+@media (min-width:640px){
+  .lista{grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+  .cats{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .puntos{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .servicios{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .galeria{grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-rows:clamp(140px,19vw,240px)}
+  .galeria li:first-child{grid-column:span 2;grid-row:span 2}
+  .galeria li:last-child:nth-child(even){grid-column:auto}
+  .galeria li:first-child:nth-last-child(4)~li:last-child,.galeria li:first-child:nth-last-child(3)~li{grid-column:span 2}
+  .galeria li:first-child:nth-last-child(2)~li{grid-column:span 2;grid-row:span 2}
+  .galeria button,.galeria li:first-child button,.galeria li:last-child:nth-child(even) button{aspect-ratio:auto;height:100%}
+  .pregunta .campos{grid-template-columns:minmax(0,1fr) minmax(0,1.4fr)}
+  html[data-eu-vista="tarjetas"] .lista{grid-template-columns:repeat(2,minmax(0,1fr))}
+  html[data-eu-vista="lista"] .lista{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .wa-mini span{display:inline}
+}
+@media (min-width:1000px){
+  html{scroll-padding-top:96px}
+  .cabeza{top:env(safe-area-inset-top,0px)}
+  .cabeza-in{grid-template-columns:auto minmax(0,1fr) minmax(0,420px);gap:28px;align-items:center;padding-block:12px}
+  .nav{display:flex;gap:22px;justify-content:center}
+  .nav a{font:800 13px/1 var(--f-texto);letter-spacing:.06em;text-transform:uppercase;text-decoration:none;color:#E2E2E2;padding:8px 0;border-bottom:2px solid transparent}
+  .nav a:hover{color:#fff;border-bottom-color:var(--principal)}
+  .marca-fila .wa-mini{display:none}
+  .portada{display:grid;grid-template-columns:minmax(0,1fr);min-height:620px}
+  .portada-foto{position:absolute;right:0;top:0;bottom:0;width:52%;height:auto;clip-path:polygon(18% 0,100% 0,100% 100%,0 100%)}
+  .portada-foto::after{background:linear-gradient(90deg,rgba(10,10,10,.75) 0%,rgba(10,10,10,0) 40%),linear-gradient(0deg,rgba(10,10,10,.6),transparent 30%)}
+  .portada-txt{margin-top:0;padding-block:64px 56px;width:100%}
+  .portada-txt>*{max-width:600px}
+  .portada h2{font-size:clamp(84px,8vw,120px)}
+  .placa{max-width:560px}
+  .cats{grid-template-columns:repeat(6,minmax(0,1fr))}
+  .lista{grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+  html[data-eu-vista="tarjetas"] .lista{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .abajo{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px;align-items:start}
+  body{padding-bottom:40px}
+}
+
+/* Barra fija del pedido */
+.barra{position:fixed;left:0;right:0;bottom:0;z-index:25;background:var(--cabeza);border-top:1px solid #1C1C1C;padding-top:10px;padding-bottom:calc(10px + env(safe-area-inset-bottom,0px));color:#fff}
+.barra-in{max-width:720px;margin:0 auto;display:flex;flex-direction:column;gap:8px}
+.medidor{display:flex;flex-direction:column;gap:6px}
+.med-txt{margin:0;display:flex;align-items:center;gap:8px;font:600 14px/1.3 var(--f-texto)}
+.med-txt svg{width:26px;height:20px;flex:none;color:var(--verde)}
+.medidor.listo .med-txt{color:var(--verde)}
+.barra .medidor.listo .med-txt,.barra .med-txt svg{color:#4ADE80}
+.pista{height:8px;background:var(--panel-2);overflow:hidden}
+.barra .pista{background:#262626}
+.pista i{display:block;height:100%;width:0;background:var(--verde-fondo);transition:width .45s cubic-bezier(.2,.8,.2,1)}
+.ver{width:100%;min-height:56px;display:flex;align-items:center;gap:12px;border:none;background:var(--principal);color:var(--sobre-principal);padding:0 20px 0 14px;font:800 16px/1 var(--f-texto);letter-spacing:.03em;text-transform:uppercase;clip-path:polygon(12px 0,100% 0,calc(100% - 12px) 100%,0 100%)}
+.ver .lbl{flex:1;text-align:left}
+.ver .tot{font:400 28px/1 var(--f-titulos);letter-spacing:.02em;font-variant-numeric:tabular-nums}
+.badge{min-width:32px;height:32px;padding:0 8px;background:#0A0A0A;color:#fff;display:grid;place-items:center;font:800 16px/1 var(--f-texto);font-variant-numeric:tabular-nums}
+.barra.vacia .ver{background:#262626;color:#fff}
+.barra.vacia .badge{background:#fff;color:#0A0A0A}
+.salta{animation:salta .35s}
+@keyframes salta{40%{transform:scale(1.25)}}
+@media (min-width:1000px){
+  .barra{left:auto;right:max(24px,env(safe-area-inset-right,0px));bottom:calc(20px + env(safe-area-inset-bottom,0px));width:380px;padding:10px;box-shadow:0 18px 40px -14px rgba(0,0,0,.8);border:1px solid #262626}
+  .barra.vacia:not(:has(.medidor:not([hidden]))){display:none}
+}
+
+/* Hojas: el repuesto con sus fotos, el visor de la galería y el pedido */
+.velo{position:fixed;inset:0;background:rgba(0,0,0,.72);z-index:40}
+.hoja{position:fixed;left:0;right:0;bottom:0;z-index:41;max-height:calc(100% - env(safe-area-inset-top,0px) - 40px);display:flex;flex-direction:column;background:var(--panel);color:var(--texto);max-width:760px;margin:0 auto;box-shadow:0 -10px 40px rgba(0,0,0,.5);border-top:4px solid var(--principal)}
+@media (min-width:900px){.hoja.lateral{left:auto;top:0;width:470px;max-height:none;margin:0;border-top:none;border-left:4px solid var(--principal)}}
+.hoja-h{display:flex;align-items:center;gap:10px;padding:14px max(16px,env(safe-area-inset-right,0px)) 12px max(16px,env(safe-area-inset-left,0px));border-bottom:1px solid var(--regla)}
+.hoja-h h2{margin:0;font:400 30px/1 var(--f-titulos);letter-spacing:.02em;text-transform:uppercase;overflow-wrap:break-word}
+.cerrar{margin-left:auto;flex:none;height:44px;padding:0 16px;border:1.5px solid var(--regla);background:transparent;font:700 14px/1 var(--f-texto)}
+.hoja-b{overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:16px max(16px,env(safe-area-inset-right,0px)) calc(20px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));display:flex;flex-direction:column;gap:18px}
+
+.ficha{display:grid;grid-template-columns:minmax(0,1fr);gap:16px}
+.gal-marco{position:relative}
+.fotos{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;background:var(--panel-2)}
+.fotos::-webkit-scrollbar{display:none}
+.fotos figure{flex:0 0 100%;margin:0;scroll-snap-align:center;aspect-ratio:1/1;display:grid;place-items:center;background:#000}
+.fotos img{width:100%;height:100%;object-fit:cover}
+.fotos .sin{color:#555}.fotos .sin svg{width:30%}
+.gal-ant,.gal-sig{position:absolute;top:50%;margin-top:-22px;width:44px;height:44px;border:none;background:rgba(10,10,10,.82);color:#fff;display:grid;place-items:center}
+.gal-ant{left:8px}.gal-sig{right:8px}
+.gal-ant svg,.gal-sig svg{width:20px;height:20px}
+.gal-ant[disabled],.gal-sig[disabled]{opacity:0;pointer-events:none}
+.gal-cuenta{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);padding:5px 10px;background:rgba(10,10,10,.85);color:#fff;font:700 13px/1 var(--f-texto);font-variant-numeric:tabular-nums}
+.miniaturas{display:flex;gap:8px;margin-top:10px;overflow-x:auto;scrollbar-width:none}
+.miniaturas button{flex:none;width:60px;height:60px;padding:0;border:2px solid transparent;overflow:hidden;background:#000}
+.miniaturas button[aria-current="true"]{border-color:var(--principal)}
+.miniaturas img{width:100%;height:100%;object-fit:cover}
+.ficha-info{display:flex;flex-direction:column;gap:12px}
+.ficha-precio{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px}
+.ficha-precio .precio{font-size:44px}
+.ficha-precio .bs{width:auto}
+.ficha-precio .oferta{position:static}
+.ficha .desc{margin:0;font-size:16px}
+.ficha .sirve{font-size:14px}
+.compat{margin:0;padding:12px;background:var(--panel-2);font-size:14px}
+.compat b{display:block;margin-bottom:4px;font:400 22px/1 var(--f-titulos);letter-spacing:.03em;text-transform:uppercase}
+.detalles{margin:0;display:grid;grid-template-columns:auto minmax(0,1fr);border-top:1px solid var(--regla)}
+.detalles dt,.detalles dd{margin:0;padding:9px 0;border-bottom:1px solid var(--regla);font-size:15px}
+.detalles dt{color:var(--gris);font-weight:600;padding-right:16px}
+.detalles dd{font-weight:700}
+.ficha-acc{display:grid;gap:10px}
+.ficha-acc .agregar{min-height:52px;font-size:15px}
+.ficha-acc .paso{min-height:52px}
+.ficha-acc .paso button{height:50px}
+.ficha-acc .wa{width:100%}
+.agotado-nota{margin:0;padding:10px 14px;border:2px solid var(--principal);color:var(--acento-texto);font-weight:700}
+@media (min-width:900px){
+  .hoja.cosa{top:50%;bottom:auto;left:50%;right:auto;transform:translate(-50%,-50%);width:min(940px,calc(100% - 64px));max-width:none;max-height:calc(100% - 64px)}
+  .ficha{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:28px;align-items:start}
+}
+.visor{position:fixed;inset:0;z-index:42;display:grid;grid-template-rows:auto minmax(0,1fr);background:rgba(0,0,0,.94)}
+.visor .hoja-h{border:none}
+.visor img{width:100%;height:100%;object-fit:contain;padding:0 12px 24px}
+
+/* El pedido */
+.medidor.grande{border:1px solid var(--regla);padding:12px;background:var(--panel-2)}
+.lineas{display:flex;flex-direction:column}
+.linea{display:grid;grid-template-columns:56px minmax(0,1fr) auto;gap:4px 12px;align-items:center;padding:10px 0;border-bottom:1px dashed var(--regla)}
+.mini-img{width:56px;height:56px;background:var(--panel-2);display:grid;place-items:center;overflow:hidden;flex:none;color:#555}
+.mini-img img{width:100%;height:100%;object-fit:cover}
+.mini-img svg{width:60%}
+.linea h4{margin:0;font:700 15px/1.2 var(--f-texto)}
+.linea .sub{font:500 13px/1.3 var(--f-texto);color:var(--gris)}
+.linea .der{display:flex;flex-direction:column;align-items:flex-end;gap:4px}
+.linea .der b{font:800 16px/1 var(--f-texto);font-variant-numeric:tabular-nums;white-space:nowrap}
+.para-moto{margin:0;padding:10px 12px;background:var(--panel-2);border-left:4px solid var(--verde);font:600 14px/1.35 var(--f-texto)}
+.para-moto b{font-weight:800}
+.form{display:flex;flex-direction:column;gap:16px}
+.campo{display:flex;flex-direction:column;gap:6px}
+.campo label,.form legend{font:700 15px/1.2 var(--f-texto);padding:0}
+fieldset{border:none;margin:0;padding:0;min-width:0;display:flex;flex-direction:column;gap:8px}
+.seg{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px}
+.seg input{position:absolute;opacity:0;pointer-events:none}
+.seg label{border:1.5px solid var(--regla);background:var(--panel-2);padding:13px 8px;text-align:center;font:700 15px/1.2 var(--f-texto);cursor:pointer}
+.seg input:checked+label{border-color:var(--principal);box-shadow:inset 0 0 0 1.5px var(--principal)}
+.seg input:focus-visible+label{outline:3px solid var(--acento-texto);outline-offset:2px}
+input[type=text],input[type=tel],textarea{width:100%;font-size:16px;padding:12px 14px;border:1.5px solid var(--regla);background:var(--panel-2);border-radius:0}
+textarea{resize:vertical;min-height:64px}
+.ayuda{font-size:13px;color:var(--gris);margin:0}
+.cuentas{border:1px solid var(--regla);background:var(--panel-2);padding:12px 14px;display:flex;flex-direction:column;gap:6px;font:600 15px/1.3 var(--f-texto);font-variant-numeric:tabular-nums}
+.cuentas div{display:flex;justify-content:space-between;gap:12px}
+.cuentas .gratis{color:var(--verde);font-weight:700}
+.cuentas s{color:var(--gris);font-weight:500;margin-right:6px}
+.cuentas .total{border-top:1px solid var(--regla);padding-top:8px;margin-top:4px;align-items:baseline}
+.cuentas .total span{font-weight:800}
+.cuentas .total strong{font:400 36px/1 var(--f-titulos);letter-spacing:.02em}
+.cuentas .bs-total{justify-content:flex-end;color:var(--gris);font-size:14px}
+.error{margin:0;color:var(--acento-texto);font-weight:700;font-size:15px}
+.cerrado-nota{margin:0;background:var(--panel-2);padding:10px 12px;font-size:14px;font-weight:600}
+.enviar{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:56px;border:none;background:#167C45;color:#fff;font:800 16px/1 var(--f-texto);letter-spacing:.02em;text-transform:uppercase;text-decoration:none;clip-path:var(--corte)}
+.enviar svg{width:22px;height:22px;flex:none}
+.seguir{width:100%;min-height:50px;border:1.5px solid var(--regla);background:transparent;font:700 15px/1 var(--f-texto)}
+.listo-caja{text-align:center;padding:10px 0}
+.listo-caja h3{margin:10px 0 4px;font:400 40px/1 var(--f-titulos);letter-spacing:.02em;text-transform:uppercase}
+.listo-caja p{margin:0 0 4px;color:var(--gris)}
+.listo-caja .codigo{color:var(--texto);font-weight:800}
+
+.toast{position:fixed;left:50%;bottom:calc(100px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:#fff;color:#0A0A0A;padding:10px 16px;font:700 14px/1.2 var(--f-texto);z-index:50;white-space:nowrap;pointer-events:none;max-width:calc(100vw - 32px);overflow:hidden;text-overflow:ellipsis}
+@media (prefers-reduced-motion: reduce){.foto img,.cat img,.galeria img,.pista i,.btn,.agregar{transition:none}.salta{animation:none}.pieza:hover .foto img,.cat:hover img{transform:none}}
+</style>
+</head>
+<body>
+<div class="tira">
+  <div class="tira-in ancho gutter">
+    <span class="pastilla" id="estado"><i></i><span></span></span>
+    <span class="nota-tira" id="nota-portada" hidden></span>
+  </div>
+</div>
+<header class="cabeza" id="cabeza">
+  <div class="cabeza-in ancho gutter">
+    <div class="marca-fila" id="marca">
+      <a class="marca" href="#portada">
+        <span class="logo-letra" id="logo" aria-hidden="true" data-eu-logo></span>
+        <div>
+          <h1 id="nombre"></h1>
+          <p class="eslogan" id="eslogan" hidden></p>
+        </div>
+      </a>
+      <a class="wa-mini" id="wa-cabeza" href="https://wa.me/" target="_blank" rel="noopener" aria-label="Escríbenos por WhatsApp">
+        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2Zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.2-.4.7-1.4.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.7 11.8 11.8 0 0 0 4.5 4c1.7.7 2.3.8 3.2.6a2.7 2.7 0 0 0 1.8-1.3 2.2 2.2 0 0 0 .1-1.3c0-.1-.2-.2-.4-.3Z"/></svg><span>WhatsApp</span>
+      </a>
+    </div>
+    <nav class="nav" aria-label="Secciones">
+      <a href="#tienda">Repuestos</a><a href="#servicios" id="nav-servicios">Servicios</a><a href="#galeria-sec" id="nav-galeria">Galería</a><a href="#info-sec">Contacto</a>
+    </nav>
+    <div class="buscador" id="buscador" role="search">
+      <div class="buscar-caja">
+        <button class="lupa" type="button" id="abrir-buscar" aria-label="Buscar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg></button>
+        <input type="search" id="buscar" placeholder="Busca un repuesto o código" autocomplete="off" enterkeyhint="search" aria-label="Buscar">
+        <button class="buscar-cerrar" type="button" id="buscar-cerrar" hidden>Borrar</button>
+      </div>
+    </div>
+  </div>
+</header>
+<div data-eu-avisos></div>
+
+<section class="portada" id="portada" data-eu-portada aria-labelledby="portada-t">
+  <div class="portada-foto"><img id="portada-img" src="/t/motos/img/portada-g.webp" alt="" fetchpriority="high"></div>
+  <div class="portada-txt ancho gutter">
+    <h2 id="portada-t"><span id="portada-t1">Todo para tu moto.</span> <span class="rojo" id="portada-t2">Todo para tu camino.</span></h2>
+    <p class="portada-p" id="portada-p" hidden></p>
+    <div class="placa" id="placa">
+      <h3 id="placa-t">¿Qué moto tienes?</h3>
+      <p id="placa-p">Elígela y te mostramos solo lo que le sirve.</p>
+      <div class="placa-fila">
+        <label class="sel"><span hidden>Tu moto</span><select id="moto" aria-labelledby="placa-t"></select></label>
+        <button class="quitar-moto" type="button" id="quitar-moto" hidden>Quitar</button>
+      </div>
+      <p class="tu-moto" id="tu-moto" hidden></p>
+    </div>
+    <div class="portada-btns">
+      <a class="btn" href="#tienda">Ver repuestos</a>
+      <a class="btn borde" href="#pregunta">¿No ves tu repuesto?</a>
+    </div>
+  </div>
+</section>
+
+<main id="main">
+  <section class="sec ancho gutter" id="secciones" aria-labelledby="secciones-t">
+    <div class="sec-h"><div><span class="raya" aria-hidden="true"></span><h2 id="secciones-t">Compra por sección</h2></div></div>
+    <ul class="cats" id="cats"></ul>
+  </section>
+
+  <section class="sec ancho gutter" id="tienda" aria-labelledby="tienda-t">
+    <div class="sec-h"><div><span class="raya" aria-hidden="true"></span><h2 id="tienda-t"></h2></div><p id="tienda-n"></p></div>
+    <div class="filtros" id="filtros" hidden></div>
+    <ul class="lista" id="lista"></ul>
+  </section>
+
+  <section class="sec ancho gutter" id="servicios" aria-labelledby="servicios-t" hidden>
+    <div class="sec-h"><div><span class="raya" aria-hidden="true"></span><h2 id="servicios-t">Te ayudamos</h2></div></div>
+    <ul class="servicios" id="servicios-l"></ul>
+  </section>
+
+  <section class="sec ancho gutter" id="galeria-sec" aria-labelledby="galeria-t" hidden>
+    <div class="sec-h"><div><span class="raya" aria-hidden="true"></span><h2 id="galeria-t">Nuestro taller</h2></div></div>
+    <ul class="galeria" id="galeria"></ul>
+  </section>
+
+  <div class="abajo ancho gutter">
+    <section class="sec" aria-labelledby="pregunta-t">
+      <div class="pregunta" id="pregunta">
+        <h2 id="pregunta-t">¿No ves tu repuesto?</h2>
+        <p>Dinos qué necesitas y para qué moto. Te respondemos por WhatsApp si lo tenemos, con foto y precio.</p>
+        <div class="campos">
+          <div class="campo"><label for="pregunta-moto">Tu moto</label><input type="text" id="pregunta-moto" maxlength="60" placeholder="Ej: Bera SBR 150"></div>
+          <div class="campo"><label for="busco">¿Qué repuesto necesitas?</label><input type="text" id="busco" maxlength="200" placeholder="Ej: Bomba de freno delantera"></div>
+        </div>
+        <div><a class="wa" id="preguntar" href="https://wa.me/" target="_blank" rel="noopener">
+          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2Zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.2-.4.7-1.4.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.7 11.8 11.8 0 0 0 4.5 4c1.7.7 2.3.8 3.2.6a2.7 2.7 0 0 0 1.8-1.3 2.2 2.2 0 0 0 .1-1.3c0-.1-.2-.2-.4-.3Z"/></svg>
+          Preguntar por WhatsApp
+        </a></div>
+        <p class="error" id="pregunta-error" role="alert" hidden></p>
+      </div>
+    </section>
+    <section class="info" id="info-sec" aria-labelledby="info-t">
+      <div class="info-caja">
+        <h2 id="info-t">Visítanos</h2>
+        <div id="info"></div>
+        <div class="eu-redes" data-eu-redes="Síguenos"></div>
+      </div>
+    </section>
+  </div>
+</main>
+<footer class="gutter"><span id="pie"></span></footer>
+
+<div class="barra vacia gutter" id="barra">
+  <div class="barra-in">
+    <div class="medidor" id="medidor-barra" hidden><p class="med-txt"></p><div class="pista"><i></i></div></div>
+    <button class="ver" type="button" id="ver-pedido" data-eu-boton aria-label="Ver mi pedido">
+      <span class="badge num" id="cuenta">0</span><span class="lbl">Ver mi pedido</span><span class="tot" id="total-barra"></span>
+    </button>
+  </div>
+</div>
+
+<div class="velo" id="velo-cosa" hidden></div>
+<div class="hoja cosa" id="hoja-cosa" role="dialog" aria-modal="true" aria-labelledby="cosa-t" hidden>
+  <div class="hoja-h"><h2 id="cosa-t"></h2><button class="cerrar" type="button" data-cerrar-cosa>Cerrar</button></div>
+  <div class="hoja-b" id="cosa-b"></div>
+</div>
+
+<div class="visor" id="visor" role="dialog" aria-modal="true" aria-label="Foto del taller" hidden>
+  <div class="hoja-h"><button class="cerrar" type="button" data-cerrar-visor>Cerrar</button></div>
+  <img id="visor-img" src="" alt="">
+</div>
+
+<div class="velo" id="velo" hidden></div>
+<div class="hoja lateral" id="hoja" role="dialog" aria-modal="true" aria-labelledby="hoja-t" hidden>
+  <div class="hoja-h"><h2 id="hoja-t">Tu pedido</h2><button class="cerrar" type="button" data-cerrar>Cerrar</button></div>
+  <div class="hoja-b">
+    <div id="pedido-lleno">
+      <div class="form">
+        <div class="medidor grande" id="medidor-hoja" hidden><p class="med-txt"></p><div class="pista"><i></i></div></div>
+        <p class="para-moto" id="para-moto" hidden></p>
+        <div class="lineas" id="lineas"></div>
+        <form id="form" class="form" novalidate>
+          <p class="cerrado-nota" id="cerrado" hidden></p>
+          <fieldset id="tipos-caja"><legend>¿Cómo lo quieres?</legend><div class="seg" id="tipos"></div></fieldset>
+          <div class="campo"><label for="cliente">Tu nombre</label><input type="text" id="cliente" autocomplete="name" maxlength="60" placeholder="Ej: Carlos Pérez"></div>
+          <div class="campo" id="campo-dir" hidden>
+            <label for="direccion">Dirección de entrega</label>
+            <textarea id="direccion" maxlength="200" placeholder="Calle, casa o edificio, punto de referencia"></textarea>
+            <p class="ayuda" id="nota-delivery"></p>
+          </div>
+          <div id="pago"></div>
+          <div id="pago-detalle"></div>
+          <div class="campo"><label for="notas">Notas (opcional)</label><textarea id="notas" maxlength="200" placeholder="Ej: lo paso buscando a las 4 pm"></textarea></div>
+          <div class="cuentas" id="cuentas"></div>
+          <p class="error" id="error" role="alert" hidden></p>
+          <a class="enviar" id="enviar" href="https://wa.me/" target="_blank" rel="noopener">
+            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2Zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.2-.4.7-1.4.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.7 11.8 11.8 0 0 0 4.5 4c1.7.7 2.3.8 3.2.6a2.7 2.7 0 0 0 1.8-1.3 2.2 2.2 0 0 0 .1-1.3c0-.1-.2-.2-.4-.3Z"/></svg>
+            Enviar pedido por WhatsApp
+          </a>
+          <button class="seguir" type="button" data-cerrar>Seguir mirando</button>
+        </form>
+      </div>
+    </div>
+    <div class="vacio" id="pedido-vacio" hidden><b>Tu pedido está vacío</b>Agrega repuestos con el botón «Agregar».</div>
+    <div class="listo-caja" id="pedido-listo" hidden></div>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" hidden></div>
+
+<script src="/core/config.js"></script>
+<script src="/core/fallas.js"></script>
+<script src="/core/catalogos.js"></script>
+<script src="/t/motos/datos.js"></script>
+<script src="/core/mascotas.js"></script>
+<script src="/core/idiomas.js"></script>
+<script src="/core/mapa.js"></script>
+<script src="/core/sitio.js"></script>
+<script src="/t/motos/app.js"></script>
+</body>
+</html>
