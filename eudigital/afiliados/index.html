@@ -24,6 +24,7 @@
 .af-titulo p { margin-top: 12px; color: var(--suave); font-size: 17px; max-width: 52ch; }
 .af-cuerpo { display: grid; gap: 16px; margin-top: 22px; align-items: start; grid-template-columns: minmax(0, 1fr); }
 .af-cifras { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.af-cifras.dos { grid-template-columns: 3fr 2fr; }
 .af-como h2 { font-size: 20px; }
 .af-cifra { padding: 14px 12px; border-radius: 14px; background: var(--papel); border: 1.5px solid var(--linea); }
 .af-cifra b { display: block; font: 800 clamp(24px, 6vw, 32px)/1 var(--titulos); letter-spacing: -.02em; }
@@ -47,7 +48,7 @@
 .af-listo .acciones { justify-content: center; }
 /* En el teléfono: cifras, la hoja para inscribirse y después cómo funciona. Cada cifra en una fila. */
 @media (max-width: 599px) {
-  .af-cifras { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .af-cifras, .af-cifras.dos { grid-template-columns: minmax(0, 1fr); gap: 8px; }
   .af-cifra { display: grid; grid-template-columns: 92px minmax(0, 1fr); align-items: center; gap: 12px; padding: 12px 14px; }
   .af-cifra span { margin-top: 0; }
 }

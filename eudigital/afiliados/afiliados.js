@@ -13,7 +13,7 @@
   const plata = (n) => "$" + (Math.round(Number(n || 0) * 100) / 100).toFixed(2).replace(/\.00$/, "").replace(".", ",");
   const limpiarCodigo = (t) => String(t || "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 20);
   const base = "https://" + (C.dominioBase ? "www." + C.dominioBase : location.host);
-  let cond = { inscripcion: true, descuento: 10, basico: 2, premium: 2.5 };
+  let cond = { inscripcion: true, descuento: 10, basico: 2, premium: 2 };
 
   function cabecera() {
     return h("header", { class: "af-cab" },
@@ -21,10 +21,12 @@
       h("a", { class: "btn btn-sec btn-chico", href: "/registro/" }, "Crear mi página"));
   }
 
+  const igual = () => Number(cond.basico) === Number(cond.premium);
   function cifras() {
-    return h("section", { class: "af-cifras", "aria-label": "Lo que ganas" },
-      h("div", { class: "af-cifra fuerte" }, h("b", {}, plata(cond.basico)), h("span", {}, "por cada mes que pague un negocio en plan Básico")),
-      h("div", { class: "af-cifra" }, h("b", {}, plata(cond.premium)), h("span", {}, "por cada mes en plan Premium")),
+    return h("section", { class: "af-cifras" + (igual() ? " dos" : ""), "aria-label": "Lo que ganas" },
+      igual() ? h("div", { class: "af-cifra fuerte" }, h("b", {}, plata(cond.basico)), h("span", {}, "por cada mes que pague un negocio, en plan Básico o Premium"))
+        : h("div", { class: "af-cifra fuerte" }, h("b", {}, plata(cond.basico)), h("span", {}, "por cada mes que pague un negocio en plan Básico")),
+      igual() ? null : h("div", { class: "af-cifra" }, h("b", {}, plata(cond.premium)), h("span", {}, "por cada mes en plan Premium")),
       h("div", { class: "af-cifra" }, h("b", {}, cond.descuento + "%"), h("span", {}, "de descuento para quien use tu código")));
   }
 
@@ -35,7 +37,7 @@
         h("li", {}, h("b", {}, "Inscríbete aquí gratis"), "Eliges tu código (por ejemplo tu nombre) y te sale tu enlace al momento."),
         h("li", {}, h("b", {}, "Compártelo con negocios que conozcas"), "En tus estados, grupos y redes. Quien se registre con tu enlace o tu código tiene " + cond.descuento + "% de descuento en cada pago."),
         h("li", {}, h("b", {}, "Ganas cada vez que pagan"), "No solo el primer mes: también cuando renuevan. Te avisamos por WhatsApp y te pagamos tus comisiones.")),
-      h("p", { class: "af-ejemplo" }, "Ejemplo: si 5 negocios que trajiste pagan el plan Básico todos los meses, ganas " + plata(cond.basico * 5) + " cada mes. Si uno paga el año completo, ganas " + plata(cond.basico * 10) + " de una vez."));
+      h("p", { class: "af-ejemplo" }, "Ejemplo: si 5 negocios que trajiste pagan " + (igual() ? "su plan" : "el plan Básico") + " todos los meses, ganas " + plata(cond.basico * 5) + " cada mes. Si uno paga el año completo, ganas " + plata(cond.basico * 10) + " de una vez."));
   }
 
   function formulario() {
@@ -125,7 +127,7 @@
       h("p", {}, "Y este es tu enlace. Quien se registre con él ya lleva tu código puesto:"),
       h("div", { class: "af-enlace" }, enlace),
       h("div", { class: "acciones" }, copiar, compartir),
-      h("p", { class: "suave chico" }, "Ganas " + plata(r.basico != null ? r.basico : cond.basico) + " por cada mes que pague un negocio en Básico y " + plata(r.premium != null ? r.premium : cond.premium) + " en Premium, también en las renovaciones. Guarda tu código: toma una captura de esta pantalla."),
+      h("p", { class: "suave chico" }, "Ganas " + (Number(r.basico) === Number(r.premium) || r.basico == null ? plata(r.basico != null ? r.basico : cond.basico) + " por cada mes que pague un negocio, en Básico o Premium" : plata(r.basico) + " por cada mes que pague un negocio en Básico y " + plata(r.premium) + " en Premium") + ", también en las renovaciones. Guarda tu código: toma una captura de esta pantalla."),
       WA ? h("a", { class: "btn btn-sec btn-chico", href: waEU("Hola, me acabo de inscribir como afiliado de Tiendo con el código " + codigo + "."), target: "_blank", rel: "noopener" }, "Escríbenos por WhatsApp") : null);
     app.replaceChildren(h("div", { class: "af" }, cabecera(), h("main", { style: "max-width:560px;margin:18px auto 0" }, hoja)));
     window.scrollTo(0, 0);

@@ -851,7 +851,7 @@
   function seccionCreadores() {
     const pend = comisionesPendientes();
     const totalPend = pend.reduce((a, x) => a + Number(x.monto), 0);
-    const ajuste = Object.assign({ descuento: 10, basico: 2, premium: 2.5 }, D.ajustes.creadores || {});
+    const ajuste = Object.assign({ descuento: 10, basico: 2, premium: 2 }, D.ajustes.creadores || {});
     const enlaceDe = (c) => location.origin + "/registro/?codigo=" + encodeURIComponent(c.codigo);
     const nuevos = creadoresNuevos();
     const orden = nuevos.concat(D.creadores.filter((c) => !nuevos.includes(c)));
@@ -1030,7 +1030,7 @@
     if (d.diasPrueba == null) d.diasPrueba = pl.diasPrueba;
     if (d.maxPaginasPremium == null) d.maxPaginasPremium = pl.maxPaginas;
     if (d.registroAbierto == null) d.registroAbierto = true;
-    d.creadores = Object.assign({ descuento: 10, basico: 2, premium: 2.5, inscripcion: true }, d.creadores || {});
+    d.creadores = Object.assign({ descuento: 10, basico: 2, premium: 2, inscripcion: true }, d.creadores || {});
     // Frenos del registro (la base de datos usa estos mismos valores por defecto)
     if (d.topeRegistrosHora == null) d.topeRegistrosHora = 100;
     if (d.topeRegistrosDia == null) d.topeRegistrosDia = 500;
