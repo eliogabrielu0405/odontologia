@@ -1,4 +1,4 @@
-/* Stock en las 13 plantillas que venden productos: en 0 sale agotado, con 2 muestra «Quedan 2», no deja
+/* Stock en las 14 plantillas que venden productos: en 0 sale agotado, con 2 muestra «Quedan 2», no deja
    pedir el tercero (avisa «Solo quedan 2…») y el pedido manda lo que hay que descontar. */
 "use strict";
 const { contexto, supabase, errores, afirmar, igual, sinErrores } = require("./lib/comun");
@@ -91,6 +91,12 @@ const PASOS = {
     await tocar(p, `#secciones [data-elegir="${d.id}"]`); await p.waitForTimeout(400);
     await tres(p, () => tocar(p, `#tam-b [data-mas="${d.id}"][data-ver="${d.v}"]`));
     await tocar(p, "[data-cerrar-tam]"); await p.waitForTimeout(300);
+    await tocar(p, "#ver-pedido"); await p.waitForTimeout(400);
+    await escribir(p, "#cliente", "Ana"); await escribir(p, "#direccion", "Calle 1"); await marcarTodo(p);
+    await tocar(p, "#enviar");
+  },
+  async detodito(p, el) {
+    await tres(p, () => tocar(p, `#lista [data-mas="${el[0].dos.id}"]`));
     await tocar(p, "#ver-pedido"); await p.waitForTimeout(400);
     await escribir(p, "#cliente", "Ana"); await escribir(p, "#direccion", "Calle 1"); await marcarTodo(p);
     await tocar(p, "#enviar");

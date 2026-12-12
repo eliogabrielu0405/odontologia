@@ -42,6 +42,7 @@ const HOJAS = {
   burgers: { abierta: "#lado.abierto", abrir: enBarra(".agregar[data-mas]", "#barra") },
   consultorio: { abierta: "#hoja-cita.abierta", abrir: (p) => tocar(p, "[data-agendar]") },
   delicias: delMenu,
+  detodito: { abierta: "#hoja:not([hidden])", abrir: enBarra("#lista [data-mas]", "#ver-pedido") },
   farmacia: { abierta: "#hoja:not([hidden])", abrir: enBarra("[data-mas]", "#ver-pedido") },
   licoreria: delMenu,
   maquillaje: belleza,
