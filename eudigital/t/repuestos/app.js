@@ -98,6 +98,18 @@ EU.alListo(function (sitio) {
   const svgDibujo = (id) => `<svg class="dib" viewBox="0 0 100 100" aria-hidden="true" focusable="false">${(DIB[id] || DIB.otro)()}</svg>`;
   const fotoDe = (p) => (EU.miniatura || EU.url)(p.foto);
   const imagenHTML = (p) => { const f = fotoDe(p); return f ? `<img src="${esc(f)}" alt="" loading="lazy">` : svgDibujo(p.dibujo); };
+  /* Fotos de las secciones: la que sube el dueño, o la de fábrica que va con el dibujo de la sección */
+  const IMG = "/t/repuestos/img/";
+  const FOTO_DIB = { aceite: "lubricantes", galon: "lubricantes", liquido: "lubricantes", spray: "accesorios", filtroaceite: "filtros", filtroaire: "filtros",
+    filtrogas: "filtros", pastillas: "frenos", bandas: "frenos", disco: "frenos", bujia: "encendido", cables: "encendido", bobina: "encendido",
+    amortiguador: "suspension", terminal: "suspension", meseta: "suspension", correa: "motor", bomba: "motor", termostato: "motor",
+    bateria: "electrico", bombillo: "electrico", plumilla: "accesorios", triangulo: "accesorios", llave: "taller", escaner: "taller" };
+  function fotoCat(cat) {
+    if (cat.foto) { const g = EU.url(cat.foto); return g ? { chica: (EU.miniatura || EU.url)(cat.foto) || g, grande: g } : null; }
+    const f = FOTO_DIB[cat.dibujo];
+    return f ? { chica: IMG + f + "-p.webp", grande: IMG + f + "-g.webp" } : null;
+  }
+  const imgCat = (f, sizes) => `<img src="${esc(f.chica)}" srcset="${esc(f.chica)} 400w, ${esc(f.grande)} 1200w" sizes="${sizes}" alt="" loading="lazy" decoding="async">`;
 
   /* ───────── Carros, secciones y repuestos ───────── */
   const leerPrecio = (v) => { const n = typeof v === "number" ? v : EU.leerDinero(v); return isFinite(n) && n > 0 ? redondear(n) : 0; };
@@ -111,7 +123,7 @@ EU.alListo(function (sitio) {
   const nombreCarro = (v) => [v.marca, v.modelo, v.motor].filter(Boolean).join(" ");
   const litrosTxt = (n) => String(Math.round(n * 100) / 100).replace(".", ",");
 
-  const CATS = ((c.catalogo || {}).categorias || []).filter((k) => k && k.id && limpiar(k.nombre, 30)).map((k) => ({ id: String(k.id), nombre: limpiar(k.nombre, 30), dibujo: k.dibujo || "otro", nota: limpiar(k.nota, 120) }));
+  const CATS = ((c.catalogo || {}).categorias || []).filter((k) => k && k.id && limpiar(k.nombre, 30)).map((k) => ({ id: String(k.id), nombre: limpiar(k.nombre, 30), dibujo: k.dibujo || "otro", nota: limpiar(k.nota, 120), foto: k.foto || "" }));
   const CAT = new Map(CATS.map((k) => [k.id, k]));
   const PRODUCTOS = ((c.catalogo || {}).productos || []).filter((p) => p && p.id && limpiar(p.nombre, 60) && CAT.has(String(p.cat))).map((p) => {
     const pres = (Array.isArray(p.presentaciones) ? p.presentaciones : []).filter((x) => Array.isArray(x) && limpiar(x[0], 30))
@@ -214,6 +226,18 @@ EU.alListo(function (sitio) {
   else $("#logo").textContent = sitio.nombre.replace(/^(repuestos?|autoperiquitos?|lubricantes|lubricadora|auto ?partes)\s+(y\s+\S+\s+)?/i, "").trim().charAt(0).toUpperCase() || "R";
   const portada = c.portada || {};
   if (limpiar(portada.nota, 40)) { $("#nota-portada").textContent = limpiar(portada.nota, 40); $("#nota-portada").hidden = false; }
+  if (limpiar(portada.titulo, 60)) $("#portada-t").textContent = limpiar(portada.titulo, 60);
+  const fotoPortada = portada.foto ? EU.url(portada.foto) : "";
+  if (fotoPortada) { const im = $("#portada-foto"); im.removeAttribute("srcset"); im.src = fotoPortada; }
+  // El buscador se queda pegado arriba al bajar: en el teléfono sube el nombre y queda solo la barra de búsqueda
+  function medirCabeza() {
+    const m = $("#marca"), cab = $("#cabeza");
+    if (m && cab) cab.style.setProperty("--sube-movil", (innerWidth < 1000 ? m.offsetHeight + 26 : 0) + "px");
+  }
+  medirCabeza();
+  addEventListener("resize", medirCabeza);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(medirCabeza);
+  const imgLogo = $("img#logo"); if (imgLogo) imgLogo.addEventListener("load", medirCabeza);
   function pintarEstado() {
     const e = EU.estado();
     $("#estado").classList.toggle("cerrado", !e.abierto);
@@ -237,9 +261,13 @@ EU.alListo(function (sitio) {
       || `<li class="vacio"><b>${tr("Pronto agregaremos los carros que atendemos.")}</b></li>`;
     $("#modelos").setAttribute("aria-label", marca);
   }
-  $("#busca-t").hidden = !VEHICULOS.length;
-  document.querySelector(".modelos-caja").hidden = !VEHICULOS.length;
+  $("#busca").hidden = !VEHICULOS.length;
+  document.querySelector(".cuerpo").classList.toggle("sin-carros", !VEHICULOS.length);
+  document.querySelectorAll(".banner [data-cambiar-carro]").forEach((b) => { b.hidden = !VEHICULOS.length; });
   $("#pestanas").hidden = MARCAS.length < 2;
+  const conPromo = VEHICULOS.length > 0 && PRODUCTOS.some((p) => p.rol === "aceite" && !p.agotado);
+  $("#promo").hidden = !conPromo;
+  $("#portada").classList.toggle("sin-promo", !conPromo);
 
   function elegirCarro(nuevo, desdeToque) {
     carro = nuevo;
@@ -331,7 +359,7 @@ EU.alListo(function (sitio) {
         <button class="enlace" type="button" data-cambiar-carro>${tr("Cambiar de carro")}</button></p>`;
     } else {
       const total = PRODUCTOS.filter((p) => !p.agotado).length;
-      html = `<div class="pag-cab"><div><h2 class="pag-modelo">${esc(total + " " + (total === 1 ? tr("repuesto") : tr("repuestos")))}</h2></div></div>
+      html = `<div class="pag-cab todo"><div><h2 class="pag-modelo">${esc(total + " " + (total === 1 ? tr("repuesto") : tr("repuestos")))}</h2></div></div>
         <p class="pag-cuenta"><span>${VEHICULOS.length ? tr("Es todo el catálogo. Elige tu carro y te mostramos solo lo que le sirve, con el aceite que lleva.") : tr("Busca por sección o escribe lo que necesitas.")}</span></p>`;
     }
     pag.innerHTML = html;
@@ -378,6 +406,27 @@ EU.alListo(function (sitio) {
       <div class="f-acc" data-ctl="${esc(p.id)}">${controlHTML(p)}</div>
     </article></li>`;
   }
+  function tarjeta(p) {
+    const medida = p.pres.length ? p.pres.map((x) => x.nombre).join(", ") : "";
+    return `<li><article class="tarjeta${p.agotado ? " agotado" : ""}" data-pid="${esc(p.id)}" data-eu-producto>
+      <div class="t-img">${imagenHTML(p)}</div>
+      <div class="t-cuerpo">${p.codigo ? `<span class="cod">${tr("Código")} <b>${esc(p.codigo)}</b></span>` : ""}<h3>${esc(p.nombre)}</h3>${medida ? `<span class="cod">${esc(medida)}</span>` : ""}${aplicaHTML(p)}
+        <div class="t-pie"><div class="f-pre">${p.antes ? `<span class="oferta">${tr("Oferta")}</span>` : ""}${varios(p) ? `<span class="desde">${tr("desde")}</span>` : ""}<b class="precio">${esc(usd(p.precio))}</b>${p.antes ? `<s class="antes">${esc(usd(p.antes))}</s>` : ""}${bsHTML(p.precio)}</div>
+        <div class="f-acc" data-ctl="${esc(p.id)}">${controlHTML(p)}</div></div></div>
+    </article></li>`;
+  }
+  function pintarTiles(lista) {
+    const cats = CON_PRODUCTOS, n = cats.length, filas = Math.max(1, Math.ceil(n / 5));
+    const caja = $("#tiles");
+    $("#cats").hidden = n < 2;
+    caja.style.setProperty("--col", Math.max(1, Math.ceil(n / filas)));
+    caja.style.setProperty("--col-t", Math.min(3, Math.max(1, n)));
+    caja.innerHTML = cats.map((cat) => {
+      const f = fotoCat(cat), cuantos = lista.filter((p) => p.cat === cat.id).length;
+      return `<button class="tile${f ? "" : " sin-foto"}" type="button" data-cat="${esc(cat.id)}">${f ? imgCat(f, "(min-width:1000px) 20vw, (min-width:760px) 33vw, 50vw") : svgDibujo(cat.dibujo)}<b>${esc(cat.nombre)}</b><span>${cuantos} ${tr(cuantos === 1 ? "repuesto" : "repuestos")}</span></button>`;
+    }).join("");
+  }
+  const caraCat = (cat) => { const f = fotoCat(cat); return `<span class="cara">${f ? `<img src="${esc(f.chica)}" alt="" loading="lazy" decoding="async">` : svgDibujo(cat.dibujo)}</span>`; };
   const CAB = `<div class="cab-tabla" aria-hidden="true"><span></span><span>${tr("Repuesto")}</span><span>${tr("Código")}</span><span>${tr("Aplica a")}</span><span class="d">${tr("Precio")}</span><span></span></div>`;
   const tabla = (lista) => `${CAB}<ul class="filas">${lista.map(fila).join("")}</ul>`;
   const visibles = () => { const v = elegido(); return PRODUCTOS.filter((p) => verTodo || leSirveA(p, v)); };
@@ -388,11 +437,12 @@ EU.alListo(function (sitio) {
     $("#chips").innerHTML = CON_PRODUCTOS.map((cat, i) => `<button class="chip" type="button" data-cat="${esc(cat.id)}" aria-pressed="${i === 0}">${svgDibujo(cat.dibujo)}<span>${esc(cat.nombre)}</span></button>`).join("");
     const destacados = !v && !(carro && carro.otro) ? PRODUCTOS.filter((p) => p.destacado && !p.agotado).slice(0, 8) : [];
     const titulo = limpiar((c.menu || {}).tituloOfertas, 30) || tr("Lo más pedido");
-    $("#secciones").innerHTML = (destacados.length ? `<section class="bloque" id="destacados" aria-label="${esc(titulo)}"><div class="bloque-h"><div><h2>${esc(titulo)}</h2></div></div>${tabla(destacados)}</section>` : "")
+    pintarTiles(lista);
+    $("#secciones").innerHTML = (destacados.length ? `<section class="bloque" id="destacados" aria-label="${esc(titulo)}"><div class="bloque-h"><div><h2>${esc(titulo)}</h2></div></div><ul class="tarjetas">${destacados.map(tarjeta).join("")}</ul></section>` : "")
       + (CON_PRODUCTOS.map((cat) => {
         const filas = lista.filter((p) => p.cat === cat.id);
         return `<section class="bloque" id="seccion-${esc(cat.id)}" aria-label="${esc(cat.nombre)}">
-          <div class="bloque-h">${svgDibujo(cat.dibujo)}<div><h2>${esc(cat.nombre)}</h2>${cat.nota ? `<p>${esc(cat.nota)}</p>` : ""}</div><span class="cuantos">${filas.length} ${tr(filas.length === 1 ? "repuesto" : "repuestos")}</span></div>
+          <div class="bloque-h">${caraCat(cat)}<div><h2>${esc(cat.nombre)}</h2>${cat.nota ? `<p>${esc(cat.nota)}</p>` : ""}</div><span class="cuantos">${filas.length} ${tr(filas.length === 1 ? "repuesto" : "repuestos")}</span></div>
           ${tabla(filas)}</section>`;
       }).join("") || `<p class="vacio"><b>${v ? esc(tr("Todavía no tenemos repuestos marcados para tu") + " " + cortoCarro(v)) : tr("Pronto publicaremos nuestros repuestos.")}</b>${tr("Pregúntanos abajo y te decimos si lo conseguimos.")}</p>`);
     observarSecciones();
@@ -403,19 +453,23 @@ EU.alListo(function (sitio) {
 
   /* ───────── Buscador: nombre, código, viscosidad o carro ───────── */
   const conBuscador = (c.menu || {}).buscador !== false && PRODUCTOS.length > 0;
-  $("#abrir-buscar").hidden = !conBuscador;
-  function abrirBuscador(si) {
-    $("#buscar-caja").hidden = !si;
-    $("#chips").hidden = si;
-    $("#abrir-buscar").hidden = si || !conBuscador;
-    if (si) { $("#buscar").focus(); return; }
+  $("#buscador").hidden = !conBuscador;
+  let buscando = false, buscarT;
+  const verResultados = () => $("#resultados").scrollIntoView({ behavior: EU.reducido ? "auto" : "smooth", block: "start" });
+  function limpiarBusqueda(enfocar) {
+    clearTimeout(buscarT);
     $("#buscar").value = "";
+    $("#buscar-cerrar").hidden = true;
     filtrar("");
+    if (enfocar) $("#buscar").focus();
   }
   function filtrar(texto) {
     const q = normalizar(texto).trim();
+    const antes = buscando;
+    buscando = !!q;
     $("#resultados").hidden = !q;
     $("#secciones").hidden = !!q;
+    $("#indice").hidden = !!q;
     if (!q) return;
     const palabras = q.split(/\s+/);
     const lista = PRODUCTOS.filter((p) => {
@@ -427,12 +481,21 @@ EU.alListo(function (sitio) {
     $("#resultados").innerHTML = `<section class="bloque"><div class="bloque-h"><div><h2>${esc("Resultados para “" + titulo + "”")}</h2></div><span class="cuantos">${lista.length} ${tr(lista.length === 1 ? "repuesto" : "repuestos")}</span></div>`
       + (lista.length ? tabla(lista) : `<p class="vacio"><b>${esc("No encontramos “" + titulo + "”")}</b>${tr("Pregúntanos abajo y te decimos si lo tenemos.")}</p>`) + "</section>";
     if (!lista.length) $("#busco").value = limpiar(texto, 200);
+    if (!antes) verResultados(); // al empezar a escribir, la página baja a los resultados
   }
-  let buscarT;
-  $("#abrir-buscar").addEventListener("click", () => abrirBuscador(true));
-  $("#buscar-cerrar").addEventListener("click", () => abrirBuscador(false));
-  $("#buscar").addEventListener("input", (e) => { clearTimeout(buscarT); buscarT = setTimeout(() => filtrar(e.target.value), 120); });
-  $("#buscar").addEventListener("keydown", (e) => { if (e.key === "Escape") abrirBuscador(false); if (e.key === "Enter") e.target.blur(); });
+  $("#abrir-buscar").addEventListener("click", () => {
+    const t = $("#buscar").value;
+    if (normalizar(t).trim()) { filtrar(t); verResultados(); } else $("#buscar").focus();
+  });
+  $("#buscar-cerrar").addEventListener("click", () => limpiarBusqueda(true));
+  $("#buscar").addEventListener("input", (e) => {
+    $("#buscar-cerrar").hidden = !e.target.value;
+    clearTimeout(buscarT); buscarT = setTimeout(() => filtrar(e.target.value), 120);
+  });
+  $("#buscar").addEventListener("keydown", (e) => {
+    if (e.key === "Escape") limpiarBusqueda(false);
+    if (e.key === "Enter") { e.preventDefault(); clearTimeout(buscarT); filtrar(e.target.value); e.target.blur(); if (buscando) verResultados(); }
+  });
 
   /* ───────── ¿No encuentras tu repuesto? Pregunta por WhatsApp con el carro escrito ───────── */
   function mensajePregunta(busco) {
@@ -694,7 +757,7 @@ EU.alListo(function (sitio) {
   /* ───────── Eventos ───────── */
   function irAlBuscador() {
     cerrarPedido();
-    const destino = innerWidth >= 1000 ? $("#modelos") : $("#busca-t");
+    const destino = $("#busca");
     if (destino) destino.scrollIntoView({ behavior: EU.reducido ? "auto" : "smooth", block: "start" });
     const b = document.querySelector('.modelo[aria-pressed="true"]') || document.querySelector(".modelo");
     if (b) setTimeout(() => b.focus({ preventScroll: true }), 350);
@@ -724,7 +787,7 @@ EU.alListo(function (sitio) {
     if (el.dataset.menos) { cambiar(el.dataset.menos, el.dataset.op || "", -1); return; }
     if (el.dataset.cat) {
       const sec = document.getElementById("seccion-" + el.dataset.cat);
-      if ($("#buscar-caja").hidden === false) abrirBuscador(false);
+      if ($("#buscar").value) limpiarBusqueda(false);
       if (sec) sec.scrollIntoView({ behavior: EU.reducido ? "auto" : "smooth" });
     }
   });
@@ -813,7 +876,7 @@ EU.alListo(function (sitio) {
       "Modelo": ["Model", "Modelo", "Modello"], "Motor": ["Engine", "Motor", "Motore"], "Años": ["Years", "Anos", "Anni"], "Aceite": ["Oil", "Óleo", "Olio"],
       "Mi carro no está en la lista": ["My car isn't on the list", "Meu carro não está na lista", "La mia auto non è nella lista"], "Listo": ["Done", "Pronto", "Fatto"],
       "Marcas de carros": ["Car makes", "Marcas de carros", "Marche di auto"], "Secciones": ["Sections", "Seções", "Sezioni"],
-      "Buscar un repuesto": ["Search for a part", "Buscar uma peça", "Cerca un ricambio"], "Busca filtro, pastillas, 5W-30, un código…": ["Search filter, brake pads, 5W-30, a code…", "Busque filtro, pastilhas, 5W-30, um código…", "Cerca filtro, pastiglie, 5W-30, un codice…"],
+      "Buscar un repuesto": ["Search for a part", "Buscar uma peça", "Cerca un ricambio"], "Busca filtro, pastillas, código…": ["Search filter, brake pads, code…", "Busque filtro, pastilhas, código…", "Cerca filtro, pastiglie, codice…"],
       "Cerrar": ["Close", "Fechar", "Chiudi"], "Lleva aceite": ["Takes oil", "Usa óleo", "Usa olio"], "litros con filtro": ["liters with filter", "litros com filtro", "litri con filtro"],
       "El cambio de aceite de tu": ["The oil change for your", "A troca de óleo do seu", "Il cambio olio della tua"], "Cambio completo": ["Full change", "Troca completa", "Cambio completo"],
       "Agregar el cambio de aceite": ["Add the oil change", "Adicionar a troca de óleo", "Aggiungi il cambio olio"], "Agregaste el cambio de aceite": ["Oil change added", "Troca de óleo adicionada", "Cambio olio aggiunto"],
@@ -859,6 +922,12 @@ EU.alListo(function (sitio) {
       "Eléctrico": ["Electrical", "Elétrica", "Elettrico"], "Accesorios y limpieza": ["Accessories and cleaning", "Acessórios e limpeza", "Accessori e pulizia"], "Taller": ["Workshop", "Oficina", "Officina"],
       "Aceites de motor por litro y por galón.": ["Engine oil by the liter and by the gallon.", "Óleo de motor por litro e por galão.", "Olio motore al litro e al gallone."], "Te las instalamos aquí mismo.": ["We'll install them right here.", "Instalamos aqui mesmo.", "Te le montiamo qui."],
       "Traes tu carro y lo hacemos en el local.": ["Bring your car and we'll do it here.", "Traga seu carro e fazemos aqui.", "Porta l'auto e lo facciamo qui."],
+      "El repuesto exacto para tu carro": ["The right part for your car", "A peça certa para o seu carro", "Il ricambio giusto per la tua auto"],
+      "Elige tu carro y te mostramos lo que le sirve, con el aceite que lleva y su precio.": ["Pick your car and we'll show you what fits, with the oil it takes and the price.", "Escolha seu carro e mostramos o que serve, com o óleo que ele usa e o preço.", "Scegli la tua auto e ti mostriamo cosa va bene, con l'olio che usa e il prezzo."],
+      "Buscar por mi carro": ["Search by my car", "Buscar pelo meu carro", "Cerca per la mia auto"], "¿No lo encuentras?": ["Can't find it?", "Não encontra?", "Non lo trovi?"],
+      "Cambio de aceite completo": ["Full oil change", "Troca de óleo completa", "Cambio olio completo"],
+      "Elige tu carro: te armamos el aceite con sus litros y el filtro que le sirve.": ["Pick your car: we'll put together the oil, how many liters, and the filter that fits.", "Escolha seu carro: montamos o óleo com os litros e o filtro que serve.", "Scegli la tua auto: ti prepariamo l'olio con i litri e il filtro giusto."],
+      "Elegir mi carro": ["Pick my car", "Escolher meu carro", "Scegli la mia auto"], "Compra por sección": ["Shop by section", "Compre por seção", "Acquista per sezione"], "Borrar": ["Clear", "Apagar", "Cancella"],
     };
     const PAT = [
       [/^Te faltan (\$[\d.,]+|[\d.,]+ €) para el delivery gratis$/, ["$1 more for free delivery", "Faltam $1 para a entrega grátis", "Ti mancano $1 per la consegna gratuita"]],

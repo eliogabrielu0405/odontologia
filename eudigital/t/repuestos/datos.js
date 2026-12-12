@@ -38,6 +38,10 @@
   const COREA = ["v-getz", "v-rio"];
   const CHICOS = ["v-yaris", "v-aveo", "v-spark", "v-siena", "v-logan", "v-getz", "v-rio", "v-orinoco"];
 
+  // La página de los temas claros: la cabecera y la barra del pedido siguen en carbón
+  const CLARO = { "--papel": "#F3F3F4", "--hoja": "#FFFFFF", "--hoja-2": "#ECEDEF", "--campo": "#FFFFFF", "--lamina": "#F1F0EE",
+    "--tinta": "#141518", "--gris": "#5A5F66", "--regla": "#D9DCE0", "--verde": "#13753A" };
+
   const P = {
     id: "repuestos",
     nombre: "Repuestos",
@@ -51,7 +55,7 @@
     nombreDemo: "Repuestos La Troncal",
     vistaPrevia: "/t/repuestos/vista.webp",
     varFuente: "--f-titulos",
-    botones: ".agregar, .otro-btn, .wa, .ver, .seguir, .enviar", // los botones de texto que cambian con «Forma de los botones»
+    botones: ".agregar, .otro-btn, .wa, .ver, .seguir, .enviar, .btn-rojo, .btn-naranja, .btn-claro", // los botones de texto que cambian con «Forma de los botones»
     vistas: ["cuadricula"],
     dibujos: DIBUJOS,
     galeria: [],
@@ -60,38 +64,37 @@
       boton: "Busca el repuesto de tu carro", escanea: "Escanea y busca tu repuesto", compartir: "Busca el repuesto de tu carro aquí:", frase: "Elige tu carro, mira lo que le sirve y pide por WhatsApp.",
     },
     temas: [
-      { id: "catalogo", nombre: "Catálogo", muestra: ["#EE5A12", "#FFFFFF", "#17130F"], modo: "light" },
-      { id: "galpon", nombre: "Galpón", muestra: ["#2F6FDE", "#FFFFFF", "#101828"], modo: "light",
-        vars: { "--tinta-2": "#2F6FDE", "--tinta-2-hondo": "#1B4CA8", "--sobre-tinta-2": "#FFFFFF", "--cebra": "#F1F5FD", "--trama": "#C9D9F6" } },
-      { id: "aceite", nombre: "Aceite", muestra: ["#F2B70F", "#FFFFFF", "#17130F"], modo: "light",
-        vars: { "--tinta-2": "#F2B70F", "--tinta-2-hondo": "#B98500", "--sobre-tinta-2": "#17130F", "--cebra": "#FDF8E8", "--trama": "#F6DE95" } },
-      { id: "noche", nombre: "Noche", muestra: ["#141210", "#EE5A12", "#F4EFE9"], modo: "dark",
-        vars: { "--papel": "#141210", "--hoja": "#1D1A17", "--cebra": "#221E1A", "--campo": "#1A1714", "--tinta": "#F4EFE9", "--gris": "#B3AA9F", "--regla": "#3A342E", "--trama": "#5A3420" } },
-      { id: "pista", nombre: "Pista", muestra: ["#D1121F",  "#FFFFFF",  "#111111"], modo: "light",
-        vars: { "--tinta-2": "#D1121F", "--tinta-2-hondo": "#A00D17", "--sobre-tinta-2": "#FFFFFF", "--cebra": "#FDF1F1", "--trama": "#F4C2C5" } },
-      { id: "taller", nombre: "Taller azul", muestra: ["#1D3E7A",  "#F28C1E",  "#F3F6FB"], modo: "light",
-        vars: { "--tinta-2": "#1D3E7A", "--tinta-2-hondo": "#142C58", "--sobre-tinta-2": "#FFFFFF", "--cebra": "#EEF2F9", "--trama": "#F7C48C" } },
-      { id: "cromado", nombre: "Cromado", muestra: ["#5B6470",  "#F2C200",  "#F4F5F7"], modo: "light",
-        vars: { "--tinta-2": "#4A525C", "--tinta-2-hondo": "#30363D", "--sobre-tinta-2": "#FFFFFF", "--cebra": "#F2F3F5", "--trama": "#F2D766" } },
+      { id: "catalogo", nombre: "Galpón rojo", muestra: ["#D7261E", "#111214", "#F4F2EF"], modo: "dark" },
+      { id: "galpon", nombre: "Azul de noche", muestra: ["#2563EB", "#111214", "#F4F2EF"], modo: "dark",
+        vars: { "--tinta-2": "#2563EB", "--tinta-2-hondo": "#1D4ED8", "--sobre-tinta-2": "#FFFFFF" } },
+      { id: "aceite", nombre: "Aceite", muestra: ["#F2B70F", "#111214", "#F4F2EF"], modo: "dark",
+        vars: { "--tinta-2": "#F2B70F", "--tinta-2-hondo": "#D9A20A", "--sobre-tinta-2": "#141518" } },
+      { id: "noche", nombre: "Noche naranja", muestra: ["#EE5A12", "#111214", "#F4F2EF"], modo: "dark",
+        vars: { "--tinta-2": "#EE5A12", "--tinta-2-hondo": "#F07A3E", "--sobre-tinta-2": "#141518" } },
+      { id: "pista", nombre: "Pista (claro)", muestra: ["#D7261E", "#FFFFFF", "#141518"], modo: "light",
+        vars: Object.assign({ "--tinta-2": "#D7261E", "--tinta-2-hondo": "#A51A13", "--sobre-tinta-2": "#FFFFFF" }, CLARO) },
+      { id: "taller", nombre: "Taller azul (claro)", muestra: ["#1D3E7A", "#FFFFFF", "#141518"], modo: "light",
+        vars: Object.assign({ "--tinta-2": "#1D3E7A", "--tinta-2-hondo": "#142C58", "--sobre-tinta-2": "#FFFFFF" }, CLARO) },
+      { id: "cromado", nombre: "Cromado (claro)", muestra: ["#4A525C", "#FFFFFF", "#141518"], modo: "light",
+        vars: Object.assign({ "--tinta-2": "#4A525C", "--tinta-2-hondo": "#30363D", "--sobre-tinta-2": "#FFFFFF" }, CLARO) },
     ],
     colorear(c, col) {
       const v = {};
       if (c.principal) {
         v["--tinta-2"] = c.principal;
         v["--sobre-tinta-2"] = col.sobre(c.principal);
-        v["--tinta-2-hondo"] = col.mezclar(c.principal, "#000000", 0.28);
-        v["--cebra"] = col.mezclar(c.principal, "#ffffff", 0.93);
-        v["--trama"] = col.mezclar(c.principal, "#ffffff", 0.6);
+        v["--tinta-2-hondo"] = col.mezclar(c.principal, "#000000", 0.22);
       }
       if (c.fondo) {
         const oscuro = col.luz(c.fondo) < 0.35;
         v["--papel"] = c.fondo;
         v["--hoja"] = oscuro ? col.mezclar(c.fondo, "#ffffff", 0.06) : "#ffffff";
+        v["--hoja-2"] = col.mezclar(c.fondo, oscuro ? "#ffffff" : "#000000", oscuro ? 0.11 : 0.05);
         v["--campo"] = oscuro ? col.mezclar(c.fondo, "#000000", 0.2) : "#ffffff";
-        v["--tinta"] = oscuro ? "#F4EFE9" : "#17130F";
-        v["--gris"] = oscuro ? "#B3AA9F" : "#5E5650";
-        v["--regla"] = col.mezclar(c.fondo, oscuro ? "#ffffff" : "#000000", oscuro ? 0.18 : 0.14);
-        if (oscuro) v["--cebra"] = col.mezclar(c.fondo, "#ffffff", 0.05);
+        v["--tinta"] = oscuro ? "#F4F2EF" : "#141518";
+        v["--gris"] = oscuro ? "#A3A8AF" : "#5A5F66";
+        v["--regla"] = col.mezclar(c.fondo, oscuro ? "#ffffff" : "#000000", oscuro ? 0.16 : 0.14);
+        v["--verde"] = oscuro ? "#4ADE80" : "#13753A";
       }
       return v;
     },
@@ -119,12 +122,13 @@
       {
         id: "menu", titulo: "Repuestos", intro: "Tus secciones y repuestos. En cada repuesto marcas a qué carros les sirve, o si le sirve a cualquiera.",
         campos: [
-          { tipo: "lista", ruta: "catalogo.categorias", etiqueta: "Secciones", item: "sección", titulo: "nombre", prefijoId: "cat", maximo: 16,
-            ayuda: "Son los botones del índice de la página.",
-            nuevo: { nombre: "Nueva sección", dibujo: "otro", nota: "" },
+          { tipo: "lista", ruta: "catalogo.categorias", etiqueta: "Secciones", item: "sección", titulo: "nombre", fotoDe: "foto", prefijoId: "cat", maximo: 16,
+            ayuda: "Son los cuadros con foto de «Compra por sección» y los botones del índice.",
+            nuevo: { nombre: "Nueva sección", dibujo: "otro", foto: "", nota: "" },
             campos: [
               { tipo: "texto", clave: "nombre", etiqueta: "Nombre", max: 30, requerido: true },
               { tipo: "selector", clave: "dibujo", etiqueta: "Dibujo", opciones: OPCIONES_DIBUJO, lista: true },
+              { tipo: "foto", clave: "foto", etiqueta: "Foto de la sección", max: 1200, cubre: true, galeria: false, ayuda: "Opcional. Si no subes una, sale una foto de fábrica que va con el dibujo (frenos, filtros, aceite…). Mejor horizontal." },
               { tipo: "texto", clave: "nota", etiqueta: "Nota debajo del título", max: 120, ayuda: "Opcional. Ej: «Te las instalamos aquí mismo»." },
             ] },
           { tipo: "lista", ruta: "catalogo.productos", etiqueta: "Repuestos", item: "repuesto", titulo: "nombre", foto: "foto", precio: "precio", prefijoId: "p",
@@ -153,7 +157,9 @@
       },
     ],
     apariencia: [
-      { tipo: "texto", ruta: "portada.nota", etiqueta: "Aviso en la portada", max: 40, placeholder: "Ej: Cambio de aceite mientras esperas", ayuda: "Una frase corta debajo del nombre. Déjala vacía para quitarla." },
+      { tipo: "texto", ruta: "portada.nota", etiqueta: "Aviso en la portada", max: 40, placeholder: "Ej: Cambio de aceite mientras esperas", ayuda: "Una frase corta en la franja de arriba, al lado de «Abierto». Déjala vacía para quitarla." },
+      { tipo: "texto", ruta: "portada.titulo", etiqueta: "Título del banner", max: 60, placeholder: "El repuesto exacto para tu carro", ayuda: "La frase grande sobre la foto. Déjala vacía para usar la de fábrica." },
+      { tipo: "foto", ruta: "portada.foto", etiqueta: "Foto del banner", max: 1600, cubre: true, galeria: false, ayuda: "Opcional. Mejor horizontal y oscura (tu local, tu mostrador, una pieza). Si no subes una, sale la rueda con el freno." },
       { tipo: "interruptor", ruta: "menu.buscador", etiqueta: "Buscador de repuestos" },
       { tipo: "texto", ruta: "menu.tituloOfertas", etiqueta: "Título de los destacados", max: 30, placeholder: "Lo más pedido" },
     ],

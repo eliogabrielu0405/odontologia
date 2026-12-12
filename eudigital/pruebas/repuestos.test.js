@@ -128,4 +128,32 @@ module.exports = [
       await ctx.close();
     },
   },
+  {
+    nombre: "Repuestos: secciones con foto, buscador siempre a la vista, banner editable y sin salirse a 360 px",
+    async fn(base) {
+      const { ctx, p, errs } = await abrir(base, { negocio: { whatsapp: "584141234567" }, portada: { titulo: "Todo para tu camioneta" } });
+      igual(await texto(p, "#portada-t"), "Todo para tu camioneta", "el título del banner sale del panel");
+      // Cada sección es un cuadro con su foto de fábrica y cuántos repuestos tiene
+      const tiles = await p.evaluate(() => [...document.querySelectorAll("#tiles .tile")].map((t) => ({ cat: t.dataset.cat, img: (t.querySelector("img") || {}).getAttribute ? t.querySelector("img").getAttribute("src") : "", txt: t.textContent.replace(/\s+/g, " ").trim() })));
+      igual(tiles.length, 9, "nueve secciones");
+      afirmar(tiles.every((t) => /\/t\/repuestos\/img\/.+-p\.webp$/.test(t.img)), "todas con foto: " + JSON.stringify(tiles.map((t) => t.img)));
+      afirmar(/^Frenos ?6 repuestos$/.test(tiles.find((t) => t.cat === "frenos").txt), "frenos con su cuenta: " + tiles.find((t) => t.cat === "frenos").txt);
+      await p.evaluate(() => Promise.all([...document.querySelectorAll("#tiles img")].map((im) => { im.loading = "eager"; return im.decode().catch(() => null); })));
+      afirmar(await p.evaluate(() => [...document.querySelectorAll("#tiles img")].every((im) => im.naturalWidth > 0)), "las fotos cargan");
+      await p.click('#tiles [data-cat="frenos"]'); await p.waitForTimeout(900);
+      afirmar(await p.evaluate(() => { const r = document.getElementById("seccion-frenos").getBoundingClientRect(); return r.top >= 0 && r.top < innerHeight / 2; }), "el cuadro lleva a la tabla de frenos");
+      // El buscador queda pegado arriba al bajar
+      afirmar(await p.evaluate(() => { const r = document.getElementById("buscar").getBoundingClientRect(); return r.top >= 0 && r.bottom <= 120; }), "el buscador sigue a la vista al bajar");
+      await p.fill("#buscar", "fa-101"); await p.waitForTimeout(600);
+      afirmar(await p.isVisible("#buscar-cerrar"), "sale el botón para borrar");
+      afirmar(await hay(p, '#resultados [data-pid="f1"]') && await p.isHidden("#secciones") && await p.isHidden("#indice"), "solo los resultados");
+      await p.click("#buscar-cerrar"); await p.waitForTimeout(300);
+      afirmar(await p.isHidden("#resultados") && await p.isVisible("#secciones") && await p.isHidden("#buscar-cerrar"), "borrar vuelve al catálogo");
+      // Teléfono chico: nada se sale de lado
+      await p.setViewportSize({ width: 360, height: 780 }); await p.waitForTimeout(400);
+      const ancho = await p.evaluate(() => document.documentElement.scrollWidth);
+      afirmar(ancho <= 360, "a 360 px la página mide " + ancho);
+      sinErrores(errs, "repuestos"); await ctx.close();
+    },
+  },
 ];
