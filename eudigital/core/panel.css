@@ -362,6 +362,30 @@ dialog.modal::backdrop { background: rgba(25, 32, 43, .5); }
 }
 
 /* Selector de mascota */
+.fuentes { display: grid; grid-template-columns: repeat(auto-fill, minmax(124px, 1fr)); gap: 8px; }
+.fuente-op { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; min-width: 0; padding: 10px 12px; border: 1.5px solid var(--linea); border-radius: 12px; background: var(--papel); text-align: left; line-height: 1.2; }
+.fuente-op[aria-pressed="true"] { border-color: var(--carbon); box-shadow: 0 0 0 3px var(--carbon-suave); }
+.fuente-muestra { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; max-width: 100%; min-height: 2.5em; font-size: 19px; line-height: 1.25; padding-bottom: 4px; overflow: hidden; overflow-wrap: anywhere; }
+.fuente-nombre { font-weight: 700; font-size: 13px; }
+.fuente-desc { font-size: 12.5px; color: var(--suave); }
+.formas { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 10px; }
+.forma-op, .vista-op { display: flex; flex-direction: column; align-items: center; gap: 8px; min-width: 0; padding: 12px 8px 10px; border: 1.5px solid var(--linea); border-radius: 12px; background: var(--papel); font-weight: 700; font-size: 14px; line-height: 1.2; text-align: center; }
+.forma-op[aria-pressed="true"], .vista-op[aria-pressed="true"] { border-color: var(--carbon); box-shadow: 0 0 0 3px var(--carbon-suave); }
+.forma-muestra { display: inline-flex; align-items: center; justify-content: center; min-width: 76px; height: 34px; padding: 0 16px; background: var(--carbon); color: #fff; font-size: 14px; }
+.forma-muestra.plantilla { background: transparent; color: var(--suave); border: 1.5px dashed var(--linea); border-radius: 8px; }
+.vistas { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; }
+.vista-op { align-items: stretch; text-align: left; padding: 10px; }
+.vista-nombre { font-size: 14px; }
+.vista-desc { font-weight: 400; font-size: 12.5px; color: var(--suave); }
+.vista-dibujo { display: grid; gap: 4px; height: 70px; padding: 6px; border-radius: 8px; background: var(--papel-2); overflow: hidden; }
+.vista-dibujo i { display: grid; gap: 3px; min-height: 0; border-radius: 4px; background: var(--papel); }
+.vista-dibujo b { display: block; border-radius: 3px; background: var(--linea); }
+.vista-dibujo em { display: block; height: 4px; align-self: center; border-radius: 2px; background: var(--suave); opacity: .5; }
+.vista-dibujo.v-lista i { grid-template-columns: 14px 1fr; padding: 2px; }
+.vista-dibujo.v-cuadricula { grid-template-columns: 1fr 1fr; }
+.vista-dibujo.v-cuadricula i { grid-template-rows: 1fr 4px; padding: 2px; }
+.vista-dibujo.v-tarjetas i { grid-template-rows: 1fr 4px; padding: 3px; }
+.vista-dibujo.v-plantilla { place-items: center; font-size: 22px; color: var(--suave); }
 .mascotas { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 10px; }
 .mascota-op { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 10px 6px 8px; border: 1.5px solid var(--linea); border-radius: 12px; background: var(--papel); font-weight: 700; font-size: 14px; line-height: 1.2; text-align: center; overflow: hidden; }
 .mascota-op[aria-pressed="true"] { border-color: var(--carbon); box-shadow: 0 0 0 3px var(--carbon-suave); }

@@ -339,6 +339,21 @@ textarea{resize:vertical;min-height:64px}
 
 .toast{position:fixed;left:50%;bottom:calc(96px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--tinta);color:var(--papel);padding:10px 16px;border-radius:999px;font:700 15px/1.2 var(--f-tabla);z-index:50;white-space:nowrap;pointer-events:none;max-width:calc(100vw - 32px);overflow:hidden;text-overflow:ellipsis}
 @media (prefers-reduced-motion: reduce){.pista i{transition:none}.salta,.pagina.voltea{animation:none}.agregar,.btn-naranja{transition:none}}
+/* Cómo se ve el menú (Apariencia → tema.vista): fichas de a dos con el dibujo o la foto grande */
+html[data-eu-vista="cuadricula"] .cab-tabla{display:none}
+html[data-eu-vista="cuadricula"] .filas{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+html[data-eu-vista="cuadricula"] .filas>li{display:flex;min-width:0}
+html[data-eu-vista="cuadricula"] .filas>li .fila{width:100%;background:none;grid-template-columns:minmax(0,1fr);grid-template-rows:auto 1fr auto auto;grid-template-areas:"dib" "nom" "pre" "acc";gap:8px;padding:8px 8px 10px;border:1px solid var(--regla);border-radius:10px;align-items:stretch}
+html[data-eu-vista="cuadricula"] .f-dib{width:100%;height:auto;aspect-ratio:4/3;border:0}
+html[data-eu-vista="cuadricula"] .f-dib svg{width:68%;height:68%}
+html[data-eu-vista="cuadricula"] .f-nom h3{font-size:16px}
+html[data-eu-vista="cuadricula"] .f-nom .desc{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+html[data-eu-vista="cuadricula"] .f-cod,html[data-eu-vista="cuadricula"] .f-apl{display:none}
+html[data-eu-vista="cuadricula"] .f-nom .cod,html[data-eu-vista="cuadricula"] .f-nom .apl{display:block}
+html[data-eu-vista="cuadricula"] .f-nom .apl.sirve{display:inline-flex}
+html[data-eu-vista="cuadricula"] .f-pre{align-items:flex-start;text-align:left}
+html[data-eu-vista="cuadricula"] .f-acc{align-self:stretch;justify-self:stretch;min-width:0}
+@media (min-width:720px){html[data-eu-vista="cuadricula"] .filas{grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:14px}}
 </style>
 </head>
 <body>

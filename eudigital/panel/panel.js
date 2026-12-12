@@ -445,9 +445,16 @@
             { tipo: "color", ruta: "tema.colores.acento", etiqueta: "Color de acento", opcional: true },
             { tipo: "color", ruta: "tema.colores.fondo", etiqueta: "Color de fondo", opcional: true },
           ] },
-          { tipo: "selector", ruta: "tema.fuente", etiqueta: "Letra de los títulos", opciones: K.fuentes, lista: true },
+          { tipo: "fuentes", ruta: "tema.fuente", etiqueta: "Letra de los títulos", opciones: K.fuentes, ayuda: "Toca una para verla en tu página." },
+          ...(P.botones ? [{ tipo: "botones", ruta: "tema.botones", etiqueta: "Forma de los botones", opciones: K.formasBoton, ayuda: "Cambia los botones como «Agregar» y «Enviar pedido»." }] : []),
+          ...((P.vistas || []).length ? [{ tipo: "vistas", ruta: "tema.vista", etiqueta: "Cómo se ve el menú", opciones: K.vistasMenu }] : []),
           { tipo: "selector", ruta: "tema.modo", etiqueta: "Claro u oscuro", opciones: [{ id: "", nombre: "Como el teléfono" }, { id: "claro", nombre: "Siempre claro" }, { id: "oscuro", nombre: "Siempre oscuro" }] },
         ] },
+        ...(P.vitrina === false ? [] : [{ titulo: "Fotos de portada", campos: [
+          { tipo: "nota", texto: "Hasta 6 fotos que pasan solas arriba de tu página: tu local, tus productos, tu equipo. Tus clientes también las pueden pasar con el dedo." },
+          { tipo: "fotos", ruta: "vitrina.fotos", etiqueta: "Fotos", maximo: 6, max: 1600, ayuda: "Mejor fotos acostadas (horizontales). Con una sola foto, queda fija. Sin fotos, no sale nada." },
+          { tipo: "selector", ruta: "vitrina.velocidad", etiqueta: "Cada cuánto cambian", opciones: [{ id: "lenta", nombre: "Despacio" }, { id: "", nombre: "Normal" }, { id: "rapida", nombre: "Rápido" }] },
+        ] }]),
         { titulo: "Animaciones", campos: [
           { tipo: "selector", ruta: "animaciones.portada", etiqueta: "Animación de la portada", opciones: K.portada, lista: true },
           { tipo: "texto", ruta: "animaciones.emoji", etiqueta: "Emojis que caen", max: 16, placeholder: "Ej: 🍔🍟", si: { ruta: "animaciones.portada", igual: "emojis" } },

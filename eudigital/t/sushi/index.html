@@ -179,6 +179,24 @@ footer b{font-family:var(--f-display);color:var(--rojo)}
 @media (min-width:900px){#mesa .mesa-nombre{font-size:clamp(46px,4.6vw,70px)}}
 .barra{transition:opacity .2s,visibility .2s}
 .mesa-a-la-vista .barra{opacity:0;visibility:hidden}
+/* Cómo se ve el menú (Apariencia → tema.vista): fotos grandes de a dos o tarjetas con foto ancha */
+html[data-eu-vista="cuadricula"] .lista{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+html[data-eu-vista="cuadricula"] .plato{grid-template-columns:minmax(0,1fr);grid-template-rows:auto 1fr auto;align-items:stretch;gap:10px;padding:8px 8px 12px}
+html[data-eu-vista="cuadricula"] .plato-ico{width:100%;height:auto;aspect-ratio:1/1;border-radius:10px;font-size:44px}
+html[data-eu-vista="cuadricula"] .plato-info{padding:0 4px}
+html[data-eu-vista="cuadricula"] .plato-acc{flex-direction:row;flex-wrap:wrap;align-items:center;justify-content:space-between;padding:0 4px}
+@media (min-width:720px){html[data-eu-vista="cuadricula"] .lista{grid-template-columns:repeat(3,minmax(0,1fr))}}
+html[data-eu-vista="tarjetas"] .plato{grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:12px 14px;padding:0 0 14px;overflow:hidden}
+html[data-eu-vista="tarjetas"] .plato-ico{grid-column:1/-1;width:100%;height:auto;aspect-ratio:16/10;border-radius:0;font-size:64px}
+html[data-eu-vista="tarjetas"] .plato-info{padding-left:14px}
+html[data-eu-vista="tarjetas"] .plato-info h3{font-size:17.5px}
+html[data-eu-vista="tarjetas"] .plato-acc{padding-right:14px}
+@media (min-width:720px){html[data-eu-vista="tarjetas"] .lista{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}}
+/* Sin foto: el color de la sección con olas finas (seigaiha), más bajo que una foto */
+html[data-eu-vista] .plato-ico:not(:has(img)){isolation:isolate}
+html[data-eu-vista] .plato-ico:not(:has(img))::before{content:"";position:absolute;inset:0;z-index:-1;background:repeating-radial-gradient(circle at 50% 100%,rgba(255,255,255,.18) 0 1.5px,transparent 1.5px 7px);background-size:44px 22px}
+html[data-eu-vista="cuadricula"] .plato-ico:not(:has(img)){aspect-ratio:4/3}
+html[data-eu-vista="tarjetas"] .plato-ico:not(:has(img)){aspect-ratio:2/1}
 </style>
 </head>
 <body>

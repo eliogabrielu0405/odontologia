@@ -141,7 +141,8 @@ svg.dib{display:block;overflow:visible}
   .buscador{margin-left:auto;flex:1 1 200px;min-width:190px}
   .ver-cab{display:inline-flex;flex:none}
 }
-@media (min-width:1280px){
+/* Los enlaces del menú caben junto al buscador desde 1440 px (con 1280 la cabecera se salía de lado) */
+@media (min-width:1440px){
   .nav{display:flex;gap:20px;align-items:center;flex:none}
 }
 
@@ -450,6 +451,16 @@ textarea{resize:vertical;min-height:66px}
 .toast{position:fixed;left:50%;bottom:calc(96px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:#121826;color:#fff;padding:10px 16px;border-radius:999px;font:700 15px/1.2 var(--f-texto);z-index:50;white-space:nowrap;pointer-events:none;max-width:calc(100vw - 32px);overflow:hidden;text-overflow:ellipsis;box-shadow:0 0 0 2px var(--acento),0 10px 24px -8px rgba(0,0,0,.6)}
 @media (min-width:1024px){.toast{bottom:76px}}
 @media (prefers-reduced-motion: reduce){.pista i{transition:none}.salta,.recolocar .prod{animation:none}.pedir,.placa,.prod,.btn-am{transition:none}.vista-marcas.rodando .riel-marcas{animation:none}}
+
+/* Cómo se ve el menú (Apariencia → tema.vista): lista con dibujo chico o tarjetas con foto ancha */
+html[data-eu-vista="lista"] .repisa{grid-template-columns:1fr;gap:10px}
+html[data-eu-vista="lista"] .repisa .prod{display:grid;grid-template-columns:112px minmax(0,1fr)}
+html[data-eu-vista="lista"] .repisa .p-img{height:auto;min-height:124px;border-bottom:0;border-right:1px solid var(--borde)}
+html[data-eu-vista="tarjetas"] .repisa{grid-template-columns:1fr;gap:14px}
+html[data-eu-vista="tarjetas"] .repisa .p-img{height:clamp(200px,54vw,260px)}
+html[data-eu-vista="tarjetas"] .repisa .prod h3{font-size:17.5px}
+@media (min-width:760px){html[data-eu-vista="lista"] .repisa,html[data-eu-vista="tarjetas"] .repisa{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (min-width:1280px){html[data-eu-vista="tarjetas"] .repisa{grid-template-columns:repeat(3,minmax(0,1fr))}}
 </style>
 </head>
 <body>

@@ -23,6 +23,8 @@
     nombreDemo: "Arma tu Arepa",
     vistaPrevia: "/t/arepera/vista.webp",
     varFuente: "--display",
+    botones: ".cta, .btn, .info-btn, .clear", // los botones de texto que cambian con «Forma de los botones»
+    vitrina: false, // sin «Fotos de portada»: la arepa ocupa toda la pantalla
     mascota: "arepa",
     galeria: GALERIA,
     temas: [

@@ -23,6 +23,8 @@
     nombreDemo: "Pizzería La Bailarina",
     vistaPrevia: "/t/pizzeria/vista.webp",
     varFuente: "--display",
+    botones: ".btn, .add:not(.round), .icon-btn, .wa", // los botones de texto que cambian con «Forma de los botones»
+    vistas: ["tarjetas", "lista"],
     mascota: "pizza",
     galeria: GALERIA,
     temas: [

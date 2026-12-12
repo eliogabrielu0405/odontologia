@@ -25,6 +25,9 @@
     nombreDemo: "Casa Brasa",
     vistaPrevia: "/t/restaurante/vista.webp",
     varFuente: "--m-f-titulos",
+    botones: ".agregar, .mesa-pedir, .bt", // los botones de texto que cambian con «Forma de los botones»
+    vitrina: { antes: "#especiales" }, // dónde salen las «Fotos de portada»
+    vistas: ["cuadricula", "tarjetas"],
     galeria: FOTOS_MESA.map((id) => ({ src: MESA + id + ".webp", nombre: "plato " + id }))
       .concat(FOTOS_CARTA.map((id) => ({ src: CARTA + id + ".webp", nombre: id }))),
     temas: [

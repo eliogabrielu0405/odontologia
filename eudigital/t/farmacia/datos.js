@@ -113,6 +113,8 @@
     nombreDemo: "Farmacia Santa Rosa",
     vistaPrevia: "/t/farmacia/vista.webp",
     varFuente: "--f-titulos",
+    botones: ".agregar, .boton-wa, .promo-ver, .consultar, .ver, .seguir, .enviar", // los botones de texto que cambian con «Forma de los botones»
+    vistas: ["lista", "tarjetas"], // «Cómo se ve el menú»: las vistas que tiene además de la suya (cuadrícula)
     dibujos: DIBUJOS,
     iconosServicio: ICONOS_SERVICIO,
     galeria: [],

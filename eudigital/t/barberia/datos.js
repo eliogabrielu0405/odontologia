@@ -46,6 +46,8 @@
     nombreDemo: "Barbería El Clásico",
     vistaPrevia: "/t/barberia/vista.webp",
     varFuente: "--f-titulos",
+    botones: ".boton:not(.wa-ico)", // los botones de texto que cambian con «Forma de los botones»
+    vitrina: false, // sin «Fotos de portada»: ya tiene su propio banner de fotos
     galeria: ["local", "polo", "silla", "espera", "herramientas", "productos"].map((n) => ({ src: foto(n), nombre: n }))
       .concat(["fade", "pompadour", "rizos", "barba", "largo", "nino"].map((n) => ({ src: corte(n), nombre: "corte " + n })))
       .concat(["carlos", "andres", "valeria"].map((n) => ({ src: IMG + "equipo/" + n + "-g.webp", nombre: n }))),
@@ -190,7 +192,7 @@
     portada: {
       etiqueta: "Barbería clásica · desde 2016", nota: "Cada 10 cortes, el siguiente es gratis", cambiar: true, polo: true,
       fotos: [foto("local"), foto("polo"), foto("silla")],
-      datos: [["+8", "años cortando"], ["+15.000", "cortes hechos"], ["4,9 ★", "en opiniones"]],
+      datos: [["+8", "años cortando"], ["+15.000", "cortes hechos"], ["30 min", "por corte, sin apuro"]],
     },
     trabajos: { titulo: "Nuestros cortes", fotos: ["fade", "pompadour", "rizos", "barba", "largo", "nino"].map(corte) },
     local: { fotos: ["local", "espera", "herramientas", "productos", "silla"].map(foto) },

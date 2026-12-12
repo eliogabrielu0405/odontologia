@@ -45,6 +45,8 @@
     nombreDemo: "Daniela Rojas Makeup",
     vistaPrevia: "/t/maquillaje/vista.webp",
     varFuente: "--f-titulos",
+    botones: ".boton:not(.wa-ico), .tomar:not(.ico)", // los botones de texto que cambian con «Forma de los botones»
+    vitrina: false, // sin «Fotos de portada»: ya tiene su propio banner de fotos
     galeria: ["social", "noche", "novia", "quince", "graduacion", "editorial", "miss", "fantasia"].map((n) => ({ src: foto("looks", n), nombre: "look " + n }))
       .concat(["camerino", "quince", "estudio"].map((n) => ({ src: foto("portada", n), nombre: "portada " + n })))
       .concat(["brillos", "ahumado", "pecas", "quince-rojo", "quince-torta", "gala", "natural", "camerino-bn"].map((n) => ({ src: foto("trabajos", n), nombre: n })))
@@ -231,7 +233,7 @@
     portada: {
       etiqueta: "Maquillaje profesional", nota: "Novias 2027: aparta tu fecha", cambiar: true, bombillos: true,
       fotos: ["camerino", "quince", "estudio"].map((n) => foto("portada", n)),
-      datos: [["+1.200", "novias y quinceañeras"], ["10 años", "maquillando"], ["4,9 ★", "en opiniones"]],
+      datos: [["+1.200", "novias y quinceañeras"], ["10 años", "maquillando"], ["+40", "looks para elegir"]],
     },
     trabajos: { titulo: "Mis trabajos", fotos: ["quince-torta", "brillos", "gala", "ahumado", "quince-rojo", "natural", "pecas", "camerino-bn"].map((n) => foto("trabajos", n)) },
     local: { fotos: ["tocador", "bombillos", "brochas", "trabajando", "paleta", "mesa"].map((n) => foto("estudio", n)) },

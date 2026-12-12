@@ -30,6 +30,8 @@
     nombreDemo: "La Bodega Nocturna",
     vistaPrevia: "/t/licoreria/vista.webp",
     varFuente: "--f-titulos",
+    botones: ".boton, .pastilla, .barra-pedido", // los botones de texto que cambian con «Forma de los botones»
+    vistas: ["cuadricula", "tarjetas"],
     galeria: FOTOS.map((id) => ({ src: foto(id), nombre: id })).concat(FRANJAS.map((id) => ({ src: IMG + "fotos/" + id + ".webp", nombre: id }))),
     temas: [
       { id: "reserva", nombre: "Reserva", muestra: ["#0F0B09", "#D9A441", "#F6EBDD"], modo: "dark" },

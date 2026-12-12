@@ -26,6 +26,9 @@
     nombreDemo: "La Esquina Burger",
     vistaPrevia: "/t/burgers/vista.webp",
     varFuente: "--f-brush",
+    botones: ".agregar, .boton-blanco, .enviar", // los botones de texto que cambian con «Forma de los botones»
+    vitrina: { antes: "#menu" }, // dónde salen las «Fotos de portada»
+    vistas: ["lista", "tarjetas"], // «Cómo se ve el menú»: las vistas que tiene además de la suya (cuadrícula)
     galeria: FOTOS.map((id) => ({ src: IMG + id + ".webp", nombre: id })),
     temas: [
       { id: "cartel", nombre: "Cartel", muestra: ["#FDD103", "#E11413", "#049804"] },

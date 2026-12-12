@@ -41,6 +41,8 @@
     nombreDemo: "Yelitza Nails",
     vistaPrevia: "/t/unas/vista.webp",
     varFuente: "--f-titulos",
+    botones: ".boton:not(.wa-ico), .quiero", // los botones de texto que cambian con «Forma de los botones»
+    vitrina: false, // sin «Fotos de portada»: ya tiene su propio banner de fotos
     galeria: ["frances-joyas", "frances-rojo", "puntas-azules", "glitter-rosa", "hoja-verde", "cebra", "aurora", "floral", "jade", "lila", "nude-brillo", "dorado"]
       .map((n) => ({ src: foto("disenos", n), nombre: "diseño " + n }))
       .concat(["rojo", "muestras", "dorado"].map((n) => ({ src: foto("portada", n), nombre: "portada " + n })))
@@ -217,7 +219,7 @@
     portada: {
       etiqueta: "Uñas y manicura", nota: "Diseños nuevos cada semana", cambiar: true,
       fotos: ["rojo", "muestras", "dorado"].map((n) => foto("portada", n)),
-      datos: [["+3.000", "manos consentidas"], ["3 semanas", "dura el semipermanente"], ["4,9 ★", "en opiniones"]],
+      datos: [["+3.000", "manos consentidas"], ["3 semanas", "dura el semipermanente"], ["+40", "diseños para elegir"]],
     },
     disenos: {
       titulo: "Elige tu diseño",

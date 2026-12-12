@@ -45,6 +45,8 @@
     nombreDemo: "Clínica Dental Aura",
     vistaPrevia: "/t/consultorio/vista.webp",
     varFuente: "--f-titulos",
+    botones: ".boton:not(.wa-ico)", // los botones de texto que cambian con «Forma de los botones»
+    vitrina: false, // sin «Fotos de portada»: ya tiene su propio banner de fotos
     galeria: ["sala", "recepcion", "espera", "equipos", "rayos", "esterilizacion", "sonrisa"].map((n) => ({ src: foto(n), nombre: n }))
       .concat([{ src: IMG + "equipo/doctora-g.webp", nombre: "doctora" }, { src: IMG + "equipo/doctor-g.webp", nombre: "doctor" }]),
     temas: [
@@ -195,7 +197,7 @@
     portada: {
       etiqueta: "Odontología integral", nota: "Primera consulta con 20% de descuento", cambiar: true,
       fotos: [foto("sala"), foto("recepcion"), foto("sonrisa")],
-      datos: [["+12", "años de experiencia"], ["+4.000", "pacientes atendidos"], ["4,9 ★", "en opiniones"]],
+      datos: [["+12", "años de experiencia"], ["+4.000", "pacientes atendidos"], ["Lun a Sáb", "con cita previa"]],
     },
     consultorio: { titulo: "Conoce el consultorio", fotos: ["recepcion", "espera", "sala", "rayos", "equipos", "esterilizacion"].map(foto) },
     equipo: {

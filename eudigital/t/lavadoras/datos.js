@@ -35,6 +35,7 @@
     nombreDemo: "Lava Fácil",
     vistaPrevia: "/t/lavadoras/vista.webp",
     varFuente: "--f-titulos",
+    botones: ".btn:not(.fab), .agregar", // los botones de texto que cambian con «Forma de los botones»
     galeria: [],
     agotados: [
       { ruta: "marcas", titulo: "Marcas", tituloHoy: "Marcas ocupadas ahora", ayuda: "Enciende las marcas que tienes todas alquiladas. En la página sale «ocupadas ahora» y igual pueden reservar para más tarde." },

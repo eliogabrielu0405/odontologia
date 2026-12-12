@@ -21,6 +21,8 @@
     nombreDemo: "Sakura Sushi",
     vistaPrevia: "/t/sushi/vista.webp",
     varFuente: "--f-display",
+    botones: ".seguir, .enviar", // los botones de texto que cambian con «Forma de los botones»
+    vistas: ["cuadricula", "tarjetas"],
     temas: [
       { id: "sakura", nombre: "Sakura", muestra: ["#16100F", "#D01D34", "#F9C6D3"] },
       { id: "matcha", nombre: "Matcha", muestra: ["#13201A", "#3C7A3B", "#CFE3B0"], modo: "light",

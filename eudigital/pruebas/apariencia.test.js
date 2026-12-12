@@ -1,0 +1,150 @@
+/* Opciones de apariencia del panel (Apariencia → Colores y Fotos de portada):
+   - la vista del menú (lista, fotos grandes o tarjetas), solo las que la plantilla tiene;
+   - la forma de los botones de texto (redondeados, cuadrados o píldora);
+   - la letra de los títulos, cada opción escrita con su letra en el panel;
+   - las fotos de portada que pasan solas, con puntos, pausa, flechas del teclado y el dedo. */
+"use strict";
+const { contexto, supabase, errores, sesionPanel, basePanel, afirmar, igual, sinErrores } = require("./lib/comun");
+
+const FOTOS = ["/t/salon/img/portada/salon-g.webp", "/t/delicias/img/fotos/sandwiches.webp", "/t/barberia/img/fotos/local-g.webp"];
+
+async function abrir(base, plantilla, contenido, op = {}) {
+  const ctx = await contexto(op.ctx);
+  await supabase(ctx, ({ url }) => {
+    if (url.includes("/rpc/")) return { body: null };
+    if (url.includes("eu_sitios")) return { body: [{ id: "s-1", slug: "prueba", nombre: "Negocio Prueba", plantilla, contenido, actualizado: "2026-12-12", con_marca: false, eu_stock: [] }] };
+    return { body: [] };
+  });
+  const p = await ctx.newPage(), errs = errores(p);
+  if (op.movimiento) await p.emulateMedia({ reducedMotion: op.movimiento });
+  await p.goto(base + "/t/" + plantilla + "/?n=prueba", { waitUntil: "networkidle" }); await p.waitForTimeout(700);
+  return { ctx, p, errs };
+}
+const activa = (p) => p.evaluate(() => [...document.querySelectorAll(".eu-vitrina-foto")].findIndex((e) => e.classList.contains("activa")));
+
+module.exports = [
+  {
+    nombre: "Apariencia: la vista del menú, la forma de los botones y la letra de los títulos llegan a la página",
+    async fn(base) {
+      const { ctx, p, errs } = await abrir(base, "bodegon", { tema: { vista: "tarjetas", botones: "pildora", fuente: "bungee" } });
+      const r = await p.evaluate(() => {
+        const raiz = document.documentElement, P = Object.values(window.EU_PLANTILLAS)[0];
+        const boton = document.querySelector(".agregar");
+        const fuente = [].concat(P.varFuente).map((v) => raiz.style.getPropertyValue(v)).join(" ");
+        return { vista: raiz.dataset.euVista, forma: raiz.dataset.euBotones, radio: boton && getComputedStyle(boton).borderTopLeftRadius, fuente,
+          columnas: getComputedStyle(document.querySelector(".rejilla")).gridTemplateColumns.split(" ").length };
+      });
+      igual(r.vista, "tarjetas", "la vista elegida queda marcada en la página");
+      igual(r.columnas, 1, "en tarjetas sale un producto por fila en el teléfono");
+      igual(r.forma, "pildora", "la forma de los botones");
+      igual(r.radio, "999px", "el botón «Agregar» queda en píldora");
+      afirmar(/Bungee/.test(r.fuente), "la letra de los títulos: " + r.fuente);
+      // Una vista que la plantilla no tiene no se aplica; «la de la plantilla» quita la marca y la forma
+      const otra = await p.evaluate(() => {
+        EU.aplicarTema(Object.assign({}, EU.sitio.c.tema, { vista: "cuadricula" }));
+        const a = document.documentElement.dataset.euVista || "";
+        EU.aplicarTema(Object.assign({}, EU.sitio.c.tema, { vista: "", botones: "" }));
+        return { a, b: document.documentElement.dataset.euVista || "", c: document.documentElement.dataset.euBotones || "", estilo: !!document.getElementById("eu-botones") };
+      });
+      igual(otra.a, "", "«Fotos grandes» no existe en el Bodegón y no se aplica");
+      igual([otra.b, otra.c, otra.estilo], ["", "", false], "con «la de la plantilla» vuelve a como viene");
+      sinErrores(errs, "apariencia en la página");
+      await ctx.close();
+    },
+  },
+  {
+    nombre: "Fotos de portada: pasan solas y se cambian con los puntos, el teclado y el dedo; se pueden pausar",
+    async fn(base) {
+      const { ctx, p, errs } = await abrir(base, "delicias", { vitrina: { fotos: FOTOS, velocidad: "rapida" } }, { movimiento: "no-preference" });
+      const r = await p.evaluate(() => {
+        const v = document.querySelector(".eu-vitrina"), portada = document.querySelector("[data-eu-portada]");
+        const imgs = [...document.querySelectorAll(".eu-vitrina-foto")];
+        return { hay: !!v, despues: !!v && portada.nextElementSibling === v, puntos: v ? v.querySelectorAll(".eu-vitrina-puntos button").length : 0,
+          cargadas: imgs.map((i) => !!i.getAttribute("src")), pausa: v && v.querySelector(".eu-vitrina-pausa").getAttribute("aria-label") };
+      });
+      afirmar(r.hay && r.despues, "el recuadro sale debajo de la portada");
+      igual(r.puntos, 3, "un punto por foto");
+      igual(r.cargadas, [true, true, false], "se piden la primera y la siguiente; la tercera, justo antes de salir");
+      igual(r.pausa, "Pausar las fotos", "el botón de pausa");
+      // Pasan solas (rápido = 3,5 s)
+      await p.waitForTimeout(3900);
+      igual(await activa(p), 1, "a los 3,5 s pasa a la segunda");
+      // Los puntos
+      await p.locator(".eu-vitrina-puntos button").nth(2).click();
+      igual(await activa(p), 2, "tocar el tercer punto muestra la tercera");
+      igual(await p.locator('.eu-vitrina-puntos button[aria-current="true"]').count(), 1, "un solo punto marcado");
+      // Las flechas del teclado (de la última vuelve a la primera)
+      await p.keyboard.press("ArrowRight");
+      igual(await activa(p), 0, "la flecha derecha da la vuelta a la primera");
+      await p.keyboard.press("ArrowLeft");
+      igual(await activa(p), 2, "la flecha izquierda va a la anterior");
+      // El dedo: deslizar a la izquierda pasa a la siguiente
+      const caja = await p.locator(".eu-vitrina-marco").boundingBox();
+      await p.mouse.move(caja.x + caja.width * 0.75, caja.y + caja.height / 2);
+      await p.mouse.down();
+      await p.mouse.move(caja.x + caja.width * 0.25, caja.y + caja.height / 2, { steps: 4 });
+      await p.mouse.up();
+      igual(await activa(p), 0, "deslizar a la izquierda muestra la siguiente");
+      // Pausa: deja de pasar sola
+      await p.mouse.move(5, 5); // el ratón encima también la detiene; se quita para probar la pausa
+      await p.locator(".eu-vitrina-pausa").click();
+      await p.mouse.move(5, 5);
+      igual(await p.locator(".eu-vitrina-pausa").getAttribute("aria-label"), "Seguir pasando las fotos", "en pausa, el botón dice cómo seguir");
+      await p.waitForTimeout(3900);
+      igual(await activa(p), 0, "en pausa no cambia");
+      sinErrores(errs, "fotos de portada");
+      await ctx.close();
+    },
+  },
+  {
+    nombre: "Fotos de portada: una sola queda fija, con «reducir movimiento» empiezan quietas y las plantillas con banner propio no la muestran",
+    async fn(base) {
+      let a = await abrir(base, "pizzeria", { vitrina: { fotos: FOTOS.slice(0, 1) } });
+      igual(await a.p.evaluate(() => [document.querySelectorAll(".eu-vitrina-foto").length, document.querySelectorAll(".eu-vitrina-ctl").length]), [1, 0], "una foto, sin puntos ni pausa");
+      await a.ctx.close();
+      a = await abrir(base, "tecnologia", { vitrina: { fotos: FOTOS } }, { movimiento: "reduce" });
+      igual(await a.p.locator(".eu-vitrina-pausa").getAttribute("aria-label"), "Seguir pasando las fotos", "con «reducir movimiento» empieza en pausa");
+      await a.p.waitForTimeout(5400);
+      igual(await activa(a.p), 0, "y no pasa sola");
+      sinErrores(a.errs, "fotos quietas");
+      await a.ctx.close();
+      a = await abrir(base, "barberia", { vitrina: { fotos: FOTOS } });
+      igual(await a.p.locator(".eu-vitrina").count(), 0, "la barbería ya tiene su banner de fotos");
+      await a.ctx.close();
+    },
+  },
+  {
+    nombre: "Panel: las letras con su muestra, la forma de los botones, la vista del menú y las fotos de portada",
+    async fn(base) {
+      const ctx = await contexto({ extra: { viewport: { width: 360, height: 780 } } });
+      await supabase(ctx, (q) => basePanel(q, "bodegon"));
+      const p = await ctx.newPage(), errs = errores(p);
+      await sesionPanel(p);
+      await p.goto(base + "/panel/", { waitUntil: "networkidle" }); await p.waitForTimeout(1000);
+      await p.locator(".pnl-nav-in button", { hasText: "Apariencia" }).click(); await p.waitForTimeout(500);
+      const r = await p.evaluate(() => {
+        const ops = [...document.querySelectorAll(".fuente-op")];
+        const bungee = document.querySelector('.fuente-op[data-v="bungee"] .fuente-muestra');
+        return { fuentes: ops.length, total: window.EU_CATALOGOS.fuentes.length, bungee: bungee ? bungee.style.fontFamily : "",
+          formas: [...document.querySelectorAll(".forma-op .forma-muestra")].map((e) => e.style.borderRadius || "-"),
+          vistas: [...document.querySelectorAll(".vista-op")].map((e) => e.dataset.v),
+          desc: !!document.querySelector(".vista-op .vista-desc"), ancho: document.documentElement.scrollWidth,
+          portada: [...document.querySelectorAll("h2, h3, legend")].some((e) => /Fotos de portada/.test(e.textContent)) };
+      });
+      igual(r.fuentes, r.total, "todas las letras del catálogo");
+      afirmar(/Bungee/.test(r.bungee), "cada letra se muestra escrita con ella: " + r.bungee);
+      igual(r.formas, ["-", "12px", "3px", "999px"], "cada forma con su botón de muestra");
+      igual(r.vistas, ["", "lista", "tarjetas"], "solo las vistas del Bodegón");
+      afirmar(r.desc, "cada vista con su explicación");
+      afirmar(r.portada, "la hoja «Fotos de portada»");
+      igual(r.ancho, 360, "nada se sale de lado a 360 px");
+      // Elegir «Tarjetas» la pinta en la vista previa
+      await p.locator('.vista-op[data-v="tarjetas"]').click(); await p.waitForTimeout(700);
+      const fr = p.frames().find((f) => /\/t\/bodegon\//.test(f.url()));
+      afirmar(fr, "hay vista previa");
+      igual(await fr.evaluate(() => document.documentElement.dataset.euVista || ""), "tarjetas", "la vista previa cambia al tocar");
+      sinErrores(errs, "panel de apariencia");
+      await ctx.close();
+    },
+  },
+];

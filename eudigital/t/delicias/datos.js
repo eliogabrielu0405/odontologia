@@ -30,6 +30,8 @@
     nombreDemo: "Delicias Burger",
     vistaPrevia: "/t/delicias/vista.webp",
     varFuente: "--f-titulos",
+    botones: ".boton, .pastilla, .barra-pedido", // los botones de texto que cambian con «Forma de los botones»
+    vistas: ["cuadricula", "tarjetas"],
     galeria: FOTOS.map((id) => ({ src: foto(id), nombre: id })).concat(FRANJAS.map((id) => ({ src: IMG + "fotos/" + id + ".webp", nombre: id }))),
     temas: [
       { id: "brasa", nombre: "Brasa", muestra: ["#C8141C", "#FFC20F", "#3A0709"] },

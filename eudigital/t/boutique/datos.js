@@ -36,6 +36,9 @@
     nombreDemo: "Lazo",
     vistaPrevia: "/t/boutique/vista.webp",
     varFuente: "--display",
+    botones: ".btn:not(.btn-redondo):not(.btn-redondo-plano)", // los botones de texto que cambian con «Forma de los botones»
+    vitrina: { antes: "#destacado" }, // dónde salen las «Fotos de portada»
+    vistas: ["lista", "tarjetas"], // «Cómo se ve el menú»: las vistas que tiene además de la suya (cuadrícula)
     sinTipos: true,
     modelos: MODELOS,
     temas: [

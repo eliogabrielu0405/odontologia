@@ -63,6 +63,10 @@
     "Tu pedido (": ["Your order (", "Seu pedido (", "Il tuo ordine ("],
     "Ver pedido (": ["View order (", "Ver pedido (", "Vedi ordine ("],
     "Ver mi pedido": ["View my order", "Ver meu pedido", "Vedi il mio ordine"],
+    // Fotos de portada que pasan solas
+    "Fotos del negocio": ["Photos of the business", "Fotos do negócio", "Foto dell'attività"],
+    "Pausar las fotos": ["Pause the photos", "Pausar as fotos", "Metti in pausa le foto"],
+    "Seguir pasando las fotos": ["Keep the photos rotating", "Continuar passando as fotos", "Riprendi lo scorrimento delle foto"],
     "Ver pedido": ["View order", "Ver pedido", "Vedi ordine"],
     "Ver carrito": ["View cart", "Ver carrinho", "Vedi carrello"],
     "Tu carrito": ["Your cart", "Seu carrinho", "Il tuo carrello"],
@@ -443,6 +447,7 @@
     [/^Cerrado, abre hoy a las ([^.]+?)(\.?)$/, ["Closed, opens today at $1$2", "Fechado, abre hoje às $1$2", "Chiuso, apre oggi alle $1$2"]],
     [/^Cerrado, abre mañana a las ([^.]+?)(\.?)$/, ["Closed, opens tomorrow at $1$2", "Fechado, abre amanhã às $1$2", "Chiuso, apre domani alle $1$2"]],
     [/^Cerrado, abre el (\S+) a las ([^.]+?)(\.?)$/, ["Closed, opens $1 at $2$3", "Fechado, abre $1 às $2$3", "Chiuso, apre $1 alle $2$3"]],
+    [/^Foto (\d+) de (\d+)$/, ["Photo $1 of $2", "Foto $1 de $2", "Foto $1 di $2"]],
     [/^Abierto hasta las ([^.]+?)(\.?)$/, ["Open until $1$2", "Aberto até $1$2", "Aperto fino alle $1$2"]],
     [/^(\d{1,2}(?::\d\d)? ?[ap]m) a (\d{1,2}(?::\d\d)? ?[ap]m)$/, ["$1 – $2", "$1 – $2", "$1 – $2"]],
     [/^(.+)\. Ver horario, dirección, redes y formas de pago$/, ["$1. See hours, address, social media and payment methods", "$1. Ver horário, endereço, redes e formas de pagamento", "$1. Vedi orari, indirizzo, social e metodi di pagamento"]],

@@ -608,15 +608,23 @@ El plan gratis pausa el proyecto si pasa una semana sin visitas y no guarda copi
 - `pruebas/`: las pruebas automáticas; no se publican.
 - `.github/workflows/`: las tareas de GitHub (copia de seguridad diaria y pruebas).
 
+## Opciones de apariencia (panel → Apariencia)
+
+- **Letra de los títulos** (`tema.fuente`, catálogo `fuentes` en `core/catalogos.js`): 24 letras más «la de la plantilla». En el panel cada opción sale escrita con su propia letra y con el nombre del negocio (campo `fuentes` de `core/campos.js`; pide todas las letras a Google Fonts una sola vez). La página aplica la elegida en las variables que dice `P.varFuente`.
+- **Forma de los botones** (`tema.botones`, catálogo `formasBoton`): redondeados, cuadrados o píldora. Cada plantilla dice en `datos.js` cuáles son sus botones de texto (`botones: ".agregar, .enviar…"`, selectores CSS); los botones redondos de solo ícono no cambian. `EU.aplicarTema` pone el radio con una regla `#eu-botones`.
+- **Cómo se ve el menú** (`tema.vista`, catálogo `vistasMenu`): cada plantilla de catálogo dice qué vistas tiene (`vistas: ["lista", "tarjetas"]`) y su CSS las pinta con `html[data-eu-vista="…"]`. Lista y tarjetas: Bodegón, Panadería, Farmacia, Boutique, Burgers y Tecnología. Fotos grandes y tarjetas: Delicias, Licorería, Restaurante y Sushi. Fotos grandes: Repuestos. Tarjetas y lista: Pizzería. Las de servicios y citas (Barbería, Consultorio, Maquillaje, Salón, Uñas, Lavadoras) y la Arepera no la tienen. En «Tarjetas» las fotos de los dueños se cambian por la versión grande (la chica de 400 px se vería borrosa a todo el ancho).
+- **Fotos de portada** (`vitrina.fotos`, hasta 6, y `vitrina.velocidad`): un recuadro debajo de la portada con fotos que pasan solas (cada 3,5, 5 o 7 s), con puntos, botón de pausa, flechas del teclado y deslizar con el dedo. Se queda quieto con el ratón encima, cuando no se ve y con «reducir movimiento». La tercera foto en adelante se pide justo antes de salir. Cada plantilla puede decir dónde va (`vitrina: { antes: "#menu" }` o `{ despues: "…" }`) o apagarla (`vitrina: false`): la Arepera (ocupa toda la pantalla) y Barbería, Consultorio, Maquillaje, Salón y Uñas, que ya tienen su propio banner de fotos. Prueba: `pruebas/apariencia.test.js`.
+- **Video de portada: pendiente.** Necesita una carpeta nueva en Supabase Storage (`eu-video`, pública, 12 MB, mp4/webm/mov, con las mismas reglas de dueño que `eu-media`). El permiso para crearla no se dio todavía; cuando se cree, falta el campo para subir el video (achicándolo en el teléfono a unos 20 s y 720p) y mostrarlo en el mismo recuadro.
+
 ## Ideas para después: más opciones de apariencia
 
-La dueña las aprobó como lista y las hacemos más adelante. Se recomienda empezar por la 1 y la 4.
+La dueña las aprobó como lista. Estado:
 
-1. Temas de temporada (Navidad, Carnaval, Día de las Madres, San Valentín), que el negocio pone y quita con un toque.
-2. Más tipos de letra para los títulos.
-3. Forma de los botones: redondos, cuadrados o tipo píldora.
-4. Cómo se ve el menú: lista, cuadrícula con fotos grandes o tarjetas.
+1. Temas de temporada: **ya está** (Animaciones → «Decoración de temporada»).
+2. Más tipos de letra para los títulos: **listo** (ver arriba).
+3. Forma de los botones: **listo**.
+4. Cómo se ve el menú: **listo**.
 5. Ordenar u ocultar secciones de la página.
-6. Portada con varias fotos que pasan solas, o con un video.
+6. Portada con varias fotos que pasan solas: **listo**. Con un video: pendiente (ver arriba).
 7. Textura de fondo: papel, madera o liso.
-8. Modo oscuro automático según el teléfono de quien visita.
+8. Modo oscuro automático según el teléfono de quien visita: **ya está** (Colores → «Claro u oscuro» → «Como el teléfono»).

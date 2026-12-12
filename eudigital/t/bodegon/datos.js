@@ -67,6 +67,8 @@
     nombreDemo: "Bodegón La Esquina",
     vistaPrevia: "/t/bodegon/vista.webp",
     varFuente: "--f-titulos",
+    botones: ".agregar, .ver, .seguir, .enviar", // los botones de texto que cambian con «Forma de los botones»
+    vistas: ["lista", "tarjetas"], // «Cómo se ve el menú»: las vistas que tiene además de la suya (cuadrícula)
     dibujos: DIBUJOS,
     galeria: [],
     textosPanel: {

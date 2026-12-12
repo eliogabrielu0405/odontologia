@@ -843,9 +843,140 @@
       }
       [].concat(P.varFuente).forEach((v) => { raiz.style.setProperty(v, f.familia); EU._varsTema.push(v); });
     }
+    // Forma de los botones: cada plantilla dice cuáles son sus botones de texto (P.botones, selectores CSS)
+    const radio = K.formasBoton.find((x) => x.id === tema.botones && x.radio);
+    let estilo = document.getElementById("eu-botones");
+    if (radio && P.botones) {
+      if (!estilo) { estilo = document.createElement("style"); estilo.id = "eu-botones"; document.head.appendChild(estilo); }
+      estilo.textContent = `:is(${P.botones},.eu-boton-sec){border-radius:${radio.radio}!important}`;
+      raiz.dataset.euBotones = radio.id;
+    } else {
+      if (estilo) estilo.remove();
+      delete raiz.dataset.euBotones;
+    }
+    // Cómo se ve el menú: lista, cuadrícula de fotos grandes o tarjetas (solo las que la plantilla tiene)
+    const vista = (P.vistas || []).includes(tema.vista) ? tema.vista : "";
+    if (vista) raiz.dataset.euVista = vista; else delete raiz.dataset.euVista;
+    // En «Tarjetas» la foto ocupa todo el ancho: la copia chica (400 px) se ve borrosa, se usa la original
+    if (vista === "tarjetas") fotosGrandes();
+    else if (EU._obsFotos) { EU._obsFotos.disconnect(); EU._obsFotos = null; }
     const meta = document.querySelector('meta[name="theme-color"]');
     if (meta && limpios.principal) meta.content = limpios.principal;
   };
+
+  function fotosGrandes() {
+    const CHICA = /-p\.(webp|jpe?g|png)$/i;
+    const cambiar = () => document.querySelectorAll("[data-eu-producto] img").forEach((im) => {
+      const s = im.getAttribute("src") || "";
+      if (CHICA.test(s)) im.src = s.replace(CHICA, "-g.$1");
+    });
+    cambiar();
+    // Las listas se vuelven a pintar al filtrar o buscar: se revisan las fotos nuevas una vez por cuadro
+    if (!EU._obsFotos && document.body && "MutationObserver" in window) {
+      let pendiente = false;
+      EU._obsFotos = new MutationObserver(() => {
+        if (pendiente) return;
+        pendiente = true;
+        requestAnimationFrame(() => { pendiente = false; cambiar(); });
+      });
+      EU._obsFotos.observe(document.body, { childList: true, subtree: true });
+    }
+  }
+
+  /* ---------- Fotos de portada que pasan solas (Apariencia → Fotos de portada) ----------
+     Un recuadro con hasta 6 fotos del dueño debajo de la portada de la plantilla, o donde la plantilla
+     diga con P.vitrina = { antes: "selector" } o { despues: "selector" }; P.vitrina = false lo apaga
+     (las plantillas que ya tienen su propio banner de fotos). Pasan solas, se deslizan con el dedo,
+     se pueden pausar, y no gastan nada mientras no se ven. Con «reducir movimiento» empiezan quietas. */
+  function vitrina(c) {
+    const conf = P.vitrina;
+    if (conf === false) return;
+    const v = c.vitrina || {};
+    const fotos = (Array.isArray(v.fotos) ? v.fotos : []).map((u) => EU.url(u)).filter(Boolean).slice(0, 6);
+    if (!fotos.length) return;
+    const ref = document.querySelector((conf && (conf.antes || conf.despues)) || "[data-eu-portada]");
+    if (!ref || !ref.parentNode) return;
+    const el = (tag, cls, attrs) => {
+      const e = document.createElement(tag);
+      if (cls) e.className = cls;
+      for (const k in attrs || {}) e.setAttribute(k, attrs[k]);
+      return e;
+    };
+    const caja = el("section", "eu-vitrina", { "aria-label": "Fotos del negocio" });
+    const marco = el("div", "eu-vitrina-marco");
+    const imgs = fotos.map((u, i) => {
+      const im = el("img", "eu-vitrina-foto" + (i ? "" : " activa"), { alt: "", decoding: "async", draggable: "false" });
+      if (i) im.dataset.src = u; else im.src = u; // las demás se piden justo antes de salir
+      im.addEventListener("error", () => im.classList.add("falla"));
+      marco.appendChild(im);
+      return im;
+    });
+    caja.appendChild(marco);
+    ref.parentNode.insertBefore(caja, conf && conf.antes ? ref : ref.nextSibling);
+    if (fotos.length < 2) return;
+
+    const ctl = el("div", "eu-vitrina-ctl");
+    const puntos = el("div", "eu-vitrina-puntos");
+    const pausa = el("button", "eu-vitrina-pausa", { type: "button" });
+    const bots = fotos.map((_, i) => {
+      const b = el("button", "", { type: "button", "aria-label": "Foto " + (i + 1) + " de " + fotos.length });
+      b.appendChild(el("i"));
+      b.addEventListener("click", () => { ir(i); programar(); });
+      puntos.appendChild(b);
+      return b;
+    });
+    ctl.append(puntos, pausa);
+    caja.appendChild(ctl);
+
+    const ms = { lenta: 7000, rapida: 3500 }[v.velocidad] || 5000;
+    let actual = 0, timer = 0, pausado = reducido, visible = true, encima = false;
+    const cargar = (i) => { const im = imgs[i]; if (im && im.dataset.src) { im.src = im.dataset.src; delete im.dataset.src; } };
+    function ir(i) {
+      i = (i + fotos.length) % fotos.length;
+      if (i === actual) return;
+      cargar(i); cargar((i + 1) % fotos.length);
+      imgs[actual].classList.remove("activa"); imgs[i].classList.add("activa");
+      bots[actual].removeAttribute("aria-current"); bots[i].setAttribute("aria-current", "true");
+      actual = i;
+    }
+    function programar() {
+      clearTimeout(timer);
+      if (!pausado && visible && !encima && !document.hidden) timer = setTimeout(() => { ir(actual + 1); programar(); }, ms);
+    }
+    function pintarPausa() {
+      pausa.setAttribute("aria-label", pausado ? "Seguir pasando las fotos" : "Pausar las fotos");
+      pausa.classList.toggle("en-pausa", pausado);
+    }
+    pausa.addEventListener("click", () => { pausado = !pausado; pintarPausa(); programar(); });
+    // Deslizar con el dedo (o el ratón); el desplazamiento vertical de la página sigue igual
+    let x0 = null;
+    marco.addEventListener("pointerdown", (e) => { x0 = e.clientX; });
+    marco.addEventListener("pointerup", (e) => {
+      if (x0 == null) return;
+      const dx = e.clientX - x0;
+      x0 = null;
+      if (Math.abs(dx) > 40) { ir(actual + (dx < 0 ? 1 : -1)); programar(); }
+    });
+    marco.addEventListener("pointercancel", () => { x0 = null; });
+    caja.addEventListener("keydown", (e) => {
+      if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+      e.preventDefault();
+      ir(actual + (e.key === "ArrowRight" ? 1 : -1));
+      bots[actual].focus();
+      programar();
+    });
+    // En la computadora, con el ratón encima se queda quieta
+    caja.addEventListener("mouseenter", () => { encima = true; programar(); });
+    caja.addEventListener("mouseleave", () => { encima = false; programar(); });
+    document.addEventListener("visibilitychange", programar);
+    if ("IntersectionObserver" in window) {
+      new IntersectionObserver((ents) => { visible = ents[ents.length - 1].isIntersecting; programar(); }, { threshold: 0.25 }).observe(caja);
+    }
+    bots[0].setAttribute("aria-current", "true");
+    cargar(1);
+    pintarPausa();
+    programar();
+  }
 
   /* ---------- Avisos de arriba: cerrado, aviso del día y promoción ---------- */
   function tiras(c) {
@@ -1134,6 +1265,7 @@
     document.title = sitio.nombre + (sitio.c.negocio.eslogan ? " · " + sitio.c.negocio.eslogan : "");
     EU.aplicarTema(sitio.c.tema || {});
     tiras(sitio.c);
+    try { vitrina(sitio.c); } catch (err) { console.error(err); }
     contarVisita(sitio);
     if (params.get("cupon") && EU.promos.buscar(params.get("cupon"))) cuponPoner(normCodigo(params.get("cupon")));
     EU._listo = true;

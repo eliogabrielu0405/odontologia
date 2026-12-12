@@ -40,6 +40,8 @@
     nombreDemo: "Carolina Salón & Spa",
     vistaPrevia: "/t/salon/vista.webp",
     varFuente: "--f-titulos",
+    botones: ".boton:not(.wa-ico)", // los botones de texto que cambian con «Forma de los botones»
+    vitrina: false, // sin «Fotos de portada»: ya tiene su propio banner de fotos
     galeria: ["recepcion", "sillon", "salon"].map((n) => ({ src: foto("portada", n), nombre: "portada " + n }))
       .concat(["peluqueria", "color", "unas", "cejas", "faciales", "maquillaje", "pies"].map((n) => ({ src: foto("areas", n), nombre: "área " + n })))
       .concat(["balayage", "corte", "ondas", "secado", "tinte", "pestanas", "facial", "pedicura"].map((n) => ({ src: foto("trabajos", n), nombre: "trabajo " + n })))

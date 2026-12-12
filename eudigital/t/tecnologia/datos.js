@@ -48,6 +48,8 @@
     nombreDemo: "Celulares El Punto",
     vistaPrevia: "/t/tecnologia/vista.webp",
     varFuente: "--f-titulos",
+    botones: ".pedir, .btn-am, .wa, .ver, .seguir, .enviar", // los botones de texto que cambian con «Forma de los botones»
+    vistas: ["lista", "tarjetas"], // «Cómo se ve el menú»: las vistas que tiene además de la suya (cuadrícula)
     dibujos: DIBUJOS,
     galeria: [],
     textosPanel: {

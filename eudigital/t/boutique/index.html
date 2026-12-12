@@ -352,6 +352,18 @@ a { color: inherit; }
 .pago-detalle .eu-pago-detalle{margin-top:10px}
 .tarjeta.eu-rev{transition:opacity .5s ease,transform .55s cubic-bezier(.2,.8,.2,1)}
 .escena:has(.foto360) .escena-aviso{display:none}
+
+/* Cómo se ve el menú (Apariencia → tema.vista): lista con foto chica o una prenda por fila */
+html[data-eu-vista="lista"] .rejilla { grid-template-columns: 1fr; gap: 14px; }
+html[data-eu-vista="lista"] .tarjeta a { grid-template-columns: 96px minmax(0, 1fr); align-items: center; gap: 14px; }
+html[data-eu-vista="lista"] .tarjeta-nombre { font-size: 17px; }
+html[data-eu-vista="tarjetas"] .rejilla { grid-template-columns: 1fr; gap: 36px; }
+html[data-eu-vista="tarjetas"] .tarjeta .foto { aspect-ratio: 4 / 5; }
+html[data-eu-vista="tarjetas"] .tarjeta-nombre { font-size: 22px; }
+@media (min-width: 720px) {
+  html[data-eu-vista="lista"] .rejilla { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px 24px; }
+  html[data-eu-vista="tarjetas"] .rejilla { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 48px 24px; }
+}
 </style>
 </head>
 <body>

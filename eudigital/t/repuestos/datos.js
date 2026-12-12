@@ -51,6 +51,8 @@
     nombreDemo: "Repuestos La Troncal",
     vistaPrevia: "/t/repuestos/vista.webp",
     varFuente: "--f-titulos",
+    botones: ".agregar, .otro-btn, .wa, .ver, .seguir, .enviar", // los botones de texto que cambian con «Forma de los botones»
+    vistas: ["cuadricula"],
     dibujos: DIBUJOS,
     galeria: [],
     textosPanel: {

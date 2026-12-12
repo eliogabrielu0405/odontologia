@@ -192,3 +192,24 @@ a.eu-red-pill:focus-visible { outline: 3px solid var(--eu-acento, #fc0); outline
 .eu-hecho-marca img { flex: none; width: 20px; height: 20px; }
 .eu-hecho-cta { color: #1C252E; font-weight: 800; text-decoration: underline; text-underline-offset: 2px; }
 .eu-hecho a:focus-visible { outline: 3px solid #1C252E; outline-offset: 2px; }
+
+/* Fotos de portada que pasan solas (Apariencia → Fotos de portada). Cada plantilla puede cambiar
+   --eu-vitrina-ancho, --eu-vitrina-radio y --eu-vitrina-margen para que case con su diseño. */
+.eu-vitrina { position: relative; box-sizing: border-box; width: 100%; max-width: var(--eu-vitrina-ancho, 1180px); margin: var(--eu-vitrina-margen, 14px) auto; padding: 0 16px; }
+.eu-vitrina-marco { position: relative; overflow: hidden; aspect-ratio: 4 / 3; border-radius: var(--eu-vitrina-radio, 16px); background: rgba(127, 127, 127, .18); touch-action: pan-y; user-select: none; -webkit-user-select: none; }
+@media (min-width: 720px) { .eu-vitrina-marco { aspect-ratio: 16 / 7; max-height: 460px; } }
+.eu-vitrina-foto { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; object-fit: cover; opacity: 0; transition: opacity .9s ease; -webkit-user-drag: none; }
+.eu-vitrina-foto.activa { opacity: 1; animation: eu-vitrina-acerca 9s ease-out both; }
+.eu-vitrina-foto.falla { visibility: hidden; }
+@keyframes eu-vitrina-acerca { from { transform: scale(1.06); } to { transform: scale(1); } }
+.eu-vitrina-ctl { position: absolute; left: 16px; right: 16px; bottom: 10px; display: flex; justify-content: center; pointer-events: none; }
+.eu-vitrina-puntos { display: flex; gap: 2px; padding: 2px 6px; border-radius: 999px; background: rgba(0, 0, 0, .45); pointer-events: auto; }
+.eu-vitrina button { appearance: none; -webkit-appearance: none; margin: 0; padding: 0; border: 0; background: none; min-width: 0; min-height: 0; box-shadow: none; color: #fff; cursor: pointer; }
+.eu-vitrina-puntos button { display: grid; place-items: center; width: 24px; height: 24px; }
+.eu-vitrina-puntos i { display: block; width: 8px; height: 8px; border-radius: 4px; background: rgba(255, 255, 255, .6); transition: width .3s ease, background-color .3s ease; }
+.eu-vitrina-puntos button[aria-current="true"] i { width: 18px; background: #fff; }
+.eu-vitrina-pausa { position: absolute; right: 10px; bottom: 0; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: rgba(0, 0, 0, .45) !important; pointer-events: auto; }
+.eu-vitrina-pausa::before { content: ""; width: 10px; height: 12px; border-left: 3px solid #fff; border-right: 3px solid #fff; box-sizing: border-box; }
+.eu-vitrina-pausa.en-pausa::before { width: 0; height: 0; margin-left: 3px; border: 0; border-left: 11px solid #fff; border-top: 7px solid transparent; border-bottom: 7px solid transparent; }
+.eu-vitrina button:focus-visible { outline: 3px solid #fff; outline-offset: 1px; box-shadow: 0 0 0 5px rgba(0, 0, 0, .65); }
+@media (prefers-reduced-motion: reduce) { .eu-vitrina-foto { transition: none; } .eu-vitrina-foto.activa { animation: none; } }

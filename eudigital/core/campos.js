@@ -72,7 +72,8 @@
 
     const norm = (x) => (typeof x === "string" || typeof x === "number")
       ? { id: String(x), nombre: String(x) }
-      : { id: x.id == null ? "" : String(x.id), nombre: String(x.nombre || x.titulo || x.talla || x.id || "") };
+      // Se guarda el resto de la opción (familia de la letra, forma del botón, descripción) para las muestras
+      : Object.assign({}, x, { id: x.id == null ? "" : String(x.id), nombre: String(x.nombre || x.titulo || x.talla || x.id || "") });
     function opcionesDe(def) {
       const o = def.opciones;
       if (Array.isArray(o)) return o.map(norm);
@@ -652,6 +653,64 @@
         });
         pintar();
         cont._repintar = pintar;
+        return caja(def, cont, { legend: true });
+      },
+
+      /* Letra de los títulos: cada opción escrita con su propia letra (nombre del negocio de muestra).
+         Las letras se piden a Google Fonts una sola vez, cuando se abre esta parte del panel. */
+      fuentes(def) {
+        const b = enlace(def);
+        const ops = opcionesDe(def);
+        if (!document.getElementById("eu-fuentes-panel")) {
+          const fams = ops.filter((o) => o.css).map((o) => "family=" + o.css).join("&");
+          if (fams) document.head.append(h("link", { rel: "stylesheet", id: "eu-fuentes-panel", href: "https://fonts.googleapis.com/css2?" + fams + "&display=swap" }));
+        }
+        const muestra = String((op.nombre && op.nombre()) || "").trim().slice(0, 22) || "Mi negocio";
+        const cont = h("div", { class: "fuentes", role: "group", "aria-label": def.etiqueta || "" });
+        const pintar = () => cont.querySelectorAll(".fuente-op").forEach((x) => x.setAttribute("aria-pressed", String(x.dataset.v === String(b.get() || ""))));
+        ops.forEach((o) => {
+          // «Lilita One: redonda y gruesa» se traduce entero y luego se parte en nombre y descripción
+          const nombre = EU.t ? EU.t(o.nombre) : o.nombre;
+          const i = nombre.indexOf(": ");
+          const titulo = o.id && i > 0 ? nombre.slice(0, i) : nombre, desc = o.id && i > 0 ? nombre.slice(i + 2) : "";
+          cont.append(h("button", { class: "fuente-op", type: "button", "data-v": o.id, "aria-label": nombre, "data-no-traducir": "", onclick: () => { b.set(o.id); pintar(); cambio(def); } },
+            h("span", { class: "fuente-muestra", style: o.familia ? "font-family:" + o.familia : "" }, o.id ? muestra : "Aa"),
+            h("span", { class: "fuente-nombre" }, titulo),
+            desc ? h("span", { class: "fuente-desc" }, desc) : null));
+        });
+        pintar();
+        return caja(def, cont, { legend: true });
+      },
+
+      // Forma de los botones: un botón de muestra con cada forma
+      botones(def) {
+        const b = enlace(def);
+        const cont = h("div", { class: "formas", role: "group", "aria-label": def.etiqueta || "" });
+        const pintar = () => cont.querySelectorAll(".forma-op").forEach((x) => x.setAttribute("aria-pressed", String(x.dataset.v === String(b.get() || ""))));
+        opcionesDe(def).forEach((o) => cont.append(h("button", { class: "forma-op", type: "button", "data-v": o.id, onclick: () => { b.set(o.id); pintar(); cambio(def); } },
+          h("span", { class: "forma-muestra" + (o.radio ? "" : " plantilla"), style: o.radio ? "border-radius:" + o.radio : "", "aria-hidden": "true" }, o.radio ? "Pedir" : "?"),
+          h("span", {}, o.nombre))));
+        pintar();
+        return caja(def, cont, { legend: true });
+      },
+
+      // Cómo se ve el menú: un dibujito de cada vista
+      vistas(def) {
+        const b = enlace(def);
+        const permitidas = (op.plantilla && op.plantilla.vistas) || [];
+        const ops = opcionesDe(def).filter((o) => !o.id || permitidas.includes(o.id));
+        const cont = h("div", { class: "vistas", role: "group", "aria-label": def.etiqueta || "" });
+        const pintar = () => cont.querySelectorAll(".vista-op").forEach((x) => x.setAttribute("aria-pressed", String(x.dataset.v === String(b.get() || ""))));
+        const dibujo = (id) => {
+          const d = h("span", { class: "vista-dibujo v-" + (id || "plantilla"), "aria-hidden": "true" });
+          const n = id === "lista" ? 3 : id === "cuadricula" ? 4 : id === "tarjetas" ? 1 : 0;
+          for (let i = 0; i < n; i++) d.append(h("i", {}, h("b"), h("em")));
+          if (!n) d.textContent = "★";
+          return d;
+        };
+        ops.forEach((o) => cont.append(h("button", { class: "vista-op", type: "button", "data-v": o.id, onclick: () => { b.set(o.id); pintar(); cambio(def); } },
+          dibujo(o.id), h("span", { class: "vista-nombre" }, o.nombre), o.desc ? h("span", { class: "vista-desc" }, o.desc) : null)));
+        pintar();
         return caja(def, cont, { legend: true });
       },
 

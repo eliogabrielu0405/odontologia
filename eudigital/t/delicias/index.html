@@ -448,6 +448,24 @@ body.con-hoja .aviso-flotante{top:calc(env(safe-area-inset-top) + 14px);bottom:a
 .mesa-a-la-vista .barra-pedido{opacity:0;visibility:hidden}
 
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+/* Cómo se ve el menú (Apariencia → tema.vista): fotos grandes de a dos o tarjetas con foto ancha */
+html[data-eu-vista="cuadricula"] .lista{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+html[data-eu-vista="cuadricula"] .producto{flex-direction:column;gap:10px;padding:8px 8px 12px}
+html[data-eu-vista="cuadricula"] .producto-media{order:-1;width:100%}
+html[data-eu-vista="cuadricula"] .producto .foto-producto{width:100%;height:auto;aspect-ratio:1/1}
+html[data-eu-vista="cuadricula"] .producto-info{padding:0 4px}
+html[data-eu-vista="cuadricula"] .producto .mas-flotante{right:6px;bottom:6px}
+@media (min-width:720px){html[data-eu-vista="cuadricula"] .lista{grid-template-columns:repeat(3,minmax(0,1fr))}}
+html[data-eu-vista="tarjetas"] .lista{grid-template-columns:1fr;gap:14px}
+html[data-eu-vista="tarjetas"] .producto{flex-direction:column;gap:12px;padding:0 0 16px;overflow:hidden}
+html[data-eu-vista="tarjetas"] .producto-media{order:-1;width:100%}
+html[data-eu-vista="tarjetas"] .producto .foto-producto{width:100%;height:auto;aspect-ratio:16/10;border-radius:0}
+html[data-eu-vista="tarjetas"] .producto-info{padding:0 16px}
+html[data-eu-vista="tarjetas"] .producto-nombre{font-size:17.5px}
+html[data-eu-vista="tarjetas"] .producto .mas-flotante{right:14px;bottom:-21px;width:44px;height:44px}
+@media (min-width:720px){html[data-eu-vista="tarjetas"] .lista{grid-template-columns:repeat(2,minmax(0,1fr))}}
+html[data-eu-vista="cuadricula"] .producto .foto-vacia{font-size:64px}
+html[data-eu-vista="tarjetas"] .producto .foto-vacia{font-size:88px}
 </style>
 </head>
 <body>

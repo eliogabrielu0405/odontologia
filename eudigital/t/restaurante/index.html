@@ -215,6 +215,18 @@ a{color:inherit}
 @media (min-width:700px){.barra{left:auto;right:24px;min-width:340px}}
 .aviso-flota{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);z-index:50;border-radius:999px;background:var(--m-crema);color:var(--m-sobre-crema);padding:12px 20px;font:500 13px/1.2 var(--m-f-mono);white-space:nowrap}
 @media (prefers-reduced-motion:reduce){.pedido,.bolsa.brinca{animation:none}.bt,.agregar{transition:none}}
+/* Cómo se ve el menú (Apariencia → tema.vista): platos grandes de a dos o tarjetas con foto ancha */
+html[data-eu-vista="cuadricula"] .lista{grid-template-columns:repeat(2,minmax(0,1fr));column-gap:16px}
+html[data-eu-vista="cuadricula"] .plato{grid-template-columns:minmax(0,1fr);gap:14px;padding:22px 0}
+html[data-eu-vista="cuadricula"] .plato .ft{width:100%;height:auto;aspect-ratio:1/1;font-size:52px}
+html[data-eu-vista="cuadricula"] .plato>div:last-child{display:flex;flex-direction:column}
+html[data-eu-vista="cuadricula"] .plato h3{font-size:20px}
+html[data-eu-vista="cuadricula"] .plato .desc{font-size:13.5px;-webkit-line-clamp:2}
+html[data-eu-vista="cuadricula"] .plato-pie{margin-top:auto;padding-top:12px;flex-direction:column;align-items:flex-start;gap:10px}
+@media (min-width:900px){html[data-eu-vista="cuadricula"] .lista{grid-template-columns:repeat(3,minmax(0,1fr));column-gap:40px}}
+html[data-eu-vista="tarjetas"] .plato{grid-template-columns:minmax(0,1fr);gap:16px;padding:24px 0 26px}
+html[data-eu-vista="tarjetas"] .plato .ft{width:100%;height:auto;aspect-ratio:16/10;border-radius:18px;font-size:64px}
+html[data-eu-vista="tarjetas"] .plato h3{font-size:28px}
 </style>
 </head>
 <body>
