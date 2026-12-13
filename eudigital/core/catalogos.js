@@ -33,6 +33,12 @@ window.EU_CATALOGOS = {
     { id: "cuadrado", nombre: "Cuadrados", radio: "3px" },
     { id: "pildora", nombre: "Píldora", radio: "999px" },
   ],
+  texturas: [
+    { id: "", nombre: "Liso", desc: "Como viene tu plantilla." },
+    { id: "papel", nombre: "Papel", desc: "Grano suave, como una hoja de papel.", img: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='f'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .45 0 0 0 0 .38 0 0 0 0 .28 0 0 0 1.6 -.35'/%3E%3C/filter%3E%3Crect width='100%' height='100%' filter='url(%23f)'/%3E%3C/svg%3E", tam: "240px", claro: .7, oscuro: .4 },
+    { id: "madera", nombre: "Madera", desc: "Vetas de madera muy suaves.", img: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='480' height='480'%3E%3Cfilter id='f'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.006 .16' numOctaves='3' seed='4' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .42 0 0 0 0 .27 0 0 0 0 .12 0 0 0 1.6 -.45'/%3E%3C/filter%3E%3Crect width='100%' height='100%' filter='url(%23f)'/%3E%3C/svg%3E", tam: "480px", claro: .22, oscuro: .3 },
+    { id: "lino", nombre: "Tela", desc: "Trama fina de tela, como un mantel.", img: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='6' height='6'%3E%3Cg stroke='%23503c28' stroke-width='1' opacity='.55'%3E%3Cpath d='M0 .5h6M0 3.5h6' opacity='.7'/%3E%3Cpath d='M.5 0v6M3.5 0v6' opacity='.45'/%3E%3C/g%3E%3C/svg%3E", tam: "6px", claro: .22, oscuro: .2 },
+  ],
   vistasMenu: [
     { id: "", nombre: "La de la plantilla", desc: "Como viene tu plantilla." },
     { id: "lista", nombre: "Lista", desc: "Uno debajo del otro, con foto chica. Se lee rápido." },

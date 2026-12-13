@@ -148,6 +148,50 @@ module.exports = [
     },
   },
   {
+    nombre: "Textura del fondo: papel, madera o tela detrás de la página, en el panel y con «Liso» se quita",
+    async fn(base) {
+      // Agropecuaria pinta el fondo en la página y en el cuerpo: el del cuerpo se deja ver para no tapar la capa
+      const { ctx, p, errs } = await abrir(base, "agropecuaria", { tema: { textura: "papel" } });
+      const r = await p.evaluate(() => {
+        const c = document.getElementById("eu-textura");
+        return c ? { marca: document.documentElement.dataset.euTextura, img: /^url\("data:image\/svg/.test(c.style.backgroundImage), fija: getComputedStyle(c).position,
+          atras: getComputedStyle(c).zIndex, toques: getComputedStyle(c).pointerEvents, mezcla: c.style.mixBlendMode,
+          cuerpo: getComputedStyle(document.body).backgroundColor } : null;
+      });
+      afirmar(r, "sale la capa de textura");
+      igual([r.marca, r.img, r.fija, r.atras, r.toques, r.mezcla], ["papel", true, "fixed", "-1", "none", "multiply"], "papel fijo, detrás, sin estorbar los toques");
+      igual(r.cuerpo, "rgba(0, 0, 0, 0)", "el fondo del cuerpo no tapa la textura");
+      const fuera = await p.evaluate(() => {
+        EU.aplicarTema(Object.assign({}, EU.sitio.c.tema, { textura: "" }));
+        return { capa: !!document.getElementById("eu-textura"), marca: document.documentElement.dataset.euTextura || "", cuerpo: getComputedStyle(document.body).backgroundColor };
+      });
+      igual([fuera.capa, fuera.marca], [false, ""], "con «Liso» se quita");
+      afirmar(fuera.cuerpo !== "rgba(0, 0, 0, 0)", "y el cuerpo recupera su fondo");
+      sinErrores(errs, "textura en la página");
+      await ctx.close();
+      // En un fondo oscuro aclara en vez de oscurecer
+      const x = await abrir(base, "tecnologia", { tema: { textura: "madera" } });
+      igual(await x.p.evaluate(() => document.getElementById("eu-textura").style.mixBlendMode), "screen", "en fondo oscuro aclara");
+      sinErrores(x.errs, "textura en fondo oscuro");
+      await x.ctx.close();
+      // En el panel: las 4 opciones con su muestra, y la vista previa cambia al tocar
+      const c2 = await contexto({ extra: { viewport: { width: 360, height: 780 } } });
+      await supabase(c2, (q) => basePanel(q, "bodegon"));
+      const pp = await c2.newPage(), e2 = errores(pp);
+      await sesionPanel(pp);
+      await pp.goto(base + "/panel/", { waitUntil: "networkidle" }); await pp.waitForTimeout(1000);
+      await pp.locator(".pnl-nav-in button", { hasText: "Apariencia" }).click(); await pp.waitForTimeout(500);
+      igual(await pp.locator(".texturas .forma-op").allInnerTexts(), ["Liso", "Papel", "Madera", "Tela"], "las opciones");
+      igual(await pp.locator(".texturas .textura-muestra i").count(), 3, "cada textura con su muestra");
+      await pp.locator('.texturas .forma-op[data-v="madera"]').click(); await pp.waitForTimeout(700);
+      const fr = pp.frames().find((f) => /\/t\/bodegon\//.test(f.url()));
+      igual(await fr.evaluate(() => document.documentElement.dataset.euTextura || ""), "madera", "la vista previa cambia al tocar");
+      igual(await pp.evaluate(() => document.documentElement.scrollWidth), 360, "nada se sale de lado a 360 px");
+      sinErrores(e2, "panel con texturas");
+      await c2.close();
+    },
+  },
+  {
     nombre: "Mascotas: las 16 nuevas, la del negocio primero en el panel y en las plantillas de citas y el restaurante",
     async fn(base) {
       // En el panel del consultorio sale la sección y la muela va primero

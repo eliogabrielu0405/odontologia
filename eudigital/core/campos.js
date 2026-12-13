@@ -786,6 +786,18 @@
         return caja(def, cont, { legend: true });
       },
 
+      // Textura del fondo: un cuadrito con cada textura
+      texturas(def) {
+        const b = enlace(def);
+        const cont = h("div", { class: "formas texturas", role: "group", "aria-label": def.etiqueta || "" });
+        const pintar = () => cont.querySelectorAll(".forma-op").forEach((x) => x.setAttribute("aria-pressed", String(x.dataset.v === String(b.get() || ""))));
+        opcionesDe(def).forEach((o) => cont.append(h("button", { class: "forma-op", type: "button", "data-v": o.id, onclick: () => { b.set(o.id); pintar(); cambio(def); } },
+          h("span", { class: "textura-muestra", "aria-hidden": "true" }, o.img ? h("i", { style: `background-image:url("${o.img}");background-size:${o.tam};opacity:${Math.min(1, o.claro * 1.6)}` }) : null),
+          h("span", {}, o.nombre))));
+        pintar();
+        return caja(def, cont, { legend: true });
+      },
+
       // Cómo se ve el menú: un dibujito de cada vista
       vistas(def) {
         const b = enlace(def);

@@ -469,6 +469,8 @@ dialog.modal::backdrop { background: rgba(25, 32, 43, .5); }
 .forma-op, .vista-op { display: flex; flex-direction: column; align-items: center; gap: 8px; min-width: 0; padding: 12px 8px 10px; border: 1.5px solid var(--linea); border-radius: 12px; background: var(--papel); font-weight: 700; font-size: 14px; line-height: 1.2; text-align: center; }
 .forma-op[aria-pressed="true"], .vista-op[aria-pressed="true"] { border-color: var(--carbon); box-shadow: 0 0 0 3px var(--carbon-suave); }
 .forma-muestra { display: inline-flex; align-items: center; justify-content: center; min-width: 76px; height: 34px; padding: 0 16px; background: var(--carbon); color: #fff; font-size: 14px; }
+.textura-muestra { position: relative; display: block; width: 76px; height: 34px; border-radius: 8px; border: 1.5px solid var(--linea); background: #f6efe2; overflow: hidden; }
+.textura-muestra i { position: absolute; inset: 0; mix-blend-mode: multiply; background-repeat: repeat; }
 .forma-muestra.plantilla { background: transparent; color: var(--suave); border: 1.5px dashed var(--linea); border-radius: 8px; }
 .vistas { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; }
 .vista-op { align-items: stretch; text-align: left; padding: 10px; }

@@ -449,6 +449,7 @@
           { tipo: "fuentes", ruta: "tema.fuente", etiqueta: "Letra de los títulos", opciones: K.fuentes, ayuda: "Toca una para verla en tu página." },
           ...(P.botones ? [{ tipo: "botones", ruta: "tema.botones", etiqueta: "Forma de los botones", opciones: K.formasBoton, ayuda: "Cambia los botones como «Agregar» y «Enviar pedido»." }] : []),
           ...((P.vistas || []).length ? [{ tipo: "vistas", ruta: "tema.vista", etiqueta: "Cómo se ve el menú", opciones: K.vistasMenu }] : []),
+          { tipo: "texturas", ruta: "tema.textura", etiqueta: "Textura del fondo", opciones: K.texturas, ayuda: "Un dibujo muy suave detrás de tu página. Las fotos no cambian." },
           { tipo: "selector", ruta: "tema.modo", etiqueta: "Claro u oscuro", opciones: [{ id: "", nombre: "Como el teléfono" }, { id: "claro", nombre: "Siempre claro" }, { id: "oscuro", nombre: "Siempre oscuro" }] },
         ] },
         ...(P.vitrina === false ? [] : [{ titulo: "Fotos de portada", campos: [

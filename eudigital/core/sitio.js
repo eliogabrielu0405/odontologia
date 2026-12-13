@@ -878,9 +878,50 @@
     // En «Tarjetas» la foto ocupa todo el ancho: la copia chica (400 px) se ve borrosa, se usa la original
     if (vista === "tarjetas") fotosGrandes();
     else if (EU._obsFotos) { EU._obsFotos.disconnect(); EU._obsFotos = null; }
+    // Textura de fondo: una capa fija detrás de todo el contenido (las fotos y tarjetas la tapan)
+    textura(K.texturas.find((x) => x.id === tema.textura && x.img));
     const meta = document.querySelector('meta[name="theme-color"]');
     if (meta && limpios.principal) meta.content = limpios.principal;
   };
+
+  function textura(t) {
+    const raiz = document.documentElement;
+    let capa = document.getElementById("eu-textura");
+    const cuerpo = document.body;
+    if (cuerpo && cuerpo.dataset.euFondoLibre) { cuerpo.style.removeProperty("background-color"); delete cuerpo.dataset.euFondoLibre; }
+    if (!t || !cuerpo) {
+      if (capa) capa.remove();
+      delete raiz.dataset.euTextura;
+      return;
+    }
+    if (!capa) {
+      capa = document.createElement("div");
+      capa.id = "eu-textura"; capa.setAttribute("aria-hidden", "true");
+      capa.style.cssText = "position:fixed;inset:0;z-index:-1;pointer-events:none;background-repeat:repeat";
+      document.body.prepend(capa);
+    }
+    raiz.dataset.euTextura = t.id;
+    capa.style.backgroundImage = 'url("' + t.img + '")';
+    capa.style.backgroundSize = t.tam;
+    // En fondo oscuro la textura aclara (screen); en claro oscurece (multiply)
+    const tono = () => {
+      // Si la página y el cuerpo tienen el mismo fondo, el del cuerpo taparía la capa: se deja ver el de la página
+      if (cuerpo.dataset.euFondoLibre) { cuerpo.style.removeProperty("background-color"); delete cuerpo.dataset.euFondoLibre; }
+      const bc = getComputedStyle(cuerpo).backgroundColor, hc = getComputedStyle(raiz).backgroundColor;
+      if (bc === hc && !/rgba\(.*,\s*0\)|transparent/.test(hc)) { cuerpo.style.setProperty("background-color", "transparent", "important"); cuerpo.dataset.euFondoLibre = "1"; }
+      const fondo = (el) => { const m = getComputedStyle(el).backgroundColor.match(/[\d.]+/g); return m && (m[3] === undefined || +m[3] > 0) ? m : null; };
+      const c = fondo(document.body) || fondo(raiz) || ["255", "255", "255"];
+      const oscuro = (0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]) / 255 < 0.4;
+      capa.style.mixBlendMode = oscuro ? "screen" : "multiply";
+      capa.style.filter = oscuro ? "invert(1)" : "";
+      capa.style.opacity = String(oscuro ? t.oscuro : t.claro);
+    };
+    tono();
+    if (!EU._tonoTextura && window.matchMedia) {
+      EU._tonoTextura = true;
+      window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => { const c = EU.sitio && EU.sitio.c; if (c) EU.aplicarTema(c.tema || {}); });
+    }
+  }
 
   function fotosGrandes() {
     const CHICA = /-p\.(webp|jpe?g|png)$/i;
