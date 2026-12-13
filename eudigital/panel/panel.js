@@ -481,10 +481,11 @@
       ],
     };
     // El asistente IA: un chat para agregar, cambiar o quitar productos (también desde fotos del menú) y hacerles fotos
-    const lista = EU.listaAsistente ? EU.listaAsistente(P) : null;
-    const asistente = lista ? [{
+    const listasIA = EU.listasAsistente ? EU.listasAsistente(P) : [];
+    const nombresIA = listasIA.slice(0, 2).map((l) => (l.def.item || "producto") + "s").join(" y "); // «rellenos y bebidas» en la arepera
+    const asistente = listasIA.length ? [{
       id: "asistente", titulo: "Asistente IA", especial: "asistente",
-      intro: "Agrega y cambia tus " + (lista.def.item || "producto") + "s escribiéndole o con fotos de tu menú o lista de precios.",
+      intro: "Agrega y cambia tus " + nombresIA + " escribiéndole o con fotos de tu menú o lista de precios.",
     }] : [];
     return [
       hoy,

@@ -65,6 +65,9 @@
     ],
     // Las arepas se arman al gusto: el stock es de las bebidas (los rellenos se marcan agotados en «Hoy»)
     stock: [{ ruta: "catalogo.bebidas", titulo: "Bebidas" }],
+    // El Asistente IA trabaja con los rellenos y con las bebidas (se elige arriba del chat). Sin fotos con IA:
+    // las dos piden fotos sin fondo (los rellenos caen sobre la arepa).
+    asistente: [{ ruta: "catalogo.ingredientes", fotos: false }, { ruta: "catalogo.bebidas", fotos: false }],
     secciones: [
       {
         id: "arepa", titulo: "Precios",

@@ -904,7 +904,7 @@ module.exports = [
     },
   },
   {
-    nombre: "IA (panel): el Asistente reintenta lo que falló, habla de «prendas» en la boutique, cambia según el plan, sale en inglés y no está en la arepera",
+    nombre: "IA (panel): el Asistente reintenta lo que falló, habla de «prendas» en la boutique, cambia según el plan y sale en inglés",
     async fn(base) {
       // Una falla: «Volver a intentar» manda otra vez el mensaje con su foto
       const FOTO = path.join(RAIZ, "t", "bodegon", "compartir.jpg");
@@ -972,14 +972,104 @@ module.exports = [
       sinErrores(errs2, "the panel in English");
       await ctx2.close();
 
-      // La arepera no tiene lista de productos: no hay asistente
-      const ctx3 = await contexto();
-      const ia3 = iaSimulada({});
-      await supabase(ctx3, (q) => ia3.manejar(q) || basePanel(q, "arepera"));
-      const { p: p3, errs: errs3 } = await abrirPanel(ctx3, base + "/panel/");
-      igual(await p3.locator(".pnl-nav-in button").filter({ hasText: "Asistente IA" }).count(), 0, "sin asistente en la arepera");
-      sinErrores(errs3, "el panel de la arepera");
-      await ctx3.close();
+    },
+  },
+  {
+    nombre: "IA (panel): en la arepera el Asistente trabaja con los rellenos (sin precio ni fotos) y con las bebidas (con su grupo)",
+    async fn(base) {
+      const ctx = await contexto();
+      const ia = iaSimulada({
+        saldo: { lista: true, activa: true, plan: "basico", texto: { usados: 0, limite: 30 }, menu: { usados: 0, limite: 2 }, foto: { usados: 0, limite: 5 }, renueva: "2027-01-01" },
+        respuestas: { chat: (b) => (b.catalogo.item === "relleno"
+          ? { body: { respuesta: "Te propongo 2 rellenos.", agregar: [
+            { nombre: "Pabellón", precio: 1, moneda: "USD", descripcion: "Con caraotas y tajadas.", categoria: "Carnes", foto: true },
+            { nombre: "Salsa tártara", precio: null, moneda: "", descripcion: "", categoria: "Salsas", foto: false },
+          ], cambiar: [], quitar: ["picante"], fotos: ["mechada"], tipo: "texto", restantes: 29, limite: 30 } }
+          : { body: { respuesta: "Te propongo 2 bebidas.", agregar: [
+            { nombre: "Papelón con limón", precio: 1.5, moneda: "USD", descripcion: "", categoria: "Jugos naturales", foto: false },
+            { nombre: "Agua mineral", precio: 1, moneda: "USD", descripcion: "", categoria: "Aguas", foto: false },
+          ], cambiar: [{ id: "malta", precio: 1.8 }], quitar: [], fotos: [], tipo: "texto", restantes: 28, limite: 30 } }) },
+      });
+      const guardados = [];
+      await supabase(ctx, (q) => {
+        if (q.url.includes("eu_sitios") && q.metodo === "PATCH") guardados.push(q.cuerpo);
+        return ia.manejar(q) || basePanel(q, "arepera");
+      });
+      const { p, errs } = await abrirPanel(ctx, base + "/panel/");
+      await pestana(p, "Asistente IA"); await p.waitForTimeout(600);
+      const elegir = p.locator(".asis-elegir button");
+      igual(await elegir.allInnerTexts(), ["Rellenos", "Bebidas"], "se elige la lista");
+      afirmar((await p.locator("body").innerText()).includes("Agrega y cambia tus rellenos y bebidas escribiéndole"), "la intro con las dos listas");
+      igual(await elegir.first().getAttribute("aria-pressed"), "true", "empieza en los rellenos");
+      let asis = p.locator(".asis");
+      igual(await textoDe(asis.locator(".asis-msg.ia .asis-globo p").first()), "Hola. Mándame fotos de tu menú o lista de precios, o escríbeme tus rellenos, y los agrego con nombre y tipo. También cambio nombres y quito los que ya no tienes.", "la bienvenida de los rellenos");
+      igual(await asis.locator(".asis-ideas button").allInnerTexts(), ["Agregar desde fotos de mi menú", "Escribir una lista de rellenos"], "sin precios, descripciones ni fotos");
+      igual(await asis.locator(".asis-cupo").allInnerTexts(), ["30 mensajes", "2 lecturas de fotos"], "sin fotos con IA");
+      await asis.locator("form.asis-form textarea").fill("Agrega pabellón y salsa tártara, y quita el picante");
+      await asis.locator("button.asis-enviar").click(); await p.waitForTimeout(1200);
+      const pedido = ia.pedidos.filter((x) => x.accion === "chat")[0];
+      igual(pedido.catalogo.item, "relleno", "le habla de rellenos");
+      igual(pedido.catalogo.categorias, ["Carnes", "Quesos", "Otros", "Extras"], "con sus tipos");
+      const mechada = pedido.catalogo.productos.find((x) => x.id === "mechada");
+      igual([mechada.precio, mechada.categoria, mechada.desc], [null, "Carnes", ""], "los rellenos van sin precio ni descripción");
+      afirmar(!(await asis.locator(".asis-prop").filter({ hasText: "para hacer" }).count()), "no propone fotos con IA");
+      const agregar = asis.locator(".asis-prop").filter({ hasText: "para agregar" });
+      igual(await textoDe(agregar.locator(".asis-prop-cab")), "2 rellenos para agregar", "rellenos");
+      const tAgregar = await textoDe(agregar);
+      afirmar(!/\$|Sin precio|caraotas y tajadas/.test(tAgregar), "sin precio ni descripción: " + tAgregar);
+      afirmar(tAgregar.includes("Se crea la categoría «Salsas»."), "el tipo nuevo");
+      await agregar.getByRole("button", { name: "Agregar 2" }).click(); await p.waitForTimeout(300);
+      const quitar = asis.locator(".asis-prop").filter({ hasText: "para quitar" });
+      afirmar(!/\$/.test(await textoDe(quitar)), "quitar sin precio");
+      await quitar.getByRole("button", { name: "Quitar 1" }).click(); await p.waitForTimeout(300);
+
+      // Las bebidas: su propia conversación, con precio y grupo
+      await elegir.nth(1).click(); await p.waitForTimeout(400);
+      asis = p.locator(".asis");
+      igual(await asis.locator(".asis-msg").count(), 1, "una conversación nueva");
+      igual(await textoDe(asis.locator(".asis-msg.ia .asis-globo p").first()), "Hola. Mándame fotos de tu menú o lista de precios, o escríbeme tus bebidas, y las agrego con nombre y precio. También cambio precios y nombres.", "la bienvenida de las bebidas");
+      await asis.locator("form.asis-form textarea").fill("Agrega papelón y agua, y sube la malta");
+      await asis.locator("button.asis-enviar").click(); await p.waitForTimeout(1200);
+      const pedidoB = ia.pedidos.filter((x) => x.accion === "chat")[1];
+      igual(pedidoB.catalogo.categorias, ["Refrescos Glup", "Jugos naturales", "Malta"], "los grupos de las bebidas");
+      igual(pedidoB.catalogo.productos.find((x) => x.id === "malta").categoria, "Malta", "cada una con su grupo");
+      const agregarB = asis.locator(".asis-prop").filter({ hasText: "para agregar" });
+      igual(await textoDe(agregarB.locator(".asis-prop-cab")), "2 bebidas para agregar", "bebidas");
+      afirmar((await textoDe(agregarB)).includes("Se crea el grupo «Aguas»."), "el grupo nuevo");
+      await agregarB.getByRole("button", { name: "Agregar 2" }).click(); await p.waitForTimeout(300);
+      await asis.locator(".asis-prop").filter({ hasText: "1 cambio" }).getByRole("button", { name: "Hacer 1 cambio" }).click(); await p.waitForTimeout(300);
+
+      // De vuelta en los rellenos, su conversación sigue ahí
+      await elegir.first().click(); await p.waitForTimeout(400);
+      afirmar(await p.locator(".asis .asis-prop.hecha").count() >= 2, "la conversación de los rellenos sigue");
+      await p.getByRole("button", { name: "Guardar" }).click(); await p.waitForTimeout(1200);
+      const ultimo = guardados.filter((c) => c && c.contenido).pop();
+      afirmar(ultimo, "guardó la página");
+      const cat = ultimo.contenido.catalogo;
+      igual(cat.categorias.map((c) => c.nombre), ["Carnes", "Quesos", "Otros", "Extras", "Salsas"], "el tipo Salsas creado");
+      const pab = cat.ingredientes.find((x) => x.nombre === "Pabellón"), tar = cat.ingredientes.find((x) => x.nombre === "Salsa tártara");
+      igual([pab.cat, pab.foto, "precio" in pab, "desc" in pab, pab.capa], ["carnes", "", false, false, "relleno"], "el pabellón como relleno de carne, sin precio ni descripción");
+      igual(tar.cat, cat.categorias[4].id, "la salsa en su tipo nuevo");
+      afirmar(!cat.ingredientes.some((x) => x.id === "picante"), "sin picante");
+      const pap = cat.bebidas.find((x) => x.nombre === "Papelón con limón"), agua = cat.bebidas.find((x) => x.nombre === "Agua mineral");
+      igual([pap.grupo, pap.precio, agua.grupo, agua.precio], ["Jugos naturales", 1.5, "Aguas", 1], "las bebidas con su grupo y precio");
+      igual(cat.bebidas.find((x) => x.id === "malta").precio, 1.8, "la malta más cara");
+      sinErrores(errs, "el panel de la arepera");
+      await ctx.close();
+
+      // En inglés
+      const ctx2 = await contexto();
+      const ia2 = iaSimulada({ saldo: { lista: true, activa: true, plan: "basico", texto: { usados: 0, limite: 30 }, menu: { usados: 0, limite: 2 }, foto: { usados: 0, limite: 5 } } });
+      await supabase(ctx2, (q) => ia2.manejar(q) || basePanel(q, "arepera"));
+      const { p: p2, errs: errs2 } = await abrirPanel(ctx2, base + "/panel/?lang=en");
+      await pestana(p2, "AI assistant"); await p2.waitForTimeout(800);
+      igual(await p2.locator(".asis-elegir button").allInnerTexts(), ["Fillings", "Drinks"], "the lists in English");
+      afirmar((await p2.locator("body").innerText()).includes("Add and change your fillings and drinks by writing to the assistant"), "the intro in English");
+      igual(await textoDe(p2.locator(".asis .asis-msg.ia .asis-globo p").first()), "Hi. Send me photos of your menu or price list, or write me your fillings, and I'll add them with name and type. I can also change names and remove the ones you no longer have.", "the fillings welcome in English");
+      await p2.locator(".asis-elegir button").nth(1).click(); await p2.waitForTimeout(400);
+      igual(await textoDe(p2.locator(".asis .asis-msg.ia .asis-globo p").first()), "Hi. Send me photos of your menu or price list, or write me your drinks, and I'll add them with name and price. I can also change prices and names.", "the drinks welcome in English");
+      sinErrores(errs2, "the arepera panel in English");
+      await ctx2.close();
     },
   },
   {

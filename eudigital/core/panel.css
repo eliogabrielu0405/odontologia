@@ -292,6 +292,7 @@ select.entrada { appearance: none; -webkit-appearance: none; padding-right: 38px
    mensaje y, al confirmarlo, lleva un sello de goma. La caja para escribir queda pegada encima de Guardar. */
 .asis-hoja { padding: 16px; }
 .asis { gap: 14px; }
+.asis-varias { gap: 16px; }
 .asis-cab { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; }
 .asis-saldo { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-width: 0; }
 .asis-saldo-etq { font-size: 14px; color: var(--suave); margin-right: 2px; }

@@ -3,7 +3,7 @@
    (función eu-ia, acciones «chat» y «foto»). Nada cambia hasta que el dueño lo confirma, todo se puede
    deshacer y, como el resto del panel, sale en la página cuando toca Guardar.
    Es un tipo de campo del editor (core/campos.js lo suma con EU.tiposExtra): { tipo: "iaAsistente" }.
-   Trabaja sobre la lista principal de productos de la plantilla (EU.listaAsistente). */
+   Trabaja sobre la lista principal de productos de la plantilla, o sobre las que ella diga (EU.listasAsistente). */
 (function () {
   "use strict";
   const EU = window.EU;
@@ -18,17 +18,23 @@
   // Los avisos de la base que dicen que ya no queda cupo (no tiene caso seguir pidiendo)
   const SIN_CUPO = /^(Ya usaste|Tu plan no incluye|Llegaste al límite|La IA está en pausa|Tu cuenta está suspendida)/;
 
-  /* La lista de productos (con precio y descripción) donde trabaja el asistente: la del catálogo si la
-     plantilla tiene varias. null si no tiene ninguna (la arepera). */
-  EU.listaAsistente = function (P) {
-    const listas = [];
+  /* Las listas donde trabaja el asistente. Si la plantilla las dice (P.asistente: [{ ruta, fotos? }], como la
+     arepera con sus rellenos y bebidas), esas, aunque no tengan precio o descripción. Si no, una sola: la de
+     productos con precio y descripción (la del catálogo si tiene varias). [] si no tiene ninguna. */
+  const descDe = (c) => c.campos.find((x) => x && (x.clave === "desc" || x.clave === "descripcion") && (x.tipo === "area" || x.tipo === "texto")) || null;
+  EU.listasAsistente = function (P) {
+    const todas = [];
     ((P && P.secciones) || []).forEach((s) => (s.campos || []).forEach((c) => {
-      if (!c || c.tipo !== "lista" || !c.precio || !Array.isArray(c.campos)) return;
-      const desc = c.campos.find((x) => x && (x.clave === "desc" || x.clave === "descripcion") && (x.tipo === "area" || x.tipo === "texto"));
-      if (desc) listas.push({ def: c, desc, seccion: s.id });
+      if (c && c.tipo === "lista" && Array.isArray(c.campos)) todas.push({ def: c, desc: descDe(c), seccion: s.id });
     }));
-    return listas.find((l) => l.def.ruta === "catalogo.productos") || listas[0] || null;
+    if (P && Array.isArray(P.asistente)) {
+      return P.asistente.map((a) => { const l = todas.find((x) => x.def.ruta === a.ruta); return l ? Object.assign({}, l, { fotos: a.fotos !== false }) : null; }).filter(Boolean);
+    }
+    const listas = todas.filter((l) => l.def.precio && l.desc);
+    const una = listas.find((l) => l.def.ruta === "catalogo.productos") || listas[0];
+    return una ? [una] : [];
   };
+  EU.listaAsistente = (P) => EU.listasAsistente(P)[0] || null;
   function buscarLista(P, ruta) {
     for (const s of (P && P.secciones) || []) for (const c of s.campos || []) if (c && c.tipo === "lista" && c.ruta === ruta) return c;
     return null;
@@ -39,14 +45,35 @@
     return new File([u], "foto-ia." + (im.mime === "image/png" ? "png" : im.mime === "image/webp" ? "webp" : "jpg"), { type: im.mime });
   }
 
-  // La conversación de cada página sigue ahí al cambiar de sección del panel (se borra al cerrarlo)
+  // La conversación de cada página (y de cada lista) sigue ahí al cambiar de sección del panel (se borra al cerrarlo)
   const CHATS = new Map();
+  const ELEGIDA = new Map(); // la lista que eligió el dueño en cada página, si la plantilla tiene varias
 
   function asistente(A) {
+    const op = A.op;
+    const listas = EU.listasAsistente(op.plantilla);
+    if (!op.ia || !listas.length) {
+      return h("div", { class: "campo asis", "data-tipo": "iaAsistente" }, h("p", { class: "ayuda" }, "El asistente trabaja con tu lista de productos, y tu plantilla no tiene una."));
+    }
+    if (listas.length === 1) return chat(A, listas[0]);
+    // Varias listas (la arepera: rellenos y bebidas): se elige con cuál trabajar, cada una con su conversación
+    const pagina = (op.idPagina && op.idPagina()) || "pagina";
+    const caja = h("div", { class: "asis-listas" });
+    const cambiar = h("div", { class: "segmento asis-elegir", role: "group", "aria-label": "Con qué lista trabaja el asistente" });
+    const poner = (ruta) => {
+      const L = listas.find((l) => l.def.ruta === ruta) || listas[0];
+      ELEGIDA.set(pagina, L.def.ruta);
+      Array.from(cambiar.children).forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.ruta === L.def.ruta)));
+      caja.replaceChildren(chat(A, L));
+    };
+    listas.forEach((l) => cambiar.append(h("button", { type: "button", "data-ruta": l.def.ruta, onclick: () => poner(l.def.ruta) }, l.def.etiqueta || l.def.item || "Lista")));
+    poner(ELEGIDA.get(pagina));
+    return h("div", { class: "campo asis-varias" }, cambiar, caja);
+  }
+
+  function chat(A, L) {
     const op = A.op, raiz = A.raiz;
     const el = h("div", { class: "campo asis", "data-tipo": "iaAsistente" });
-    const L = EU.listaAsistente(op.plantilla);
-    if (!op.ia || !L) { el.append(h("p", { class: "ayuda" }, "El asistente trabaja con tu lista de productos, y tu plantilla no tiene una.")); return el; }
 
     /* ---------- La lista y sus campos ---------- */
     const def = L.def;
@@ -55,21 +82,35 @@
     const fem = def.genero ? def.genero === "f" : /a$/.test(item);
     const los = fem ? "las" : "los", estos = fem ? "estas" : "estos";
     const tituloClave = def.titulo || "nombre";
+    // Los rellenos de la arepera no tienen precio propio ni descripción: eso no se propone ni se muestra
+    const conPrecio = !!def.precio;
     const precioClave = typeof def.precio === "string" ? def.precio : "precio";
-    const descClave = L.desc.clave;
-    const maxDesc = L.desc.max || (L.desc.tipo === "texto" ? 200 : 300);
+    const descClave = L.desc ? L.desc.clave : "";
+    const maxDesc = L.desc ? L.desc.max || (L.desc.tipo === "texto" ? 200 : 300) : 200;
+    const descDe_ = (it) => (descClave ? String((it && it[descClave]) || "") : "");
     const camposLista = (def.campos || []).filter(Boolean);
     const defNombre = camposLista.find((c) => c.clave === tituloClave);
     const maxNombre = (defNombre && defNombre.max) || 80;
     const catDef = camposLista.find((c) => c.tipo === "selector" && (c.clave === "cat" || c.clave === "categoria" || (def.agrupar && c.clave === def.agrupar.clave)));
     const desdeCat = (catDef && ((catDef.opciones && catDef.opciones.desde) || (def.agrupar && def.agrupar.desde))) || "";
     const listaCat = desdeCat ? buscarLista(op.plantilla, desdeCat) : null; // para crear las categorías que falten
+    // O un grupo escrito a mano (las bebidas de la arepera: «Refrescos», «Jugos naturales»)
+    const grupoDef = !catDef && def.agrupar && !def.agrupar.desde ? camposLista.find((c) => c.clave === def.agrupar.clave && c.tipo === "texto") : null;
+    const catClave = catDef ? catDef.clave : grupoDef ? grupoDef.clave : "";
+    const palabraCat = grupoDef ? "grupo" : "categoría";
     const fotoDef = camposLista.find((c) => c.tipo === "foto" && c.clave === (def.foto || "foto"))
       || camposLista.find((c) => c.tipo === "foto" && c.clave !== "fotoMesa") || camposLista.find((c) => c.tipo === "fotos");
+    // Fotos con IA: no donde la plantilla pide fotos sin fondo (los rellenos que caen sobre la arepa)
+    const fotosIA = !!fotoDef && L.fotos !== false;
     const moneda = String((EU.pais && EU.pais.moneda) || "USD").toUpperCase();
     const items = () => { let a = EU.obtener(raiz(), def.ruta); if (!Array.isArray(a)) { a = []; EU.poner(raiz(), def.ruta, a); } return a; };
     const porId = (id) => items().find((it) => it && String(it.id) === String(id));
-    const categorias = () => (catDef ? A.opcionesDe(catDef) : []);
+    const categorias = () => {
+      if (catDef) return A.opcionesDe(catDef);
+      if (!grupoDef) return [];
+      const vistos = new Set();
+      return items().map((it) => String((it && it[grupoDef.clave]) || "").trim()).filter((g) => g && !vistos.has(sinAcento(g)) && vistos.add(sinAcento(g))).map((g) => ({ id: g, nombre: g }));
+    };
     const nombreCat = (id) => { const o = categorias().find((c) => c.id === String(id)); return o ? o.nombre : ""; };
     const fotoDe = (it) => { const v = it && fotoDef ? it[fotoDef.clave] : ""; return Array.isArray(v) ? v.find(Boolean) || "" : v || ""; };
     const nombreDe = (it) => String((it && it[tituloClave]) || "").trim();
@@ -82,8 +123,9 @@
     const idPagina = () => (op.idPagina && op.idPagina()) || "pagina";
     const clave = idPagina();
     const enSuPagina = () => idPagina() === clave; // el panel puede haber pasado a otra página del dueño
-    let E = CHATS.get(clave);
-    if (!E) { E = { mensajes: [], adjuntos: [], borrador: "", ocupado: false, pensando: "" }; CHATS.set(clave, E); }
+    const claveChat = clave + "|" + def.ruta;
+    let E = CHATS.get(claveChat);
+    if (!E) { E = { mensajes: [], adjuntos: [], borrador: "", ocupado: false, pensando: "" }; CHATS.set(claveChat, E); }
     const nodos = new WeakMap(); // mensaje → su burbuja en pantalla
 
     /* ---------- Lo que se ve ---------- */
@@ -105,7 +147,7 @@
     el.append(espera, cab, log, form);
 
     const cupo = (tipo) => { const s = op.ia.saldo(); const t = (s && s[tipo]) || {}; return { limite: Number(t.limite) || 0, quedan: A.quedanDe(s, tipo) }; };
-    const fotosOk = () => !!fotoDef && cupo("foto").limite > 0;
+    const fotosOk = () => fotosIA && cupo("foto").limite > 0;
     const menuOk = () => cupo("menu").limite > 0;
 
     // Esta vista pasa a ser la que se ve de la conversación (las respuestas que lleguen se pintan aquí)
@@ -136,7 +178,7 @@
       saldo.replaceChildren(h("span", { class: "asis-saldo-etq" }, "Te quedan este mes:"), ...[
         pastilla("texto", "mensaje", "mensajes"),
         pastilla("menu", "lectura de fotos", "lecturas de fotos"),
-        fotoDef ? pastilla("foto", "foto con IA", "fotos con IA") : null,
+        fotosIA ? pastilla("foto", "foto con IA", "fotos con IA") : null,
       ].filter(Boolean));
       saldo.hidden = false;
       btnFotos.hidden = !menuOk(); pista.hidden = !menuOk();
@@ -187,8 +229,8 @@
       return {
         item, max: maxDesc, moneda, categorias: categorias().map((c) => c.nombre).filter(Boolean),
         productos: items().filter((it) => it && it.id != null && nombreDe(it)).slice(0, 300).map((it) => ({
-          id: String(it.id), nombre: nombreDe(it), precio: Number(it[precioClave]) || 0,
-          categoria: catDef ? nombreCat(it[catDef.clave]) : "", desc: String(it[descClave] || "").slice(0, 140), foto: !!fotoDe(it),
+          id: String(it.id), nombre: nombreDe(it), precio: conPrecio ? Number(it[precioClave]) || 0 : null,
+          categoria: catClave ? nombreCat(it[catClave]) : "", desc: descDe_(it).slice(0, 140), foto: !!fotoDe(it),
         })),
       };
     }
@@ -244,7 +286,7 @@
       return ids.map((id) => ({ id: String(id), sel: libres-- > 0, estado: "" }));
     }
     function hayCambio(it, c) {
-      return (c.nombre && c.nombre !== nombreDe(it)) || (c.precio != null && Number(c.precio) !== Number(it[precioClave])) || (c.descripcion && c.descripcion !== String(it[descClave] || ""));
+      return (c.nombre && c.nombre !== nombreDe(it)) || (conPrecio && c.precio != null && Number(c.precio) !== Number(it[precioClave])) || (descClave && c.descripcion && c.descripcion !== descDe_(it));
     }
     function propuestas(r) {
       const p = {};
@@ -263,7 +305,7 @@
       if (cambios.length) p.cambiar = { estado: "nueva", filas: cambios.map((c) => ({ c, sel: true })) };
       const quitar = (r.quitar || []).filter((id) => porId(id));
       if (quitar.length) p.quitar = { estado: "nueva", filas: quitar.map((id) => ({ id: String(id), sel: true })) };
-      const fotos = fotoDef ? (r.fotos || []).filter((id) => porId(id)) : [];
+      const fotos = fotosIA ? (r.fotos || []).filter((id) => porId(id)) : [];
       if (fotos.length && cupo("foto").limite > 0) p.fotos = { estado: "nueva", idea: "", filas: filasFoto(fotos, 0) };
       return Object.keys(p).length ? p : null;
     }
@@ -289,6 +331,7 @@
         const o = n && categorias().find((c) => sinAcento(c.nombre) === n);
         if (o) return o.id;
         if (n && listaCat) { const id = crearCategoria(String(nombre).trim()); if (id) { catsNuevas.push(id); return id; } }
+        if (n && grupoDef) return String(nombre).trim().slice(0, grupoDef.max || 30); // un grupo nuevo es solo su nombre
         const primera = categorias()[0];
         return primera ? primera.id : null;
       };
@@ -301,10 +344,10 @@
         if (EU.pais && EU.pais.factor !== 1 && K) K.escalarPrecios(it, K.rutasDeCampos(def.campos), EU.pais);
         it.id = id;
         it[tituloClave] = String(f.x.nombre).slice(0, maxNombre);
-        if (sirve(f.x)) it[precioClave] = f.x.precio;
-        it[descClave] = String(f.x.descripcion || "").slice(0, maxDesc);
+        if (conPrecio && sirve(f.x)) it[precioClave] = f.x.precio;
+        if (descClave) it[descClave] = String(f.x.descripcion || "").slice(0, maxDesc);
         if (fotoDef) it[fotoDef.clave] = fotoDef.tipo === "fotos" ? [] : "";
-        if (catDef) { const c = catIdDe(f.x.categoria); if (c != null) it[catDef.clave] = c; }
+        if (catClave) { const c = catIdDe(f.x.categoria); if (c != null) it[catClave] = c; }
         camposLista.forEach((c) => { if (c.tipo === "selector" && c !== catDef && it[c.clave] == null) { const o = A.opcionesDe(c)[0]; if (o) it[c.clave] = o.id; } });
         if (def.alFinal === false) a.unshift(it); else a.push(it);
         hechos.push(id);
@@ -337,8 +380,8 @@
         const antes = {}, despues = {};
         const poner = (k, v) => { antes[k] = it[k]; despues[k] = v; it[k] = v; };
         if (f.c.nombre && f.c.nombre !== nombreDe(it)) poner(tituloClave, String(f.c.nombre).slice(0, maxNombre));
-        if (f.c.precio != null && Number(f.c.precio) !== Number(it[precioClave])) poner(precioClave, f.c.precio);
-        if (f.c.descripcion && f.c.descripcion !== String(it[descClave] || "")) poner(descClave, String(f.c.descripcion).slice(0, maxDesc));
+        if (conPrecio && f.c.precio != null && Number(f.c.precio) !== Number(it[precioClave])) poner(precioClave, f.c.precio);
+        if (descClave && f.c.descripcion && f.c.descripcion !== descDe_(it)) poner(descClave, String(f.c.descripcion).slice(0, maxDesc));
         if (Object.keys(despues).length) pr.registro.push({ id: it.id, antes, despues });
       });
       Object.assign(pr, { estado: "hecha", golpe: true });
@@ -387,7 +430,7 @@
           if (s && !A.quedanDe(s, "foto")) { Object.assign(f, { estado: "error", error: A.textoCupo(s, "foto") }); break; }
           f.estado = "haciendo"; ver().repintar(m);
           try {
-            const r = await op.ia.pedir("foto", { nombre: nombreDe(it), categoria: catDef ? nombreCat(it[catDef.clave]) : "", descripcion: String(it[descClave] || ""), idea: pr.idea || "" });
+            const r = await op.ia.pedir("foto", { nombre: nombreDe(it), categoria: catClave ? nombreCat(it[catClave]) : "", descripcion: descDe_(it), idea: pr.idea || "" });
             if (!r || !r.imagen || !r.imagen.datos) throw new Error(A.NO_RESPONDIO);
             if (!enSuPagina()) throw new Error(cambiada);
             const nueva = aArchivo(r.imagen);
@@ -448,19 +491,24 @@
     }
     function bienvenida() {
       const a = items();
-      const faltanDesc = a.filter((it) => it && nombreDe(it) && !String(it[descClave] || "").trim()).length;
+      const faltanDesc = descClave ? a.filter((it) => it && nombreDe(it) && !descDe_(it).trim()).length : 0;
+      // «con nombre, precio y descripción»; en los rellenos de la arepera, «con nombre y tipo»
+      const datos = ["nombre", conPrecio ? "precio" : "", descClave ? "descripción" : "", !conPrecio && !descClave && catClave ? (catDef && catDef.etiqueta ? catDef.etiqueta.toLowerCase() : palabraCat) : ""].filter(Boolean);
+      const con = datos.length > 1 ? datos.slice(0, -1).join(", ") + " y " + datos[datos.length - 1] : datos[0];
+      const tambien = fotosOk() ? (conPrecio ? " También cambio precios y hago fotos." : " También cambio nombres y hago fotos.")
+        : conPrecio ? (descClave ? " También cambio precios y descripciones." : " También cambio precios y nombres.") : " También cambio nombres y quito " + los + " que ya no tienes.";
       const faltanFoto = fotosOk() ? a.filter((it) => it && nombreDe(it) && !fotoDe(it)).length : 0;
       const idea = (t, fn) => h("button", { class: "btn btn-sec btn-chico", type: "button", onclick: fn }, t);
       return h("div", { class: "asis-msg ia" }, avatar(), h("div", { class: "asis-globo" },
-        h("p", {}, (menuOk() ? "Hola. Mándame fotos de tu menú o lista de precios, o escríbeme tus " + items_ + ", y " + los + " agrego con nombre, precio y descripción."
-          : "Hola. Escríbeme tus " + items_ + " y " + los + " agrego con nombre, precio y descripción.") + (fotosOk() ? " También cambio precios y hago fotos." : " También cambio precios y descripciones.")),
+        h("p", {}, (menuOk() ? "Hola. Mándame fotos de tu menú o lista de precios, o escríbeme tus " + items_ + ", y " + los + " agrego con " + con + "."
+          : "Hola. Escríbeme tus " + items_ + " y " + los + " agrego con " + con + ".") + tambien),
         h("p", {}, "Nada cambia en tu página hasta que lo confirmes y toques Guardar."),
         h("div", { class: "asis-ideas" }, ...[
           menuOk() ? idea("Agregar desde fotos de mi menú", () => archivo.click()) : null,
           idea("Escribir una lista de " + items_, () => prellenar(tr("Agrega " + estos + " " + items_ + ":") + "\n")),
           faltanDesc ? idea("Escribir las descripciones que faltan", () => enviar("Escribe las descripciones que faltan.")) : null,
           faltanFoto ? idea("Hacer fotos de " + los + " que no tienen", () => enviar("Haz fotos de " + los + " " + items_ + " que no tienen foto.")) : null,
-          a.length ? idea("Cambiar precios", () => prellenar(tr("Sube todos los precios un 10%"))) : null,
+          a.length && conPrecio ? idea("Cambiar precios", () => prellenar(tr("Sube todos los precios un 10%"))) : null,
         ].filter(Boolean))));
     }
     function burbuja(m) {
@@ -526,14 +574,14 @@
       const boton = h("button", { class: "btn btn-chico", type: "button" });
       const contar = () => { const n = pr.filas.filter((f) => f.sel).length; boton.textContent = "Agregar " + n; boton.disabled = !n; };
       const existentes = new Set(categorias().map((c) => sinAcento(c.nombre)));
-      const nuevas = Array.from(new Set(pr.filas.map((f) => String(f.x.categoria || "").trim()).filter((c) => c && listaCat && !existentes.has(sinAcento(c)))));
-      const sinPrecio = pr.filas.filter((f) => !sirve(f.x)).length;
+      const nuevas = Array.from(new Set(pr.filas.map((f) => String(f.x.categoria || "").trim()).filter((c) => c && (listaCat || grupoDef) && !existentes.has(sinAcento(c)))));
+      const sinPrecio = conPrecio ? pr.filas.filter((f) => !sirve(f.x)).length : 0;
       const filas = casillas(pr, pr.filas.map((f) => ({ f, cuerpo: h("span", {},
         h("b", { "data-no-traducir": "" }, f.x.nombre),
-        detalle(sirve(f.x) ? h("span", { class: "asis-precio" }, dinero(f.x.precio)) : h("span", { class: "asis-ya" }, "Sin precio"),
+        detalle(!conPrecio ? null : sirve(f.x) ? h("span", { class: "asis-precio" }, dinero(f.x.precio)) : h("span", { class: "asis-ya" }, "Sin precio"),
           f.x.categoria ? h("span", { class: "asis-cat", "data-no-traducir": "" }, f.x.categoria) : null,
           f.repetido ? h("span", { class: "asis-ya" }, "Ya está en tu lista") : null),
-        f.x.descripcion ? h("span", { "data-no-traducir": "" }, f.x.descripcion) : null) })), caben, contar);
+        descClave && f.x.descripcion ? h("span", { "data-no-traducir": "" }, f.x.descripcion) : null) })), caben, contar);
       boton.addEventListener("click", () => {
         const conFoto = aplicarAgregar(pr);
         // Los nuevos que la IA marcó para foto se suman a las fotos para hacer
@@ -552,7 +600,7 @@
         ...[
           caben < n ? h("p", { class: "banda ambar" }, caben === 1 ? "Solo cabe 1 más en tu lista." : "Solo caben " + caben + " más en tu lista.") : null,
           sinPrecio ? h("p", { class: "banda ambar" }, sinPrecio === 1 ? "1 no trae precio o lo trae en otra moneda: pónselo después de agregarlo." : sinPrecio + " no traen precio o lo traen en otra moneda: pónselo después de agregarlos.") : null,
-          nuevas.length ? h("p", { class: "ayuda" }, (nuevas.length === 1 ? "Se crea la categoría " : "Se crean las categorías ")
+          nuevas.length ? h("p", { class: "ayuda" }, (grupoDef ? (nuevas.length === 1 ? "Se crea el grupo " : "Se crean los grupos ") : nuevas.length === 1 ? "Se crea la categoría " : "Se crean las categorías ")
             + nuevas.map((c) => "«" + c + "»").join(", ").replace(/, («[^«]*»)$/, " y $1") + ".") : null,
         ].filter(Boolean),
         h("div", { class: "acciones" }, boton, h("button", { class: "btn btn-sec btn-chico", type: "button", onclick: () => { pr.estado = "descartada"; repintar(m); } }, "Ahora no")));
@@ -571,8 +619,8 @@
         if (!it) return { f, deshabilitada: true, cuerpo: h("span", {}, h("b", {}, "Ya no está en tu lista")) };
         const lineas = [];
         if (f.c.nombre && f.c.nombre !== nombreDe(it)) lineas.push(h("span", { class: "asis-cambio" }, h("span", {}, "Nombre:"), " ", h("s", { "data-no-traducir": "" }, nombreDe(it)), " → ", h("span", { class: "nuevo", "data-no-traducir": "" }, f.c.nombre)));
-        if (f.c.precio != null && Number(f.c.precio) !== Number(it[precioClave])) lineas.push(h("span", { class: "asis-cambio" }, h("span", {}, "Precio:"), " ", h("s", {}, dinero(Number(it[precioClave]) || 0)), " → ", h("b", {}, dinero(f.c.precio))));
-        if (f.c.descripcion && f.c.descripcion !== String(it[descClave] || "")) lineas.push(h("span", { class: "asis-cambio" }, h("span", {}, "Descripción nueva:"), " ", h("span", { class: "nuevo", "data-no-traducir": "" }, f.c.descripcion)));
+        if (conPrecio && f.c.precio != null && Number(f.c.precio) !== Number(it[precioClave])) lineas.push(h("span", { class: "asis-cambio" }, h("span", {}, "Precio:"), " ", h("s", {}, dinero(Number(it[precioClave]) || 0)), " → ", h("b", {}, dinero(f.c.precio))));
+        if (descClave && f.c.descripcion && f.c.descripcion !== descDe_(it)) lineas.push(h("span", { class: "asis-cambio" }, h("span", {}, "Descripción nueva:"), " ", h("span", { class: "nuevo", "data-no-traducir": "" }, f.c.descripcion)));
         return { f, cuerpo: h("span", {}, h("b", { "data-no-traducir": "" }, nombreDe(it)), ...lineas) };
       }), Infinity, contar);
       contar();
@@ -593,7 +641,7 @@
       const contar = () => { const n = pr.filas.filter((f) => f.sel).length; boton.textContent = "Quitar " + n; boton.disabled = !n; };
       const filas = casillas(pr, pr.filas.map((f) => {
         const it = porId(f.id);
-        return it ? { f, cuerpo: h("span", {}, h("b", { "data-no-traducir": "" }, nombreDe(it)), detalle(h("span", { class: "asis-precio" }, dinero(Number(it[precioClave]) || 0)))) }
+        return it ? { f, cuerpo: h("span", {}, h("b", { "data-no-traducir": "" }, nombreDe(it)), conPrecio ? detalle(h("span", { class: "asis-precio" }, dinero(Number(it[precioClave]) || 0))) : null) }
           : { f, deshabilitada: true, cuerpo: h("span", {}, h("b", {}, "Ya no está en tu lista")) };
       }), Infinity, contar);
       contar();

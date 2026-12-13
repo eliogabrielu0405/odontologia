@@ -23,7 +23,7 @@
   const elegir = (arr) => arr[col];
   /* Asistente IA: el artículo según la palabra de la lista ya traducida. En portugués «estes produtos» pero
      «estas peças»; en italiano «i prodotti», «gli articoli» y «le pizze». */
-  const femenina = (n) => (col === 1 ? /^(peças?|pizzas?)$/ : col === 2 ? /^pizz[ae]$/ : /(?!)/).test(n);
+  const femenina = (n) => (col === 1 ? /^(peças?|pizzas?|bebidas?)$/ : col === 2 ? /^(pizz[ae]|bevand[ae])$/ : /(?!)/).test(n);
   const artIt = (n) => (femenina(n) ? "le" : /^([aeiouxyz]|s[^aeiou]|gn|ps)/i.test(n) ? "gli" : "i");
 
   const D = {
@@ -1467,6 +1467,9 @@
     "El asistente trabaja con tu lista de productos, y tu plantilla no tiene una.": ["The assistant works with your product list, and your template doesn't have one.", "O assistente trabalha com sua lista de produtos, e seu modelo não tem uma.", "L'assistente lavora con la tua lista di prodotti, e il tuo modello non ne ha una."],
     "También cambio precios y hago fotos.": ["I can also change prices and make photos.", "Também mudo preços e faço fotos.", "Cambio anche i prezzi e faccio foto."],
     "También cambio precios y descripciones.": ["I can also change prices and descriptions.", "Também mudo preços e descrições.", "Cambio anche prezzi e descrizioni."],
+    "También cambio precios y nombres.": ["I can also change prices and names.", "Também mudo preços e nomes.", "Cambio anche prezzi e nomi."],
+    "También cambio nombres y hago fotos.": ["I can also change names and make photos.", "Também mudo nomes e faço fotos.", "Cambio anche i nomi e faccio foto."],
+    "Con qué lista trabaja el asistente": ["Which list the assistant works with", "Com qual lista o assistente trabalha", "Con quale lista lavora l'assistente"],
     "Nada cambia en tu página hasta que lo confirmes y toques Guardar.": ["Nothing changes on your page until you confirm it and tap Save.", "Nada muda na sua página até você confirmar e tocar em Salvar.", "Sulla tua pagina non cambia nulla finché non confermi e tocchi Salva."],
     "Agregar desde fotos de mi menú": ["Add from photos of my menu", "Adicionar a partir de fotos do meu cardápio", "Aggiungi da foto del mio menù"],
     "Escribir las descripciones que faltan": ["Write the missing descriptions", "Escrever as descrições que faltam", "Scrivi le descrizioni mancanti"],
@@ -1522,6 +1525,8 @@
     "servicio": ["service", "serviço", "servizio"],
     "servicios": ["services", "serviços", "servizi"],
     "prendas": ["items", "peças", "capi"],
+    "rellenos": ["fillings", "recheios", "ripieni"],
+    "bebidas": ["drinks", "bebidas", "bevande"],
     "tratamiento": ["treatment", "tratamento", "trattamento"],
     "tratamientos": ["treatments", "tratamentos", "trattamenti"],
     "cosa": ["item", "item", "articolo"],
@@ -1829,9 +1834,23 @@
     [/^(\d+) mensajes$/, L("$1 messages", "$1 mensagens", "$1 messaggi")],
     [/^(\d+) lecturas de fotos$/, L("$1 photo readings", "$1 leituras de fotos", "$1 letture di foto")],
     [/^(\d+) fotos con IA$/, L("$1 AI photos", "$1 fotos com IA", "$1 foto con l'IA")],
+    [/^Agrega y cambia tus (\S+) y (\S+) escribiéndole o con fotos de tu menú o lista de precios\.$/, (m) => {
+      const a = tr(m[1]), b = tr(m[2]);
+      return elegir(["Add and change your " + a + " and " + b + " by writing to the assistant or with photos of your menu or price list.", "Adicione e altere " + a + " e " + b + " escrevendo para o assistente ou com fotos do seu cardápio ou lista de preços.", "Aggiungi e modifica " + a + " e " + b + " scrivendo all'assistente o con foto del tuo menù o listino."]);
+    }],
     [/^Agrega y cambia tus (\S+) escribiéndole o con fotos de tu menú o lista de precios\.$/, L("Add and change your $1 by writing to the assistant or with photos of your menu or price list.", "Adicione e altere $1 escrevendo para o assistente ou com fotos do seu cardápio ou lista de preços.", "Aggiungi e modifica $1 scrivendo all'assistente o con foto del tuo menù o listino.")],
     [/^Mándame fotos de tu menú o lista de precios, o escríbeme tus (\S+), y (?:los|las) agrego con nombre, precio y descripción\.$/, L("Send me photos of your menu or price list, or write me your $1, and I'll add them with name, price and description.", "Me mande fotos do seu cardápio ou lista de preços, ou escreva a lista de $1, e eu adiciono tudo com nome, preço e descrição.", "Mandami foto del tuo menù o listino, o scrivimi l'elenco di $1, e aggiungo tutto con nome, prezzo e descrizione.")],
     [/^Escríbeme tus (\S+) y (?:los|las) agrego con nombre, precio y descripción\.$/, L("Write me your $1 and I'll add them with name, price and description.", "Escreva a lista de $1 e eu adiciono tudo com nome, preço e descrição.", "Scrivimi l'elenco di $1 e aggiungo tutto con nome, prezzo e descrizione.")],
+    // Las listas sin precio o sin descripción (la arepera): «con nombre y tipo», «con nombre y precio»
+    [/^Mándame fotos de tu menú o lista de precios, o escríbeme tus (\S+), y (?:los|las) agrego con nombre y (tipo|precio)\.$/, (m) => {
+      const n = tr(m[1]), x = elegir(m[2] === "tipo" ? ["type", "tipo", "tipo"] : ["price", "preço", "prezzo"]);
+      return elegir(["Send me photos of your menu or price list, or write me your " + n + ", and I'll add them with name and " + x + ".", "Me mande fotos do seu cardápio ou lista de preços, ou escreva a lista de " + n + ", e eu adiciono tudo com nome e " + x + ".", "Mandami foto del tuo menù o listino, o scrivimi l'elenco di " + n + ", e aggiungo tutto con nome e " + x + "."]);
+    }],
+    [/^Escríbeme tus (\S+) y (?:los|las) agrego con nombre y (tipo|precio)\.$/, (m) => {
+      const n = tr(m[1]), x = elegir(m[2] === "tipo" ? ["type", "tipo", "tipo"] : ["price", "preço", "prezzo"]);
+      return elegir(["Write me your " + n + " and I'll add them with name and " + x + ".", "Escreva a lista de " + n + " e eu adiciono tudo com nome e " + x + ".", "Scrivimi l'elenco di " + n + " e aggiungo tutto con nome e " + x + "."]);
+    }],
+    [/^También cambio nombres y quito (?:los|las) que ya no tienes\.$/, L("I can also change names and remove the ones you no longer have.", "Também mudo nomes e removo os que você não tem mais.", "Cambio anche i nomi e tolgo quelli che non hai più.")],
     [/^Escribir una lista de (\S+)$/, L("Write a list of $1", "Escrever uma lista de $1", "Scrivi un elenco di $1")],
     [/^Agrega (?:estos|estas) (\S+):$/, (m) => { const n = tr(m[1]), f = femenina(n); return elegir(["Add these " + n + ":", "Adicione " + (f ? "estas " : "estes ") + n + ":", "Aggiungi " + (f ? "queste " : "questi ") + n + ":"]); }],
     [/^Agrega (?:los|las) (\S+) de (esta foto|estas fotos)\.$/, (m) => {
@@ -1852,6 +1871,11 @@
     [/^Hacer (\d+) cambios$/, L("Make $1 changes", "Fazer $1 alterações", "Fai $1 modifiche")],
     // El nombre de la categoría queda como lo escribió la IA (no pasa por el diccionario)
     [/^Se crea la categoría «(.+)»\.$/, (m) => elegir(["The category «" + m[1] + "» will be created.", "A categoria «" + m[1] + "» será criada.", "Verrà creata la categoria «" + m[1] + "»."])],
+    [/^Se crea el grupo «(.+)»\.$/, (m) => elegir(["The group «" + m[1] + "» will be created.", "O grupo «" + m[1] + "» será criado.", "Verrà creato il gruppo «" + m[1] + "»."])],
+    [/^Se crean los grupos (.+)\.$/, (m) => {
+      const n = m[1].replace(/» y («[^«]*»)$/, "»" + elegir([" and ", " e ", " e "]) + "$1");
+      return elegir(["The groups " + n + " will be created.", "Os grupos " + n + " serão criados.", "Verranno creati i gruppi " + n + "."]);
+    }],
     [/^Se crean las categorías (.+)\.$/, (m) => {
       const n = m[1].replace(/» y («[^«]*»)$/, "»" + elegir([" and ", " e ", " e "]) + "$1");
       return elegir(["The categories " + n + " will be created.", "As categorias " + n + " serão criadas.", "Verranno create le categorie " + n + "."]);
