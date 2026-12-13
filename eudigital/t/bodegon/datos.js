@@ -61,6 +61,7 @@
     descripcion: "Un estante bien surtido en el teléfono: víveres, charcutería, bebidas, chucherías y limpieza con precios de hablador, ofertas de la semana, buscador y delivery gratis desde el monto que tú elijas. El cliente arma su compra y te la envía por WhatsApp.",
     ideal: "Bodegones, abastos, minimercados y bodegas de barrio",
     puntos: ["Delivery gratis desde el monto que elijas (de entrada, $10)", "Barra que le dice al cliente cuánto le falta", "Ofertas de la semana con precio de antes", "Charcutería por peso: ¼, ½ y 1 kg"],
+    mascotas: ["cesta", "bolsa", "refresco"], // las que salen primero en el panel
     mascota: "",
     deliveryGratis: true, // muestra «Delivery gratis desde» en Entregas y pagos
     tipoNegocio: "GroceryStore", // para Google (schema.org)

@@ -730,7 +730,10 @@
         const M = window.EU_MASCOTAS, b = enlace(def);
         const baile = () => EU.obtener(op.raiz(), def.rutaBaile) || "meneo";
         const cont = h("div", { class: "mascotas", role: "group", "aria-label": def.etiqueta });
-        const opciones = [{ id: "ninguna", nombre: "Sin mascota" }, ...M.personajes];
+        // Primero las del negocio (P.mascotas: la botella en la licorería, la muela en el consultorio…)
+        const sug = (op.plantilla && Array.isArray(op.plantilla.mascotas) ? op.plantilla.mascotas : []).filter((id) => M.existe(id));
+        const orden = (x) => (sug.indexOf(x.id) < 0 ? sug.length : sug.indexOf(x.id));
+        const opciones = [{ id: "ninguna", nombre: "Sin mascota" }, ...M.personajes.slice().sort((a, b) => orden(a) - orden(b))];
         const pintar = () => cont.querySelectorAll(".mascota-op").forEach((x, i) => {
           x.setAttribute("aria-pressed", String((b.get() || "ninguna") === opciones[i].id));
           const d = x.querySelector(".eu-mascota"); if (d) d.className = "eu-mascota eu-baile-" + baile();

@@ -25,6 +25,7 @@
     descripcion: "Un catálogo nocturno y elegante para licorerías: cada producto con sus presentaciones y precios (lata, botella, caja), combos para la fiesta, hielo y refrescos sugeridos en el pedido, y aviso de mayoría de edad al entrar.",
     ideal: "Licorerías, bodegones de bebidas y ventas de cerveza y hielo",
     puntos: ["Precio por presentación: lata, botella, caja…", "Combos destacados para fiestas", "Hielo, refrescos y snacks sugeridos en el pedido", "Aviso de mayoría de edad al entrar"],
+    mascotas: ["botella", "refresco"], // las que salen primero en el panel
     mascota: "",
     mascotaDemo: "refresco",
     nombreDemo: "La Bodega Nocturna",

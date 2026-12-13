@@ -106,6 +106,7 @@
     descripcion: "Tu farmacia en el teléfono, por departamentos: medicinas, cuidado personal, cabello, maquillaje, bebés, snacks, mascotas y más, cada uno con su página. Con la cruz verde encendida, los más vendidos, carteles de promoción con descuento automático, un buscador por nombre, componente o síntoma, genéricos más económicos, pedidos con récipe, servicios, farmacia de turno e inventario con fechas de vencimiento. El cliente arma su pedido y te lo envía por WhatsApp.",
     ideal: "Farmacias, droguerías y boticas",
     puntos: ["Departamentos: medicinas, cabello, maquillaje, snacks, mascotas…", "Los más vendidos y carteles de promoción con descuento automático", "Buscador por nombre, componente o síntoma, con el genérico más económico", "Productos con récipe y controlados, e inventario con fechas de vencimiento"],
+    mascotas: ["pastilla", "corazon"], // las que salen primero en el panel
     mascota: "",
     deliveryGratis: true, // muestra «Delivery gratis desde» en Entregas y pagos
     stockVence: true, // el inventario lleva la fecha de vencimiento de cada producto

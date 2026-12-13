@@ -23,6 +23,7 @@
     descripcion: "Para agropecuarias y ventas de alimento animal. Arriba la foto del campo y la hora de cierre, luego lo más vendido y la lista de productos con su presentación (saco, kilo, rollo) y su precio. Tu cliente arma el pedido y te lo envía por WhatsApp.",
     ideal: "Agropecuarias, ventas de alimento para animales, semillas, fertilizantes y ferretería del campo",
     puntos: ["La hora de cierre a la vista, apenas abren la página", "Lo más vendido primero, sin vueltas", "Cada producto con su presentación: saco de 40 kg, kilo, rollo…", "Precio en dólares y bolívares"],
+    mascotas: ["mazorca", "cesta"], // las que salen primero en el panel
     mascota: "",
     deliveryGratis: true,
     vitrina: false, // sin «Fotos de portada»: el banner ya es la foto grande

@@ -31,8 +31,8 @@
     descripcion: "Una página con estilo de barbería clásica: carta de servicios con precios, tus cortes en fotos, tus barberos y reservas con día y hora que te llegan por WhatsApp.",
     ideal: "Barberías y peluquerías para hombres",
     puntos: ["Reserva de cita: servicios, barbero, día y hora", "Carta de servicios con precio y duración", "Galería de cortes y fotos del local", "Cada barbero con sus días de trabajo"],
+    mascotas: ["poste", "estrella"], // las que salen primero en el panel
     mascota: "",
-    sinMascota: true,
     sinPromos: true,
     sinTipos: true,
     agenda: true, // la página aparta las horas y el dueño las ve en «Agenda»

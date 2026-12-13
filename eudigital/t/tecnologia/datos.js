@@ -42,6 +42,7 @@
     descripcion: "Tu tienda de celulares en azul noche y amarillo: la franja con el horario, el delivery y la tasa, un banner para tu promoción (recibimos tu usado), tus marcas que ruedan en cuadros, y el catálogo con capacidad, color, garantía y precio en $ y en Bs. Y el servicio técnico con orden de servicio. Todo llega por WhatsApp.",
     ideal: "Tiendas de celulares, accesorios y servicio técnico",
     puntos: ["Marcas que ruedan: tocas la tuya y ves lo que le sirve", "Celulares con capacidad, color, nuevo o usado y garantía", "Banner de promoción y cotización del usado por WhatsApp", "Orden de servicio técnico por WhatsApp"],
+    mascotas: ["celular", "estrella"], // las que salen primero en el panel
     mascota: "",
     deliveryGratis: true, // muestra «Delivery gratis desde» en Entregas y pagos (de entrada apagado: 0)
     tipoNegocio: "MobilePhoneStore", // para Google (schema.org)

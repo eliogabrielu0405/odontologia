@@ -26,8 +26,8 @@
     descripcion: "Tu pared de esmaltes en el teléfono: cada servicio es un frasco de su color con su precio, tu galería de diseños para que te digan «quiero este», la foto de inspiración de tu clienta y la agenda con tus horas libres. La reserva te llega por WhatsApp.",
     ideal: "Manicuristas, nail bars y salones de uñas",
     puntos: ["Tus servicios como frascos de esmalte, con precio y duración", "Galería de diseños: tu clienta marca «Quiero este»", "Tu clienta sube su foto de inspiración al reservar", "Abono para apartar la hora, si tú lo pides"],
+    mascotas: ["esmalte", "espejo", "corazon"], // las que salen primero en el panel
     mascota: "",
-    sinMascota: true,
     sinPromos: true,
     sinTipos: true,
     agenda: true, // la página aparta las horas y el dueño las ve en «Agenda»

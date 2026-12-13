@@ -25,8 +25,8 @@
     descripcion: "La agenda de recepción de tu salón en el teléfono: las horas libres de hoy de cada estilista, tu lista de precios con una pestaña de color por área y la reserva de varios servicios a la vez, solo con quien hace lo que tu clienta eligió. La cita te llega por WhatsApp.",
     ideal: "Salones de belleza, peluquerías y spas con varias áreas",
     puntos: ["Las horas libres de hoy de cada estilista, a la vista", "Lista de precios con una pestaña de color por área", "Al reservar solo sale quien hace lo que eligió tu clienta", "Abono para apartar la hora, si tú lo pides"],
+    mascotas: ["espejo", "labial", "estrella"], // las que salen primero en el panel
     mascota: "",
-    sinMascota: true,
     sinPromos: true,
     sinTipos: true,
     agenda: true, // la página aparta las horas y el dueño las ve en «Agenda»

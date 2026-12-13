@@ -147,4 +147,34 @@ module.exports = [
       await ctx.close();
     },
   },
+  {
+    nombre: "Mascotas: las 16 nuevas, la del negocio primero en el panel y en las plantillas de citas y el restaurante",
+    async fn(base) {
+      // En el panel del consultorio sale la sección y la muela va primero
+      const ctx = await contexto({ extra: { viewport: { width: 360, height: 780 } } });
+      await supabase(ctx, (q) => basePanel(q, "consultorio"));
+      const p = await ctx.newPage(), errs = errores(p);
+      await sesionPanel(p);
+      await p.goto(base + "/panel/", { waitUntil: "networkidle" }); await p.waitForTimeout(1000);
+      await p.locator(".pnl-nav-in button", { hasText: "Apariencia" }).click(); await p.waitForTimeout(500);
+      const nombres = await p.locator(".mascota-op > span:last-child").allInnerTexts();
+      igual(nombres.slice(0, 3), ["Sin mascota", "Muela", "Estrella"], "la del consultorio primero");
+      igual(nombres.length, 36, "las 35 y «Sin mascota»");
+      for (const n of ["Botella", "Pastilla", "Poste de barbero", "Lavadora", "Cesta de mercado", "Pan", "Llanta", "Casco", "Celular", "Caja", "Mazorca", "Labial", "Esmalte de uñas", "Espejo de mano", "Olla"]) afirmar(nombres.includes(n), "está " + n);
+      igual(await p.locator(".mascota-op svg").count(), 35, "cada una dibujada");
+      await p.locator(".mascota-op", { hasText: "Muela" }).click(); await p.waitForTimeout(300);
+      igual(await p.locator(".mascota-op", { hasText: "Muela" }).getAttribute("aria-pressed"), "true", "se elige");
+      sinErrores(errs, "panel con mascotas");
+      await ctx.close();
+      // En la página del salón y del restaurante, flotando abajo a la izquierda
+      for (const [plantilla, personaje] of [["salon", "espejo"], ["restaurante", "olla"]]) {
+        const x = await abrir(base, plantilla, { animaciones: { personaje, baile: "brincos" } }, { ctx: { extra: { viewport: { width: 360, height: 780 } } } });
+        const r = await x.p.evaluate(() => { const m = document.querySelector(".eu-mascota-flota"); const b = m && m.getBoundingClientRect();
+          return m ? { svg: !!m.querySelector("svg .em-cuerpo"), baile: m.classList.contains("eu-baile-brincos"), fija: getComputedStyle(m).position, dentro: b.left >= 0 && b.bottom <= innerHeight } : null; });
+        igual(r, { svg: true, baile: true, fija: "fixed", dentro: true }, "la mascota en " + plantilla);
+        sinErrores(x.errs, plantilla + " con mascota");
+        await x.ctx.close();
+      }
+    },
+  },
 ];

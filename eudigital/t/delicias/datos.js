@@ -25,6 +25,7 @@
     descripcion: "Un menú moderno hecho para pedir rápido desde el teléfono: buscador, «Lo más pedido» arriba, categorías con foto, opciones como carne o pollo y adicionales con doble porción. En la computadora el pedido queda siempre a la vista.",
     ideal: "Hamburguesas, perros, pepitos, salchipapas y comida rápida con muchas opciones",
     puntos: ["Buscador y «Lo más pedido» arriba del menú", "Opciones para elegir: carne, pollo, mixto…", "Adicionales con doble porción en cada producto", "Sugerencias dentro del pedido para vender más"],
+    mascotas: ["hamburguesa", "perro", "tequeno", "empanada"], // las que salen primero en el panel
     mascota: "hamburguesa",
     mascotaDemo: "hamburguesa",
     nombreDemo: "Delicias Burger",

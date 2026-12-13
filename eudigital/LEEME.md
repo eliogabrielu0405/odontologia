@@ -193,9 +193,10 @@ Tus clientes pueden instalar su panel en el teléfono o en la computadora, con s
 
 ## Mascota bailarina
 
-En el panel del cliente, **Apariencia > Mascota bailarina**: elige entre 19 personajes (arepa, pizza, hamburguesa, perro caliente, papas, refresco, sushi, nigiri, taco, empanada, tequeño, dona, helado, cupcake, café, bolsa de compras, vestido, corazón y estrella) y 10 bailes. La mascota salta cuando el cliente final agrega algo al pedido o la toca.
+En el panel del cliente, **Apariencia > Mascota bailarina**: elige entre 35 personajes (arepa, pizza, hamburguesa, perro caliente, papas, refresco, sushi, nigiri, taco, empanada, tequeño, dona, helado, cupcake, café, bolsa de compras, vestido, corazón, estrella, botella, pastilla, muela, poste de barbero, lavadora, cesta de mercado, pan, llanta, casco, celular, caja, mazorca, labial, esmalte de uñas, espejo de mano y olla) y 10 bailes. La mascota salta cuando el cliente final agrega algo al pedido o la toca.
 
-- En la arepera y la pizzería viene encendida (arepa y pizza). En burgers, sushi y boutique viene apagada; cada cliente la enciende si quiere.
+- En la arepera y la pizzería viene encendida (arepa y pizza). En las demás viene apagada; cada cliente la enciende si quiere. Todas las plantillas la tienen, también las de citas y el Restaurante.
+- Cada plantilla pone primero las suyas en el panel (`mascotas: [...]` en su `datos.js`): la botella en la Licorería, la pastilla en la Farmacia, la muela en el Consultorio, el poste en la Barbería, la lavadora en Lavadoras, la cesta en el Bodegón, el pan en la Panadería, la llanta en Repuestos, el casco en Motos, el celular en Tecnología, la caja en Detodito, la mazorca en la Agropecuaria, el labial en Maquillaje, el esmalte en Uñas, el espejo en el Salón y la olla en el Restaurante. Prueba: `pruebas/apariencia.test.js`.
 - Los personajes están en `core/mascotas.js` y los bailes en `core/mascotas.css`. Para verlos todos juntos: `tools/mascotas.html`.
 
 ## Plantilla Delicias (plan Pro)
@@ -224,7 +225,7 @@ Página limpia y profesional para consultorios dentales (4 temas: Clínico, Azul
 - **Presupuesto al instante:** el paciente toca + en los tratamientos, cambia cantidades, ve el total en $ y Bs con tu aviso y tus planes de pago, y lo envía por WhatsApp o pide una evaluación.
 - **Agenda de citas:** elige el motivo, el doctor (si hay más de uno), el día y la hora. Las horas salen del horario de atención (Mi negocio → Horario), cada cuánto hay una hora, la anticipación, los días hacia adelante y el descanso del mediodía (Citas y presupuestos). Al tocar «Apartar mi hora» la hora queda **apartada** y ya no le sale a nadie más (ver «Agenda de horas» más abajo); luego el paciente puede avisar por WhatsApp con nombre, cédula, si es primera vez y una nota.
 - **Fotos del consultorio** con visor a pantalla completa, **equipo** (foto, especialidad, estudios o registro), **opiniones** y **preguntas frecuentes**.
-- En el panel tiene la pestaña **Agenda**, dice «WhatsApp que recibe las citas» y «Hoy no atendemos», y no salen la mascota ni los cupones. Las citas y presupuestos enviados cuentan en «Estadísticas».
+- En el panel tiene la pestaña **Agenda**, dice «WhatsApp que recibe las citas» y «Hoy no atendemos», y no salen los cupones. Las citas y presupuestos enviados cuentan en «Estadísticas».
 - Ilustraciones propias del consultorio y del equipo en `t/consultorio/img/`. Ver `sql/2026-11-29_plantilla_consultorio.sql`.
 
 ## Plantilla Barbería (plan Básico)
@@ -235,7 +236,7 @@ Estilo de barbería clásica: oscura y dorada, letras altas y la franja de rayas
 - **Reserva:** el cliente toca + en uno o varios servicios (o los marca en la hoja), elige barbero, día y hora, y la **aparta** (ver «Agenda de horas»); luego puede avisarte por WhatsApp con los servicios, el total y la duración. Solo se ofrecen las horas libres en que **cabe todo antes de cerrar** (por ejemplo, un combo de 70 minutos no sale a las 7:00 si cierras a las 8:00), sin pisar el descanso y con la anticipación que elijas.
 - **Barberos** con foto, especialidad, Instagram y **días que trabaja**: si el cliente elige a uno, solo ve esos días. Botón «Reservar con…».
 - **Galería de cortes** (fotos verticales, hasta 24) y **fotos del local**, las dos con visor a pantalla completa. Opiniones y preguntas frecuentes.
-- En el panel: Agenda, Estadísticas, Servicios, Fotos y barberos, Reservas, y Opiniones y preguntas. Dice «WhatsApp que recibe las reservas», sin mascota ni cupones.
+- En el panel: Agenda, Estadísticas, Servicios, Fotos y barberos, Reservas, y Opiniones y preguntas. Dice «WhatsApp que recibe las reservas», sin cupones.
 - Ilustraciones propias del local, herramientas, cortes y barberos en `t/barberia/img/`. Ver `sql/2026-11-29_plantilla_barberia.sql`.
 
 ## Stock de productos (todas menos las de citas: Consultorio, Barbería, Maquillaje, Uñas y Salón)

@@ -17,6 +17,7 @@
     descripcion: "Una carta oscura y elegante, con pétalos de sakura que caen. El cliente recorre los platos por categoría, los suma al carrito y te manda el pedido completo.",
     ideal: "Sushi, comida asiática y cualquier restaurante con menú por categorías",
     puntos: ["Menú por categorías con fotos", "Carrito con cantidades y total", "Estilo japonés con pétalos de sakura", "Platos agotados con un toque"],
+    mascotas: ["sushi", "nigiri"], // las que salen primero en el panel
     mascotaDemo: "sushi",
     nombreDemo: "Sakura Sushi",
     vistaPrevia: "/t/sushi/vista.webp",

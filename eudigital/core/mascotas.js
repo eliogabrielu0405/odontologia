@@ -121,6 +121,108 @@ ${cara(100, 98, 0.9)}` },
     { id: "estrella", nombre: "Estrella", hombro: [58, 92], cadera: [20, 146], zapato: "#E8395B", cuerpo: `
 <path d="M100 22 L120 74 L176 78 L132 112 L147 166 L100 136 L53 166 L68 112 L24 78 L80 74 Z" fill="#FFC83D" ${C()}/>
 ${cara(100, 100, 0.8)}` },
+    /* Para las plantillas que no tenían la suya (cada una las sugiere primero en el panel con P.mascotas) */
+    { id: "botella", nombre: "Botella", hombro: [66, 104], cadera: [14, 158], zapato: "#7A1E3A", cuerpo: `
+<rect x="86" y="14" width="28" height="14" rx="4" fill="#C9A227" ${C()}/>
+<path d="M88 26 L112 26 L112 56 Q138 66 138 92 L138 156 Q138 166 128 166 L72 166 Q62 166 62 156 L62 92 Q62 66 88 56 Z" fill="#2F7D4A" ${C()}/>
+<path d="M76 76 q-6 10 -6 26" stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round" opacity=".45"/>
+<rect x="68" y="100" width="64" height="50" rx="8" fill="#F6EBD2" stroke="${L}" stroke-width="4"/>
+${cara(100, 118, 0.62)}` },
+    { id: "pastilla", nombre: "Pastilla", hombro: [64, 102], cadera: [14, 156], zapato: "#1E63C8", cuerpo: `
+<path d="M62 98 L62 70 Q62 30 100 30 Q138 30 138 70 L138 98 Z" fill="#E23B3B" ${C()}/>
+<path d="M62 98 L138 98 L138 128 Q138 168 100 168 Q62 168 62 128 Z" fill="#fff" ${C()}/>
+<path d="M76 50 q8 -10 20 -10" stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round" opacity=".55"/>
+${cara(100, 100, 0.7)}` },
+    { id: "muela", nombre: "Muela", hombro: [56, 92], cadera: [18, 150], zapato: "#3BA7D9", cuerpo: `
+<path d="M54 62 Q52 28 82 30 Q100 40 118 30 Q148 28 146 62 Q146 108 132 140 Q124 160 116 140 L110 120 Q100 110 90 120 L84 140 Q76 160 68 140 Q54 108 54 62 Z" fill="#fff" ${C()}/>
+<path d="M68 46 q6 -8 16 -8" stroke="#BFE6F7" stroke-width="6" fill="none" stroke-linecap="round"/>
+<path d="M150 34 l6 -10 l6 10 l-6 10 Z M160 56 l3 -5 l3 5 l-3 5 Z" fill="#FFD23F"/>
+${cara(100, 76, 0.8)}` },
+    { id: "poste", nombre: "Poste de barbero", hombro: [70, 100], cadera: [12, 158], zapato: "#1F3A6E", cuerpo: `
+<rect x="70" y="40" width="60" height="122" rx="10" fill="#fff" ${C()}/>
+<g opacity=".95"><path d="M70 64 L130 44 L130 58 L70 78 Z" fill="#D7262B"/><path d="M70 92 L130 72 L130 86 L70 106 Z" fill="#1E63C8"/><path d="M70 120 L130 100 L130 114 L70 134 Z" fill="#D7262B"/><path d="M70 148 L130 128 L130 142 L70 162 Z" fill="#1E63C8"/></g>
+<rect x="70" y="40" width="60" height="122" rx="10" fill="none" ${C()}/>
+<rect x="62" y="24" width="76" height="18" rx="9" fill="#B9C2CC" ${C()}/><circle cx="100" cy="18" r="8" fill="#B9C2CC" stroke="${L}" stroke-width="4"/>
+<rect x="76" y="84" width="48" height="44" rx="10" fill="#fff" stroke="${L}" stroke-width="3"/>
+${cara(100, 100, 0.56)}` },
+    { id: "lavadora", nombre: "Lavadora", hombro: [52, 110], cadera: [18, 158], zapato: "#1E63C8", cuerpo: `
+<rect x="48" y="30" width="104" height="134" rx="14" fill="#F4F7FA" ${C()}/>
+<path d="M48 58 L152 58" stroke="${L}" stroke-width="4"/>
+<rect x="60" y="40" width="34" height="10" rx="5" fill="#9FB3C8"/><circle cx="122" cy="45" r="6" fill="#3BA7D9" stroke="${L}" stroke-width="3"/><circle cx="140" cy="45" r="6" fill="#7BC96F" stroke="${L}" stroke-width="3"/>
+<circle cx="100" cy="110" r="40" fill="#B9C2CC" ${C()}/><circle cx="100" cy="110" r="31" fill="#9ED8F5"/>
+<path d="M70 118 q15 -10 30 0 t30 0 L130 128 Q118 140 100 141 Q82 140 70 128 Z" fill="#5BB8E8" opacity=".8"/>
+${cara(100, 104, 0.6)}` },
+    { id: "cesta", nombre: "Cesta de mercado", hombro: [48, 108], cadera: [16, 158], zapato: "#2FA36B", cuerpo: `
+<path d="M62 92 Q62 34 100 34 Q138 34 138 92" fill="none" stroke="${L}" stroke-width="7" stroke-linecap="round"/>
+<rect x="56" y="58" width="22" height="46" rx="10" fill="#E9B25D" ${C()} transform="rotate(-18 67 81)"/>
+<g stroke="${L}" stroke-width="4"><circle cx="128" cy="78" r="15" fill="#E23B3B"/><path d="M128 63 q4 -8 12 -8" fill="none"/><ellipse cx="102" cy="72" rx="9" ry="14" fill="#7BC96F"/></g>
+<path d="M38 88 L162 88 L148 164 L52 164 Z" fill="#D9A15A" ${C()}/>
+<path d="M46 108 L154 108 M50 128 L150 128 M53 148 L147 148" stroke="#B5793A" stroke-width="4"/>
+<rect x="64" y="100" width="72" height="48" rx="10" fill="#F6E2BF" stroke="${L}" stroke-width="3"/>
+${cara(100, 118, 0.62)}` },
+    { id: "pan", nombre: "Pan", hombro: [46, 110], cadera: [18, 158], zapato: "#8A4B22", cuerpo: `
+<path d="M42 162 L42 100 Q30 92 34 74 Q42 46 100 44 Q158 46 166 74 Q170 92 158 100 L158 162 Z" fill="#D9934A" ${C()}/>
+<path d="M50 96 Q46 80 54 70 Q72 54 100 54 Q128 54 146 70 Q154 80 150 96" fill="none" stroke="#B5712E" stroke-width="5" stroke-linecap="round"/>
+<path d="M74 60 l-8 10 M100 56 l0 12 M126 60 l8 10" stroke="#F3C98B" stroke-width="5" stroke-linecap="round"/>
+${cara(100, 122, 0.84)}` },
+    { id: "llanta", nombre: "Llanta", hombro: [44, 100], cadera: [16, 156], zapato: "#E8A21C", cuerpo: `
+<circle cx="100" cy="100" r="62" fill="#2B2B2E" ${C()}/>
+<g stroke="#4A4A50" stroke-width="6" stroke-linecap="round"><path d="M100 42 l0 10 M100 148 l0 10 M42 100 l10 0 M148 100 l10 0 M59 59 l7 7 M134 134 l7 7 M141 59 l-7 7 M66 134 l-7 7"/></g>
+<circle cx="100" cy="100" r="42" fill="#C9CED6" stroke="${L}" stroke-width="4"/><circle cx="100" cy="100" r="34" fill="#E6E9EE"/>
+${cara(100, 98, 0.7)}` },
+    { id: "casco", nombre: "Casco", hombro: [44, 116], cadera: [16, 156], zapato: "#1F1F22", cuerpo: `
+<path d="M40 138 Q34 42 104 38 Q168 40 164 118 L164 138 Q164 156 146 156 L58 156 Q40 156 40 138 Z" fill="#E23B3B" ${C()}/>
+<path d="M58 54 Q86 36 122 42" stroke="#fff" stroke-width="10" fill="none" stroke-linecap="round" opacity=".85"/>
+<rect x="58" y="76" width="96" height="50" rx="22" fill="#1F3A6E" ${C()}/>
+<path d="M70 84 q12 -4 24 -2" stroke="#9ED8F5" stroke-width="5" fill="none" stroke-linecap="round" opacity=".7"/>
+${cara(106, 96, 0.66, { boca: false })}
+<path d="M90 140 q16 8 32 0" stroke="${L}" stroke-width="4" fill="none" stroke-linecap="round"/>` },
+    { id: "celular", nombre: "Celular", hombro: [62, 100], cadera: [14, 160], zapato: "#1E63C8", cuerpo: `
+<rect x="60" y="22" width="80" height="146" rx="16" fill="#23262E" ${C()}/>
+<rect x="68" y="38" width="64" height="112" rx="6" fill="#8FD3F5"/>
+<rect x="88" y="28" width="24" height="5" rx="2.5" fill="#4A4F5A"/><circle cx="100" cy="159" r="4" fill="#4A4F5A"/>
+<path d="M72 134 L128 134" stroke="#fff" stroke-width="4" stroke-linecap="round" opacity=".7"/>
+${cara(100, 88, 0.66)}` },
+    { id: "caja", nombre: "Caja", hombro: [48, 112], cadera: [18, 158], zapato: "#C2185B", cuerpo: `
+<path d="M44 74 L22 54 L70 54 L80 74 Z M156 74 L178 54 L130 54 L120 74 Z" fill="#E6B877" ${C()}/>
+<rect x="44" y="74" width="112" height="90" rx="6" fill="#D9A15A" ${C()}/>
+<path d="M88 74 L88 98 L112 98 L112 74" fill="#F2D6A2" stroke="${L}" stroke-width="3"/>
+<path d="M62 150 L82 150 M62 140 L74 140" stroke="#9A6A32" stroke-width="4" stroke-linecap="round"/>
+${cara(100, 122, 0.74)}` },
+    { id: "mazorca", nombre: "Mazorca", hombro: [64, 100], cadera: [14, 158], zapato: "#2E7D32", cuerpo: `
+<ellipse cx="100" cy="94" rx="36" ry="70" fill="#FFC83D" ${C()}/>
+<g fill="#F2A900" opacity=".75"><circle cx="86" cy="44" r="5"/><circle cx="100" cy="40" r="5"/><circle cx="114" cy="44" r="5"/><circle cx="80" cy="60" r="5"/><circle cx="120" cy="60" r="5"/><circle cx="76" cy="78" r="5"/><circle cx="124" cy="78" r="5"/><circle cx="74" cy="132" r="5"/><circle cx="126" cy="132" r="5"/><circle cx="86" cy="146" r="5"/><circle cx="114" cy="146" r="5"/></g>
+<path d="M100 170 Q52 150 46 90 Q62 124 96 138 Z" fill="#6DBE45" ${C()}/>
+<path d="M100 170 Q148 150 154 90 Q138 124 104 138 Z" fill="#4FA33A" ${C()}/>
+${cara(100, 96, 0.68)}` },
+    { id: "labial", nombre: "Labial", hombro: [66, 116], cadera: [14, 160], zapato: "#C2185B", cuerpo: `
+<path d="M76 98 L76 52 Q76 34 100 26 Q124 22 124 40 L124 98 Z" fill="#D81B60" ${C()}/>
+<path d="M86 56 q2 -14 14 -20" stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round" opacity=".5"/>
+<rect x="70" y="92" width="60" height="16" rx="4" fill="#E0B44C" ${C()}/>
+<rect x="64" y="106" width="72" height="62" rx="10" fill="#23262E" ${C()}/>
+<rect x="72" y="114" width="56" height="44" rx="8" fill="#F8E1EA"/>
+${cara(100, 128, 0.6)}` },
+    { id: "esmalte", nombre: "Esmalte de uñas", hombro: [56, 122], cadera: [16, 160], zapato: "#7A3FD1", cuerpo: `
+<rect x="82" y="20" width="36" height="66" rx="8" fill="#23262E" ${C()}/>
+<path d="M90 30 L90 74" stroke="#4A4F5A" stroke-width="4" stroke-linecap="round"/>
+<rect x="76" y="82" width="48" height="12" rx="4" fill="#23262E" ${C()}/>
+<rect x="52" y="92" width="96" height="76" rx="18" fill="#FF6FA8" ${C()}/>
+<path d="M64 104 q4 -6 12 -6" stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round" opacity=".6"/>
+${cara(100, 128, 0.72)}` },
+    { id: "espejo", nombre: "Espejo de mano", hombro: [48, 92], cadera: [14, 158], zapato: "#B56BE0", cuerpo: `
+<rect x="90" y="134" width="20" height="34" rx="8" fill="#E0B44C" ${C()}/>
+<ellipse cx="100" cy="86" rx="56" ry="60" fill="#E0B44C" ${C()}/>
+<ellipse cx="100" cy="86" rx="44" ry="48" fill="#CDEBF7" stroke="${L}" stroke-width="3"/>
+<path d="M72 60 q8 -10 20 -12 M70 76 l10 -10" stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round" opacity=".8"/>
+<circle cx="100" cy="24" r="6" fill="#FF6FA8" stroke="${L}" stroke-width="3"/>
+${cara(100, 92, 0.76)}` },
+    { id: "olla", nombre: "Olla", hombro: [50, 108], cadera: [18, 158], zapato: "#D7262B", cuerpo: `
+<path d="M78 34 q-8 -10 0 -18 M100 30 q-8 -10 0 -18 M122 34 q-8 -10 0 -18" stroke="#B9A89A" stroke-width="5" fill="none" stroke-linecap="round"/>
+<path d="M50 70 Q100 34 150 70 Z" fill="#9FB3C8" ${C()}/><circle cx="100" cy="46" r="8" fill="#23262E" stroke="${L}" stroke-width="4"/>
+<rect x="36" y="82" width="20" height="12" rx="6" fill="#23262E" ${C()}/><rect x="144" y="82" width="20" height="12" rx="6" fill="#23262E" ${C()}/>
+<path d="M48 70 L152 70 L148 150 Q146 164 130 164 L70 164 Q54 164 52 150 Z" fill="#C9CED6" ${C()}/>
+<path d="M52 80 L148 80" stroke="#9FB3C8" stroke-width="5"/>
+${cara(100, 118, 0.84)}` },
   ];
 
   const BAILES = [

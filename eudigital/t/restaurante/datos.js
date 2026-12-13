@@ -21,7 +21,6 @@
     descripcion: "Tus platos insignia pasan uno por uno sobre una mesa redonda al bajar, con los ingredientes flotando alrededor. Después, los especiales de la casa y la carta completa con buscador. Precios en bolívares con la referencia en dólares, y el pedido llega por WhatsApp.",
     ideal: "Restaurantes, parrillas, pizzerías y cocinas de autor",
     puntos: ["Portada con tus platos insignia girando sobre la mesa", "Especiales de la casa que se piden con un toque", "Carta con buscador y filtros por categoría", "Precio en Bs con referencia en $, a la tasa del BCV"],
-    sinMascota: true,
     nombreDemo: "Casa Brasa",
     vistaPrevia: "/t/restaurante/vista.webp",
     varFuente: "--m-f-titulos",
@@ -75,6 +74,7 @@
       }
       return v;
     },
+    mascotas: ["olla", "empanada", "cafe"], // las que salen primero en el panel
     tipoNegocio: "Restaurant", // para Google (schema.org)
     agotados: [{ ruta: "catalogo.productos", titulo: "Platos" }, { ruta: "especiales.lista", titulo: "Especiales" }],
     stock: [{ ruta: "catalogo.productos", titulo: "Platos" }, { ruta: "especiales.lista", titulo: "Especiales" }],

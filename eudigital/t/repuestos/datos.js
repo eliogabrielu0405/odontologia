@@ -49,6 +49,7 @@
     descripcion: "El catálogo del mostrador en el teléfono: el cliente elige su carro, ve el aceite que lleva y cuántos litros, y solo los repuestos que le sirven, con código y precio. Arma su pedido y te lo envía por WhatsApp con su carro escrito.",
     ideal: "Repuesteras, autoperiquitos, lubricadoras y casas de lubricantes",
     puntos: ["Busca por carro: marca, modelo, motor y años", "El aceite que lleva cada carro y cuántos litros", "Cambio de aceite completo en un toque (aceite + filtro)", "«¿No encuentras tu repuesto?» con su carro ya escrito"],
+    mascotas: ["llanta", "estrella"], // las que salen primero en el panel
     mascota: "",
     deliveryGratis: true, // muestra «Delivery gratis desde» en Entregas y pagos (de entrada apagado: 0)
     tipoNegocio: "AutoPartsStore", // para Google (schema.org)

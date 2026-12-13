@@ -100,6 +100,7 @@
     descripcion: "Tu panadería en el teléfono: la vitrina con el pan de la casa, el letrero «Pan caliente» en cada hornada, dulces, postres y café, tortas por encargo que el cliente arma y ve dibujadas, pasapalos y cosas para fiestas, abono para apartar e inventario del pan de cada día. El cliente arma su pedido y te lo envía por WhatsApp.",
     ideal: "Panaderías, pastelerías y reposterías",
     puntos: ["Tortas por encargo: el cliente elige tamaño, sabor, relleno y decoración", "Pasapalos por ciento, velitas y cotillón para fiestas (se apagan si no los vendes)", "Fecha de entrega y abono para apartar lo encargado", "Inventario del pan de cada día: vuelve solo cada mañana"],
+    mascotas: ["pan", "cupcake", "dona", "cafe"], // las que salen primero en el panel
     mascota: "",
     deliveryGratis: true, // muestra «Delivery gratis desde» en Entregas y pagos
     stockDiario: true, // el pan de cada día: la cantidad vuelve sola cada mañana

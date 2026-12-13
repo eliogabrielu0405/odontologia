@@ -30,8 +30,8 @@
     descripcion: "Una página profesional para tu consultorio dental: banner con las fotos de tu consultorio, tratamientos con precios, presupuesto al instante y citas con día y hora que te llegan por WhatsApp.",
     ideal: "Odontólogos, ortodoncistas y clínicas dentales",
     puntos: ["Agenda de citas: el paciente elige día y hora", "Presupuesto al instante con tus precios", "Banner y galería con las fotos de tu consultorio", "Tu equipo, opiniones y preguntas frecuentes"],
+    mascotas: ["muela", "estrella"], // las que salen primero en el panel
     mascota: "",
-    sinMascota: true,
     sinPromos: true,
     sinTipos: true,
     agenda: true, // la página aparta las horas y el dueño las ve en «Agenda»

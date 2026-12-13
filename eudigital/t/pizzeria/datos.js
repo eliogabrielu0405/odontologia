@@ -25,6 +25,7 @@
     varFuente: "--display",
     botones: ".btn, .add:not(.round), .icon-btn, .wa", // los botones de texto que cambian con «Forma de los botones»
     vistas: ["tarjetas", "lista"],
+    mascotas: ["pizza", "refresco"], // las que salen primero en el panel
     mascota: "pizza",
     galeria: GALERIA,
     temas: [

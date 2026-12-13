@@ -21,6 +21,7 @@
     descripcion: "Para vender lo que sea: muebles, una venta de garaje, plantas, cosas de la casa. Cada cosa cuelga con su etiqueta, sus fotos y su precio. Tú pones las categorías y el nicho; tu cliente arma el pedido y te lo envía por WhatsApp.",
     ideal: "Ventas de garaje, mueblerías, tiendas de segunda mano, ventas por Instagram y cualquier nicho",
     puntos: ["Las categorías y el nicho que tú quieras", "Varias fotos por cosa, que el cliente pasa con el dedo", "Estado, medidas y detalles de cada cosa", "Marca lo vendido y sigue a la vista con su sello"],
+    mascotas: ["caja", "bolsa", "estrella"], // las que salen primero en el panel
     mascota: "",
     deliveryGratis: true,
     tipoNegocio: "Store",

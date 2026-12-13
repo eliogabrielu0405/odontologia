@@ -24,6 +24,7 @@
     descripcion: "Tienda de repuestos para motos: tu cliente elige su moto y ve solo lo que le sirve, con fotos y precio. Arma su pedido y te lo envía por WhatsApp con su moto escrita, para que no haya equivocaciones.",
     ideal: "Tiendas de repuestos y accesorios para motos, talleres y motopartes",
     puntos: ["«¿Qué moto tienes?»: ve solo lo que le sirve", "Fotos, código y detalles de cada repuesto", "Pedido por WhatsApp con la moto del cliente", "Servicios del taller y fotos del local"],
+    mascotas: ["casco", "llanta"], // las que salen primero en el panel
     mascota: "",
     deliveryGratis: true,
     tipoNegocio: "AutoPartsStore",

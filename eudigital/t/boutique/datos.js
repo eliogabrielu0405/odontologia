@@ -32,6 +32,7 @@
     descripcion: "Un catálogo de ropa donde cada prenda se puede girar: en 3D o con las fotos que tú subes. Tu clienta elige talla y color, llena su carrito y te escribe con el pedido listo.",
     ideal: "Tiendas de ropa, zapatos y accesorios",
     puntos: ["Probador 360: la prenda gira en 3D o con tus fotos", "Tallas y colores por prenda", "Buscador y categorías", "Carrito y pedido por WhatsApp"],
+    mascotas: ["bolsa", "vestido", "corazon"], // las que salen primero en el panel
     mascotaDemo: "bolsa",
     nombreDemo: "Lazo",
     vistaPrevia: "/t/boutique/vista.webp",

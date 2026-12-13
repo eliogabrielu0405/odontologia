@@ -30,8 +30,8 @@
     descripcion: "El camerino de tu estudio en el teléfono: tus looks con foto y precio, a domicilio con recargo por zona, la hora del evento de tu cliente, el abono para apartar y la agenda con tus horas libres. La reserva te llega por WhatsApp.",
     ideal: "Maquilladoras profesionales y estudios de maquillaje",
     puntos: ["Looks con foto, precio y duración: novia, quince, graduación, noche…", "En tu estudio o a domicilio, con recargo por zona", "La hora del evento: te recomienda a qué hora empezar", "Abono para apartar la fecha, si tú lo pides"],
+    mascotas: ["labial", "espejo", "estrella"], // las que salen primero en el panel
     mascota: "",
-    sinMascota: true,
     sinPromos: true,
     sinTipos: true,
     agenda: true, // la página aparta las horas y el dueño las ve en «Agenda»

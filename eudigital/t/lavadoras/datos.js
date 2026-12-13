@@ -21,8 +21,8 @@
     descripcion: "Para alquiler de lavadoras a domicilio: el cliente gira la perilla para elegir las horas, ve el precio al instante (con tarifa de noche por zona), elige la marca y te envía la reserva por WhatsApp.",
     ideal: "Alquiler de lavadoras, secadoras y equipos por hora",
     puntos: ["Perilla para elegir las horas y precio al instante", "Tarifa de noche y mínimo de horas por zona", "Marcas de lavadora con «ocupadas ahora»", "Reserva por WhatsApp con día, hora y dirección"],
+    mascotas: ["lavadora", "estrella"], // las que salen primero en el panel
     mascota: "",
-    sinMascota: true,
     sinPromos: true,
     sinTipos: true,
     tipoNegocio: "LocalBusiness", // para Google (schema.org)

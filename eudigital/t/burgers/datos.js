@@ -22,6 +22,7 @@
     descripcion: "Un menú con aire de cartel callejero: letras gruesas, bordes de sticker y una hamburguesa que se abre capa por capa al bajar. El cliente recorre las categorías y arma su pedido.",
     ideal: "Hamburguesas, perros calientes y comida rápida",
     puntos: ["Menú por categorías, las que tú crees", "Portada con la hamburguesa que se abre", "Cada producto con foto, descripción y precio", "Delivery, para llevar o comer en el local"],
+    mascotas: ["hamburguesa", "papas", "perro", "refresco"], // las que salen primero en el panel
     mascotaDemo: "hamburguesa",
     nombreDemo: "La Esquina Burger",
     vistaPrevia: "/t/burgers/vista.webp",

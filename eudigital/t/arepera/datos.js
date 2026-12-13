@@ -25,6 +25,7 @@
     varFuente: "--display",
     botones: ".cta, .btn, .info-btn, .clear", // los botones de texto que cambian con «Forma de los botones»
     vitrina: false, // sin «Fotos de portada»: la arepa ocupa toda la pantalla
+    mascotas: ["arepa", "empanada", "tequeno", "refresco"], // las que salen primero en el panel
     mascota: "arepa",
     galeria: GALERIA,
     temas: [
