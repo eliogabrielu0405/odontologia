@@ -538,14 +538,30 @@ html { scroll-behavior: smooth; }
     var PLANTILLAS = ["sushi", "arepera", "pizzeria", "burgers", "delicias", "boutique", "licoreria", "consultorio", "barberia", "lavadoras", "bodegon", "farmacia", "panaderia", "restaurante", "maquillaje", "unas", "salon", "repuestos", "motos", "tecnologia", "detodito", "agropecuaria"];
     var datos = PLANTILLAS.map(function (p) { return "/t/" + p + "/datos.js"; });
     var otroIdioma = window.EU && EU.idioma && EU.idioma !== "es";
-    var lista = (otroIdioma ? ["/core/idiomas-plataforma.js"] : []).concat(["/core/medir.js", "/core/catalogos.js"], datos, ["/core/planes.js", "/core/instalar.js", "/core/portada.js"]);
-    lista.forEach(function (src) {
-      var s = document.createElement("script");
-      s.src = src; s.async = false;
-      // Se muestra con los datos de las plantillas ya cargados (y en otro idioma, ya traducida)
-      if (src === datos[datos.length - 1]) s.onload = s.onerror = function () { document.getElementById("portada").hidden = false; };
-      document.body.append(s);
-    });
+    var antes = (otroIdioma ? ["/core/idiomas-plataforma.js"] : []).concat(["/core/medir.js"]);
+    var lista = datos.concat(["/core/planes.js", "/core/instalar.js", "/core/portada.js"]);
+    antes.forEach(function (src) { var s = document.createElement("script"); s.src = src; s.async = false; document.body.append(s); });
+    /* Los datos de cada plantilla usan catalogos.js: van después de que llega. Si la red del teléfono lo
+       corta, se pide otra vez (dos veces más); si no llega, se dice en vez de romper las 22 plantillas. */
+    (function catalogos(intento) {
+      var c = document.createElement("script");
+      c.src = "/core/catalogos.js" + (intento ? "?r=" + intento : ""); c.async = false;
+      c.onload = function () {
+        lista.forEach(function (src) {
+          var s = document.createElement("script");
+          s.src = src; s.async = false;
+          // Se muestra con los datos de las plantillas ya cargados (y en otro idioma, ya traducida)
+          if (src === datos[datos.length - 1]) s.onload = s.onerror = function () { document.getElementById("portada").hidden = false; };
+          document.body.append(s);
+        });
+      };
+      c.onerror = function () {
+        c.remove();
+        if (intento < 2) setTimeout(function () { catalogos(intento + 1); }, 700 * (intento + 1));
+        else noDisponible("No pudimos cargar la página", "Revisa tu conexión a internet y vuelve a intentar.", true);
+      };
+      document.body.append(c);
+    })(0);
   }
 })();
 </script>

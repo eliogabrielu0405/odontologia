@@ -271,6 +271,37 @@ module.exports = [
     },
   },
   {
+    nombre: "Portada: si la red corta catalogos.js se pide otra vez y las plantillas no se rompen; si nunca llega, se dice",
+    async fn(base) {
+      for (const cortes of [1, 99]) {
+        const ctx = await contexto();
+        const fallas = [];
+        await supabase(ctx, ({ url, cuerpo }) => {
+          if (url.includes("/rpc/eu_reportar_falla")) { fallas.push(cuerpo); return { body: null }; }
+          return { body: url.includes("/rpc/") ? null : [] };
+        });
+        let pedidos = 0;
+        await ctx.route("**/core/catalogos.js*", (r) => (++pedidos <= cortes ? r.abort("connectionreset") : r.continue()));
+        const p = await ctx.newPage();
+        const fallasJs = [];
+        p.on("pageerror", (e) => fallasJs.push(e.message));
+        await p.goto(base + "/", { waitUntil: "networkidle" }); await p.waitForTimeout(cortes === 1 ? 1500 : 3500);
+        igual(fallasJs, [], "sin fallas de las plantillas (" + cortes + ")");
+        igual(fallas.length, 0, "nada en Fallas (" + cortes + ")");
+        if (cortes === 1) {
+          igual(pedidos, 2, "se pidió otra vez");
+          afirmar(await p.locator("#portada").isVisible(), "la portada se ve");
+          afirmar(await p.evaluate(() => Object.keys(window.EU_PLANTILLAS || {}).length) >= 22, "con las 22 plantillas");
+        } else {
+          igual(pedidos, 3, "lo intentó tres veces");
+          igual((await p.locator("h1").first().innerText()).trim(), "No pudimos cargar la página", "lo dice");
+          afirmar(await p.getByRole("button", { name: "Intentar de nuevo" }).isVisible(), "con Intentar de nuevo");
+        }
+        await ctx.close();
+      }
+    },
+  },
+  {
     nombre: "Registro: una falla técnica de la base sale en palabras claras y se anota en Fallas; los avisos normales se muestran tal cual",
     async fn(base) {
       const ctx = await contexto();
