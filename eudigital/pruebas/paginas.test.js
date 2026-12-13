@@ -132,15 +132,22 @@ module.exports = [
     },
   },
   {
-    nombre: "Fallas: se anotan solas, sin el ruido de la red y sin datos de la dirección",
+    nombre: "Fallas: se anotan solas, sin el ruido de la red ni el código que meten otras apps, y sin datos de la dirección",
     async fn(base) {
       const x = await abrirNegocio(base, "/t/sushi/?n=prueba&prueba=Juan+Perez", {}, { con_marca: true, eu_stock: [] });
+      // Una falla de la página: un archivo de la página, con su dirección en la pila
+      await x.p.route("**/core/falla-de-prueba.js", (r) => r.fulfill({ contentType: "text/javascript",
+        body: "setTimeout(function () { var o; o.precio; }, 0); Promise.reject(new Error('Algo raro en una promesa'));" }));
       await x.p.evaluate(() => {
-        setTimeout(() => { const o = undefined; o.precio; }, 0);
+        const s = document.createElement("script");
+        s.src = "/core/falla-de-prueba.js";
+        document.body.appendChild(s);
+        // El código que mete el navegador de otra app: su pila solo dice «<anonymous>»
+        setTimeout(() => { window.puenteDeOtraApp.llamar(); }, 0);
         Promise.reject(new TypeError("Failed to fetch"));
         setTimeout(() => { throw new Error("ResizeObserver loop limit exceeded"); }, 20);
         Promise.reject(Object.assign(new Error("Tu sesión venció"), { status: 401 }));
-        Promise.reject(new Error("Algo raro en una promesa"));
+        Promise.reject(new Error("Otra cosa de la app de afuera"));
       });
       await x.p.waitForTimeout(800);
       const msjs = x.fallas.map((f) => f.p_mensaje).sort();

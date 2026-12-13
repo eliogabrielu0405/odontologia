@@ -1,7 +1,7 @@
 /* Registro automático de fallas. Si algo se rompe en una página de un negocio, el panel, la portada,
    el registro o el admin, se anota en Supabase (eu_reportar_falla) para verlo en el admin, en
    «Fallas»: qué falló, dónde y en qué navegador. No manda datos personales ni lo que escriben.
-   Se carga justo después de core/config.js. Ignora el ruido de la red y de las extensiones, y manda
+   Se carga justo después de core/config.js. Ignora el ruido de la red, de las extensiones y del código que meten otras apps, y manda
    como mucho 5 fallas por visita. EU.reportarFalla(mensaje, detalle) sirve para anotar a mano. */
 (function () {
   "use strict";
@@ -9,7 +9,13 @@
   if (!C.supabaseUrl || !C.supabaseKey || window.__euFallas) return;
   window.__euFallas = true;
   const BASE = String(C.supabaseUrl).replace(/\/+$/, "");
-  const RUIDO = /ResizeObserver loop|^Script error\.?$|Non-Error promise rejection|chrome-extension:|moz-extension:|safari-(web-)?extension:|webkit-masked-url|__gCrWeb|instantSearchSDKJSBridge|Load failed|Failed to fetch|NetworkError|network error|AbortError|The operation was aborted|Importing a module script failed|Sin conexión/i;
+  const RUIDO = /ResizeObserver loop|^Script error\.?$|Non-Error promise rejection|chrome-extension:|moz-extension:|safari-(web-)?extension:|webkit-masked-url|__gCrWeb|instantSearchSDKJSBridge|WebViewJavascriptBridge|ReactNativeWebView|_AutofillCallbackHandler|Load failed|Failed to fetch|NetworkError|network error|AbortError|The operation was aborted|Importing a module script failed|Sin conexión/i;
+  /* Código que mete otra app (el navegador de dentro de una app, un lector, un traductor): su pila solo tiene
+     líneas «<anonymous>:1:5803», sin ningún archivo de la página. Lo nuestro siempre trae la dirección. */
+  const ajeno = (pila) => {
+    const lineas = String(pila || "").split("\n").filter((l) => /^\s*at\s/.test(l));
+    return lineas.length > 0 && lineas.every((l) => !/(https?|blob|file):/.test(l) && /<anonymous>/.test(l));
+  };
   const vistos = new Set();
   let enviados = 0;
 
@@ -55,11 +61,13 @@
   addEventListener("error", (e) => {
     if (!e || !e.message) return; // una imagen o un archivo que no cargó: no es una falla del código
     if (e.filename && !e.filename.startsWith(location.origin)) return; // código de otros sitios (extensiones, anuncios)
+    if (e.error && ajeno(e.error.stack)) return; // código que metió otra app
     enviar(e.message, (e.error && e.error.stack) || (e.filename || "") + ":" + (e.lineno || 0) + ":" + (e.colno || 0));
   });
   addEventListener("unhandledrejection", (e) => {
     const r = e && e.reason;
     if (r && r.status && r.status < 500) return; // respuestas normales del servidor (sesión vencida, datos inválidos…)
+    if (r && ajeno(r.stack)) return;
     enviar(r && r.message ? r.message : String(r), r && r.stack);
   });
   (window.EU = window.EU || {}).reportarFalla = enviar;

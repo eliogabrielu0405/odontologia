@@ -593,7 +593,7 @@ La pestaña **Ventas** (antes «Mis pedidos»; en las plantillas de citas, «Est
 
 ## Registro automático de fallas (admin → Fallas)
 
-Si algo se rompe en una página de un negocio, el panel, la portada, el registro o el admin, `core/fallas.js` lo anota solo: qué falló, dónde, en qué plantilla y negocio, y en qué navegador (sin datos personales). Las fallas iguales se agrupan con cuántas veces pasaron. Ignora el ruido (cortes de red, extensiones del navegador) y manda como mucho 5 por visita; la base acepta hasta 20 por hora desde una misma conexión y guarda las de los últimos 30 días.
+Si algo se rompe en una página de un negocio, el panel, la portada, el registro o el admin, `core/fallas.js` lo anota solo: qué falló, dónde, en qué plantilla y negocio, y en qué navegador (sin datos personales). Las fallas iguales se agrupan con cuántas veces pasaron. Ignora el ruido (cortes de red, extensiones del navegador y el código que mete el navegador de otras apps, como `WebViewJavascriptBridge`, que en la pila solo dice `<anonymous>` sin ningún archivo de la página) y manda como mucho 5 por visita; la base acepta hasta 20 por hora desde una misma conexión y guarda las de los últimos 30 días.
 
 - En el admin: aviso en **Resumen** si hubo fallas en las últimas 24 horas, número rojo en la pestaña **Fallas** y, en cada falla, **Copiar para soporte** (copia todo lo necesario para arreglarla) y **Ya está resuelta**.
 - Ver `sql/2026-12-03_fallas.sql`.
