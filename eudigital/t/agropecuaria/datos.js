@@ -108,6 +108,12 @@
         ],
       },
     ],
+    // «Secciones de la página» en Apariencia: el dueño las ordena u oculta (las fijas no se ocultan)
+    bloques: [
+      { id: "vendidos", nombre: "Lo más vendido" },
+      { id: "productos", nombre: "Todos los productos", fija: true },
+      { id: "abajo", nombre: "¿No encuentras lo que buscas?", sel: "main > .abajo" },
+    ],
     apariencia: [
       { tipo: "foto", ruta: "portada.foto", etiqueta: "Foto del banner", max: 2000, galeria: false, ayuda: "Una foto ancha de tu negocio o del campo. Si no subes una, sale la del ganado al atardecer." },
       { tipo: "texto", ruta: "portada.nota", etiqueta: "Aviso en la franja de la hora", max: 50, placeholder: "Ej: Llevamos a fincas cercanas", ayuda: "Sale al lado de la hora de cierre. Déjalo vacío para quitarlo." },

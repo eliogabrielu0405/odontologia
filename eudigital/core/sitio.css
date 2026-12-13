@@ -215,6 +215,9 @@ a.eu-red-pill:focus-visible { outline: 3px solid var(--eu-acento, #fc0); outline
 @media (prefers-reduced-motion: reduce) { .eu-vitrina-foto { transition: none; } .eu-vitrina-foto.activa { animation: none; } }
 
 /* Envío por encomienda (EU.encomienda.caja): usa los .campo y .seg de cada plantilla */
+/* Secciones que el dueño ocultó en Apariencia → Secciones de la página */
+.eu-bloque-oculto { display: none !important; }
+
 .eu-enc { display: flex; flex-direction: column; gap: 14px; }
 .eu-enc[hidden] { display: none !important; }
 .eu-enc fieldset { border: 0; margin: 0; padding: 0; min-width: 0; display: flex; flex-direction: column; gap: 8px; }

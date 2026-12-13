@@ -131,6 +131,14 @@
         ],
       },
     ],
+    // «Secciones de la página» en Apariencia: el dueño las ordena u oculta (las fijas no se ocultan)
+    bloques: [
+      { id: "secciones", nombre: "Compra por sección" },
+      { id: "tienda", nombre: "Repuestos y accesorios", fija: true },
+      { id: "servicios", nombre: "Te ayudamos" },
+      { id: "galeria-sec", nombre: "Nuestro taller" },
+      { id: "abajo", nombre: "¿No ves tu repuesto?", sel: "main > .abajo" },
+    ],
     apariencia: [
       { tipo: "texto", ruta: "portada.nota", etiqueta: "Aviso en la franja de arriba", max: 40, placeholder: "Ej: Enviamos a todo el país", ayuda: "Déjalo vacío para quitarlo." },
       { tipo: "texto", ruta: "portada.titulo", etiqueta: "Título de la portada", max: 32, placeholder: "Todo para tu moto." },

@@ -112,6 +112,11 @@
         ],
       },
     ],
+    // «Secciones de la página» en Apariencia: el dueño las ordena u oculta (las fijas no se ocultan)
+    bloques: [
+      { id: "destacados", nombre: "Lo más pedido" },
+      { id: "local", nombre: "El local", sel: "main > .local" },
+    ],
     apariencia: [
       ...(K.aparienciaMesa || []),
       { tipo: "foto", ruta: "portada.foto", etiqueta: "Foto de la portada", max: 1600, cubre: true, ayuda: "La foto grande de arriba, detrás de tu logo. Mejor horizontal. Si no subes ninguna, sale la foto de tu primera categoría." },

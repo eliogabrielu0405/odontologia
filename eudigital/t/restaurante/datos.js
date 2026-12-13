@@ -125,6 +125,12 @@
         ],
       },
     ],
+    // «Secciones de la página» en Apariencia: el dueño las ordena u oculta (las fijas no se ocultan)
+    bloques: [
+      { id: "especiales", nombre: "Platos especiales" },
+      { id: "carta", nombre: "La carta", fija: true },
+      { id: "visita", nombre: "Reservar mesa" },
+    ],
     apariencia: [
       { tipo: "interruptor", ruta: "portada.mesa", etiqueta: "Mesa con los platos insignia", ayuda: "La portada animada. Si la apagas, la página empieza con tu nombre y la carta." },
       { tipo: "texto", ruta: "portada.aro", etiqueta: "Texto grabado en el borde de la mesa", max: 40, si: { ruta: "portada.mesa" }, placeholder: "Tu nombre · tu ciudad", ayuda: "Si lo dejas vacío sale el nombre de tu negocio." },

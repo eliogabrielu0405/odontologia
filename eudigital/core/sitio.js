@@ -982,6 +982,42 @@
     if (meta && limpios.principal) meta.content = limpios.principal;
   };
 
+  // «Secciones de la página»: el dueño cambia el orden de las secciones de su plantilla (P.bloques)
+  // o esconde las que no usa. Cada sección movible ocupa uno de los «puestos» originales de las
+  // movibles, así lo que no se puede mover (buscador, resultados) queda donde estaba.
+  // La primera vez se busca con su selector y se marca, porque al moverlas «main > .blk» ya no es la misma
+  EU.bloques = () => (P.bloques || []).map((b) => {
+    const el = document.querySelector('[data-eu-bloque="' + b.id + '"]') || document.querySelector(b.sel || "#" + b.id);
+    if (el) el.dataset.euBloque = b.id;
+    return { ...b, el };
+  }).filter((b) => b.el);
+  function ordenarBloques(c) {
+    const conf = (c && c.bloques) || {};
+    const orden = Array.isArray(conf.orden) ? conf.orden : [];
+    const ocultas = Array.isArray(conf.ocultas) ? conf.ocultas : [];
+    const lista = EU.bloques();
+    if (!lista.length) return;
+    lista.forEach((b, i) => { b.i = i; });
+    // Ocultar (las fijas nunca) y quitar del menú los enlaces que llevan a una sección oculta
+    lista.forEach((b) => {
+      const oculta = !b.fija && ocultas.includes(b.id);
+      b.el.classList.toggle("eu-bloque-oculto", oculta);
+      if (b.el.id) document.querySelectorAll('a[href="#' + b.el.id + '"]').forEach((a) => a.classList.toggle("eu-bloque-oculto", oculta));
+    });
+    if (!orden.length) return;
+    const pos = (b) => { const k = orden.indexOf(b.id); return k < 0 ? orden.length + b.i : k; };
+    // Se ordena por padre: solo se intercambian secciones hermanas
+    const padres = new Map();
+    lista.forEach((b) => { const p = b.el.parentNode; if (!padres.has(p)) padres.set(p, []); padres.get(p).push(b); });
+    padres.forEach((grupo) => {
+      if (grupo.length < 2) return;
+      const deseado = grupo.slice().sort((a, b) => pos(a) - pos(b) || a.i - b.i);
+      if (deseado.every((b, i) => b === grupo[i])) return;
+      const marcas = grupo.map((b) => { const m = document.createComment(""); b.el.before(m); return m; });
+      marcas.forEach((m, i) => m.replaceWith(deseado[i].el));
+    });
+  }
+
   function textura(t) {
     const raiz = document.documentElement;
     let capa = document.getElementById("eu-textura");
@@ -1449,6 +1485,7 @@
     for (const fn of pendientes.splice(0)) {
       try { fn(sitio); } catch (err) { console.error(err); }
     }
+    try { ordenarBloques(sitio.c); } catch (err) { console.error(err); }
     EU.pintarRedes();
     EU.pintarMascotas();
     pieTiendo(sitio);

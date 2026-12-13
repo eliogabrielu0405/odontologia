@@ -469,6 +469,19 @@ dialog.modal::backdrop { background: rgba(25, 32, 43, .5); }
 .forma-op, .vista-op { display: flex; flex-direction: column; align-items: center; gap: 8px; min-width: 0; padding: 12px 8px 10px; border: 1.5px solid var(--linea); border-radius: 12px; background: var(--papel); font-weight: 700; font-size: 14px; line-height: 1.2; text-align: center; }
 .forma-op[aria-pressed="true"], .vista-op[aria-pressed="true"] { border-color: var(--carbon); box-shadow: 0 0 0 3px var(--carbon-suave); }
 .forma-muestra { display: inline-flex; align-items: center; justify-content: center; min-width: 76px; height: 34px; padding: 0 16px; background: var(--carbon); color: #fff; font-size: 14px; }
+/* Secciones de la página: una fila por sección con subir, bajar y mostrar */
+.bloques-lista { list-style: none; margin: 0 0 10px; padding: 0; border: 1.5px solid var(--linea); border-radius: 12px; overflow: hidden; background: var(--papel); }
+.bloque { display: grid; grid-template-columns: minmax(0, 1fr) 44px 44px auto; align-items: center; gap: 6px; padding: 8px 10px 8px 14px; min-height: 56px; }
+.bloque + .bloque { border-top: 1px solid var(--linea-2); }
+.bloque-nombre { display: flex; flex-direction: column; gap: 1px; font-weight: 700; min-width: 0; overflow-wrap: anywhere; }
+.bloque-nombre small { font-weight: 400; font-size: 13px; color: var(--suave); }
+.bloque.apagado .bloque-nombre { color: var(--suave); font-weight: 400; text-decoration: line-through; text-decoration-thickness: 1px; }
+.bloque-mover { width: 44px; height: 44px; border: 1.5px solid var(--linea); border-radius: 10px; background: var(--papel); color: var(--tinta); font: 700 18px/1 var(--cuerpo); cursor: pointer; }
+.bloque-mover:hover:not(:disabled) { border-color: var(--suave); background: var(--papel-2); }
+.bloque-mover:disabled { opacity: .3; cursor: default; }
+.bloque .interruptor { margin-left: 6px; }
+.bloque .interruptor input:disabled { opacity: .5; cursor: not-allowed; }
+@media (max-width: 380px) { .bloque { grid-template-columns: minmax(0, 1fr) 40px 40px auto; padding-left: 10px; gap: 4px; } .bloque-mover { width: 40px; } }
 .textura-muestra { position: relative; display: block; width: 76px; height: 34px; border-radius: 8px; border: 1.5px solid var(--linea); background: #f6efe2; overflow: hidden; }
 .textura-muestra i { position: absolute; inset: 0; mix-blend-mode: multiply; background-repeat: repeat; }
 .forma-muestra.plantilla { background: transparent; color: var(--suave); border: 1.5px dashed var(--linea); border-radius: 8px; }

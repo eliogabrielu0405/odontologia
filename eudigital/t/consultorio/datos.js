@@ -172,6 +172,16 @@
         ],
       },
     ],
+    // «Secciones de la página» en Apariencia: el dueño las ordena u oculta (las fijas no se ocultan)
+    bloques: [
+      { id: "tratamientos", nombre: "Tratamientos", fija: true },
+      { id: "consultorio", nombre: "Conoce el consultorio" },
+      { id: "equipo", nombre: "El equipo" },
+      { id: "opiniones", nombre: "Lo que dicen los pacientes" },
+      { id: "preguntas", nombre: "Preguntas" },
+      { id: "llamado", nombre: "¿Agendamos tu próxima cita?", sel: "main > div.envoltura" },
+      { id: "contacto", nombre: "El consultorio" },
+    ],
     apariencia: [
       { tipo: "texto", ruta: "portada.etiqueta", etiqueta: "Frase pequeña sobre el nombre", max: 40, placeholder: "Ej: Odontología integral" },
       { tipo: "texto", ruta: "portada.nota", etiqueta: "Aviso en el banner", max: 50, placeholder: "Ej: Primera consulta con 20% de descuento", ayuda: "Una frase corta en una pastilla. Déjala vacía para quitarla." },

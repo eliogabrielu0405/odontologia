@@ -176,6 +176,12 @@
         ],
       },
     ],
+    // «Secciones de la página» en Apariencia: el dueño las ordena u oculta (las fijas no se ocultan)
+    bloques: [
+      { id: "secciones", nombre: "Lo más buscado", fija: true },
+      { id: "orden", nombre: "Orden de servicio" },
+      { id: "info-zona", nombre: "Dónde estamos" },
+    ],
     apariencia: [
       { tipo: "interruptor", ruta: "promo.activo", etiqueta: "Banner de promoción", ayuda: "El cuadro grande de arriba, con tus teléfonos dibujados o tu foto." },
       { tipo: "texto", ruta: "promo.titulo", etiqueta: "Título del banner", max: 70, placeholder: "Ej: Recibimos tu usado como parte de pago" },

@@ -158,6 +158,12 @@
         ],
       },
     ],
+    // «Secciones de la página» en Apariencia: el dueño las ordena u oculta (las fijas no se ocultan)
+    bloques: [
+      { id: "secciones", nombre: "Lo más pedido", fija: true },
+      { id: "pregunta", nombre: "¿No encuentras tu repuesto?" },
+      { id: "info", nombre: "La tienda", sel: "main > .info" },
+    ],
     apariencia: [
       { tipo: "texto", ruta: "portada.nota", etiqueta: "Aviso en la portada", max: 40, placeholder: "Ej: Cambio de aceite mientras esperas", ayuda: "Una frase corta en la franja de arriba, al lado de «Abierto». Déjala vacía para quitarla." },
       { tipo: "texto", ruta: "portada.titulo", etiqueta: "Título del banner", max: 60, placeholder: "El repuesto exacto para tu carro", ayuda: "La frase grande sobre la foto. Déjala vacía para usar la de fábrica." },

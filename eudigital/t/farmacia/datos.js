@@ -266,6 +266,16 @@
         ],
       },
     ],
+    // «Secciones de la página» en Apariencia: el dueño las ordena u oculta (las fijas no se ocultan)
+    bloques: [
+      { id: "recipe", nombre: "¿Tienes un récipe?" },
+      { id: "deptos", nombre: "Departamentos", fija: true },
+      { id: "top", nombre: "Los más vendidos" },
+      { id: "ofertas", nombre: "Ofertas de la semana" },
+      { id: "promos", nombre: "Promociones" },
+      { id: "servicios", nombre: "Servicios en la farmacia" },
+      { id: "pregunta", nombre: "¿No encuentras tu medicina?" },
+    ],
     apariencia: [
       { tipo: "interruptor", ruta: "portada.cruz", etiqueta: "Cruz de luces en la portada", ayuda: "La cruz verde de la farmacia: encendida cuando estás abierto, apagada cuando cierras y parpadeando si estás de turno." },
       { tipo: "texto", ruta: "portada.nota", etiqueta: "Aviso en la portada", max: 40, placeholder: "Ej: Delivery en toda la ciudad", ayuda: "Una frase corta debajo del nombre. Déjala vacía para quitarla." },

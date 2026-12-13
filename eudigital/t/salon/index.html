@@ -49,7 +49,7 @@
   --b-f-titulos:var(--f-titulos);--b-f-cuerpo:var(--f-cuerpo);--b-sombra:0 22px 50px -14px var(--sombra-c);
   --b-hoja-cab:var(--tapa);--b-sobre-hoja-cab:var(--sobre-tapa);--b-seleccion:var(--boton);--b-sobre-seleccion:var(--sobre-boton);
   --b-hoja-titulo:700 21px/1.15 var(--f-titulos);--b-total:700 22px/1 var(--f-titulos);--b-dia:700 20px/1 var(--f-titulos);--b-listo:700 25px/1.15 var(--f-titulos);
-  --eu-mascota-abajo:96px;color-scheme:light;
+  --eu-mascota-abajo:28px;color-scheme:light;
 }
 :root[data-theme="dark"]{color-scheme:dark;--b-rojo:#FFB4A8}
 
@@ -474,6 +474,8 @@ h1,h2,h3{font-family:var(--f-titulos);font-weight:700;letter-spacing:-.025em;tex
 .tab-mini{flex:none;width:16px;height:12px;border-radius:4px 4px 0 0;background:var(--area,#F4A6C0);box-shadow:inset 0 0 0 1px rgba(0,0,0,.1)}
 .dock .boton{font-size:16px}
 @media (min-width:900px){body{padding-bottom:24px}}
+/* La mascota se asoma por detrás de la barra de reservar: solo la cabeza, así no tapa las casillas */
+@media (min-width:900px){:root{--eu-mascota-abajo:-50px}}
 </style>
 </head>
 <body>

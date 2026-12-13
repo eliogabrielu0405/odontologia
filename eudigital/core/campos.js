@@ -798,6 +798,58 @@
         return caja(def, cont, { legend: true });
       },
 
+      // Secciones de la página: subir, bajar u ocultar cada sección de la plantilla (P.bloques).
+      // Guarda { orden: [ids], ocultas: [ids] } en def.ruta.
+      bloques(def) {
+        const lista = (op.plantilla && op.plantilla.bloques) || [];
+        const bo = enlace({ ruta: def.ruta + ".orden" }), bx = enlace({ ruta: def.ruta + ".ocultas" });
+        const t = (s) => (EU.t ? EU.t(s) : s);
+        const cont = h("ol", { class: "bloques-lista" });
+        const ordenados = () => {
+          const o = Array.isArray(bo.get()) ? bo.get() : [];
+          return lista.map((b, i) => ({ b, i, p: o.indexOf(b.id) < 0 ? o.length + i : o.indexOf(b.id) }))
+            .sort((x, y) => x.p - y.p || x.i - y.i).map((x) => x.b);
+        };
+        const pintar = (foco) => {
+          cont.replaceChildren();
+          const ord = ordenados();
+          const ocultas = Array.isArray(bx.get()) ? bx.get() : [];
+          ord.forEach((b, i) => {
+            const nombre = t(b.nombre);
+            const visible = b.fija || !ocultas.includes(b.id);
+            const mover = (d) => {
+              const n = ord.map((x) => x.id);
+              [n[i], n[i + d]] = [n[i + d], n[i]];
+              bo.set(n);
+              pintar(b.id + (d < 0 ? ":arriba" : ":abajo"));
+              cambio(def);
+            };
+            const sw = h("input", { type: "checkbox", role: "switch", checked: visible, disabled: !!b.fija, "aria-label": t("Mostrar") + ": " + nombre, "data-no-traducir": "" });
+            const li = h("li", { class: "bloque" + (visible ? "" : " apagado"), "data-id": b.id },
+              h("span", { class: "bloque-nombre", "data-no-traducir": "" }, nombre, b.fija ? h("small", {}, t("Siempre visible")) : null),
+              h("button", { type: "button", class: "bloque-mover", "data-k": b.id + ":arriba", disabled: i === 0, "aria-label": t("Subir") + ": " + nombre, "data-no-traducir": "", onclick: () => mover(-1) }, "↑"),
+              h("button", { type: "button", class: "bloque-mover", "data-k": b.id + ":abajo", disabled: i === ord.length - 1, "aria-label": t("Bajar") + ": " + nombre, "data-no-traducir": "", onclick: () => mover(1) }, "↓"),
+              h("label", { class: "interruptor" }, sw));
+            sw.addEventListener("change", () => {
+              const s = new Set(Array.isArray(bx.get()) ? bx.get() : []);
+              if (sw.checked) s.delete(b.id); else s.add(b.id);
+              bx.set([...s]);
+              li.classList.toggle("apagado", !sw.checked);
+              cambio(def);
+            });
+            cont.append(li);
+          });
+          if (foco) {
+            const x = cont.querySelector('[data-k="' + foco + '"]');
+            const otro = cont.querySelector('[data-k^="' + foco.split(":")[0] + ':"]:not([disabled])');
+            ((x && !x.disabled) ? x : otro)?.focus();
+          }
+        };
+        pintar();
+        const reiniciar = h("button", { type: "button", class: "btn btn-plano btn-chico bloques-reiniciar", onclick: () => { bo.set([]); bx.set([]); pintar(); cambio(def); } }, "Volver al orden original");
+        return caja(def, h("div", {}, cont, reiniciar), { legend: true });
+      },
+
       // Cómo se ve el menú: un dibujito de cada vista
       vistas(def) {
         const b = enlace(def);

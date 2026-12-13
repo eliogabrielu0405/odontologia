@@ -207,6 +207,18 @@
         ],
       },
     ],
+    // «Secciones de la página» en Apariencia: el dueño las ordena u oculta (las fijas no se ocultan)
+    bloques: [
+      { id: "mesa", nombre: "Elige tu look", sel: "main > .mesa", fija: true },
+      { id: "domicilio", nombre: "Vamos a donde estés" },
+      { id: "trabajos", nombre: "Mis trabajos" },
+      { id: "equipo", nombre: "Quién te maquilla" },
+      { id: "estudio", nombre: "El estudio" },
+      { id: "opiniones", nombre: "Lo que dicen" },
+      { id: "preguntas", nombre: "Preguntas frecuentes" },
+      { id: "llamado", nombre: "¿Tienes un evento?", sel: "main > .llamado" },
+      { id: "contacto", nombre: "Visítanos" },
+    ],
     apariencia: [
       { tipo: "texto", ruta: "portada.etiqueta", etiqueta: "Frase pequeña junto a tu nombre", max: 40, placeholder: "Ej: Maquillaje profesional", ayuda: "Sale en la barra de arriba, debajo del nombre." },
       { tipo: "texto", ruta: "portada.nota", etiqueta: "Aviso junto al espejo", max: 50, placeholder: "Ej: Novias 2027: aparta tu fecha", ayuda: "Una frase corta. Déjala vacía para quitarla." },

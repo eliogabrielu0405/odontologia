@@ -147,6 +147,14 @@
         ],
       },
     ],
+    // «Secciones de la página» en Apariencia: el dueño las ordena u oculta (las fijas no se ocultan)
+    bloques: [
+      { id: "precios", nombre: "Precios", sel: "main > .blk" },
+      { id: "reservar", nombre: "Reserva tu lavadora", fija: true },
+      { id: "comoBox", nombre: "Cómo funciona" },
+      { id: "condPagos", nombre: "Condiciones" },
+      { id: "contacto", nombre: "Horario y contacto" },
+    ],
     apariencia: [
       { tipo: "interruptor", ruta: "portada.perilla", etiqueta: "Perilla para elegir las horas en el banner" },
       { tipo: "interruptor", ruta: "portada.burbujas", etiqueta: "Burbujas que suben en el banner" },

@@ -116,6 +116,11 @@
         ],
       },
     ],
+    // «Secciones de la página» en Apariencia: el dueño las ordena u oculta (las fijas no se ocultan)
+    bloques: [
+      { id: "destacados", nombre: "Lo más vendido" },
+      { id: "local", nombre: "El local", sel: "main > .local" },
+    ],
     apariencia: [
       { tipo: "interruptor", ruta: "edad.aviso", etiqueta: "Preguntar si es mayor de edad al entrar", ayuda: "Sale una sola vez en cada teléfono: «¿Eres mayor de 18 años?»." },
       { tipo: "numero", ruta: "edad.minima", etiqueta: "Edad mínima", min: 16, max: 21, sufijo: "años", si: { ruta: "edad.aviso" } },

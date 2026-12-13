@@ -12,7 +12,9 @@
 <link rel="preload" as="image" href="/t/agropecuaria/img/banner-p.webp" imagesrcset="/t/agropecuaria/img/banner-p.webp 960w, /t/agropecuaria/img/banner-g.webp 2000w" imagesizes="100vw">
 <link rel="stylesheet" href="/core/sitio.css">
 <link rel="stylesheet" href="/core/mascotas.css">
-<style>:root{--eu-mascota-abajo:120px;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}img{max-width:100%}</style>
+<style>:root{--eu-mascota-abajo:38px;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}img{max-width:100%}
+/* La mascota se asoma por detrás de la barra del pedido: solo la cabeza, así no tapa las fotos ni los botones */
+@media (min-width:900px){:root{--eu-mascota-abajo:-50px}}</style>
 <style>
 /* VOICE everyday: la agropecuaria del pueblo, clara y de confianza
    IDEA el saco de alimento impreso: letra slab de imprenta, la franja amarilla del maíz y la costura del saco entre secciones

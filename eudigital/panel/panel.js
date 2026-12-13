@@ -461,6 +461,9 @@
           { tipo: "texturas", ruta: "tema.textura", etiqueta: "Textura del fondo", opciones: K.texturas, ayuda: "Un dibujo muy suave detrás de tu página. Las fotos no cambian." },
           { tipo: "selector", ruta: "tema.modo", etiqueta: "Claro u oscuro", opciones: [{ id: "", nombre: "Como el teléfono" }, { id: "claro", nombre: "Siempre claro" }, { id: "oscuro", nombre: "Siempre oscuro" }] },
         ] },
+        ...((P.bloques || []).length > 1 ? [{ titulo: "Secciones de la página", campos: [
+          { tipo: "bloques", ruta: "bloques", etiqueta: "Orden de las secciones", ayuda: "Sube o baja cada sección con las flechas. Apaga las que no quieres mostrar; las que dicen «Siempre visible» no se pueden ocultar." },
+        ] }] : []),
         ...(P.vitrina === false ? [] : [{ titulo: "Fotos de portada", campos: [
           { tipo: "nota", texto: "Hasta 6 fotos que pasan solas arriba de tu página: tu local, tus productos, tu equipo. Tus clientes también las pueden pasar con el dedo." },
           { tipo: "fotos", ruta: "vitrina.fotos", etiqueta: "Fotos", maximo: 6, max: 1600, ayuda: "Mejor fotos acostadas (horizontales). Con una sola foto, queda fija. Sin fotos, no sale nada." },

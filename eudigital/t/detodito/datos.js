@@ -111,6 +111,11 @@
         ],
       },
     ],
+    // «Secciones de la página» en Apariencia: el dueño las ordena u oculta (las fijas no se ocultan)
+    bloques: [
+      { id: "tablero", nombre: "Todo lo que hay", fija: true },
+      { id: "abajo", nombre: "¿No encuentras lo que buscas?", sel: "main > .abajo" },
+    ],
     apariencia: [
       { tipo: "texto", ruta: "portada.nota", etiqueta: "Aviso en la franja de arriba", max: 40, placeholder: "Ej: Entregamos en todo Maracaibo", ayuda: "Déjalo vacío para quitarlo." },
       { tipo: "texto", ruta: "portada.titulo", etiqueta: "Título de la portada", max: 50, placeholder: "De todo un poco", ayuda: "La frase grande. Pon tu nicho: «Muebles de segunda», «Venta de garaje»…" },

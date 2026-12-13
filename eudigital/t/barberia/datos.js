@@ -166,6 +166,17 @@
         ],
       },
     ],
+    // «Secciones de la página» en Apariencia: el dueño las ordena u oculta (las fijas no se ocultan)
+    bloques: [
+      { id: "servicios", nombre: "La carta de servicios", fija: true },
+      { id: "cortes", nombre: "Nuestros cortes" },
+      { id: "barberos", nombre: "Los barberos" },
+      { id: "local", nombre: "El local" },
+      { id: "opiniones", nombre: "Lo que dicen" },
+      { id: "preguntas", nombre: "Dudas" },
+      { id: "llamado", nombre: "¿Te toca corte?", sel: "main > div.envoltura" },
+      { id: "contacto", nombre: "Visítanos" },
+    ],
     apariencia: [
       { tipo: "texto", ruta: "portada.etiqueta", etiqueta: "Frase pequeña sobre el nombre", max: 40, placeholder: "Ej: Barbería clásica · desde 2016" },
       { tipo: "texto", ruta: "portada.nota", etiqueta: "Aviso en el banner", max: 50, placeholder: "Ej: Cada 10 cortes, el siguiente es gratis", ayuda: "Una frase corta en una pastilla. Déjala vacía para quitarla." },

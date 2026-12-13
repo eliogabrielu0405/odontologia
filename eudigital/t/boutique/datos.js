@@ -143,6 +143,12 @@
         ],
       },
     ],
+    // «Secciones de la página» en Apariencia: el dueño las ordena u oculta (las fijas no se ocultan)
+    bloques: [
+      { id: "destacado", nombre: "Prenda destacada" },
+      { id: "catalogo", nombre: "Toda la colección", sel: "main > .catalogo", fija: true },
+      { id: "la-tienda", nombre: "Dónde estamos" },
+    ],
     apariencia: [
       { tipo: "selector", ruta: "portada.destacado", etiqueta: "Prenda de la portada", opciones: { desde: "catalogo.productos" }, ayuda: "La que gira grande al abrir la página." },
     ],

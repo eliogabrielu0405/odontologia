@@ -194,6 +194,17 @@
         ],
       },
     ],
+    // «Secciones de la página» en Apariencia: el dueño las ordena u oculta (las fijas no se ocultan)
+    bloques: [
+      { id: "inicio", nombre: "Elige tus servicios", fija: true },
+      { id: "disenos", nombre: "Elige tu diseño" },
+      { id: "equipo", nombre: "Quién te atiende" },
+      { id: "salon", nombre: "El salón" },
+      { id: "opiniones", nombre: "Lo que dicen" },
+      { id: "preguntas", nombre: "Preguntas frecuentes" },
+      { id: "llamado", nombre: "¿Te hacemos las uñas esta semana?", sel: "main > .llamado" },
+      { id: "contacto", nombre: "Visítanos" },
+    ],
     apariencia: [
       { tipo: "texto", ruta: "portada.etiqueta", etiqueta: "Frase pequeña junto a tu nombre", max: 40, placeholder: "Ej: Uñas y manicura", ayuda: "Sale en la barra de arriba, debajo del nombre." },
       { tipo: "texto", ruta: "portada.nota", etiqueta: "Calcomanía de la foto", max: 40, placeholder: "Ej: Diseños nuevos cada semana", ayuda: "Una frase corta pegada en la esquina de la foto. Déjala vacía para quitarla." },

@@ -230,6 +230,17 @@
         ],
       },
     ],
+    // «Secciones de la página» en Apariencia: el dueño las ordena u oculta (las fijas no se ocultan)
+    bloques: [
+      { id: "inicio", nombre: "Reserva tu hora", fija: true },
+      { id: "equipo", nombre: "El equipo" },
+      { id: "trabajos", nombre: "Nuestros trabajos" },
+      { id: "salon", nombre: "El salón" },
+      { id: "opiniones", nombre: "Lo que dicen" },
+      { id: "preguntas", nombre: "Preguntas frecuentes" },
+      { id: "llamado", nombre: "¿Te arreglamos esta semana?", sel: "main > .llamado" },
+      { id: "contacto", nombre: "Visítanos" },
+    ],
     apariencia: [
       { tipo: "texto", ruta: "portada.etiqueta", etiqueta: "Frase pequeña junto a tu nombre", max: 40, placeholder: "Ej: Salón de belleza y spa", ayuda: "Sale en la barra de arriba, debajo del nombre." },
       { tipo: "texto", ruta: "portada.nota", etiqueta: "Nota pegada en la tapa", max: 40, placeholder: "Ej: ¡Abrimos los domingos!", ayuda: "Una frase corta escrita a mano en una nota adhesiva junto a la foto. Déjala vacía para quitarla." },

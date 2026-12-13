@@ -253,6 +253,11 @@
         ],
       },
     ],
+    // «Secciones de la página» en Apariencia: el dueño las ordena u oculta (las fijas no se ocultan)
+    bloques: [
+      { id: "tortas", nombre: "Arma tu torta" },
+      { id: "secciones", nombre: "Pan del día", fija: true },
+    ],
     apariencia: [
       { tipo: "interruptor", ruta: "portada.vitrina", etiqueta: "Vitrina dibujada en la portada", ayuda: "Una vitrina de vidrio con tus panes y dulces (los que no tienen foto)." },
       { tipo: "interruptor", ruta: "portada.letrero", etiqueta: "Letrero «Pan caliente»", ayuda: "Se enciende durante la hora siguiente a cada hornada y, el resto del día, dice a qué hora sale la próxima." },

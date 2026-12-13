@@ -148,6 +148,11 @@
         ],
       },
     ],
+    // «Secciones de la página» en Apariencia: el dueño las ordena u oculta (las fijas no se ocultan)
+    bloques: [
+      { id: "ofertas", nombre: "Ofertas de la semana" },
+      { id: "secciones", nombre: "Todos los productos", fija: true },
+    ],
     apariencia: [
       { tipo: "interruptor", ruta: "portada.estante", etiqueta: "Estante dibujado en la portada", ayuda: "Una repisa con tus productos (los que no tienen foto)." },
       { tipo: "texto", ruta: "portada.nota", etiqueta: "Aviso en la portada", max: 40, placeholder: "Ej: Abierto todos los días", ayuda: "Una frase corta debajo del nombre. Déjala vacía para quitarla." },
