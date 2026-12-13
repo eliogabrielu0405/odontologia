@@ -535,7 +535,7 @@ html { scroll-behavior: smooth; }
      medición de la publicidad (nunca en las páginas de los negocios), los catálogos, los datos de cada
      plantilla, los planes, instalar la app y la portada. Una plantilla nueva se suma a PLANTILLAS. */
   function mostrarPortada() {
-    var PLANTILLAS = ["sushi", "arepera", "pizzeria", "burgers", "delicias", "boutique", "licoreria", "consultorio", "barberia", "lavadoras", "bodegon", "farmacia", "panaderia", "restaurante", "maquillaje", "unas", "salon", "repuestos", "motos", "tecnologia", "detodito"];
+    var PLANTILLAS = ["sushi", "arepera", "pizzeria", "burgers", "delicias", "boutique", "licoreria", "consultorio", "barberia", "lavadoras", "bodegon", "farmacia", "panaderia", "restaurante", "maquillaje", "unas", "salon", "repuestos", "motos", "tecnologia", "detodito", "agropecuaria"];
     var datos = PLANTILLAS.map(function (p) { return "/t/" + p + "/datos.js"; });
     var otroIdioma = window.EU && EU.idioma && EU.idioma !== "es";
     var lista = (otroIdioma ? ["/core/idiomas-plataforma.js"] : []).concat(["/core/medir.js", "/core/catalogos.js"], datos, ["/core/planes.js", "/core/instalar.js", "/core/portada.js"]);
