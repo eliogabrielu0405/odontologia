@@ -44,6 +44,7 @@
     puntos: ["Marcas que ruedan: tocas la tuya y ves lo que le sirve", "Celulares con capacidad, color, nuevo o usado y garantía", "Banner de promoción y cotización del usado por WhatsApp", "Orden de servicio técnico por WhatsApp"],
     mascotas: ["celular", "estrella"], // las que salen primero en el panel
     mascota: "",
+    encomienda: true, // ofrece «Envío por encomienda» si el dueño lo prende en Entregas y pagos
     deliveryGratis: true, // muestra «Delivery gratis desde» en Entregas y pagos (de entrada apagado: 0)
     tipoNegocio: "MobilePhoneStore", // para Google (schema.org)
     nombreDemo: "Celulares El Punto",

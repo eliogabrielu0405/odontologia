@@ -63,6 +63,7 @@
     puntos: ["Delivery gratis desde el monto que elijas (de entrada, $10)", "Barra que le dice al cliente cuánto le falta", "Ofertas de la semana con precio de antes", "Charcutería por peso: ¼, ½ y 1 kg"],
     mascotas: ["cesta", "bolsa", "refresco"], // las que salen primero en el panel
     mascota: "",
+    encomienda: true, // ofrece «Envío por encomienda» si el dueño lo prende en Entregas y pagos
     deliveryGratis: true, // muestra «Delivery gratis desde» en Entregas y pagos
     tipoNegocio: "GroceryStore", // para Google (schema.org)
     nombreDemo: "Bodegón La Esquina",

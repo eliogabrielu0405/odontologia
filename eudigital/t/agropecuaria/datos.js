@@ -25,6 +25,7 @@
     puntos: ["La hora de cierre a la vista, apenas abren la página", "Lo más vendido primero, sin vueltas", "Cada producto con su presentación: saco de 40 kg, kilo, rollo…", "Precio en dólares y bolívares"],
     mascotas: ["mazorca", "cesta"], // las que salen primero en el panel
     mascota: "",
+    encomienda: true, // ofrece «Envío por encomienda» si el dueño lo prende en Entregas y pagos
     deliveryGratis: true,
     vitrina: false, // sin «Fotos de portada»: el banner ya es la foto grande
     tipoNegocio: "Store",

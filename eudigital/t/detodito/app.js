@@ -47,7 +47,7 @@ EU.alListo(function (sitio) {
     { id: "delivery", nombre: "Delivery" },
     { id: "llevar", nombre: "Paso a buscarlo" },
     { id: "aqui", nombre: "Compro en el local" },
-  ].filter((t) => (c.pedidos.tipos || []).includes(t.id));
+  ].filter((t) => (c.pedidos.tipos || []).includes(t.id)).concat(EU.encomienda.activa() ? [EU.encomienda.tipo()] : []);
   const OFRECE_DELIVERY = TIPOS.some((t) => t.id === "delivery");
   const GRATIS = envio && OFRECE_DELIVERY ? envio.gratisDesde() : 0;
 
@@ -331,6 +331,7 @@ EU.alListo(function (sitio) {
       if (envio && envio.esGratis(s)) filas.push(`<div class="gratis"><span>${tr("Delivery")}</span><span>${normal > 0 ? `<s>${esc(usd(normal))}</s>` : ""}${tr("Gratis")}</span></div>`);
       else filas.push(`<div><span>${tr("Delivery")}</span><b>${delivery() > 0 ? esc(usd(delivery())) : tr("Se confirma por WhatsApp")}</b></div>`);
     }
+    if (tipo === "encomienda") filas.push(`<div><span>${tr("Envío")}</span><b>${tr(EU.encomienda.costo())}</b></div>`);
     filas.push(`<div class="total"><span>${tr("Total")}</span><strong>${esc(usd(total()))}</strong></div>`);
     if (EU.tasa() > 0) filas.push(`<div class="bs-total"><span>${esc(EU.bs(total()))}</span></div>`);
     $("#cuentas").innerHTML = filas.join("");
@@ -350,6 +351,8 @@ EU.alListo(function (sitio) {
     pintarMedidor($("#medidor-hoja"), estadoGratis());
     pintarLineas();
     $("#campo-dir").hidden = !esDelivery();
+    const enc = document.getElementById("campo-enc");
+    if (enc) enc.hidden = tipo !== "encomienda";
     pintarPago();
     cupon.actualizar();
     pintarCuentas();
@@ -394,6 +397,7 @@ EU.alListo(function (sitio) {
   $("#tipos").innerHTML = TIPOS.map((t) => `<input type="radio" name="tipo" id="t-${t.id}" value="${t.id}"${t.id === tipo ? " checked" : ""}><label for="t-${t.id}">${tr(t.nombre)}</label>`).join("");
   $("#nota-delivery").textContent = envio ? envio.nota() : c.pedidos.notaDelivery || "";
   if (envio) $("#campo-dir").append(envio.caja({ alCambiar: () => actualizar() }));
+  if (EU.encomienda.activa()) $("#campo-dir").after(EU.encomienda.caja());
   const cupon = ofertas.caja({ subtotal, alCambiar: () => actualizar() });
   $("#pago").before(cupon);
   if (!EU.estado().abierto) { $("#cerrado").textContent = EU.estado().texto + ". " + tr("Puedes enviar tu pedido y te respondemos apenas abramos."); $("#cerrado").hidden = false; }
@@ -402,6 +406,7 @@ EU.alListo(function (sitio) {
     if (!cuenta()) return ["Agrega al menos una cosa.", null];
     if (!limpiar($("#cliente").value, 60)) return ["Escribe tu nombre para el pedido.", $("#cliente")];
     if (esDelivery() && !limpiar($("#direccion").value, 200)) return ["Escribe la dirección de entrega.", $("#direccion")];
+    if (tipo === "encomienda") { const fe = EU.encomienda.falta(); if (fe) return fe; }
     if (EU.pagos.disponibles(tipo).length && !pago) return ["Elige cómo vas a pagar.", $("#pago input")];
     return null;
   }
@@ -421,7 +426,7 @@ EU.alListo(function (sitio) {
       LINEA,
       "*Cliente:* " + limpiar($("#cliente").value, 60),
       "*Entrega:* " + (t ? t.nombre : ""),
-    ].concat(esDelivery() ? ["*Dirección:* " + limpiar($("#direccion").value, 200)].concat(envio ? envio.lineas() : []) : [],
+    ].concat(esDelivery() ? ["*Dirección:* " + limpiar($("#direccion").value, 200)].concat(envio ? envio.lineas() : []) : tipo === "encomienda" ? EU.encomienda.lineas() : [],
       [LINEA, "*Pedido:*"],
       lineas().map((l) => "- " + l.cant + "x " + l.p.nombre + " - " + usd(l.cant * l.p.precio)),
       [LINEA, "*Subtotal:* " + usd(s)],

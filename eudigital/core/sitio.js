@@ -163,7 +163,7 @@
   const conDatos = (m) => (m.datos || []).filter((d) => d && d[0] && String(d[1] || "").trim());
   EU.pagos = {
     // tipo: "delivery" usa los marcados para delivery; cualquier otro, los del local
-    disponibles(tipo) { return (EU.sitio.c.pagos || []).filter((m) => m && m.nombre && (tipo === "delivery" ? m.delivery !== false : m.local !== false)); },
+    disponibles(tipo) { return (EU.sitio.c.pagos || []).filter((m) => m && m.nombre && (tipo === "delivery" || tipo === "encomienda" ? m.delivery !== false : m.local !== false)); },
     html(tipo, elegido, nombre = "eu-pago") {
       const lista = EU.pagos.disponibles(tipo);
       if (!lista.length) return "";
@@ -298,6 +298,100 @@
       }
       pintar();
       return caja;
+    },
+  };
+  /* ---------- Envío por encomienda (MRW, Zoom, Tealca…) ----------
+     Solo sale si el dueño lo prende en su panel (pedidos.encomienda.activa) y la plantilla lo
+     tiene (P.encomienda). Es una forma de entrega más: quien compra elige la empresa y escribe
+     los datos para el envío; todo va en el mensaje de WhatsApp y el negocio lo confirma por ahí.
+     El costo del envío no se suma al total: se paga al retirar (cobro a destino) o se confirma por WhatsApp.
+     Los datos quedan solo en el teléfono de quien compra, para no escribirlos otra vez. */
+  const POR_DEFECTO_ENC = { VE: ["MRW", "Zoom", "Tealca", "Domesa"] };
+  const claveEnc = () => "eu:encomienda:" + ((EU.sitio && EU.sitio.slug) || "demo-" + PLANTILLA);
+  let cajaEnc = null;
+  EU.encomienda = {
+    conf() { const e = EU.sitio && EU.sitio.c.pedidos && EU.sitio.c.pedidos.encomienda; return e && typeof e === "object" ? e : {}; },
+    activa() { return !!(P.encomienda && EU.encomienda.conf().activa === true); },
+    empresas() {
+      const propias = String(EU.encomienda.conf().empresas || "").split(/[,;\n]/).map((x) => x.trim().slice(0, 30)).filter(Boolean);
+      return [...new Set(propias.length ? propias : POR_DEFECTO_ENC[EU.pais.id] || [])].slice(0, 8);
+    },
+    tipo() { return { id: "encomienda", nombre: "Envío por encomienda" }; },
+    aDestino() { return EU.encomienda.conf().cobro !== "pedido"; },
+    // Lo que sale en la cuenta en lugar del precio del envío
+    costo() { return EU.encomienda.aDestino() ? "Cobro a destino" : "Se confirma por WhatsApp"; },
+    nota() {
+      const n = String(EU.encomienda.conf().nota || "").trim().slice(0, 160);
+      return n || (EU.encomienda.aDestino() ? "Enviamos a todo el país. El envío lo pagas al retirar en la agencia." : "Enviamos a todo el país. Te confirmamos el costo del envío por WhatsApp.");
+    },
+    datos() { try { const d = JSON.parse(localStorage.getItem(claveEnc()) || "null"); return d && typeof d === "object" ? d : {}; } catch (_) { return {}; } },
+    // Cuadro con los datos del envío. La plantilla lo pone después de la dirección y lo muestra solo con «encomienda»
+    caja({ alCambiar } = {}) {
+      const d = EU.encomienda.datos(), emp = EU.encomienda.empresas(), pais = EU.pais;
+      const el = (tag, attrs = {}, texto) => { const x = document.createElement(tag); for (const [k, v] of Object.entries(attrs)) if (v != null && v !== false) x.setAttribute(k, v === true ? "" : v); if (texto != null) x.textContent = texto; return x; };
+      const caja = el("div", { class: "eu-enc", id: "campo-enc", hidden: true });
+      const guardar = () => { try { localStorage.setItem(claveEnc(), JSON.stringify(EU.encomienda.leer())); } catch (_) { /* sin almacenamiento */ } };
+      const campo = (id, etiqueta, attrs, opcional) => {
+        const c = el("div", { class: "campo" });
+        const l = el("label", { for: id }, etiqueta);
+        if (opcional) l.append(el("span", { class: "eu-enc-opc" }, " (opcional)"));
+        const i = el("input", Object.assign({ id, type: "text", autocomplete: "off" }, attrs));
+        i.value = String(d[id.replace("enc-", "")] || "").slice(0, 120);
+        i.addEventListener("input", guardar);
+        c.append(l, i);
+        caja.append(c);
+        return i;
+      };
+      if (emp.length) {
+        const f = el("fieldset", { class: "eu-enc-empresas" });
+        f.append(el("legend", {}, "¿Por cuál empresa te lo enviamos?"));
+        const seg = el("div", { class: "seg", id: "enc-empresas" });
+        emp.forEach((n, i) => {
+          const r = el("input", { type: "radio", name: "enc-empresa", id: "enc-e" + i, value: n });
+          if (d.empresa === n) r.checked = true;
+          r.addEventListener("change", () => { guardar(); if (alCambiar) alCambiar(); });
+          seg.append(r, el("label", { for: "enc-e" + i }, n));
+        });
+        f.append(seg);
+        caja.append(f);
+      } else campo("enc-empresa", "Empresa de envíos", { maxlength: 30, placeholder: "Ej: la que prefieras" });
+      campo("enc-recibe", "Nombre de quien recibe", { maxlength: 60, placeholder: "Si no eres tú", autocomplete: "name" }, true);
+      campo("enc-documento", (pais.documento || "Documento") + " de quien recibe", { maxlength: 20, placeholder: pais.docEjemplo ? "Ej: " + pais.docEjemplo : "", inputmode: pais.docNumerico ? "numeric" : null });
+      campo("enc-telefono", "Teléfono de quien recibe", { type: "tel", maxlength: 20, placeholder: pais.ejemploTel ? "Ej: " + pais.ejemploTel : "", autocomplete: "tel" });
+      campo("enc-destino", pais.id === "VE" ? "Estado y ciudad" : "Ciudad", { maxlength: 80, placeholder: pais.id === "VE" ? "Ej: Lara, Barquisimeto" : "" });
+      campo("enc-agencia", "Agencia donde lo retiras", { maxlength: 120, placeholder: "Nombre o dirección de la agencia" });
+      caja.append(el("p", { class: "ayuda eu-enc-nota" }, EU.encomienda.nota()));
+      cajaEnc = caja;
+      return caja;
+    },
+    leer() {
+      const c = cajaEnc, v = (id) => { const x = c && c.querySelector("#" + id); return x ? String(x.value || "").replace(/\s+/g, " ").trim().slice(0, 120) : ""; };
+      const r = c && c.querySelector('input[name="enc-empresa"]:checked');
+      return { empresa: r ? r.value : v("enc-empresa"), recibe: v("enc-recibe"), documento: v("enc-documento"), telefono: v("enc-telefono"), destino: v("enc-destino"), agencia: v("enc-agencia") };
+    },
+    // [mensaje, campo] con lo primero que falta, o null
+    falta() {
+      const c = cajaEnc, d = EU.encomienda.leer();
+      if (!c) return null;
+      if (!d.empresa) return ["Elige la empresa de envíos.", c.querySelector('input[name="enc-empresa"], #enc-empresa')];
+      if (!d.documento) return [EU.pais.id === "VE" ? "Escribe la cédula de quien recibe." : "Escribe el documento de quien recibe.", c.querySelector("#enc-documento")];
+      if (d.telefono.replace(/\D/g, "").length < 7) return ["Escribe el teléfono de quien recibe.", c.querySelector("#enc-telefono")];
+      if (!d.destino) return [EU.pais.id === "VE" ? "Escribe el estado y la ciudad." : "Escribe la ciudad.", c.querySelector("#enc-destino")];
+      if (!d.agencia) return ["Escribe la agencia donde lo retiras.", c.querySelector("#enc-agencia")];
+      return null;
+    },
+    // Líneas para el mensaje de WhatsApp
+    lineas() {
+      const d = EU.encomienda.leer();
+      return [
+        "*Envío por:* " + d.empresa,
+        d.recibe ? "*Recibe:* " + d.recibe : null,
+        "*" + (EU.pais.documento || "Documento") + ":* " + d.documento,
+        "*Teléfono:* " + d.telefono,
+        "*Destino:* " + d.destino,
+        "*Agencia:* " + d.agencia,
+        "*Costo del envío:* _" + (EU.encomienda.aDestino() ? "cobro a destino" : "por confirmar") + "_",
+      ].filter(Boolean);
     },
   };
   // Con el subtotal de los productos, aplica el delivery gratis (si el negocio lo tiene)
@@ -612,7 +706,11 @@
         });
       }
     },
-    olvidar() { almacen.quitar(claveCliente()); almacen.quitar(claveCliente() + ":ultimo"); EU.envio.ponerUbicacion(null); },
+    olvidar() {
+      almacen.quitar(claveCliente()); almacen.quitar(claveCliente() + ":ultimo"); EU.envio.ponerUbicacion(null);
+      try { localStorage.removeItem(claveEnc()); } catch (_) { /* sin almacenamiento */ }
+      if (cajaEnc) cajaEnc.querySelectorAll("input").forEach((i) => { if (i.type === "radio") i.checked = false; else i.value = ""; });
+    },
 
     /* Escribe el nombre y la dirección guardados en los campos vacíos, y pone debajo del nombre
        un aviso con el botón para borrarlos (por si el teléfono es compartido). */

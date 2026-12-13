@@ -23,6 +23,7 @@
     puntos: ["Las categorías y el nicho que tú quieras", "Varias fotos por cosa, que el cliente pasa con el dedo", "Estado, medidas y detalles de cada cosa", "Marca lo vendido y sigue a la vista con su sello"],
     mascotas: ["caja", "bolsa", "estrella"], // las que salen primero en el panel
     mascota: "",
+    encomienda: true, // ofrece «Envío por encomienda» si el dueño lo prende en Entregas y pagos
     deliveryGratis: true,
     tipoNegocio: "Store",
     nombreDemo: "La Venta de Mariela",

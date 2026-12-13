@@ -51,6 +51,7 @@
     puntos: ["Busca por carro: marca, modelo, motor y años", "El aceite que lleva cada carro y cuántos litros", "Cambio de aceite completo en un toque (aceite + filtro)", "«¿No encuentras tu repuesto?» con su carro ya escrito"],
     mascotas: ["llanta", "estrella"], // las que salen primero en el panel
     mascota: "",
+    encomienda: true, // ofrece «Envío por encomienda» si el dueño lo prende en Entregas y pagos
     deliveryGratis: true, // muestra «Delivery gratis desde» en Entregas y pagos (de entrada apagado: 0)
     tipoNegocio: "AutoPartsStore", // para Google (schema.org)
     nombreDemo: "Repuestos La Troncal",

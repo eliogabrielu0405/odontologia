@@ -167,6 +167,18 @@ Quien compra, al elegir delivery, toca **📍 Usar mi ubicación** o **Marcarla 
 - La ubicación de quien compra queda solo en su teléfono ("Borrarlos" también la quita).
 - Código: `core/mapa.js` (`EU.geo`: distancia, GPS, enlaces y el mapa), `EU.envio` en `core/sitio.js` (precio, recuadro y líneas del mensaje) y el campo `ubicacion` en `core/campos.js`. La boutique no cobra delivery, así que no lo usa.
 
+## Envío por encomienda (MRW, Zoom, Tealca…)
+
+Apagado de fábrica. El dueño lo prende en **Entregas y pagos > Envíos por encomienda a todo el país** (solo en las tiendas: Agropecuaria, Bodegón, De Todito, Farmacia, Motos, Repuestos y Tecnología, que dicen `encomienda: true` en su `datos.js`). Ahí también pone:
+
+- **Empresas con las que envías**, separadas por comas. Vacío en Venezuela = MRW, Zoom, Tealca y Domesa; en otros países, quien compra escribe la empresa.
+- **Quién paga el envío**: el cliente al retirar (cobro a destino, la opción de fábrica) o «se lo sumo al pedido» (se confirma por WhatsApp). En los dos casos el envío **no se suma al total** de la página.
+- **Nota** opcional (ej.: «Despachamos lunes, miércoles y viernes»). Sin nota sale una explicación según quién paga.
+
+Quien compra ve **Envío por encomienda** junto a «Delivery» y «Paso a buscarlo». Al elegirlo se esconde la dirección del delivery y sale un cuadro con los botones de las empresas, nombre de quien recibe (opcional), cédula (o el documento del país), teléfono, estado y ciudad, y agencia donde lo retira. La página no deja enviar hasta tener empresa, cédula, teléfono (7 dígitos o más), destino y agencia. El mensaje de WhatsApp lleva «*Entrega:* Envío por encomienda», la empresa, los datos y «*Costo del envío:* _cobro a destino_» o «_por confirmar_». Las formas de pago son las mismas del delivery. Los datos quedan solo en el teléfono de quien compra (`eu:encomienda:<página>`) para la próxima vez; «Borrarlos» también los quita.
+
+Código: `EU.encomienda` en `core/sitio.js` (cuadro, lo que falta y líneas del mensaje; usa los `.campo` y `.seg` de cada plantilla), estilos en `core/sitio.css`, el campo en `panel/panel.js` (`pedidos.encomienda`). La Boutique tiene aparte su propia entrega «nacional» en su lista de entregas. Prueba: `pruebas/encomienda.test.js`.
+
 ## Promociones y cupones
 
 En el panel del cliente, **Promociones**:

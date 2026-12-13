@@ -108,6 +108,7 @@
     puntos: ["Departamentos: medicinas, cabello, maquillaje, snacks, mascotas…", "Los más vendidos y carteles de promoción con descuento automático", "Buscador por nombre, componente o síntoma, con el genérico más económico", "Productos con récipe y controlados, e inventario con fechas de vencimiento"],
     mascotas: ["pastilla", "corazon"], // las que salen primero en el panel
     mascota: "",
+    encomienda: true, // ofrece «Envío por encomienda» si el dueño lo prende en Entregas y pagos
     deliveryGratis: true, // muestra «Delivery gratis desde» en Entregas y pagos
     stockVence: true, // el inventario lleva la fecha de vencimiento de cada producto
     tipoNegocio: "Pharmacy", // para Google (schema.org)

@@ -26,6 +26,7 @@
     puntos: ["«¿Qué moto tienes?»: ve solo lo que le sirve", "Fotos, código y detalles de cada repuesto", "Pedido por WhatsApp con la moto del cliente", "Servicios del taller y fotos del local"],
     mascotas: ["casco", "llanta"], // las que salen primero en el panel
     mascota: "",
+    encomienda: true, // ofrece «Envío por encomienda» si el dueño lo prende en Entregas y pagos
     deliveryGratis: true,
     tipoNegocio: "AutoPartsStore",
     nombreDemo: "Motopartes La Recta",
