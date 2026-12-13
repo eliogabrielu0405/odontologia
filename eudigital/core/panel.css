@@ -286,6 +286,102 @@ select.entrada { appearance: none; -webkit-appearance: none; padding-right: 38px
 .ia-sugerencia > span { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .ia-sugerencia > span > span { color: var(--suave); font-size: 14px; line-height: 1.4; }
 
+/* ---------- Asistente IA (core/asistente.js) ----------
+   Un chat en una hoja del talonario: lo que dice la IA a la izquierda, en papel gris con su chispa; lo del
+   dueño a la derecha, en el amarillo de lo elegido. Lo que la IA propone llega como un recibo dentro de su
+   mensaje y, al confirmarlo, lleva un sello de goma. La caja para escribir queda pegada encima de Guardar. */
+.asis-hoja { padding: 16px; }
+.asis { gap: 14px; }
+.asis-cab { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; }
+.asis-saldo { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-width: 0; }
+.asis-saldo-etq { font-size: 14px; color: var(--suave); margin-right: 2px; }
+.asis-cupo { display: inline-flex; padding: 1px 9px; border-radius: 999px; font: 700 13px/1.5 var(--cuerpo); background: var(--papel-2); border: 1px solid var(--linea); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.asis-cupo.agotado { background: var(--rojo-suave); border-color: transparent; color: #7E1F19; }
+.asis-chat { display: flex; flex-direction: column; gap: 14px; }
+.asis-msg { display: flex; gap: 10px; align-items: flex-start; min-width: 0; }
+.asis-msg.yo { justify-content: flex-end; }
+.asis-avatar { flex: none; width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; background: var(--carbon); color: var(--sol); }
+.asis-avatar .ia-icono { width: 18px; height: 18px; }
+.asis-globo { display: flex; flex-direction: column; gap: 10px; min-width: 0; max-width: min(100%, 680px); padding: 10px 14px; border-radius: 4px 14px 14px; background: var(--papel-2); border: 1px solid var(--linea-2); }
+.asis-msg.ia .asis-globo:has(.asis-prop) { flex: 1; }
+.asis-msg.yo .asis-globo { max-width: min(88%, 560px); border-radius: 14px 4px 14px 14px; background: var(--carbon-suave); border-color: #F2D98A; color: var(--carbon-2); }
+.asis-globo > p { white-space: pre-line; overflow-wrap: anywhere; }
+.asis-globo.mal { background: var(--rojo-suave); border-color: #F0C4BF; color: #7E1F19; font-weight: 700; }
+.asis-fotos { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
+.asis-fotos img { width: 76px; height: 76px; object-fit: cover; border-radius: 8px; border: 1px solid rgba(25, 32, 43, .12); background: #fff; }
+.asis-ideas { display: flex; flex-wrap: wrap; gap: 8px; }
+.asis-ideas .btn { white-space: normal; text-align: left; line-height: 1.2; padding-block: 6px; }
+.asis-pensando { flex-direction: row; align-items: center; gap: 10px; color: var(--suave); }
+.asis-puntos { display: inline-flex; gap: 4px; }
+.asis-puntos i { width: 7px; height: 7px; border-radius: 50%; background: var(--carbon); animation: asis-punto 1.1s ease-in-out infinite; }
+.asis-puntos i:nth-child(2) { animation-delay: .15s; }
+.asis-puntos i:nth-child(3) { animation-delay: .3s; }
+@keyframes asis-punto { 0%, 70%, 100% { opacity: .25; transform: none; } 35% { opacity: 1; transform: translateY(-3px); } }
+/* Lo que propone la IA: un recibo con la orilla de arriba picada */
+.asis-prop { display: flex; flex-direction: column; gap: 10px; padding: 12px; border-radius: 12px; background: var(--papel); border: 1px solid var(--linea-2); border-top: 2px dashed var(--linea); }
+.asis-prop .ia-sugerencias { margin-top: 0; }
+.asis-prop.hecha { border-top: 1px solid var(--linea-2); }
+.asis-prop-cab { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 12px; }
+.asis-prop-cab b { font-family: var(--titulos); font-weight: 800; font-size: 17px; }
+.asis-hecho { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+.asis-hecho p { flex: 1 1 220px; min-width: 0; font-weight: 700; }
+.asis .asis-detalle { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 10px; }
+.asis .asis-precio { color: var(--tinta); font-weight: 700; font-variant-numeric: tabular-nums; }
+.asis .asis-cat { padding: 0 8px; border-radius: 999px; background: var(--papel-2); border: 1px solid var(--linea-2); font-size: 13px; }
+.asis .asis-ya { color: var(--ambar); font-weight: 700; }
+.asis .asis-cambio { display: block; color: var(--suave); }
+.asis .asis-cambio s { text-decoration-thickness: 1.5px; }
+.asis .asis-cambio b { color: var(--tinta); font-weight: 700; }
+.asis .asis-cambio .nuevo { color: var(--tinta); }
+/* La chispa en un botón oscuro va en el amarillo del logo */
+.asis .btn:not(.btn-sec):not(.btn-plano) .ia-icono { color: var(--sol); }
+.asis .asis-error { color: var(--rojo); font-weight: 700; }
+.asis-descartada { color: var(--suave); font-size: 14px; }
+.asis-fotos-lista { display: flex; flex-direction: column; gap: 8px; }
+.asis-foto-fila.ia-sugerencia { grid-template-columns: auto 52px minmax(0, 1fr); align-items: center; }
+.asis-foto-fila.hecha { display: grid; grid-template-columns: 52px minmax(0, 1fr) auto; gap: 12px; align-items: center; padding-top: 8px; border-top: 1px dashed var(--linea-2); }
+.asis-foto-fila.hecha:first-child { padding-top: 0; border-top: 0; }
+.asis-foto-fila.hecha > span:not(.asis-foto-mini) { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.asis-foto-fila.hecha .asis-detalle { color: var(--suave); font-size: 14px; }
+.asis-foto-mini { width: 52px; height: 52px; border-radius: 10px; overflow: hidden; border: 1px solid var(--linea-2); background: var(--papel-2) repeating-conic-gradient(#EEF1F6 0 25%, #fff 0 50%) 0 0 / 12px 12px; }
+.asis-foto-mini img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.asis-foto-mini.haciendo { background: linear-gradient(100deg, var(--papel-2) 30%, var(--carbon-suave) 50%, var(--papel-2) 70%) 0 0 / 300% 100%; animation: asis-brillo 1.4s linear infinite; }
+@keyframes asis-brillo { to { background-position: -300% 0; } }
+.asis-idea { display: flex; flex-direction: column; gap: 4px; }
+/* Escribir: pegado abajo, encima de la barra de Guardar */
+.asis-form { position: sticky; bottom: calc(var(--barra, 96px) + 10px); z-index: 5; display: flex; flex-direction: column; gap: 6px; padding: 8px 10px 10px; border-radius: 14px; background: var(--papel); border: 1.5px solid var(--linea); box-shadow: 0 -12px 26px -18px rgba(25, 32, 43, .4), var(--sombra); transition: border-color .15s, box-shadow .15s; }
+.asis-form:focus-within { border-color: var(--carbon); box-shadow: 0 0 0 3px var(--carbon-suave), 0 -12px 26px -18px rgba(25, 32, 43, .4); }
+/* Tapa la rendija entre la caja y la barra de Guardar: el chat no se asoma por debajo */
+.asis-form::after { content: ""; position: absolute; left: -4px; right: -4px; top: calc(100% + 1.5px); height: 11px; background: var(--papel); pointer-events: none; }
+.asis-form.soltar { border-style: dashed; border-color: var(--carbon); background: var(--carbon-suave); }
+.asis-form textarea.asis-texto { min-height: 44px; max-height: 40vh; padding: 8px 4px; border: 0; background: transparent; resize: none; }
+.asis-form textarea.asis-texto:focus { box-shadow: none; }
+.asis-barra { display: flex; align-items: center; gap: 8px; }
+.asis-pista { flex: 1; min-width: 0; color: var(--suave); font-size: 13px; line-height: 1.3; }
+.asis-enviar { margin-left: auto; }
+.asis-enviar .ia-ico { display: inline-flex; }
+.asis-enviar .ia-icono, .asis-barra .btn-ia .ia-icono { width: 16px; height: 16px; }
+.asis-adjuntos { display: flex; flex-wrap: wrap; gap: 8px; padding-top: 2px; }
+.asis-adjunto { position: relative; width: 64px; height: 64px; border-radius: 10px; overflow: hidden; border: 1px solid var(--linea-2); background: var(--papel-2); }
+.asis-adjunto img { width: 100%; height: 100%; object-fit: cover; display: block; }
+@media (prefers-reduced-motion: reduce) {
+  .asis-puntos i { animation: none; opacity: .6; }
+  .asis-foto-mini.haciendo { animation: none; background: var(--carbon-suave); }
+}
+@media (max-width: 560px) {
+  .asis-hoja { padding: 12px; }
+  .asis-pista { display: none; }
+  .asis-prop { padding: 10px; }
+}
+/* En el teléfono, la chispa de la IA va arriba de su mensaje: así el mensaje (y lo que propone) usa todo el ancho */
+@media (max-width: 480px) {
+  .asis-msg.ia { flex-direction: column; gap: 6px; }
+  .asis-msg.ia .asis-avatar { width: 26px; height: 26px; }
+  .asis-msg.ia .asis-avatar .ia-icono { width: 15px; height: 15px; }
+  .asis-msg.ia .asis-globo { max-width: 100%; }
+  .asis-msg.ia .asis-globo:has(.asis-prop) { align-self: stretch; }
+}
+
 /* Pares (dato y valor) */
 .pares { display: flex; flex-direction: column; gap: 8px; }
 .par { display: grid; grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr) auto; gap: 8px; align-items: center; }

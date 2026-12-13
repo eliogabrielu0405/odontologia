@@ -142,7 +142,8 @@
     function quedanDe(s, tipo) { const t = (s && s[tipo]) || {}; return Math.max(0, (Number(t.limite) || 0) - (Number(t.usados) || 0)); }
     function textoCupo(s, tipo) {
       const t = (s && s[tipo]) || {}, limite = Number(t.limite) || 0, quedan = quedanDe(s, tipo);
-      const nombre = tipo === "menu" ? ["lectura de menú", "lecturas de menú"] : ["propuesta de colores", "propuestas de colores"];
+      const nombre = tipo === "menu" ? ["lectura de menú", "lecturas de menú"] : tipo === "foto" ? ["foto", "fotos"] : ["propuesta de colores", "propuestas de colores"];
+      if (!limite) return "Tu plan no incluye " + nombre[1] + " con IA.";
       if (!quedan) return limite === 1 ? "Ya usaste la " + nombre[0] + " con IA de este mes. Se renueva el día 1." : "Ya usaste las " + limite + " " + nombre[1] + " con IA de este mes. Se renuevan el día 1.";
       return quedan === 1 ? "Te queda 1 " + nombre[0] + " con IA este mes." : "Te quedan " + quedan + " de " + limite + " " + nombre[1] + " con IA este mes.";
     }
@@ -1193,6 +1194,14 @@
         return el;
       },
     };
+    // Tipos de campo que vienen de otros archivos (ej: el asistente IA, core/asistente.js). Cada uno recibe lo
+    // que necesita del editor y devuelve sus tipos.
+    (EU.tiposExtra || []).forEach((sumar) => {
+      Object.assign(TIPOS, sumar({
+        op, raiz, opcionesDe, cambio, iaLista, textoSaldo, textoCupo, quedanDe, imagenParaIA, botonIA, refrescarSaldos,
+        NO_RESPONDIO, ICONO_IA, ICONO_FOTO,
+      }) || {});
+    });
 
     function validar(contenedor) {
       let ok = true;

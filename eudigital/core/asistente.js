@@ -1,0 +1,670 @@
+/* Asistente IA del panel del dueño: un chat donde le escribe a la IA o le manda fotos de su menú, catálogo o
+   lista de precios. La IA contesta y propone productos para agregar, cambiar o quitar, y fotos para hacer
+   (función eu-ia, acciones «chat» y «foto»). Nada cambia hasta que el dueño lo confirma, todo se puede
+   deshacer y, como el resto del panel, sale en la página cuando toca Guardar.
+   Es un tipo de campo del editor (core/campos.js lo suma con EU.tiposExtra): { tipo: "iaAsistente" }.
+   Trabaja sobre la lista principal de productos de la plantilla (EU.listaAsistente). */
+(function () {
+  "use strict";
+  const EU = window.EU;
+  const K = window.EU_CATALOGOS;
+  if (!EU || !EU.h) return;
+  const h = EU.h;
+
+  const ICONO_ENVIAR = '<svg class="ia-icono" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M3.4 20.4 21 12 3.4 3.6v6.5L15 12 3.4 13.9z"/></svg>';
+  const sinAcento = (t) => String(t || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/\s+/g, " ").trim();
+  const dinero = (n) => (EU.dinero ? EU.dinero(n) : "$" + Number(n).toFixed(2));
+  const tr = (t) => (EU.t ? EU.t(t) : t);
+  // Los avisos de la base que dicen que ya no queda cupo (no tiene caso seguir pidiendo)
+  const SIN_CUPO = /^(Ya usaste|Tu plan no incluye|Llegaste al límite|La IA está en pausa|Tu cuenta está suspendida)/;
+
+  /* La lista de productos (con precio y descripción) donde trabaja el asistente: la del catálogo si la
+     plantilla tiene varias. null si no tiene ninguna (la arepera). */
+  EU.listaAsistente = function (P) {
+    const listas = [];
+    ((P && P.secciones) || []).forEach((s) => (s.campos || []).forEach((c) => {
+      if (!c || c.tipo !== "lista" || !c.precio || !Array.isArray(c.campos)) return;
+      const desc = c.campos.find((x) => x && (x.clave === "desc" || x.clave === "descripcion") && (x.tipo === "area" || x.tipo === "texto"));
+      if (desc) listas.push({ def: c, desc, seccion: s.id });
+    }));
+    return listas.find((l) => l.def.ruta === "catalogo.productos") || listas[0] || null;
+  };
+  function buscarLista(P, ruta) {
+    for (const s of (P && P.secciones) || []) for (const c of s.campos || []) if (c && c.tipo === "lista" && c.ruta === ruta) return c;
+    return null;
+  }
+  function aArchivo(im) {
+    const bin = atob(im.datos), u = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
+    return new File([u], "foto-ia." + (im.mime === "image/png" ? "png" : im.mime === "image/webp" ? "webp" : "jpg"), { type: im.mime });
+  }
+
+  // La conversación de cada página sigue ahí al cambiar de sección del panel (se borra al cerrarlo)
+  const CHATS = new Map();
+
+  function asistente(A) {
+    const op = A.op, raiz = A.raiz;
+    const el = h("div", { class: "campo asis", "data-tipo": "iaAsistente" });
+    const L = EU.listaAsistente(op.plantilla);
+    if (!op.ia || !L) { el.append(h("p", { class: "ayuda" }, "El asistente trabaja con tu lista de productos, y tu plantilla no tiene una.")); return el; }
+
+    /* ---------- La lista y sus campos ---------- */
+    const def = L.def;
+    const item = def.item || "producto", items_ = item + "s";
+    // prenda, cosa, pizza: «las prendas», «estas pizzas», «Agregadas»
+    const fem = def.genero ? def.genero === "f" : /a$/.test(item);
+    const los = fem ? "las" : "los", estos = fem ? "estas" : "estos";
+    const tituloClave = def.titulo || "nombre";
+    const precioClave = typeof def.precio === "string" ? def.precio : "precio";
+    const descClave = L.desc.clave;
+    const maxDesc = L.desc.max || (L.desc.tipo === "texto" ? 200 : 300);
+    const camposLista = (def.campos || []).filter(Boolean);
+    const defNombre = camposLista.find((c) => c.clave === tituloClave);
+    const maxNombre = (defNombre && defNombre.max) || 80;
+    const catDef = camposLista.find((c) => c.tipo === "selector" && (c.clave === "cat" || c.clave === "categoria" || (def.agrupar && c.clave === def.agrupar.clave)));
+    const desdeCat = (catDef && ((catDef.opciones && catDef.opciones.desde) || (def.agrupar && def.agrupar.desde))) || "";
+    const listaCat = desdeCat ? buscarLista(op.plantilla, desdeCat) : null; // para crear las categorías que falten
+    const fotoDef = camposLista.find((c) => c.tipo === "foto" && c.clave === (def.foto || "foto"))
+      || camposLista.find((c) => c.tipo === "foto" && c.clave !== "fotoMesa") || camposLista.find((c) => c.tipo === "fotos");
+    const moneda = String((EU.pais && EU.pais.moneda) || "USD").toUpperCase();
+    const items = () => { let a = EU.obtener(raiz(), def.ruta); if (!Array.isArray(a)) { a = []; EU.poner(raiz(), def.ruta, a); } return a; };
+    const porId = (id) => items().find((it) => it && String(it.id) === String(id));
+    const categorias = () => (catDef ? A.opcionesDe(catDef) : []);
+    const nombreCat = (id) => { const o = categorias().find((c) => c.id === String(id)); return o ? o.nombre : ""; };
+    const fotoDe = (it) => { const v = it && fotoDef ? it[fotoDef.clave] : ""; return Array.isArray(v) ? v.find(Boolean) || "" : v || ""; };
+    const nombreDe = (it) => String((it && it[tituloClave]) || "").trim();
+    // El precio se copia solo si está en la moneda en que el negocio escribe sus precios (en Venezuela, dólares)
+    const sirve = (x) => x.precio != null && (!x.moneda || x.moneda === moneda);
+    const avisarCambio = () => A.cambio(def);
+
+    /* La conversación (E) vive aparte de lo que se ve: si el dueño cambia de sección mientras la IA contesta, al
+       volver la respuesta ya está ahí. E.vista es lo que se ve ahora; E.ocupado, si la IA está trabajando. */
+    const idPagina = () => (op.idPagina && op.idPagina()) || "pagina";
+    const clave = idPagina();
+    const enSuPagina = () => idPagina() === clave; // el panel puede haber pasado a otra página del dueño
+    let E = CHATS.get(clave);
+    if (!E) { E = { mensajes: [], adjuntos: [], borrador: "", ocupado: false, pensando: "" }; CHATS.set(clave, E); }
+    const nodos = new WeakMap(); // mensaje → su burbuja en pantalla
+
+    /* ---------- Lo que se ve ---------- */
+    const saldo = h("div", { class: "asis-saldo", hidden: true });
+    const btnNuevo = h("button", { class: "btn btn-plano btn-chico", type: "button", hidden: true }, "Empezar de nuevo");
+    const cab = h("div", { class: "asis-cab" }, saldo, btnNuevo);
+    const log = h("div", { class: "asis-chat", role: "log", "aria-live": "polite", "aria-label": "Conversación con el asistente" });
+    const texto = h("textarea", { class: "entrada asis-texto", rows: 1, maxlength: 8000, placeholder: "Escribe tu mensaje", "aria-label": "Tu mensaje para el asistente" });
+    texto.value = E.borrador;
+    const archivo = h("input", { type: "file", accept: "image/*", multiple: true, hidden: true });
+    const btnFotos = h("button", { class: "btn btn-sec btn-chico btn-ia", type: "button", "aria-label": "Adjuntar fotos de tu menú o catálogo" }, h("span", { class: "ia-ico", html: A.ICONO_FOTO }), h("span", {}, "Fotos"));
+    const pista = h("span", { class: "asis-pista" }, "Hasta 4 fotos de tu menú o lista de precios");
+    const btnEnviar = h("button", { class: "btn btn-chico asis-enviar", type: "submit" }, h("span", {}, "Enviar"), h("span", { class: "ia-ico", html: ICONO_ENVIAR }));
+    const adjuntos = h("div", { class: "asis-adjuntos" });
+    const nota = h("p", { class: "ia-nota mal", role: "alert", hidden: true });
+    const form = h("form", { class: "asis-form", novalidate: true }, adjuntos, texto, h("div", { class: "asis-barra" }, btnFotos, archivo, pista, btnEnviar), nota);
+    const espera = h("p", { class: "ayuda" }, h("span", { class: "punto-carga" }), "Preparando tu asistente");
+    cab.hidden = true; log.hidden = true; form.hidden = true;
+    el.append(espera, cab, log, form);
+
+    const cupo = (tipo) => { const s = op.ia.saldo(); const t = (s && s[tipo]) || {}; return { limite: Number(t.limite) || 0, quedan: A.quedanDe(s, tipo) }; };
+    const fotosOk = () => !!fotoDef && cupo("foto").limite > 0;
+    const menuOk = () => cupo("menu").limite > 0;
+
+    // Esta vista pasa a ser la que se ve de la conversación (las respuestas que lleguen se pintan aquí)
+    const vista = { pintarLog, pintarSaldo, repintar };
+    E.vista = vista;
+
+    op.ia.estado().then((s) => {
+      espera.remove();
+      if (!A.iaLista(s)) {
+        el.append(h("p", { class: "banda ambar" }, s && s.lista && !s.activa
+          ? "La IA está en pausa por ahora. Prueba más tarde."
+          : "La IA todavía no está lista. Prueba más tarde."));
+        return;
+      }
+      cab.hidden = false; log.hidden = false; form.hidden = false;
+      pintarSaldo(); pintarAdjuntos(); pintarLog(); ajustarAlto();
+    });
+
+    // Lo que le queda este mes: mensajes (los textos con IA), lecturas de fotos de menú y fotos hechas
+    function pintarSaldo() {
+      const s = op.ia.saldo();
+      if (!s) return;
+      const pastilla = (tipo, uno, varios) => {
+        const c = cupo(tipo);
+        if (!(c.limite > 0)) return null;
+        return h("span", { class: "asis-cupo" + (c.quedan ? "" : " agotado"), title: c.quedan + " de " + c.limite }, c.quedan + " " + (c.quedan === 1 ? uno : varios));
+      };
+      saldo.replaceChildren(h("span", { class: "asis-saldo-etq" }, "Te quedan este mes:"), ...[
+        pastilla("texto", "mensaje", "mensajes"),
+        pastilla("menu", "lectura de fotos", "lecturas de fotos"),
+        fotoDef ? pastilla("foto", "foto con IA", "fotos con IA") : null,
+      ].filter(Boolean));
+      saldo.hidden = false;
+      btnFotos.hidden = !menuOk(); pista.hidden = !menuOk();
+      btnNuevo.hidden = !E.mensajes.length;
+    }
+
+    /* ---------- Escribir y adjuntar ---------- */
+    function ajustarAlto() { texto.style.height = "auto"; texto.style.height = Math.min(texto.scrollHeight + 3, Math.round(innerHeight * 0.4)) + "px"; }
+    function mostrarNota(t) { nota.textContent = t; nota.hidden = !t; }
+    function agregarAdjuntos(lista) {
+      const fotos = lista.filter((f) => f && /^image\//.test(f.type));
+      if (!fotos.length) return;
+      if (!menuOk()) { mostrarNota("Tu plan no incluye leer fotos con IA."); return; }
+      const libres = 4 - E.adjuntos.length;
+      if (fotos.length > libres) EU.aviso(libres > 0 ? "Puedes mandar hasta 4 fotos por mensaje." : "Ya tienes 4 fotos en este mensaje.", true);
+      fotos.slice(0, Math.max(0, libres)).forEach((f) => E.adjuntos.push({ file: f, url: URL.createObjectURL(f) }));
+      mostrarNota("");
+      pintarAdjuntos();
+      texto.focus();
+    }
+    function pintarAdjuntos() {
+      adjuntos.replaceChildren(...E.adjuntos.map((a, i) => h("div", { class: "asis-adjunto" },
+        h("img", { src: a.url, alt: "Foto " + (i + 1) + " para el asistente" }),
+        h("button", { class: "foto-quitar", type: "button", "aria-label": "Quitar foto " + (i + 1), onclick: () => { URL.revokeObjectURL(a.url); E.adjuntos.splice(i, 1); pintarAdjuntos(); } }, "×"))));
+      adjuntos.hidden = !E.adjuntos.length;
+    }
+    function prellenar(t) { texto.value = t; E.borrador = t; ajustarAlto(); texto.focus(); texto.setSelectionRange(t.length, t.length); }
+
+    texto.addEventListener("input", () => { E.borrador = texto.value; ajustarAlto(); if (!nota.hidden) mostrarNota(""); });
+    // En la computadora, Enter envía (Mayúscula + Enter hace otra línea). En el teléfono, Enter es otra línea.
+    texto.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" && !e.shiftKey && !e.isComposing && matchMedia("(hover: hover) and (pointer: fine)").matches) { e.preventDefault(); enviar(); }
+    });
+    texto.addEventListener("paste", (e) => {
+      const fotos = Array.from((e.clipboardData && e.clipboardData.files) || []).filter((f) => /^image\//.test(f.type));
+      if (fotos.length) { e.preventDefault(); agregarAdjuntos(fotos); }
+    });
+    form.addEventListener("dragover", (e) => { if (e.dataTransfer && Array.from(e.dataTransfer.types || []).includes("Files")) { e.preventDefault(); form.classList.add("soltar"); } });
+    form.addEventListener("dragleave", () => form.classList.remove("soltar"));
+    form.addEventListener("drop", (e) => { e.preventDefault(); form.classList.remove("soltar"); agregarAdjuntos(Array.from((e.dataTransfer && e.dataTransfer.files) || [])); });
+    form.addEventListener("submit", (e) => { e.preventDefault(); enviar(); });
+    btnFotos.addEventListener("click", () => archivo.click());
+    archivo.addEventListener("change", () => { const fs = Array.from(archivo.files || []); archivo.value = ""; agregarAdjuntos(fs); });
+    btnNuevo.addEventListener("click", () => { E.mensajes = []; pintarLog(); pintarSaldo(); texto.focus(); });
+
+    /* ---------- El catálogo que ve la IA ---------- */
+    function catalogo() {
+      return {
+        item, max: maxDesc, moneda, categorias: categorias().map((c) => c.nombre).filter(Boolean),
+        productos: items().filter((it) => it && it.id != null && nombreDe(it)).slice(0, 300).map((it) => ({
+          id: String(it.id), nombre: nombreDe(it), precio: Number(it[precioClave]) || 0,
+          categoria: catDef ? nombreCat(it[catDef.clave]) : "", desc: String(it[descClave] || "").slice(0, 140), foto: !!fotoDe(it),
+        })),
+      };
+    }
+
+    /* ---------- Enviar un mensaje ---------- */
+    const ver = () => E.vista || vista; // lo que se ve ahora de esta conversación
+    async function enviar(forzado) {
+      if (E.ocupado) { mostrarNota("Espera a que la IA termine lo que está haciendo."); return; }
+      const fotos = E.adjuntos.slice();
+      let t = String(forzado != null ? tr(forzado) : texto.value).trim();
+      if (!t && !fotos.length) { texto.focus(); return; }
+      // Solo fotos: el mensaje va en el idioma del panel (la IA contesta en el idioma en que se le escribe)
+      if (!t) t = tr("Agrega " + los + " " + items_ + (fotos.length === 1 ? " de esta foto." : " de estas fotos."));
+      const tipo = fotos.length ? "menu" : "texto";
+      const s = op.ia.saldo();
+      if (s && !A.quedanDe(s, tipo)) { mostrarNota(tipo === "menu" ? A.textoCupo(s, "menu") : A.textoSaldo(s)); return; }
+      mostrarNota("");
+      // Lo que ya se dijeron (sin los errores), para que la IA siga la conversación
+      const historial = E.mensajes.filter((m) => !m.error).slice(-11).map((m) => ({ rol: m.rol === "yo" ? "dueno" : "ia", texto: m.texto }));
+      E.mensajes.push({ rol: "yo", texto: t, fotos: fotos.map((f) => f.url), archivos: fotos.map((f) => f.file) });
+      if (forzado == null) { texto.value = ""; E.borrador = ""; ajustarAlto(); }
+      E.adjuntos = []; pintarAdjuntos();
+      E.ocupado = true;
+      E.pensando = fotos.length ? (fotos.length === 1 ? "Leyendo tu foto" : "Leyendo tus fotos") : "Pensando";
+      pintarLog();
+      try {
+        const imagenes = [];
+        for (const f of fotos) imagenes.push(await A.imagenParaIA(f.file, 1600, false));
+        const r = await op.ia.pedir("chat", { mensajes: historial.concat([{ rol: "dueno", texto: t }]), imagenes, catalogo: catalogo() });
+        // Lo que propone se arma al pintarlo, con la lista de ese momento (la de esta página)
+        E.mensajes.push({ rol: "ia", texto: String((r && r.respuesta) || "").trim() || tr("Listo."), r: r || {} });
+      } catch (e) {
+        E.mensajes.push({ rol: "ia", texto: (e && e.message) || A.NO_RESPONDIO, error: true });
+      } finally {
+        E.ocupado = false; E.pensando = "";
+        ver().pintarLog(); ver().pintarSaldo();
+      }
+    }
+    function reintentar(mErr) {
+      const i = E.mensajes.indexOf(mErr), yo = E.mensajes[i - 1];
+      if (E.ocupado || i < 1 || !yo || yo.rol !== "yo") return;
+      E.mensajes.splice(i - 1, 2);
+      E.adjuntos = (yo.archivos || []).map((f) => ({ file: f, url: URL.createObjectURL(f) }));
+      texto.value = yo.texto; E.borrador = yo.texto; ajustarAlto();
+      pintarAdjuntos();
+      enviar();
+    }
+
+    /* ---------- Lo que propone la IA ---------- */
+    // Filas de fotos para hacer: van marcadas solo las que alcanzan con lo que le queda este mes
+    function filasFoto(ids, yaMarcadas) {
+      let libres = Math.max(0, cupo("foto").quedan - yaMarcadas);
+      return ids.map((id) => ({ id: String(id), sel: libres-- > 0, estado: "" }));
+    }
+    function hayCambio(it, c) {
+      return (c.nombre && c.nombre !== nombreDe(it)) || (c.precio != null && Number(c.precio) !== Number(it[precioClave])) || (c.descripcion && c.descripcion !== String(it[descClave] || ""));
+    }
+    function propuestas(r) {
+      const p = {};
+      const a = items();
+      if ((r.agregar || []).length) {
+        const ya = new Set(a.map((it) => sinAcento(nombreDe(it))));
+        const caben = def.maximo ? Math.max(0, def.maximo - a.length) : Infinity;
+        let marcados = 0;
+        p.agregar = { estado: "nueva", filas: r.agregar.map((x) => {
+          const repetido = ya.has(sinAcento(x.nombre)), sel = !repetido && marcados < caben;
+          if (sel) marcados++;
+          return { x, sel, repetido };
+        }) };
+      }
+      const cambios = (r.cambiar || []).filter((c) => { const it = porId(c.id); return it && hayCambio(it, c); });
+      if (cambios.length) p.cambiar = { estado: "nueva", filas: cambios.map((c) => ({ c, sel: true })) };
+      const quitar = (r.quitar || []).filter((id) => porId(id));
+      if (quitar.length) p.quitar = { estado: "nueva", filas: quitar.map((id) => ({ id: String(id), sel: true })) };
+      const fotos = fotoDef ? (r.fotos || []).filter((id) => porId(id)) : [];
+      if (fotos.length && cupo("foto").limite > 0) p.fotos = { estado: "nueva", idea: "", filas: filasFoto(fotos, 0) };
+      return Object.keys(p).length ? p : null;
+    }
+
+    // Agregar: los productos marcados, con su precio, descripción y categoría (si no existe, se crea)
+    function crearCategoria(nombre) {
+      let lista = EU.obtener(raiz(), listaCat.ruta);
+      if (!Array.isArray(lista)) { lista = []; EU.poner(raiz(), listaCat.ruta, lista); } // todavía no tiene ninguna
+      if (listaCat.maximo && lista.length >= listaCat.maximo) return null;
+      let id;
+      do { id = (listaCat.prefijoId || "cat") + "-" + EU.claveAzar(5); } while (lista.some((c) => c && c.id === id));
+      const c = Object.assign(EU.clonar(listaCat.nuevo || {}), { id });
+      c[listaCat.titulo || "nombre"] = nombre;
+      lista.push(c);
+      return id;
+    }
+    function aplicarAgregar(pr) {
+      const a = items();
+      const caben = def.maximo ? Math.max(0, def.maximo - a.length) : Infinity;
+      const hechos = [], catsNuevas = [], conFoto = [];
+      const catIdDe = (nombre) => {
+        const n = sinAcento(nombre);
+        const o = n && categorias().find((c) => sinAcento(c.nombre) === n);
+        if (o) return o.id;
+        if (n && listaCat) { const id = crearCategoria(String(nombre).trim()); if (id) { catsNuevas.push(id); return id; } }
+        const primera = categorias()[0];
+        return primera ? primera.id : null;
+      };
+      pr.filas.forEach((f) => {
+        if (!f.sel || hechos.length >= caben) return;
+        let id;
+        do { id = (def.prefijoId || "i") + "-" + EU.claveAzar(5); } while (a.some((y) => y && y.id === id));
+        const it = EU.clonar(def.nuevo || {});
+        // Como un producto nuevo hecho a mano: el precio de muestra ya en la moneda del país
+        if (EU.pais && EU.pais.factor !== 1 && K) K.escalarPrecios(it, K.rutasDeCampos(def.campos), EU.pais);
+        it.id = id;
+        it[tituloClave] = String(f.x.nombre).slice(0, maxNombre);
+        if (sirve(f.x)) it[precioClave] = f.x.precio;
+        it[descClave] = String(f.x.descripcion || "").slice(0, maxDesc);
+        if (fotoDef) it[fotoDef.clave] = fotoDef.tipo === "fotos" ? [] : "";
+        if (catDef) { const c = catIdDe(f.x.categoria); if (c != null) it[catDef.clave] = c; }
+        camposLista.forEach((c) => { if (c.tipo === "selector" && c !== catDef && it[c.clave] == null) { const o = A.opcionesDe(c)[0]; if (o) it[c.clave] = o.id; } });
+        if (def.alFinal === false) a.unshift(it); else a.push(it);
+        hechos.push(id);
+        if (f.x.foto) conFoto.push(id);
+      });
+      Object.assign(pr, { estado: "hecha", hechos, catsNuevas, golpe: true });
+      avisarCambio();
+      return conFoto;
+    }
+    function deshacerAgregar(pr) {
+      const a = items();
+      for (let i = a.length - 1; i >= 0; i--) if (a[i] && pr.hechos.includes(a[i].id)) a.splice(i, 1);
+      // Las categorías que se crearon, si ya nadie las usa
+      const lista = listaCat && EU.obtener(raiz(), listaCat.ruta);
+      if (Array.isArray(lista)) {
+        for (let i = lista.length - 1; i >= 0; i--) {
+          const c = lista[i];
+          if (c && pr.catsNuevas.includes(c.id) && !a.some((it) => it && String(it[catDef.clave]) === String(c.id))) lista.splice(i, 1);
+        }
+      }
+      Object.assign(pr, { estado: "nueva", hechos: [], catsNuevas: [] });
+      avisarCambio();
+    }
+    // Cambiar: nombre, precio o descripción. Se guarda lo de antes para deshacer.
+    function aplicarCambiar(pr) {
+      pr.registro = [];
+      pr.filas.forEach((f) => {
+        const it = f.sel && porId(f.c.id);
+        if (!it) return;
+        const antes = {}, despues = {};
+        const poner = (k, v) => { antes[k] = it[k]; despues[k] = v; it[k] = v; };
+        if (f.c.nombre && f.c.nombre !== nombreDe(it)) poner(tituloClave, String(f.c.nombre).slice(0, maxNombre));
+        if (f.c.precio != null && Number(f.c.precio) !== Number(it[precioClave])) poner(precioClave, f.c.precio);
+        if (f.c.descripcion && f.c.descripcion !== String(it[descClave] || "")) poner(descClave, String(f.c.descripcion).slice(0, maxDesc));
+        if (Object.keys(despues).length) pr.registro.push({ id: it.id, antes, despues });
+      });
+      Object.assign(pr, { estado: "hecha", golpe: true });
+      avisarCambio();
+    }
+    function deshacerCambiar(pr) {
+      (pr.registro || []).forEach((r) => {
+        const it = porId(r.id);
+        if (it) Object.keys(r.despues).forEach((k) => { if (it[k] === r.despues[k]) it[k] = r.antes[k]; });
+      });
+      Object.assign(pr, { estado: "nueva", registro: [] });
+      avisarCambio();
+    }
+    // Quitar: se guarda dónde estaba cada uno para volver a ponerlo
+    function aplicarQuitar(pr) {
+      const a = items();
+      const minimo = def.minimo || 0;
+      pr.quitados = [];
+      pr.filas.forEach((f) => {
+        if (!f.sel || a.length <= minimo) return;
+        const i = a.findIndex((it) => it && String(it.id) === f.id);
+        if (i > -1) pr.quitados.push({ i, it: a.splice(i, 1)[0] });
+      });
+      Object.assign(pr, { estado: "hecha", golpe: true });
+      avisarCambio();
+    }
+    function deshacerQuitar(pr) {
+      const a = items();
+      (pr.quitados || []).slice().reverse().forEach((q) => { if (!a.some((it) => it && it.id === q.it.id)) a.splice(Math.min(q.i, a.length), 0, q.it); });
+      Object.assign(pr, { estado: "nueva", quitados: [] });
+      avisarCambio();
+    }
+    // Fotos: una por una, cada una se sube como las fotos del panel y se pone en su producto
+    async function hacerFotos(m, pr) {
+      if (E.ocupado) return;
+      E.ocupado = true;
+      pr.estado = "haciendo";
+      const cambiada = "Cambiaste de página antes de que terminara.";
+      try {
+        for (const f of pr.filas) {
+          if (!f.sel || f.estado === "lista" || f.estado === "quitada") continue;
+          if (!enSuPagina()) { Object.assign(f, { estado: "error", error: cambiada }); continue; }
+          const it = porId(f.id);
+          if (!it) { Object.assign(f, { estado: "error", error: "Ya no está en tu lista." }); continue; }
+          const s = op.ia.saldo();
+          if (s && !A.quedanDe(s, "foto")) { Object.assign(f, { estado: "error", error: A.textoCupo(s, "foto") }); break; }
+          f.estado = "haciendo"; ver().repintar(m);
+          try {
+            const r = await op.ia.pedir("foto", { nombre: nombreDe(it), categoria: catDef ? nombreCat(it[catDef.clave]) : "", descripcion: String(it[descClave] || ""), idea: pr.idea || "" });
+            if (!r || !r.imagen || !r.imagen.datos) throw new Error(A.NO_RESPONDIO);
+            if (!enSuPagina()) throw new Error(cambiada);
+            const nueva = aArchivo(r.imagen);
+            const url = await op.subirFoto(nueva, { max: fotoDef.max || 1000 });
+            const actual = enSuPagina() && porId(f.id);
+            if (!actual) throw new Error(enSuPagina() ? "Ya no está en tu lista." : cambiada);
+            f.local = URL.createObjectURL(nueva); // se ve al instante, sin esperar a que cargue de internet
+            const v = actual[fotoDef.clave];
+            f.antes = fotoDef.tipo === "fotos" ? (Array.isArray(v) ? v.slice() : []) : v || "";
+            actual[fotoDef.clave] = fotoDef.tipo === "fotos" ? [url].concat(f.antes).slice(0, fotoDef.maximo || 12) : url;
+            Object.assign(f, { estado: "lista", url, error: "" });
+            avisarCambio();
+          } catch (e) {
+            Object.assign(f, { estado: "error", error: (e && e.message) || A.NO_RESPONDIO });
+            if (SIN_CUPO.test(f.error)) break;
+          } finally { ver().pintarSaldo(); ver().repintar(m); }
+        }
+      } finally {
+        pr.estado = "hecha"; pr.golpe = pr.filas.some((f) => f.estado === "lista");
+        E.ocupado = false;
+        ver().repintar(m); ver().pintarLog(true);
+      }
+    }
+    function quitarFoto(m, f) {
+      const it = porId(f.id);
+      if (it) {
+        const v = it[fotoDef.clave];
+        if (fotoDef.tipo === "fotos" ? Array.isArray(v) && v[0] === f.url : v === f.url) it[fotoDef.clave] = f.antes;
+      }
+      Object.assign(f, { estado: "quitada" });
+      avisarCambio();
+      repintar(m);
+    }
+
+    /* ---------- Las burbujas ---------- */
+    const avatar = () => h("span", { class: "asis-avatar", html: A.ICONO_IA });
+    // quieto: sin bajar hasta el último mensaje (cuando solo cambia el estado del botón de enviar)
+    function pintarLog(quieto) {
+      if (!enSuPagina()) return; // esta vista ya es de otra página del dueño
+      if (quieto === true) { btnEnviar.disabled = E.ocupado; btnNuevo.hidden = !E.mensajes.length || E.ocupado; return; }
+      const lista = [];
+      if (!E.mensajes.length) lista.push(bienvenida());
+      E.mensajes.forEach((m) => { const n = burbuja(m); nodos.set(m, n); lista.push(n); });
+      if (E.pensando) lista.push(h("div", { class: "asis-msg ia" }, avatar(), h("div", { class: "asis-globo asis-pensando" },
+        h("span", { class: "asis-puntos", "aria-hidden": "true" }, h("i"), h("i"), h("i")), h("span", {}, E.pensando))));
+      log.replaceChildren(...lista);
+      btnNuevo.hidden = !E.mensajes.length || E.ocupado;
+      btnEnviar.disabled = E.ocupado;
+      if (E.mensajes.length && log.isConnected) { const u = log.lastElementChild; if (u && u.scrollIntoView) u.scrollIntoView({ block: "nearest", behavior: EU.reducido ? "auto" : "smooth" }); }
+    }
+    function repintar(m) {
+      if (!enSuPagina()) return;
+      const viejo = nodos.get(m);
+      if (!viejo || !viejo.isConnected) return;
+      const nuevo = burbuja(m);
+      nodos.set(m, nuevo);
+      viejo.replaceWith(nuevo);
+    }
+    function bienvenida() {
+      const a = items();
+      const faltanDesc = a.filter((it) => it && nombreDe(it) && !String(it[descClave] || "").trim()).length;
+      const faltanFoto = fotosOk() ? a.filter((it) => it && nombreDe(it) && !fotoDe(it)).length : 0;
+      const idea = (t, fn) => h("button", { class: "btn btn-sec btn-chico", type: "button", onclick: fn }, t);
+      return h("div", { class: "asis-msg ia" }, avatar(), h("div", { class: "asis-globo" },
+        h("p", {}, (menuOk() ? "Hola. Mándame fotos de tu menú o lista de precios, o escríbeme tus " + items_ + ", y " + los + " agrego con nombre, precio y descripción."
+          : "Hola. Escríbeme tus " + items_ + " y " + los + " agrego con nombre, precio y descripción.") + (fotosOk() ? " También cambio precios y hago fotos." : " También cambio precios y descripciones.")),
+        h("p", {}, "Nada cambia en tu página hasta que lo confirmes y toques Guardar."),
+        h("div", { class: "asis-ideas" }, ...[
+          menuOk() ? idea("Agregar desde fotos de mi menú", () => archivo.click()) : null,
+          idea("Escribir una lista de " + items_, () => prellenar(tr("Agrega " + estos + " " + items_ + ":") + "\n")),
+          faltanDesc ? idea("Escribir las descripciones que faltan", () => enviar("Escribe las descripciones que faltan.")) : null,
+          faltanFoto ? idea("Hacer fotos de " + los + " que no tienen", () => enviar("Haz fotos de " + los + " " + items_ + " que no tienen foto.")) : null,
+          a.length ? idea("Cambiar precios", () => prellenar(tr("Sube todos los precios un 10%"))) : null,
+        ].filter(Boolean))));
+    }
+    function burbuja(m) {
+      if (m.rol === "yo") {
+        return h("div", { class: "asis-msg yo" }, h("div", { class: "asis-globo" },
+          (m.fotos || []).length ? h("div", { class: "asis-fotos" }, m.fotos.map((u, i) => h("img", { src: u, alt: "Foto " + (i + 1) + " que mandaste" }))) : null,
+          h("p", { "data-no-traducir": "" }, m.texto)));
+      }
+      // Lo que propone la IA se arma la primera vez que se pinta, contra la lista de esta página
+      if (m.r) { m.p = propuestas(m.r) || {}; m.r = null; }
+      // Lo que escribió la IA ya viene en el idioma del dueño; los avisos de falla son nuestros y se traducen
+      const globo = h("div", { class: "asis-globo" + (m.error ? " mal" : "") }, h("p", m.error ? {} : { "data-no-traducir": "" }, m.texto));
+      if (m.error) globo.append(h("div", { class: "acciones" }, h("button", { class: "btn btn-sec btn-chico", type: "button", onclick: () => reintentar(m) }, "Volver a intentar")));
+      const p = m.p || {};
+      if (p.agregar) globo.append(tarjetaAgregar(m, p.agregar));
+      if (p.cambiar) globo.append(tarjetaCambiar(m, p.cambiar));
+      if (p.quitar) globo.append(tarjetaQuitar(m, p.quitar));
+      if (p.fotos) globo.append(tarjetaFotos(m, p.fotos));
+      return h("div", { class: "asis-msg ia" }, avatar(), globo);
+    }
+    // Lo que ya se hizo: un sello de goma (golpea una sola vez), qué pasó y Deshacer
+    function selloDe(pr, texto) {
+      const s = h("span", { class: "sello verde" + (pr.golpe && !EU.reducido ? " golpe" : "") }, texto);
+      pr.golpe = false;
+      return s;
+    }
+    function hecha(pr, sello, textoHecho, deshacer, extra) {
+      return h("div", { class: "asis-prop hecha" },
+        h("div", { class: "asis-hecho" }, selloDe(pr, sello), h("p", {}, textoHecho)),
+        h("div", { class: "acciones" }, deshacer ? h("button", { class: "btn btn-sec btn-chico", type: "button", onclick: deshacer }, "Deshacer") : null, extra || null));
+    }
+    // Una casilla por fila; «tope» es cuántas se pueden marcar
+    function casillas(pr, filas, tope, alContar) {
+      return filas.map(({ f, cuerpo, deshabilitada }) => {
+        if (deshabilitada) f.sel = false;
+        const c = h("input", { type: "checkbox", checked: !!f.sel, disabled: !!deshabilitada });
+        c.addEventListener("change", () => {
+          if (c.checked && pr.filas.filter((x) => x.sel).length >= tope) { c.checked = false; EU.aviso(tope === 1 ? "Solo cabe 1 más en tu lista." : "Solo caben " + tope + " más en tu lista.", true); return; }
+          f.sel = c.checked; alContar();
+        });
+        return h("label", { class: "ia-sugerencia" }, c, cuerpo);
+      });
+    }
+    const detalle = (...partes) => h("span", { class: "asis-detalle" }, ...partes.filter(Boolean));
+    const verLista = () => (op.irA ? h("button", { class: "btn btn-plano btn-chico", type: "button", onclick: () => op.irA(L.seccion) }, "Ver mi lista") : null);
+
+    function tarjetaAgregar(m, pr) {
+      if (pr.estado === "hecha") {
+        const n = pr.hechos.length;
+        const s = n === 1 ? "" : "s";
+        return hecha(pr, (fem ? "Agregada" : "Agregado") + s, (n === 1 ? "Agregaste 1 " + item : "Agregaste " + n + " " + items_)
+          + ". Revísal" + (fem ? "a" : "o") + s + " y toca Guardar para que " + (n === 1 ? "salga" : "salgan") + " en tu página.", () => {
+          const quitados = pr.hechos.slice();
+          deshacerAgregar(pr);
+          // Las fotos propuestas para los que se acaban de quitar ya no van
+          const fp = m.p.fotos;
+          if (fp && fp.estado === "nueva") { fp.filas = fp.filas.filter((f) => !quitados.includes(f.id)); if (!fp.filas.length) delete m.p.fotos; }
+          repintar(m);
+        }, verLista());
+      }
+      if (pr.estado === "descartada") return h("p", { class: "asis-descartada" }, "No agregaste " + estos + " " + items_ + ".");
+      const caben = def.maximo ? Math.max(0, def.maximo - items().length) : Infinity;
+      const boton = h("button", { class: "btn btn-chico", type: "button" });
+      const contar = () => { const n = pr.filas.filter((f) => f.sel).length; boton.textContent = "Agregar " + n; boton.disabled = !n; };
+      const existentes = new Set(categorias().map((c) => sinAcento(c.nombre)));
+      const nuevas = Array.from(new Set(pr.filas.map((f) => String(f.x.categoria || "").trim()).filter((c) => c && listaCat && !existentes.has(sinAcento(c)))));
+      const sinPrecio = pr.filas.filter((f) => !sirve(f.x)).length;
+      const filas = casillas(pr, pr.filas.map((f) => ({ f, cuerpo: h("span", {},
+        h("b", { "data-no-traducir": "" }, f.x.nombre),
+        detalle(sirve(f.x) ? h("span", { class: "asis-precio" }, dinero(f.x.precio)) : h("span", { class: "asis-ya" }, "Sin precio"),
+          f.x.categoria ? h("span", { class: "asis-cat", "data-no-traducir": "" }, f.x.categoria) : null,
+          f.repetido ? h("span", { class: "asis-ya" }, "Ya está en tu lista") : null),
+        f.x.descripcion ? h("span", { "data-no-traducir": "" }, f.x.descripcion) : null) })), caben, contar);
+      boton.addEventListener("click", () => {
+        const conFoto = aplicarAgregar(pr);
+        // Los nuevos que la IA marcó para foto se suman a las fotos para hacer
+        if (conFoto.length && fotosOk()) {
+          const fp = m.p.fotos;
+          if (!fp) m.p.fotos = { estado: "nueva", idea: "", filas: filasFoto(conFoto, 0) };
+          else if (fp.estado === "nueva") fp.filas.push(...filasFoto(conFoto.filter((id) => !fp.filas.some((f) => f.id === id)), fp.filas.filter((f) => f.sel).length));
+        }
+        repintar(m);
+      });
+      contar();
+      const n = pr.filas.length;
+      return h("div", { class: "asis-prop" },
+        h("div", { class: "asis-prop-cab" }, h("b", {}, n === 1 ? "1 " + item + " para agregar" : n + " " + items_ + " para agregar")),
+        h("div", { class: "ia-sugerencias" }, filas),
+        ...[
+          caben < n ? h("p", { class: "banda ambar" }, caben === 1 ? "Solo cabe 1 más en tu lista." : "Solo caben " + caben + " más en tu lista.") : null,
+          sinPrecio ? h("p", { class: "banda ambar" }, sinPrecio === 1 ? "1 no trae precio o lo trae en otra moneda: pónselo después de agregarlo." : sinPrecio + " no traen precio o lo traen en otra moneda: pónselo después de agregarlos.") : null,
+          nuevas.length ? h("p", { class: "ayuda" }, (nuevas.length === 1 ? "Se crea la categoría " : "Se crean las categorías ")
+            + nuevas.map((c) => "«" + c + "»").join(", ").replace(/, («[^«]*»)$/, " y $1") + ".") : null,
+        ].filter(Boolean),
+        h("div", { class: "acciones" }, boton, h("button", { class: "btn btn-sec btn-chico", type: "button", onclick: () => { pr.estado = "descartada"; repintar(m); } }, "Ahora no")));
+    }
+
+    function tarjetaCambiar(m, pr) {
+      if (pr.estado === "hecha") {
+        const n = (pr.registro || []).length;
+        return hecha(pr, "Cambiado", n === 1 ? "Cambiaste 1 " + item + ". Toca Guardar para que se vea en tu página." : "Cambiaste " + n + " " + items_ + ". Toca Guardar para que se vean en tu página.", () => { deshacerCambiar(pr); repintar(m); }, verLista());
+      }
+      if (pr.estado === "descartada") return h("p", { class: "asis-descartada" }, "No hiciste estos cambios.");
+      const boton = h("button", { class: "btn btn-chico", type: "button", onclick: () => { aplicarCambiar(pr); repintar(m); } });
+      const contar = () => { const n = pr.filas.filter((f) => f.sel).length; boton.textContent = n === 1 ? "Hacer 1 cambio" : "Hacer " + n + " cambios"; boton.disabled = !n; };
+      const filas = casillas(pr, pr.filas.map((f) => {
+        const it = porId(f.c.id);
+        if (!it) return { f, deshabilitada: true, cuerpo: h("span", {}, h("b", {}, "Ya no está en tu lista")) };
+        const lineas = [];
+        if (f.c.nombre && f.c.nombre !== nombreDe(it)) lineas.push(h("span", { class: "asis-cambio" }, h("span", {}, "Nombre:"), " ", h("s", { "data-no-traducir": "" }, nombreDe(it)), " → ", h("span", { class: "nuevo", "data-no-traducir": "" }, f.c.nombre)));
+        if (f.c.precio != null && Number(f.c.precio) !== Number(it[precioClave])) lineas.push(h("span", { class: "asis-cambio" }, h("span", {}, "Precio:"), " ", h("s", {}, dinero(Number(it[precioClave]) || 0)), " → ", h("b", {}, dinero(f.c.precio))));
+        if (f.c.descripcion && f.c.descripcion !== String(it[descClave] || "")) lineas.push(h("span", { class: "asis-cambio" }, h("span", {}, "Descripción nueva:"), " ", h("span", { class: "nuevo", "data-no-traducir": "" }, f.c.descripcion)));
+        return { f, cuerpo: h("span", {}, h("b", { "data-no-traducir": "" }, nombreDe(it)), ...lineas) };
+      }), Infinity, contar);
+      contar();
+      const n = pr.filas.length;
+      return h("div", { class: "asis-prop" },
+        h("div", { class: "asis-prop-cab" }, h("b", {}, n === 1 ? "1 cambio" : n + " cambios")),
+        h("div", { class: "ia-sugerencias" }, filas),
+        h("div", { class: "acciones" }, boton, h("button", { class: "btn btn-sec btn-chico", type: "button", onclick: () => { pr.estado = "descartada"; repintar(m); } }, "Ahora no")));
+    }
+
+    function tarjetaQuitar(m, pr) {
+      if (pr.estado === "hecha") {
+        const n = (pr.quitados || []).length;
+        return hecha(pr, "Quitado", n === 1 ? "Quitaste 1 " + item + ". Toca Guardar para que ya no salga en tu página." : "Quitaste " + n + " " + items_ + ". Toca Guardar para que ya no salgan en tu página.", () => { deshacerQuitar(pr); repintar(m); }, verLista());
+      }
+      if (pr.estado === "descartada") return h("p", { class: "asis-descartada" }, "No quitaste nada.");
+      const boton = h("button", { class: "btn btn-peligro btn-chico", type: "button", onclick: () => { aplicarQuitar(pr); repintar(m); } });
+      const contar = () => { const n = pr.filas.filter((f) => f.sel).length; boton.textContent = "Quitar " + n; boton.disabled = !n; };
+      const filas = casillas(pr, pr.filas.map((f) => {
+        const it = porId(f.id);
+        return it ? { f, cuerpo: h("span", {}, h("b", { "data-no-traducir": "" }, nombreDe(it)), detalle(h("span", { class: "asis-precio" }, dinero(Number(it[precioClave]) || 0)))) }
+          : { f, deshabilitada: true, cuerpo: h("span", {}, h("b", {}, "Ya no está en tu lista")) };
+      }), Infinity, contar);
+      contar();
+      const n = pr.filas.length;
+      return h("div", { class: "asis-prop" },
+        h("div", { class: "asis-prop-cab" }, h("b", {}, n === 1 ? "1 " + item + " para quitar" : n + " " + items_ + " para quitar")),
+        h("div", { class: "ia-sugerencias" }, filas),
+        h("div", { class: "acciones" }, boton, h("button", { class: "btn btn-sec btn-chico", type: "button", onclick: () => { pr.estado = "descartada"; repintar(m); } }, "Ahora no")));
+    }
+
+    function tarjetaFotos(m, pr) {
+      if (pr.estado === "descartada") return h("p", { class: "asis-descartada" }, "No hiciste estas fotos.");
+      const c = cupo("foto");
+      const listas = pr.filas.filter((f) => f.estado === "lista").length;
+      const filas = pr.filas.map((f) => {
+        const it = porId(f.id);
+        const mini = h("span", { class: "asis-foto-mini" + (f.estado === "haciendo" ? " haciendo" : "") },
+          f.estado === "lista" ? h("img", { src: f.local || (EU.miniatura || EU.url)(f.url), alt: "" }) : fotoDe(it) ? h("img", { src: (EU.miniatura || EU.url)(fotoDe(it)), alt: "" }) : null);
+        const estado = f.estado === "haciendo" ? h("span", { class: "asis-detalle" }, h("span", {}, "Haciendo la foto"))
+          : f.estado === "lista" ? h("span", { class: "asis-detalle" }, h("span", {}, "Lista y puesta en tu " + item))
+          : f.estado === "quitada" ? h("span", { class: "asis-detalle" }, h("span", {}, "Quitaste esta foto"))
+          : f.estado === "error" ? h("span", { class: "asis-error" }, f.error)
+          : fotoDe(it) ? h("span", { class: "asis-detalle" }, h("span", {}, "Reemplaza la foto que tiene")) : null;
+        const accion = f.estado === "lista" ? h("button", { class: "btn btn-plano btn-chico", type: "button", onclick: () => quitarFoto(m, f) }, "Quitar") : null;
+        if (pr.estado === "nueva") {
+          const cb = h("input", { type: "checkbox", checked: !!f.sel && !!it, disabled: !it });
+          cb.addEventListener("change", () => { f.sel = cb.checked; contar(); });
+          return h("label", { class: "ia-sugerencia asis-foto-fila" }, cb, mini, h("span", {}, h("b", { "data-no-traducir": "" }, it ? nombreDe(it) : tr("Ya no está en tu lista")), estado));
+        }
+        return h("div", { class: "asis-foto-fila hecha" }, mini, h("span", {}, h("b", { "data-no-traducir": "" }, it ? nombreDe(it) : ""), estado), accion);
+      });
+      if (pr.estado !== "nueva") {
+        const hecho = pr.estado === "hecha";
+        const fallas = hecho && pr.filas.some((f) => f.estado === "error") && c.quedan > 0;
+        return h("div", { class: "asis-prop" + (hecho ? " hecha" : "") },
+          hecho && listas
+            ? h("div", { class: "asis-hecho" }, selloDe(pr, listas === 1 ? "Foto lista" : "Fotos listas"),
+                h("p", {}, listas === 1 ? "1 foto puesta. Toca Guardar para que se vea en tu página." : listas + " fotos puestas. Toca Guardar para que se vean en tu página."))
+            : h("div", { class: "asis-prop-cab" }, h("b", {}, hecho ? "No salieron las fotos" : "Haciendo las fotos"), h("span", { class: "ia-saldo", "data-cupo": "foto" }, A.textoCupo(op.ia.saldo(), "foto"))),
+          h("div", { class: "asis-fotos-lista" }, filas),
+          h("p", { class: "ayuda" }, "Son fotos de muestra hechas con IA. Si tienes la foto real de tu " + item + ", úsala: tus clientes confían más."),
+          hecho && (listas || fallas) ? h("div", { class: "acciones" },
+            fallas ? h("button", { class: "btn btn-sec btn-chico", type: "button", onclick: () => hacerFotos(m, pr) }, "Volver a intentar") : null,
+            listas ? verLista() : null) : null);
+      }
+      const boton = h("button", { class: "btn btn-chico btn-ia", type: "button" }, h("span", { class: "ia-ico", html: A.ICONO_IA }), h("span", {}));
+      const contar = () => {
+        const n = pr.filas.filter((f) => f.sel && porId(f.id)).length;
+        boton.lastChild.textContent = n === 1 ? "Hacer 1 foto" : "Hacer " + n + " fotos";
+        boton.disabled = !n || E.ocupado;
+      };
+      const idea = h("input", { class: "entrada", type: "text", maxlength: 200, value: pr.idea || "", placeholder: "Ej: sobre una mesa de madera" });
+      idea.addEventListener("input", () => { pr.idea = idea.value; });
+      boton.addEventListener("click", () => {
+        const n = pr.filas.filter((f) => f.sel && porId(f.id)).length;
+        if (c.quedan < n) { EU.aviso(c.quedan === 1 ? "Te queda 1 foto con IA este mes: marca solo una." : c.quedan ? "Te quedan " + c.quedan + " fotos con IA este mes: marca menos." : A.textoCupo(op.ia.saldo(), "foto"), true); return; }
+        hacerFotos(m, pr);
+      });
+      contar();
+      const n = pr.filas.length;
+      return h("div", { class: "asis-prop" },
+        h("div", { class: "asis-prop-cab" }, h("b", {}, n === 1 ? "1 foto para hacer" : n + " fotos para hacer"), h("span", { class: "ia-saldo", "data-cupo": "foto" }, A.textoCupo(op.ia.saldo(), "foto"))),
+        h("div", { class: "asis-fotos-lista" }, filas),
+        h("label", { class: "asis-idea" }, h("span", { class: "ayuda" }, "Cómo quieres las fotos (opcional)"), idea),
+        h("p", { class: "ayuda" }, "Son fotos de muestra hechas con IA. Si tienes la foto real de tu " + item + ", úsala: tus clientes confían más."),
+        h("div", { class: "acciones" }, boton, h("button", { class: "btn btn-sec btn-chico", type: "button", onclick: () => { pr.estado = "descartada"; repintar(m); } }, "Ahora no")));
+    }
+
+    return el;
+  }
+
+  EU.tiposExtra = EU.tiposExtra || [];
+  EU.tiposExtra.push((A) => ({ iaAsistente: () => asistente(A) }));
+})();

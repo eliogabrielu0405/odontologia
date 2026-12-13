@@ -170,6 +170,37 @@ module.exports = [
     },
   },
   {
+    nombre: "IA (base): fotos hechas con IA, con su cupo por plan y su aviso; el modelo y el precio de las fotos salen de los ajustes",
+    async fn() {
+      await limpiar();
+      igual((await saldo(U.dueno, "taller")).foto, { limite: 2, usados: 0 }, "la prueba gratis: 2 fotos");
+      igual((await saldo(U.bodeguero, "bodega")).foto.limite, 5, "Básico: 5");
+      igual((await saldo(U.farmaceuta, "farma")).foto.limite, 20, "Pro: 20");
+
+      const r = await reservar(U.bodeguero, "bodega", "foto", "foto");
+      igual([r.tipo, r.limite, r.restantes, r.modeloFoto, r.precioFoto], ["foto", 5, 4, "", 0.04], "aparta de su cupo; sin modelo en los ajustes, la función prueba los de siempre");
+      await terminar(r.id, true, 0.04);
+      const s = await saldo(U.bodeguero, "bodega");
+      igual([s.foto.usados, s.texto.usados, s.menu.usados], [1, 0, 0], "no gasta de los otros cupos");
+      await terminar((await reservar(U.bodeguero, "bodega", "foto", "foto")).id, false, 0);
+      igual((await saldo(U.bodeguero, "bodega")).foto.usados, 1, "la que falló no cuenta");
+
+      // El admin cambia el cupo, el modelo y el precio de las fotos
+      await ajustes({ cupos: { prueba: { foto: 1 } }, modeloFoto: "gemini-3-pro-image-preview", precioFoto: 0.13 });
+      const t = await reservar(U.dueno, "taller", "foto", "foto");
+      igual([t.limite, t.restantes, t.modeloFoto, t.precioFoto], [1, 0, "gemini-3-pro-image-preview", 0.13], "lo de los ajustes");
+      await terminar(t.id, true, 0.13);
+      const e = await falla(reservar(U.dueno, "taller", "foto", "foto"), "Ya usaste la foto con IA de este mes. Se renuevan el día 1.");
+      afirmar(e.message.includes("Con el plan Pro tienes más."), "a la prueba se le sugiere el Pro");
+
+      // Con cupo 0 el plan no las incluye; un modelo mal escrito no llega a la función
+      await ajustes({ cupos: { basico: { foto: 0 } }, modeloFoto: "Nano Banana; drop table" });
+      const b = await falla(reservar(U.bodeguero, "bodega", "foto", "foto"), "Tu plan no incluye fotos hechas con IA.");
+      afirmar(!b.message.includes("Se renuevan"), "sin cupo no hay nada que se renueve");
+      igual((await reservar(U.farmaceuta, "farma", "foto", "foto")).modeloFoto, "", "un modelo mal escrito no se usa");
+    },
+  },
+  {
     nombre: "IA (base): solo el dueño (o el admin), cuenta suspendida, interruptor del admin y funciones que no existen todavía",
     async fn() {
       await limpiar();
@@ -177,7 +208,7 @@ module.exports = [
       igual(e.code, "42501", "código de permiso");
       await falla(reservar(U.suspendido, "cerrado"), "Tu cuenta está suspendida. Ponte al día para usar la IA.");
       igual((await saldo(U.suspendido, "cerrado")).activa, false, "el panel de una cuenta suspendida no ofrece la IA");
-      await falla(reservar(U.dueno, "taller", "foto"), "Esa función de IA todavía no está disponible.");
+      await falla(reservar(U.dueno, "taller", "video"), "Esa función de IA todavía no está disponible.");
       afirmar((await reservar(U.admin, "farma")).id, "el admin puede usarla en la página de un cliente");
       igual((await q("select count(*)::int as n from public.eu_ia_uso u join public.eu_sitios s on s.id = u.sitio_id where s.slug = 'farma'"))[0].n, 1, "y gasta del cupo de esa cuenta");
       await ajustes({ activa: false });

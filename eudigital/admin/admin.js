@@ -1037,9 +1037,10 @@
     if (d.topeRegistrosConexion == null) d.topeRegistrosConexion = 6;
     // IA en el panel: los mismos valores por defecto que usa la base (sql/2026-12-10_ia_textos.sql).
     // El modelo vacío es «el de siempre», así un cambio de modelo en la base no queda tapado por uno guardado.
-    d.ia = Object.assign({ activa: true, topeMes: 50, modeloTexto: "", precioEntrada: 0.3, precioSalida: 2.5 }, d.ia || {});
+    d.ia = Object.assign({ activa: true, topeMes: 50, modeloTexto: "", precioEntrada: 0.3, precioSalida: 2.5, modeloFoto: "", precioFoto: 0.04 }, d.ia || {});
     d.ia.cupos = Object.assign({}, d.ia.cupos || {});
-    const FABRICA = { prueba: { texto: 30, menu: 1, colores: 3 }, basico: { texto: 30, menu: 2, colores: 5 }, premium: { texto: 150, menu: 5, colores: 10 } };
+    // Las fotos con IA del asistente: los mismos de fábrica que la base (sql/2026-12-12b_ia_asistente.sql)
+    const FABRICA = { prueba: { texto: 30, menu: 1, colores: 3, foto: 2 }, basico: { texto: 30, menu: 2, colores: 5, foto: 5 }, premium: { texto: 150, menu: 5, colores: 10, foto: 20 } };
     ["prueba", "basico", "premium"].forEach((p) => { d.ia.cupos[p] = Object.assign({}, FABRICA[p], d.ia.cupos[p] || {}); });
     d.ia.topeCuenta = Object.assign({ prueba: 0.3, basico: 0.3, premium: 3 }, d.ia.topeCuenta || {});
     const ed = EU.crearEditor({ raiz: () => d });
@@ -1052,9 +1053,12 @@
       const malo = ["basico", "premium"].flatMap((p) => ["mensual", "anual"].map((c) => d.precios[p][c])).some((n) => !(Number(n) > 0));
       if (malo) { EU.aviso("Revisa los precios de los planes: ninguno puede quedar en cero.", true); boton.disabled = false; boton.textContent = "Guardar ajustes"; return; }
       d.ia.modeloTexto = String(d.ia.modeloTexto || "").trim();
-      const iaMala = d.ia.modeloTexto && !/^[a-z0-9][a-z0-9.-]{2,60}$/.test(d.ia.modeloTexto)
-        ? "El modelo de Google va en minúsculas y sin espacios. Ej: gemini-3.5-flash-lite"
-        : !(Number(d.ia.topeMes) > 0) ? "El tope general de la IA no puede quedar en cero. Para pausarla, apágala." : "";
+      d.ia.modeloFoto = String(d.ia.modeloFoto || "").trim();
+      const modeloMalo = (m) => m && !/^[a-z0-9][a-z0-9.-]{2,60}$/.test(m);
+      const iaMala = modeloMalo(d.ia.modeloTexto) ? "El modelo de Google va en minúsculas y sin espacios. Ej: gemini-3.5-flash-lite"
+        : modeloMalo(d.ia.modeloFoto) ? "El modelo de las fotos va en minúsculas y sin espacios. Ej: gemini-3.1-flash-image-preview"
+        : !(Number(d.ia.topeMes) > 0) ? "El tope general de la IA no puede quedar en cero. Para pausarla, apágala."
+        : !(Number(d.ia.precioFoto) > 0) ? "El precio de cada foto con IA no puede quedar en cero: con él se calculan los topes." : "";
       if (iaMala) { EU.aviso(iaMala, true); boton.disabled = false; boton.textContent = "Guardar ajustes"; return; }
       try {
         await api.guardarFila("eu_ajustes", { id: "eu", datos: d, actualizado: new Date().toISOString() }, "id");
@@ -1143,10 +1147,11 @@
       ed.campo({ tipo: "numero", ruta: "ia.cupos." + p + ".texto", etiqueta: nombre + ": textos al mes", min: 0, max: 100000, sufijo: "textos" }),
       ed.campo({ tipo: "dinero", usd: true, ruta: "ia.topeCuenta." + p, etiqueta: nombre + ": tope al mes", ayuda: p === "prueba" ? "En dólares, lo máximo que gasta una cuenta aunque le queden textos." : null }),
       ed.campo({ tipo: "numero", ruta: "ia.cupos." + p + ".menu", etiqueta: nombre + ": menús en foto al mes", min: 0, max: 1000, sufijo: "fotos" }),
-      ed.campo({ tipo: "numero", ruta: "ia.cupos." + p + ".colores", etiqueta: nombre + ": colores del logo al mes", min: 0, max: 1000, sufijo: "veces" }));
+      ed.campo({ tipo: "numero", ruta: "ia.cupos." + p + ".colores", etiqueta: nombre + ": colores del logo al mes", min: 0, max: 1000, sufijo: "veces" }),
+      ed.campo({ tipo: "numero", ruta: "ia.cupos." + p + ".foto", etiqueta: nombre + ": fotos con IA al mes", min: 0, max: 1000, sufijo: "fotos", ayuda: p === "prueba" ? "Fotos de productos que hace el asistente. Con 0, ese plan no las ve." : null }));
     return h("section", { class: "hoja" },
       h("div", { class: "hoja-cab" }, h("h2", {}, "IA en el panel"),
-        h("p", {}, "Tus clientes escriben con IA las descripciones de sus productos y servicios y las respuestas de sus preguntas frecuentes. Un texto es un toque en el botón: una descripción, las que faltan de una lista (hasta 10) o un grupo de preguntas sugeridas. También pueden llenar su lista de productos con una foto de su menú y sacar los colores de su página de su logo; cada cosa tiene su propio cupo. Lo que falla no gasta cupo. Google le cobra el uso a tu clave de Gemini.")),
+        h("p", {}, "Tus clientes escriben con IA las descripciones de sus productos y servicios y las respuestas de sus preguntas frecuentes. Un texto es un toque en el botón: una descripción, las que faltan de una lista (hasta 10) o un grupo de preguntas sugeridas. También pueden llenar su lista de productos con una foto de su menú y sacar los colores de su página de su logo. En la sección Asistente IA de su panel chatean con la IA para agregar, cambiar o quitar productos (cada mensaje gasta un texto; si manda fotos de su menú, una lectura de menú) y le piden fotos de sus productos. Cada cosa tiene su propio cupo. Lo que falla no gasta cupo. Google le cobra el uso a tu clave de Gemini; las fotos con IA necesitan que tu cuenta de Google tenga la facturación activa.")),
       mes,
       h("div", { class: "campos" },
         ed.campo({ tipo: "interruptor", ruta: "ia.activa", etiqueta: "IA encendida", ayuda: "Si la apagas, los botones de IA desaparecen de todos los paneles." }),
@@ -1157,7 +1162,10 @@
         h("div", { class: "dos-col" },
           ed.campo({ tipo: "dinero", usd: true, ruta: "ia.precioEntrada", etiqueta: "Precio de Google: lo que entra", ayuda: "En dólares por millón de tokens. Con estos precios se calcula el gasto y se aplican los topes." }),
           ed.campo({ tipo: "dinero", usd: true, ruta: "ia.precioSalida", etiqueta: "Precio de Google: lo que sale", ayuda: "En dólares por millón de tokens." })),
-        ed.campo({ tipo: "texto", ruta: "ia.modeloTexto", etiqueta: "Modelo de Google", max: 60, usuario: true, placeholder: "gemini-3.5-flash-lite", ayuda: "Déjalo vacío para usar el de siempre. Si lo cambias, pon también sus precios." })));
+        ed.campo({ tipo: "texto", ruta: "ia.modeloTexto", etiqueta: "Modelo de Google", max: 60, usuario: true, placeholder: "gemini-3.5-flash-lite", ayuda: "Déjalo vacío para usar el de siempre. Si lo cambias, pon también sus precios." }),
+        h("div", { class: "dos-col" },
+          ed.campo({ tipo: "texto", ruta: "ia.modeloFoto", etiqueta: "Modelo de las fotos (Google)", max: 60, usuario: true, placeholder: "gemini-3.1-flash-image-preview", ayuda: "Déjalo vacío para usar el de siempre (si uno no está, se prueba el siguiente)." }),
+          ed.campo({ tipo: "dinero", usd: true, ruta: "ia.precioFoto", etiqueta: "Precio de Google por cada foto", ayuda: "En dólares. Con este precio las fotos gastan del tope de cada cuenta y del general." }))));
   }
 
   /* ---------- Avisos al teléfono ----------

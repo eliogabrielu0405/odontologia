@@ -480,8 +480,15 @@
         ...((P.apariencia || []).length ? [{ titulo: "Detalles de tu plantilla", campos: P.apariencia }] : []),
       ],
     };
+    // El asistente IA: un chat para agregar, cambiar o quitar productos (también desde fotos del menú) y hacerles fotos
+    const lista = EU.listaAsistente ? EU.listaAsistente(P) : null;
+    const asistente = lista ? [{
+      id: "asistente", titulo: "Asistente IA", especial: "asistente",
+      intro: "Agrega y cambia tus " + (lista.def.item || "producto") + "s escribiéndole o con fotos de tu menú o lista de precios.",
+    }] : [];
     return [
       hoy,
+      ...asistente,
       ...(P.agenda ? [{ id: "agenda", titulo: "Agenda", intro: "Las citas que te apartan desde tu página y las que agregas tú.", especial: "agenda" }] : []),
       { id: "pedidos-recibidos", titulo: TX.pedidos || "Ventas", intro: TX.pedidosIntro || "Tus ventas del día, la semana y el mes, el cierre por forma de pago y tus pedidos.", especial: "pedidos" },
       ...((P.stock || []).length ? [{ id: "stock", titulo: "Stock", intro: "Cuántas unidades tienes de cada producto. Cada pedido que te envían desde tu página las descuenta solo.", especial: "stock" }] : []),
@@ -547,15 +554,19 @@
       }
       return this.pidiendo;
     },
-    // tipo: «texto» (descripciones y preguntas), «menu» (leer un menú en foto) o «colores» (del logo)
+    // tipo: «texto» (descripciones, preguntas y mensajes del asistente), «menu» (leer fotos de un menú,
+    // también en el asistente), «colores» (del logo) o «foto» (una foto hecha con IA)
     async pedir(accion, datos) {
-      const tipo = accion === "menu" || accion === "colores" ? accion : "texto";
+      const tipo = accion === "menu" || accion === "colores" || accion === "foto" ? accion
+        : accion === "chat" && datos && (datos.imagenes || []).length ? "menu" : "texto";
       const t = this.actual && this.actual[tipo];
       try {
         const r = await api.funcion("eu-ia", Object.assign({ accion, pagina: S.sitio.id }, datos));
-        if (t && r && Number.isFinite(Number(r.restantes))) {
-          t.limite = Number(r.limite) || t.limite;
-          t.usados = Math.max(0, t.limite - Number(r.restantes));
+        // El cupo que gastó lo dice la función (r.tipo); si no lo dice, el que se calculó arriba
+        const c = r && /^(texto|menu|colores|foto)$/.test(r.tipo) ? this.actual && this.actual[r.tipo] : t;
+        if (c && r && Number.isFinite(Number(r.restantes))) {
+          c.limite = Number(r.limite) || c.limite;
+          c.usados = Math.max(0, c.limite - Number(r.restantes));
         }
         return r;
       } catch (e) {
@@ -618,6 +629,8 @@
       nombre: (v) => { if (v === undefined) return S.nombre; S.nombre = v; refs.nombre.textContent = v || "Sin nombre"; },
       alCambiar,
       ia,
+      idPagina: () => S.sitio.id,
+      irA,
     });
     pintarNav();
     pintarSeccion();
@@ -667,6 +680,7 @@
     else if (s.especial === "ayuda") cont.push(...pintarAyuda());
     else if (s.especial === "agenda") cont.push(...pintarAgenda());
     else if (s.especial === "stock") cont.push(...pintarStock());
+    else if (s.especial === "asistente") cont.push(h("section", { class: "hoja asis-hoja" }, S.editor.campos([{ tipo: "iaAsistente" }])));
     else s.hojas.forEach((hj) => cont.push(h("section", { class: "hoja" },
       hj.titulo ? h("div", { class: "hoja-cab" }, h("h2", {}, hj.titulo), hj.ayuda ? h("p", {}, hj.ayuda) : null) : null,
       S.editor.campos(hj.campos))));
