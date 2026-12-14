@@ -25,6 +25,7 @@ const PASOS = {
     await p.evaluate(() => document.getElementById("form").requestSubmit());
   },
   async delicias(p, el) { await menu(p, el); },
+  async helados(p, el) { await menu(p, el); },
   async licoreria(p, el) { await menu(p, el); },
   async pizzeria(p, el) {
     await tres(p, () => p.evaluate((n) => { const c = [...document.querySelectorAll("#menuGrid .card")].find((x) => x.querySelector("h3").textContent === n); c.querySelector("[data-add]").click(); }, el[0].dos.nombre));

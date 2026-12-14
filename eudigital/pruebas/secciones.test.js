@@ -19,7 +19,7 @@ const estado = (p) => p.evaluate(() => EU.bloques()
   .sort((a, b) => (a.el.compareDocumentPosition(b.el) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1))
   .map((b) => ({ id: b.id, fija: !!b.fija, ve: getComputedStyle(b.el).display !== "none" })));
 
-const PLANTILLAS = ["agropecuaria", "barberia", "bodegon", "boutique", "consultorio", "delicias", "detodito", "farmacia", "lavadoras",
+const PLANTILLAS = ["agropecuaria", "barberia", "bodegon", "boutique", "consultorio", "delicias", "detodito", "farmacia", "helados", "lavadoras",
   "licoreria", "maquillaje", "motos", "panaderia", "repuestos", "restaurante", "salon", "tecnologia", "unas"];
 
 module.exports = [
@@ -39,7 +39,7 @@ module.exports = [
     },
   },
   {
-    nombre: "Secciones: en las 18 plantillas, al revés y con todo oculto, solo quedan las fijas y sin errores",
+    nombre: "Secciones: en las 19 plantillas, al revés y con todo oculto, solo quedan las fijas y sin errores",
     async fn(base) {
       const K = {};
       for (const t of PLANTILLAS) {
@@ -53,7 +53,7 @@ module.exports = [
         })();
         afirmar(lista.length >= 2, t + ": tiene secciones para ordenar");
         // Delicias y licorería no tienen fija: su carta (las categorías) no entra en la lista
-        if (!["delicias", "licoreria"].includes(t)) afirmar(lista.some((b) => b.fija), t + ": tiene al menos una fija");
+        if (!["delicias", "helados", "licoreria"].includes(t)) afirmar(lista.some((b) => b.fija), t + ": tiene al menos una fija");
         const ids = lista.map((b) => b.id);
         const { ctx, p, errs } = await abrir(base, t, { bloques: { orden: ids.slice().reverse(), ocultas: ids } });
         const r = await estado(p);

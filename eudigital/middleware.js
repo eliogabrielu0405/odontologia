@@ -26,6 +26,7 @@ const PLANTILLAS = {
   tecnologia: { nombre: "Tecnología y celulares", texto: "Página para tiendas de celulares: tu cliente elige su marca y ve solo los teléfonos, forros y cargadores que le sirven, con colores, capacidades y precio en dólares y bolívares. Pedidos y servicio técnico por WhatsApp." },
   motos: { nombre: "Motos", texto: "Tienda de repuestos y accesorios para motos. El cliente elige su moto y ve solo lo que le sirve, con fotos, código y precio en dólares y bolívares. Pedidos por WhatsApp." },
   agropecuaria: { nombre: "Agropecuaria", texto: "Página para agropecuarias y ventas de alimento animal: la hora de cierre a la vista, lo más vendido y los productos con su presentación y precio en dólares y bolívares. Pedidos por WhatsApp." },
+  helados: { nombre: "Heladería", texto: "Página para heladerías y ventas de helados al detal y al mayor: el cliente elige cómo compra, ve el precio por unidad o por caja, y pide con sabores y toppings. Pedidos por WhatsApp." },
   detodito: { nombre: "Detodito", texto: "Página para vender de todo: muebles, venta de garaje, plantas o lo que sea. Tus categorías, varias fotos por cosa, detalles y precio en dólares y bolívares. Pedidos por WhatsApp." },
   lavadoras: { nombre: "Alquiler de lavadoras", texto: "Alquiler de lavadoras por horas: precio al instante, marcas y reservas por WhatsApp." },
   bodegon: { nombre: "Bodegón", texto: "Bodegón y víveres: precios de anaquel, ofertas de la semana, delivery gratis desde un monto y pedidos directo a tu WhatsApp." },
