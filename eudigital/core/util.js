@@ -3,6 +3,13 @@
   "use strict";
   const EU = (window.EU = window.EU || {});
   const K = window.EU_CATALOGOS;
+  /* Si el teléfono trajo una copia vieja o cortada de catalogos.js (mala señal, caché de la operadora),
+     se recarga la página una sola vez para bajar los archivos completos, en vez de quedar rota. */
+  if (!K || typeof K.pais !== "function") {
+    let recargar = false;
+    try { recargar = !sessionStorage.getItem("eu-recarga-cat"); if (recargar) sessionStorage.setItem("eu-recarga-cat", "1"); } catch (_) {}
+    if (recargar) { location.reload(); return; }
+  }
 
   const ESC = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
   EU.esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ESC[c]);
