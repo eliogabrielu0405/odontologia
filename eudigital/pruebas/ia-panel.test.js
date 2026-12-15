@@ -178,15 +178,17 @@ module.exports = [
     },
   },
   {
-    nombre: "IA (función): Google saturado, respuesta rota o bloqueada: no gasta cupo, el costo se anota y la falla llega al admin",
+    nombre: "IA (función): Google saturado (con modelos de respaldo), respuesta rota o bloqueada: no gasta cupo, el costo se anota y la falla llega al admin",
     async fn() {
-      await conFuncion({ GEMINI_API_KEY: "clave-de-prueba" }, async (pedir) => {
+      await conFuncion({ GEMINI_API_KEY: "clave-de-prueba" }, async (pedir, mod) => {
         const producto = { accion: "descripciones", productos: [{ id: "p1", nombre: "Aceite 15W40" }] };
-        let S = simular({ gemini: [{ status: 429, cuerpo: { error: { message: "Resource exhausted" } } }, { status: 429, cuerpo: { error: { message: "Resource exhausted" } } }] });
+        const lleno = () => ({ status: 429, cuerpo: { error: { message: "Resource exhausted" } } });
+        let S = simular({ gemini: [lleno(), lleno(), lleno(), lleno()] });
         let r = await pedir(producto);
         igual(r.status, 503, "ocupada");
         afirmar(r.cuerpo.error.includes("no se gastó de tu cupo"), "le dice que no gastó cupo: " + r.cuerpo.error);
-        igual(S.googles.length, 2, "lo intentó dos veces");
+        igual(S.googles.map((g) => g.url.split("/models/")[1].split(":")[0]), ["modelo-texto", "modelo-texto"].concat(mod.MODELOS_TEXTO_RESPALDO),
+          "lo intentó dos veces y después con cada modelo de respaldo, una vez");
         igual([S.cerrados[0].p_ok, S.cerrados[0].p_costo], [false, 0], "cerrado como falla, sin costo");
         afirmar(S.fallas[0].p_mensaje.includes("Gemini 429") && S.fallas[0].p_donde === "ia", "la falla queda anotada: " + S.fallas[0].p_mensaje);
         afirmar(!JSON.stringify(S.fallas[0]).includes("Aceite"), "sin los datos del negocio");
@@ -194,6 +196,24 @@ module.exports = [
         S = simular({ gemini: [{ status: 503, cuerpo: {} }, respuestaGemini({ textos: [{ id: "p1", texto: "Protege tu motor en el tráfico de todos los días." }] })] });
         r = await pedir(producto);
         igual([r.status, r.cuerpo.textos[0].id], [200, "p1"], "al segundo intento salió");
+
+        // El modelo de siempre sigue saturado: sale con el de respaldo y queda anotado cuál fue
+        S = simular({ gemini: [{ status: 503, cuerpo: { error: { message: "high demand" } } }, { status: 503, cuerpo: {} },
+          respuestaGemini({ textos: [{ id: "p1", texto: "Protege tu motor en el tráfico de todos los días." }] })] });
+        r = await pedir(producto);
+        igual([r.status, r.cuerpo.textos[0].id], [200, "p1"], "con el modelo de respaldo salió");
+        igual(S.googles[2].url.split("/models/")[1].split(":")[0], mod.MODELOS_TEXTO_RESPALDO[0], "el tercer pedido va al respaldo");
+        igual([S.cerrados[0].p_ok, S.cerrados[0].p_modelo], [true, mod.MODELOS_TEXTO_RESPALDO[0]], "cuenta como hecho, con el modelo que lo hizo");
+        igual(S.fallas.length, 0, "no es una falla para el admin");
+
+        // Un respaldo que ya no existe se salta; uno sin pago en Google no pasa al respaldo
+        S = simular({ gemini: [lleno(), lleno(), { status: 404, cuerpo: { error: { message: "not found" } } },
+          respuestaGemini({ textos: [{ id: "p1", texto: "Protege tu motor en el tráfico de todos los días." }] })] });
+        r = await pedir(producto);
+        igual([r.status, S.cerrados[0].p_modelo], [200, mod.MODELOS_TEXTO_RESPALDO[1]], "el segundo respaldo");
+        S = simular({ gemini: [{ status: 429, cuerpo: { error: { message: "Quota exceeded, limit: 0, free tier" } } }, { status: 429, cuerpo: { error: { message: "Quota exceeded, limit: 0, free tier" } } }] });
+        r = await pedir(producto);
+        igual([r.status, S.googles.length], [503, 2], "sin pago en Google el respaldo no ayuda");
 
         S = simular({ gemini: [{ red: true }, { red: true }] });
         r = await pedir(producto);

@@ -409,7 +409,33 @@ export function leerRespuesta(pedido, datos) {
 const esperar = (ms) => new Promise((r) => setTimeout(r, ms));
 const BLOQUEOS = ["SAFETY", "PROHIBITED_CONTENT", "BLOCKLIST", "SPII", "RECITATION", "IMAGE_SAFETY"];
 
+// Modelos de respaldo para los textos: si el de los ajustes sigue saturado después de reintentar
+// (Google contesta 429 o 5xx), se prueba con estos, uno por uno, una vez cada uno. Si uno ya no existe
+// (404) se salta. Un modelo que no contestó a tiempo no pasa al respaldo: no alcanzaría el tiempo.
+export const MODELOS_TEXTO_RESPALDO = ["gemini-2.5-flash-lite", "gemini-2.5-flash"];
+const saturado = (e) => e instanceof FallaIA && /^Gemini (429|5\d\d):/.test(e.detalle) && !/limit: ?0\b|free.?tier|billing/i.test(e.detalle);
+
 async function gemini(modelo, sistema, pedido) {
+  let primera = null;
+  const uso = { entrada: 0, salida: 0 };
+  const modelos = [modelo].concat(MODELOS_TEXTO_RESPALDO.filter((m) => m && m !== modelo));
+  for (let i = 0; i < modelos.length; i++) {
+    try {
+      const r = await geminiUno(modelos[i], sistema, pedido, i === 0 ? 2 : 1);
+      r.uso.entrada += uso.entrada; r.uso.salida += uso.salida;
+      return Object.assign(r, { modelo: modelos[i], respaldo: i > 0 ? primera.detalle : "" });
+    } catch (e) {
+      if (e instanceof FallaIA && e.uso) { uso.entrada += e.uso.entrada; uso.salida += e.uso.salida; }
+      if (i === 0) { if (!saturado(e)) throw e; primera = e; continue; }
+      if (saturado(e) || /^Gemini (404|400):/.test(e.detalle || "")) continue;
+      throw e;
+    }
+  }
+  primera.uso = uso;
+  throw primera;
+}
+
+async function geminiUno(modelo, sistema, pedido, intentos) {
   const cuerpo = JSON.stringify({
     systemInstruction: { parts: [{ text: sistema + (pedido.extra ? "\n\n" + pedido.extra : "") }] },
     // El chat trae la conversación armada; lo demás es un solo pedido (con su foto, si tiene)
@@ -420,21 +446,21 @@ async function gemini(modelo, sistema, pedido) {
   let r = null, j = null;
   // Si Google está saturado (429, 5xx) o no contesta, se intenta una vez más (un chat largo que se pasó del
   // tiempo no: dos esperas así no caben en el tiempo que tiene la función)
-  for (let intento = 1; intento <= 2; intento++) {
+  for (let intento = 1; intento <= intentos; intento++) {
     try {
       r = await fetch(GEMINI + encodeURIComponent(modelo) + ":generateContent", {
         method: "POST", headers: { "x-goog-api-key": claveGemini(), "Content-Type": "application/json" }, body: cuerpo,
         signal: AbortSignal.timeout(pedido.espera || (pedido.imagen ? 60000 : 30000)),
       });
     } catch (e) {
-      if (intento < 2 && !(pedido.espera && e && e.name === "TimeoutError")) { await esperar(1200); continue; }
+      if (intento < intentos && !(pedido.espera && e && e.name === "TimeoutError")) { await esperar(1200); continue; }
       throw new FallaIA(MENSAJES.ocupada, "Gemini no contestó: " + ((e && e.name) || e), uso, 504);
     }
     j = await r.json().catch(() => null);
     const u = (j && j.usageMetadata) || {};
     uso.entrada += Number(u.promptTokenCount) || 0;
     uso.salida += (Number(u.candidatesTokenCount) || 0) + (Number(u.thoughtsTokenCount) || 0);
-    if ((r.status === 429 || r.status >= 500) && intento < 2) { await esperar(1200); continue; }
+    if ((r.status === 429 || r.status >= 500) && intento < intentos) { await esperar(1200); continue; }
     break;
   }
   if (!r.ok) {
@@ -602,15 +628,19 @@ export async function atender(req) {
       return responder({ imagen: f.imagen, tipo: "foto", restantes: Math.max(0, Number(reserva.restantes) || 0), limite: reserva.limite });
     }
 
-    const { datos, uso } = await gemini(reserva.modelo, instrucciones(sitio), pedido);
+    const { datos, uso, modelo, respaldo } = await gemini(reserva.modelo, instrucciones(sitio), pedido);
+    if (respaldo) console.log("IA con el modelo de respaldo " + modelo + " (" + reserva.modelo + " saturado: " + respaldo + ")");
+    // Precio por tokens: el de los ajustes; los modelos que no son «lite» cobran unas cuatro veces más
+    const costoTexto = modelo !== reserva.modelo && /lite/.test(String(reserva.modelo)) && !/lite/.test(modelo)
+      ? Math.round((uso.entrada * Number(reserva.precioEntrada || 0) + uso.salida * Number(reserva.precioSalida || 0)) * 4) / 1e6 : null;
     const listo = leerRespuesta(pedido, datos);
     if (!listo) {
-      await cerrar(false, uso);
+      await cerrar(false, uso, costoTexto, modelo);
       if (pedido.accion === "menu") return error(MENSAJES.sinProductos, 422);
       await anotarFalla("respuesta vacía en " + pedido.accion, "modelo " + reserva.modelo, sitio, pagina);
       return error(MENSAJES.noRespondio, 502);
     }
-    await cerrar(true, uso);
+    await cerrar(true, uso, costoTexto, modelo);
     return responder(Object.assign(listo, { tipo: pedido.tipo || "texto", restantes: Math.max(0, Number(reserva.restantes) || 0), limite: reserva.limite }));
   } catch (e) {
     if (e instanceof AvisoDueno) return error(e.message, e.estado, e.codigo);
