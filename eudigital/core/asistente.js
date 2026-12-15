@@ -16,6 +16,7 @@
   const dinero = (n) => (EU.dinero ? EU.dinero(n) : "$" + Number(n).toFixed(2));
   const tr = (t) => (EU.t ? EU.t(t) : t);
   // Los avisos de la base que dicen que ya no queda cupo (no tiene caso seguir pidiendo)
+  const HABLA_DE_DISENO = /\b(logo|logotipo|disen|colou?r|apariencia|tema|letra|estilo|design|marca)/;
   const SIN_CUPO = /^(Ya usaste|Tu plan no incluye|Llegaste al límite|La IA está en pausa|Tu cuenta está suspendida)/;
 
   /* Las listas donde trabaja el asistente. Si la plantilla las dice (P.asistente: [{ ruta, fotos? }], como la
@@ -43,6 +44,53 @@
     const bin = atob(im.datos), u = new Uint8Array(bin.length);
     for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
     return new File([u], "foto-ia." + (im.mime === "image/png" ? "png" : im.mime === "image/webp" ? "webp" : "jpg"), { type: im.mime });
+  }
+
+  /* Recorta de una foto que mandó el dueño el cuadro donde está un producto ([arriba, izquierda, abajo, derecha]
+     de 0 a 1000, como lo da la IA), con un borde chiquito por si el cuadro quedó justo. Devuelve un JPEG. */
+  async function recortar(file, rec, max) {
+    const bmp = await createImageBitmap(file);
+    try {
+      const W = bmp.width, H = bmp.height;
+      const [y0, x0, y1, x1] = rec;
+      const bx = (x1 - x0) * 0.01, by = (y1 - y0) * 0.01;
+      const sx = Math.max(0, (x0 - bx) / 1000 * W), sy = Math.max(0, (y0 - by) / 1000 * H);
+      const sw = Math.min(W, (x1 + bx) / 1000 * W) - sx, sh = Math.min(H, (y1 + by) / 1000 * H) - sy;
+      if (!(sw > 8 && sh > 8)) throw new Error("recorte vacío");
+      const k = Math.min(1, (max || 1200) / Math.max(sw, sh));
+      const c = document.createElement("canvas");
+      c.width = Math.max(1, Math.round(sw * k)); c.height = Math.max(1, Math.round(sh * k));
+      const g = c.getContext("2d");
+      g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height);
+      g.drawImage(bmp, sx, sy, sw, sh, 0, 0, c.width, c.height);
+      const blob = await new Promise((r) => c.toBlob(r, "image/jpeg", 0.9));
+      if (!blob) throw new Error("no se pudo recortar");
+      return new File([blob], "foto-catalogo.jpg", { type: "image/jpeg" });
+    } finally { if (bmp.close) bmp.close(); }
+  }
+
+  /* El diseño de la página para la IA: las opciones de esta plantilla y lo que tiene puesto. Lo que en el panel
+     no tiene id («La de la plantilla», «Liso», «Como el teléfono») va como «normal». */
+  const NORMAL = "normal";
+  function opcionesApariencia(P) {
+    const ops = (l) => (l || []).map((o) => ({ id: o.id ? String(o.id) : NORMAL, nombre: String(o.nombre || o.id || "") }));
+    return {
+      tema: (P.temas || []).map((t) => ({ id: String(t.id), nombre: String(t.nombre || t.id) })),
+      fuente: ops(K && K.fuentes),
+      botones: P.botones ? ops(K && K.formasBoton) : [],
+      vista: (P.vistas || []).length ? ops(K && K.vistasMenu).filter((o) => o.id === NORMAL || P.vistas.includes(o.id)) : [],
+      textura: ops(K && K.texturas),
+    };
+  }
+  function aparienciaParaIA(P, raiz) {
+    const t = EU.obtener(raiz, "tema") || {};
+    const col = t.colores || {};
+    return {
+      opciones: opcionesApariencia(P),
+      actual: { tema: t.preset || ((P.temas || [])[0] || {}).id || "", fuente: t.fuente || NORMAL, botones: P.botones ? t.botones || NORMAL : "",
+        vista: (P.vistas || []).length ? t.vista || NORMAL : "", textura: t.textura || NORMAL, modo: t.modo || "telefono",
+        principal: col.principal || "", acento: col.acento || "", fondo: col.fondo || "" },
+    };
   }
 
   // La conversación de cada página (y de cada lista) sigue ahí al cambiar de sección del panel (se borra al cerrarlo)
@@ -137,7 +185,7 @@
     texto.value = E.borrador;
     const archivo = h("input", { type: "file", accept: "image/*", multiple: true, hidden: true });
     const btnFotos = h("button", { class: "btn btn-sec btn-chico btn-ia", type: "button", "aria-label": "Adjuntar fotos de tu menú o catálogo" }, h("span", { class: "ia-ico", html: A.ICONO_FOTO }), h("span", {}, "Fotos"));
-    const pista = h("span", { class: "asis-pista" }, "Hasta 4 fotos de tu menú o lista de precios");
+    const pista = h("span", { class: "asis-pista" }, "Hasta 4 fotos de tu menú, catálogo o productos");
     const btnEnviar = h("button", { class: "btn btn-chico asis-enviar", type: "submit" }, h("span", {}, "Enviar"), h("span", { class: "ia-ico", html: ICONO_ENVIAR }));
     const adjuntos = h("div", { class: "asis-adjuntos" });
     const nota = h("p", { class: "ia-nota mal", role: "alert", hidden: true });
@@ -259,9 +307,17 @@
       try {
         const imagenes = [];
         for (const f of fotos) imagenes.push(await A.imagenParaIA(f.file, 1600, false));
-        const r = await op.ia.pedir("chat", { mensajes: historial.concat([{ rol: "dueno", texto: t }]), imagenes, catalogo: catalogo() });
-        // Lo que propone se arma al pintarlo, con la lista de ese momento (la de esta página)
-        E.mensajes.push({ rol: "ia", texto: String((r && r.respuesta) || "").trim() || tr("Listo."), r: r || {} });
+        // Si habla del diseño, el logo que ya subió va como una foto más (para sacar sus colores y su estilo)
+        let logoFoto = 0;
+        const logo = EU.url(EU.obtener(raiz(), "negocio.logo") || "");
+        if (logo && imagenes.length < 4 && menuOk() && (!op.ia.saldo() || A.quedanDe(op.ia.saldo(), "menu")) && HABLA_DE_DISENO.test(sinAcento(t))) {
+          try { imagenes.push(await A.imagenParaIA(logo, 512, true)); logoFoto = imagenes.length; } catch (_) { /* sin el logo */ }
+        }
+        const r = await op.ia.pedir("chat", { mensajes: historial.concat([{ rol: "dueno", texto: t }]), imagenes, logoFoto, catalogo: catalogo(),
+          apariencia: aparienciaParaIA(op.plantilla || {}, raiz()), guia: op.guia ? op.guia() : "" });
+        // Lo que propone se arma al pintarlo, con la lista de ese momento (la de esta página). Las fotos del
+        // mensaje se guardan para recortar de ahí las de los productos.
+        E.mensajes.push({ rol: "ia", texto: String((r && r.respuesta) || "").trim() || tr("Listo."), r: r || {}, archivos: fotos.map((f) => f.file) });
       } catch (e) {
         E.mensajes.push({ rol: "ia", texto: (e && e.message) || A.NO_RESPONDIO, error: true });
       } finally {
@@ -288,7 +344,9 @@
     function hayCambio(it, c) {
       return (c.nombre && c.nombre !== nombreDe(it)) || (conPrecio && c.precio != null && Number(c.precio) !== Number(it[precioClave])) || (descClave && c.descripcion && c.descripcion !== descDe_(it));
     }
-    function propuestas(r) {
+    // La foto del catálogo de un producto: hay que tener la foto del mensaje y dónde ponerla
+    const conRecorte = (m, x) => !!(fotoDef && x && x.recorte && x.imagen && m.archivos && m.archivos[x.imagen - 1]);
+    function propuestas(r, m) {
       const p = {};
       const a = items();
       if ((r.agregar || []).length) {
@@ -301,12 +359,15 @@
           return { x, sel, repetido };
         }) };
       }
-      const cambios = (r.cambiar || []).filter((c) => { const it = porId(c.id); return it && hayCambio(it, c); });
+      (r.agregar || []).forEach((x) => { if (!conRecorte(m, x)) { delete x.recorte; delete x.imagen; } });
+      (r.cambiar || []).forEach((c) => { if (!conRecorte(m, c)) { delete c.recorte; delete c.imagen; } });
+      const cambios = (r.cambiar || []).filter((c) => { const it = porId(c.id); return it && (hayCambio(it, c) || c.recorte); });
       if (cambios.length) p.cambiar = { estado: "nueva", filas: cambios.map((c) => ({ c, sel: true })) };
       const quitar = (r.quitar || []).filter((id) => porId(id));
       if (quitar.length) p.quitar = { estado: "nueva", filas: quitar.map((id) => ({ id: String(id), sel: true })) };
       const fotos = fotosIA ? (r.fotos || []).filter((id) => porId(id)) : [];
       if (fotos.length && cupo("foto").limite > 0) p.fotos = { estado: "nueva", idea: "", filas: filasFoto(fotos, 0) };
+      if (r.apariencia && Object.keys(r.apariencia).length) p.apariencia = { estado: "nueva", v: r.apariencia };
       return Object.keys(p).length ? p : null;
     }
 
@@ -325,7 +386,7 @@
     function aplicarAgregar(pr) {
       const a = items();
       const caben = def.maximo ? Math.max(0, def.maximo - a.length) : Infinity;
-      const hechos = [], catsNuevas = [], conFoto = [];
+      const hechos = [], catsNuevas = [], conFoto = [], recortes = [];
       const catIdDe = (nombre) => {
         const n = sinAcento(nombre);
         const o = n && categorias().find((c) => sinAcento(c.nombre) === n);
@@ -351,9 +412,10 @@
         camposLista.forEach((c) => { if (c.tipo === "selector" && c !== catDef && it[c.clave] == null) { const o = A.opcionesDe(c)[0]; if (o) it[c.clave] = o.id; } });
         if (def.alFinal === false) a.unshift(it); else a.push(it);
         hechos.push(id);
-        if (f.x.foto) conFoto.push(id);
+        if (f.x.recorte) recortes.push({ id, imagen: f.x.imagen, recorte: f.x.recorte });
+        else if (f.x.foto) conFoto.push(id);
       });
-      Object.assign(pr, { estado: "hecha", hechos, catsNuevas, golpe: true });
+      Object.assign(pr, { estado: "hecha", hechos, catsNuevas, golpe: true, recortes });
       avisarCambio();
       return conFoto;
     }
@@ -373,7 +435,7 @@
     }
     // Cambiar: nombre, precio o descripción. Se guarda lo de antes para deshacer.
     function aplicarCambiar(pr) {
-      pr.registro = [];
+      pr.registro = []; pr.recortes = [];
       pr.filas.forEach((f) => {
         const it = f.sel && porId(f.c.id);
         if (!it) return;
@@ -382,7 +444,8 @@
         if (f.c.nombre && f.c.nombre !== nombreDe(it)) poner(tituloClave, String(f.c.nombre).slice(0, maxNombre));
         if (conPrecio && f.c.precio != null && Number(f.c.precio) !== Number(it[precioClave])) poner(precioClave, f.c.precio);
         if (descClave && f.c.descripcion && f.c.descripcion !== descDe_(it)) poner(descClave, String(f.c.descripcion).slice(0, maxDesc));
-        if (Object.keys(despues).length) pr.registro.push({ id: it.id, antes, despues });
+        if (Object.keys(despues).length || f.c.recorte) pr.registro.push({ id: it.id, antes, despues });
+        if (f.c.recorte) pr.recortes.push({ id: it.id, imagen: f.c.imagen, recorte: f.c.recorte });
       });
       Object.assign(pr, { estado: "hecha", golpe: true });
       avisarCambio();
@@ -414,6 +477,50 @@
       Object.assign(pr, { estado: "nueva", quitados: [] });
       avisarCambio();
     }
+    /* Las fotos que vienen del catálogo o de la foto que mandó el dueño: se recortan aquí mismo, se suben como
+       las fotos del panel y se ponen en su producto. Si era un cambio, lo de antes queda para Deshacer. */
+    async function ponerRecortes(m, pr) {
+      const lista = (pr.recortes || []).slice();
+      pr.subidas = { total: lista.length, listas: 0, fallas: 0 };
+      ver().repintar(m);
+      for (const r of lista) {
+        try {
+          if (!enSuPagina()) throw new Error("otra página");
+          const archivo = await recortar(m.archivos[r.imagen - 1], r.recorte, fotoDef.max || 1000);
+          const url = await op.subirFoto(archivo, { max: fotoDef.max || 1000 });
+          const it = enSuPagina() && porId(r.id);
+          if (!it || pr.estado !== "hecha") continue; // lo quitó o deshizo mientras subía
+          const v = it[fotoDef.clave];
+          const nuevo = fotoDef.tipo === "fotos" ? [url].concat(Array.isArray(v) ? v : []).slice(0, fotoDef.maximo || 12) : url;
+          const reg = (pr.registro || []).find((x) => x.id === r.id);
+          if (reg) { reg.antes[fotoDef.clave] = v; reg.despues[fotoDef.clave] = nuevo; }
+          it[fotoDef.clave] = nuevo;
+          pr.subidas.listas++;
+          avisarCambio();
+        } catch (e) {
+          pr.subidas.fallas++;
+        }
+        ver().repintar(m);
+      }
+    }
+    function lineaSubidas(pr) {
+      const s = pr.subidas;
+      if (!s || !s.total) return null;
+      const van = s.listas + s.fallas;
+      if (van < s.total) return h("p", { class: "ayuda" }, h("span", { class: "punto-carga" }), "Poniendo las fotos de tu catálogo (" + van + " de " + s.total + ")");
+      return h("p", { class: s.fallas ? "banda ambar" : "ayuda" },
+        s.listas ? h("span", {}, s.listas === 1 ? "1 foto puesta desde tus fotos." : s.listas + " fotos puestas desde tus fotos.") : null, s.listas && s.fallas ? " " : null,
+        s.fallas ? h("span", {}, s.fallas === 1 ? "1 foto no se pudo poner: pónsela a mano en tu lista." : s.fallas + " fotos no se pudieron poner: pónselas a mano en tu lista.") : null);
+    }
+    // La parte de la foto donde está un producto, chiquita, para verla antes de confirmar
+    function miniRecorte(m, x) {
+      const img = h("img", { alt: "" });
+      const caja = h("span", { class: "asis-foto-mini" }, img);
+      x._mini = x._mini || recortar(m.archivos[x.imagen - 1], x.recorte, 160).then((f) => URL.createObjectURL(f)).catch(() => "");
+      x._mini.then((u) => { if (u) img.src = u; else caja.remove(); });
+      return caja;
+    }
+
     // Fotos: una por una, cada una se sube como las fotos del panel y se pone en su producto
     async function hacerFotos(m, pr) {
       if (E.ocupado) return;
@@ -509,6 +616,7 @@
           faltanDesc ? idea("Escribir las descripciones que faltan", () => enviar("Escribe las descripciones que faltan.")) : null,
           faltanFoto ? idea("Hacer fotos de " + los + " que no tienen", () => enviar("Haz fotos de " + los + " " + items_ + " que no tienen foto.")) : null,
           a.length && conPrecio ? idea("Cambiar precios", () => prellenar(tr("Sube todos los precios un 10%"))) : null,
+          menuOk() && (op.plantilla && (op.plantilla.temas || []).length) ? idea("Diseñar mi página con mi logo", () => enviar("Diseña mi página según mi logo.")) : null,
         ].filter(Boolean))));
     }
     function burbuja(m) {
@@ -518,7 +626,7 @@
           h("p", { "data-no-traducir": "" }, m.texto)));
       }
       // Lo que propone la IA se arma la primera vez que se pinta, contra la lista de esta página
-      if (m.r) { m.p = propuestas(m.r) || {}; m.r = null; }
+      if (m.r) { m.p = propuestas(m.r, m) || {}; m.r = null; }
       // Lo que escribió la IA ya viene en el idioma del dueño; los avisos de falla son nuestros y se traducen
       const globo = h("div", { class: "asis-globo" + (m.error ? " mal" : "") }, h("p", m.error ? {} : { "data-no-traducir": "" }, m.texto));
       if (m.error) globo.append(h("div", { class: "acciones" }, h("button", { class: "btn btn-sec btn-chico", type: "button", onclick: () => reintentar(m) }, "Volver a intentar")));
@@ -527,6 +635,8 @@
       if (p.cambiar) globo.append(tarjetaCambiar(m, p.cambiar));
       if (p.quitar) globo.append(tarjetaQuitar(m, p.quitar));
       if (p.fotos) globo.append(tarjetaFotos(m, p.fotos));
+      const tap = p.apariencia ? tarjetaApariencia(m, p.apariencia) : null;
+      if (tap) globo.append(tap);
       return h("div", { class: "asis-msg ia" }, avatar(), globo);
     }
     // Lo que ya se hizo: un sello de goma (golpea una sola vez), qué pasó y Deshacer
@@ -559,15 +669,19 @@
       if (pr.estado === "hecha") {
         const n = pr.hechos.length;
         const s = n === 1 ? "" : "s";
-        return hecha(pr, (fem ? "Agregada" : "Agregado") + s, (n === 1 ? "Agregaste 1 " + item : "Agregaste " + n + " " + items_)
+        const t = hecha(pr, (fem ? "Agregada" : "Agregado") + s, (n === 1 ? "Agregaste 1 " + item : "Agregaste " + n + " " + items_)
           + ". Revísal" + (fem ? "a" : "o") + s + " y toca Guardar para que " + (n === 1 ? "salga" : "salgan") + " en tu página.", () => {
           const quitados = pr.hechos.slice();
           deshacerAgregar(pr);
           // Las fotos propuestas para los que se acaban de quitar ya no van
           const fp = m.p.fotos;
           if (fp && fp.estado === "nueva") { fp.filas = fp.filas.filter((f) => !quitados.includes(f.id)); if (!fp.filas.length) delete m.p.fotos; }
+          pr.subidas = null;
           repintar(m);
         }, verLista());
+        const l = lineaSubidas(pr);
+        if (l) t.insertBefore(l, t.lastChild);
+        return t;
       }
       if (pr.estado === "descartada") return h("p", { class: "asis-descartada" }, "No agregaste " + estos + " " + items_ + ".");
       const caben = def.maximo ? Math.max(0, def.maximo - items().length) : Infinity;
@@ -576,7 +690,9 @@
       const existentes = new Set(categorias().map((c) => sinAcento(c.nombre)));
       const nuevas = Array.from(new Set(pr.filas.map((f) => String(f.x.categoria || "").trim()).filter((c) => c && (listaCat || grupoDef) && !existentes.has(sinAcento(c)))));
       const sinPrecio = conPrecio ? pr.filas.filter((f) => !sirve(f.x)).length : 0;
-      const filas = casillas(pr, pr.filas.map((f) => ({ f, cuerpo: h("span", {},
+      const conFotos = pr.filas.filter((f) => f.x.recorte).length;
+      const filas = casillas(pr, pr.filas.map((f) => ({ f, cuerpo: h("span", { class: f.x.recorte ? "asis-con-foto" : null },
+        f.x.recorte ? miniRecorte(m, f.x) : null,
         h("b", { "data-no-traducir": "" }, f.x.nombre),
         detalle(!conPrecio ? null : sirve(f.x) ? h("span", { class: "asis-precio" }, dinero(f.x.precio)) : h("span", { class: "asis-ya" }, "Sin precio"),
           f.x.categoria ? h("span", { class: "asis-cat", "data-no-traducir": "" }, f.x.categoria) : null,
@@ -584,6 +700,7 @@
         descClave && f.x.descripcion ? h("span", { "data-no-traducir": "" }, f.x.descripcion) : null) })), caben, contar);
       boton.addEventListener("click", () => {
         const conFoto = aplicarAgregar(pr);
+        if (pr.recortes.length) ponerRecortes(m, pr);
         // Los nuevos que la IA marcó para foto se suman a las fotos para hacer
         if (conFoto.length && fotosOk()) {
           const fp = m.p.fotos;
@@ -599,6 +716,7 @@
         h("div", { class: "ia-sugerencias" }, filas),
         ...[
           caben < n ? h("p", { class: "banda ambar" }, caben === 1 ? "Solo cabe 1 más en tu lista." : "Solo caben " + caben + " más en tu lista.") : null,
+          conFotos ? h("p", { class: "ayuda" }, conFotos === 1 ? "Lleva la foto que sale en lo que mandaste." : conFotos + " llevan la foto que sale en lo que mandaste.") : null,
           sinPrecio ? h("p", { class: "banda ambar" }, sinPrecio === 1 ? "1 no trae precio o lo trae en otra moneda: pónselo después de agregarlo." : sinPrecio + " no traen precio o lo traen en otra moneda: pónselo después de agregarlos.") : null,
           nuevas.length ? h("p", { class: "ayuda" }, (grupoDef ? (nuevas.length === 1 ? "Se crea el grupo " : "Se crean los grupos ") : nuevas.length === 1 ? "Se crea la categoría " : "Se crean las categorías ")
             + nuevas.map((c) => "«" + c + "»").join(", ").replace(/, («[^«]*»)$/, " y $1") + ".") : null,
@@ -609,10 +727,13 @@
     function tarjetaCambiar(m, pr) {
       if (pr.estado === "hecha") {
         const n = (pr.registro || []).length;
-        return hecha(pr, "Cambiado", n === 1 ? "Cambiaste 1 " + item + ". Toca Guardar para que se vea en tu página." : "Cambiaste " + n + " " + items_ + ". Toca Guardar para que se vean en tu página.", () => { deshacerCambiar(pr); repintar(m); }, verLista());
+        const t = hecha(pr, "Cambiado", n === 1 ? "Cambiaste 1 " + item + ". Toca Guardar para que se vea en tu página." : "Cambiaste " + n + " " + items_ + ". Toca Guardar para que se vean en tu página.", () => { deshacerCambiar(pr); pr.subidas = null; repintar(m); }, verLista());
+        const l = lineaSubidas(pr);
+        if (l) t.insertBefore(l, t.lastChild);
+        return t;
       }
       if (pr.estado === "descartada") return h("p", { class: "asis-descartada" }, "No hiciste estos cambios.");
-      const boton = h("button", { class: "btn btn-chico", type: "button", onclick: () => { aplicarCambiar(pr); repintar(m); } });
+      const boton = h("button", { class: "btn btn-chico", type: "button", onclick: () => { aplicarCambiar(pr); repintar(m); if (pr.recortes.length) ponerRecortes(m, pr); } });
       const contar = () => { const n = pr.filas.filter((f) => f.sel).length; boton.textContent = n === 1 ? "Hacer 1 cambio" : "Hacer " + n + " cambios"; boton.disabled = !n; };
       const filas = casillas(pr, pr.filas.map((f) => {
         const it = porId(f.c.id);
@@ -621,6 +742,7 @@
         if (f.c.nombre && f.c.nombre !== nombreDe(it)) lineas.push(h("span", { class: "asis-cambio" }, h("span", {}, "Nombre:"), " ", h("s", { "data-no-traducir": "" }, nombreDe(it)), " → ", h("span", { class: "nuevo", "data-no-traducir": "" }, f.c.nombre)));
         if (conPrecio && f.c.precio != null && Number(f.c.precio) !== Number(it[precioClave])) lineas.push(h("span", { class: "asis-cambio" }, h("span", {}, "Precio:"), " ", h("s", {}, dinero(Number(it[precioClave]) || 0)), " → ", h("b", {}, dinero(f.c.precio))));
         if (descClave && f.c.descripcion && f.c.descripcion !== descDe_(it)) lineas.push(h("span", { class: "asis-cambio" }, h("span", {}, "Descripción nueva:"), " ", h("span", { class: "nuevo", "data-no-traducir": "" }, f.c.descripcion)));
+        if (f.c.recorte) lineas.push(h("span", { class: "asis-cambio asis-con-foto" }, h("span", {}, fotoDe(it) ? "Foto nueva (reemplaza la que tiene):" : "Foto nueva:"), " ", miniRecorte(m, f.c)));
         return { f, cuerpo: h("span", {}, h("b", { "data-no-traducir": "" }, nombreDe(it)), ...lineas) };
       }), Infinity, contar);
       contar();
@@ -708,6 +830,56 @@
         h("label", { class: "asis-idea" }, h("span", { class: "ayuda" }, "Cómo quieres las fotos (opcional)"), idea),
         h("p", { class: "ayuda" }, "Son fotos de muestra hechas con IA. Si tienes la foto real de tu " + item + ", úsala: tus clientes confían más."),
         h("div", { class: "acciones" }, boton, h("button", { class: "btn btn-sec btn-chico", type: "button", onclick: () => { pr.estado = "descartada"; repintar(m); } }, "Ahora no")));
+    }
+
+    /* El diseño que propone la IA: tema, colores, letra, botones, vista del menú, textura y claro u oscuro.
+       Se ve en la vista previa al aplicarlo y se puede deshacer. */
+    function tarjetaApariencia(m, pr) {
+      const P = op.plantilla || {};
+      const O = opcionesApariencia(P);
+      const v = pr.v;
+      const nombreOp = (k, id) => { const o = (O[k] || []).find((x) => x.id === id); return o ? o.nombre : ""; };
+      const MODOS = { claro: "Siempre claro", oscuro: "Siempre oscuro", telefono: "Como el teléfono" };
+      const colores = ["principal", "acento", "fondo"].filter((k) => v[k]);
+      const quitaColores = v.tema && !colores.length && ["principal", "acento", "fondo"].some((k) => EU.obtener(raiz(), "tema.colores." + k));
+      const lineas = [
+        v.tema && nombreOp("tema", v.tema) ? ["Tema", nombreOp("tema", v.tema)] : null,
+        colores.length ? ["Colores", h("span", { class: "asis-colores" }, colores.map((k) => h("span", { class: "asis-color", title: v[k], style: "background:" + v[k] })))] : null,
+        quitaColores ? ["Colores propios", "Se quitan para que se vea el tema"] : null,
+        v.fuente && nombreOp("fuente", v.fuente) ? ["Letra de los títulos", nombreOp("fuente", v.fuente)] : null,
+        v.botones && nombreOp("botones", v.botones) ? ["Botones", nombreOp("botones", v.botones)] : null,
+        v.vista && nombreOp("vista", v.vista) ? ["Cómo se ve el menú", nombreOp("vista", v.vista)] : null,
+        v.textura && nombreOp("textura", v.textura) ? ["Textura del fondo", nombreOp("textura", v.textura)] : null,
+        v.modo && MODOS[v.modo] ? ["Claro u oscuro", MODOS[v.modo]] : null,
+      ].filter(Boolean);
+      if (!lineas.length) return null;
+      const avisarTema = () => A.cambio({ ruta: "tema.preset", tipo: "temas" });
+      if (pr.estado === "hecha") {
+        return hecha(pr, "Aplicado", "Cambiaste el diseño. Míralo en la vista previa y toca Guardar para que salga en tu página.", () => {
+          EU.poner(raiz(), "tema", pr.antes); avisarTema(); Object.assign(pr, { estado: "nueva" }); repintar(m);
+        }, op.irA ? h("button", { class: "btn btn-plano btn-chico", type: "button", onclick: () => op.irA("apariencia") }, "Ver Apariencia") : null);
+      }
+      if (pr.estado === "descartada") return h("p", { class: "asis-descartada" }, "No cambiaste el diseño.");
+      const aplicar = () => {
+        const t = EU.obtener(raiz(), "tema");
+        pr.antes = EU.clonar(t && typeof t === "object" ? t : {});
+        const val = (x) => (x === NORMAL || x === "telefono" ? "" : x);
+        if (v.tema) EU.poner(raiz(), "tema.preset", v.tema);
+        if (colores.length) colores.forEach((k) => EU.poner(raiz(), "tema.colores." + k, v[k]));
+        else if (quitaColores) EU.poner(raiz(), "tema.colores", {});
+        [["fuente", "fuente"], ["botones", "botones"], ["vista", "vista"], ["textura", "textura"], ["modo", "modo"]].forEach(([k, ruta]) => {
+          if (v[k] && (k === "modo" ? MODOS[v[k]] : nombreOp(k, v[k]))) EU.poner(raiz(), "tema." + ruta, val(v[k]));
+        });
+        Object.assign(pr, { estado: "hecha", golpe: true });
+        avisarTema();
+        repintar(m);
+      };
+      return h("div", { class: "asis-prop" },
+        h("div", { class: "asis-prop-cab" }, h("b", {}, "Diseño para tu página")),
+        h("div", { class: "asis-diseno" }, lineas.map(([k, val]) => h("p", { class: "asis-cambio" }, h("span", {}, k + ":"), " ", typeof val === "string" ? h("b", {}, val) : val))),
+        h("div", { class: "acciones" },
+          h("button", { class: "btn btn-chico", type: "button", onclick: aplicar }, "Aplicar diseño"),
+          h("button", { class: "btn btn-sec btn-chico", type: "button", onclick: () => { pr.estado = "descartada"; repintar(m); } }, "Ahora no")));
     }
 
     return el;

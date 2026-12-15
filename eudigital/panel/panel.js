@@ -548,6 +548,21 @@
     if (!window.EU_MASCOTAS.hayBaile(a.baile)) a.baile = "meneo";
     a.mascota = true;
   }
+  /* Lo que tiene el panel de esta página, en texto corto, para que el Asistente IA sepa explicar dónde se hace
+     cada cosa: cada sección con lo que dice arriba, sus partes y los nombres de sus campos. */
+  function guia() {
+    const nombre = (c) => String(c.etiqueta || c.titulo || "").trim();
+    const lineas = [];
+    secciones().forEach((s) => {
+      if (s.especial === "asistente") return;
+      const partes = (s.hojas || []).map((hj) => {
+        const campos = (hj.campos || []).map(nombre).filter(Boolean);
+        return (hj.titulo ? hj.titulo + (campos.length ? " (" + campos.join(", ") + ")" : "") : campos.join(", "));
+      }).filter(Boolean);
+      lineas.push("- «" + s.titulo + "»: " + (s.intro || "") + (partes.length ? " Tiene: " + partes.join("; ") + "." : ""));
+    });
+    return lineas.join("\n").slice(0, 7000);
+  }
   function irA(id) { S.seccion = id; pintarNav(); pintarSeccion(); scrollTo({ top: 0, behavior: EU.reducido ? "auto" : "smooth" }); }
 
   /* ---------- IA en el panel (textos) ---------- */
@@ -645,6 +660,7 @@
       ia,
       idPagina: () => S.sitio.id,
       irA,
+      guia,
     });
     pintarNav();
     pintarSeccion();

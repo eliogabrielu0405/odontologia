@@ -742,6 +742,56 @@ module.exports = [
     },
   },
   {
+    nombre: "IA (función): el Asistente saca las fotos de un catálogo con su recorte, propone el diseño con las opciones de la plantilla y conoce el panel",
+    async fn() {
+      const FOTO = { mime: "image/jpeg", datos: "A".repeat(400) };
+      const CATALOGO = { item: "producto", max: 160, moneda: "USD", categorias: [], productos: [{ id: "p1", nombre: "Harina de maíz", precio: 1.2, foto: false }] };
+      const APARIENCIA = {
+        opciones: { tema: [{ id: "bodega", nombre: "Bodega" }, { id: "mercado", nombre: "Mercado" }], fuente: [{ id: "normal", nombre: "La de la plantilla" }, { id: "bebas", nombre: "Bebas Neue" }],
+          botones: [], vista: [{ id: "tarjetas", nombre: "Tarjetas" }], textura: [{ id: "papel", nombre: "Papel" }] },
+        actual: { tema: "bodega", fuente: "normal", principal: "#d52b1e", raro: "x" },
+      };
+      const GUIA = "- «Mi negocio»: Nombre, logo, contacto. Tiene: Datos del negocio (Nombre del negocio, Logo).\n- «Apariencia»: Colores, letras y animaciones.";
+      await conFuncion({ GEMINI_API_KEY: "clave-de-prueba" }, async (pedir, mod) => {
+        const S = simular({ tipo: "menu", sitio: { nombre: "Bodegón La Esquina", plantilla: "bodegon", negocio: { pais: "VE" } }, gemini: [respuestaGemini({
+          respuesta: "Saqué 2 productos con su foto y te propongo un diseño con los colores de tu logo.",
+          agregar: [
+            { nombre: "Malta", precio: 1.5, moneda: "USD", imagen: 1, recorte: [100, 50, 400, 300.6], foto: true },
+            { nombre: "Arroz", precio: 1, imagen: 2, recorte: [0, 0, 1000, 1000] },
+            { nombre: "Pasta", precio: 1, imagen: 1, recorte: [100, 100, 110, 400] },
+            { nombre: "Azúcar", precio: 1, imagen: 9, recorte: [0, 0, 500, 500] },
+            { nombre: "Sal", precio: 0.5, imagen: 1, recorte: [-20, 0, 1200, 500] },
+          ],
+          cambiar: [{ id: "p1", imagen: 1, recorte: [500, 500, 900, 900] }, { id: "zzz", imagen: 1, recorte: [0, 0, 500, 500] }],
+          apariencia: { tema: "mercado", principal: "1e7b45", acento: "verde", fuente: "comic", vista: "tarjetas", textura: "", modo: "oscuro", botones: "pildora" },
+        })] });
+        const r = await pedir({ accion: "chat", mensajes: [{ rol: "dueno", texto: "Saca los productos de este catálogo y diseña mi página según mi logo" }],
+          imagenes: [FOTO, FOTO], logoFoto: 2, catalogo: CATALOGO, apariencia: APARIENCIA, guia: GUIA });
+        igual(r.status, 200, "respondió");
+        igual(r.cuerpo.agregar.map((x) => [x.nombre, x.imagen, x.recorte, x.foto]), [
+          ["Malta", 1, [100, 50, 400, 301], false],
+          ["Arroz", undefined, undefined, false],
+          ["Pasta", undefined, undefined, false],
+          ["Azúcar", undefined, undefined, false],
+          ["Sal", 1, [0, 0, 1000, 500], false],
+        ], "el recorte solo de una foto del mensaje que no sea el logo, de buen tamaño y dentro de la foto; con foto del catálogo no se hace otra con IA");
+        igual(r.cuerpo.cambiar, [{ id: "p1", imagen: 1, recorte: [500, 500, 900, 900] }], "la foto nueva de uno que ya está");
+        igual(r.cuerpo.apariencia, { tema: "mercado", vista: "tarjetas", modo: "oscuro", principal: "#1E7B45" }, "solo opciones que existen en la plantilla");
+        const sistema = S.googles[0].cuerpo.systemInstruction.parts[0].text;
+        for (const x of ["La foto número 2 de este mensaje es el logo actual del negocio", '"id":"mercado"', '"actual"'.slice(1, -1), "«recorte»", GUIA.split("\n")[0], "Fallas y sugerencias", "Cómo funciona Tiendo"]) afirmar(sistema.includes(x), "falta «" + x + "» en las reglas");
+        afirmar(!sistema.includes("raro"), "lo que tiene puesto, sin datos de más");
+        igual(S.googles[0].cuerpo.generationConfig.responseSchema.properties.apariencia.properties.tema, { type: "STRING" }, "con la forma de la respuesta");
+        // Sin logo ni guía también funciona
+        S.gemini.push(respuestaGemini({ respuesta: "Hola.", agregar: [{ nombre: "Café", imagen: 1, recorte: [0, 0, 500, 500] }] }));
+        S.tipo = "texto";
+        const r2 = await pedir({ accion: "chat", mensajes: [{ rol: "dueno", texto: "Agrega café" }], catalogo: CATALOGO });
+        igual(r2.cuerpo.agregar[0].imagen, undefined, "sin fotos en el mensaje no hay recorte");
+        afirmar(S.googles[1].cuerpo.systemInstruction.parts[0].text.includes("que lo suba en «Mi negocio»"), "sabe pedir el logo");
+        afirmar(mod.leerApariencia(null).opciones.modo.length === 3, "sin apariencia, las opciones de claro u oscuro igual");
+      });
+    },
+  },
+  {
     nombre: "IA (función): la foto de un producto con su propio cupo; prueba los modelos en orden, sin pago en Google lo dice claro y cuesta lo de una foto",
     async fn() {
       const PNG = fs.readFileSync(path.join(RAIZ, "img", "icono-192.png")).toString("base64");
@@ -830,7 +880,7 @@ module.exports = [
       const asis = p.locator(".asis");
       igual(await asis.locator(".asis-cupo").allInnerTexts(), ["26 mensajes", "2 lecturas de fotos", "4 fotos con IA"], "lo que le queda este mes");
       igual(await textoDe(asis.locator(".asis-msg.ia .asis-globo p").first()), "Hola. Mándame fotos de tu menú o lista de precios, o escríbeme tus productos, y los agrego con nombre, precio y descripción. También cambio precios y hago fotos.", "la bienvenida");
-      igual(await asis.locator(".asis-ideas button").allInnerTexts(), ["Agregar desde fotos de mi menú", "Escribir una lista de productos", "Escribir las descripciones que faltan", "Hacer fotos de los que no tienen", "Cambiar precios"], "las ideas para empezar");
+      igual(await asis.locator(".asis-ideas button").allInnerTexts(), ["Agregar desde fotos de mi menú", "Escribir una lista de productos", "Escribir las descripciones que faltan", "Hacer fotos de los que no tienen", "Cambiar precios", "Diseñar mi página con mi logo"], "las ideas para empezar");
       const texto = asis.locator("form.asis-form textarea");
       await asis.locator(".asis-ideas button").filter({ hasText: "Escribir una lista de productos" }).click();
       igual(await texto.inputValue(), "Agrega estos productos:\n", "deja la lista empezada");
@@ -919,6 +969,76 @@ module.exports = [
       afirmar(/^p-[a-z0-9]{5}$/i.test(nuevo.id), "con un número nuevo: " + nuevo.id);
       await asis.getByRole("button", { name: "Empezar de nuevo" }).click(); await p.waitForTimeout(300);
       igual(await asis.locator(".asis-msg").count(), 1, "empezar de nuevo vuelve a la bienvenida");
+      sinErrores(errs, "el panel");
+      await ctx.close();
+    },
+  },
+  {
+    nombre: "IA (panel): el Asistente pone las fotos recortadas de un catálogo, le cambia la foto a uno, aplica el diseño del logo y manda la guía del panel",
+    async fn(base) {
+      const FOTO = path.join(RAIZ, "t", "bodegon", "compartir.jpg");
+      const ctx = await contexto();
+      const guardados = [], subidas = [];
+      const ia = iaSimulada({
+        saldo: { lista: true, activa: true, plan: "basico", texto: { usados: 4, limite: 30 }, menu: { usados: 0, limite: 5 }, colores: { usados: 0, limite: 5 }, foto: { usados: 0, limite: 5 }, renueva: "2027-01-01" },
+        respuestas: {
+          chat: () => ({ body: { respuesta: "Saqué 1 producto con su foto, le puse foto al queso y te propongo un diseño.", agregar: [
+            { nombre: "Malta", precio: 1.5, moneda: "USD", descripcion: "", categoria: "Víveres", foto: false, imagen: 1, recorte: [100, 100, 600, 500] },
+          ], cambiar: [{ id: "p2", imagen: 1, recorte: [0, 0, 1000, 1000] }], quitar: [], fotos: [],
+          apariencia: { tema: "mercado", principal: "#1E7B45", fuente: "bebas" }, tipo: "menu", restantes: 4, limite: 5 } }),
+        },
+      });
+      const contenido = JSON.parse(JSON.stringify(BODEGON));
+      contenido.negocio.logo = "/t/bodegon/compartir.jpg";
+      await supabase(ctx, (q) => {
+        if (q.url.includes("eu_sitios") && q.metodo === "PATCH") guardados.push(q.cuerpo);
+        if (q.url.includes("/storage/v1/object/eu-media/")) { subidas.push(q.url.split("/storage/v1/object/eu-media/")[1]); return { body: { Key: "ok" } }; }
+        return ia.manejar(q) || basePanel(q, "bodegon", { contenido });
+      });
+      const { p, errs } = await abrirPanel(ctx, base + "/panel/");
+      await pestana(p, "Asistente IA"); await p.waitForTimeout(600);
+      const asis = p.locator(".asis");
+      await asis.locator('form.asis-form input[type="file"]').setInputFiles(FOTO); await p.waitForTimeout(300);
+      await asis.locator("form.asis-form textarea").fill("Saca los productos de este catálogo, ponle esta foto al queso y diseña mi página según mi logo");
+      await asis.locator("button.asis-enviar").click(); await p.waitForTimeout(2000);
+      const pc = ia.pedidos.find((x) => x.accion === "chat");
+      igual([pc.imagenes.length, pc.logoFoto], [2, 2], "el logo va como una foto más, al final");
+      igual(pc.apariencia.opciones.tema.map((t) => t.id).slice(0, 2), ["bodega", "mercado"], "con los temas de la plantilla");
+      afirmar(pc.apariencia.opciones.fuente.some((f) => f.id === "bebas") && pc.apariencia.opciones.textura.some((f) => f.id === "normal"), "las letras y las texturas (lo de fábrica como «normal»)");
+      afirmar(pc.apariencia.opciones.botones.length > 0, "las formas de los botones (la plantilla las tiene)");
+      igual(pc.apariencia.actual.tema, "bodega", "lo que tiene puesto");
+      for (const x of ["«Mi negocio»", "«Apariencia»", "«Promociones»", "«Compartir»", "Fallas y sugerencias", "Letra de los títulos"]) afirmar(pc.guia.includes(x), "la guía del panel tiene «" + x + "»: " + pc.guia.slice(0, 300));
+      afirmar(!pc.guia.includes("Asistente IA"), "sin el propio asistente");
+
+      const ultimaIA = () => asis.locator(".asis-msg.ia").last();
+      const agregar = ultimaIA().locator(".asis-prop").filter({ hasText: "para agregar" });
+      await p.waitForTimeout(500);
+      afirmar(await agregar.locator(".asis-foto-mini img").evaluate((i) => i.src.startsWith("blob:") && i.naturalWidth > 0), "se ve la foto recortada antes de agregar");
+      afirmar((await textoDe(agregar)).includes("Lleva la foto que sale en lo que mandaste."), "lo dice");
+      await agregar.getByRole("button", { name: "Agregar 1" }).click(); await p.waitForTimeout(1500);
+      const agregado = ultimaIA().locator(".asis-prop.hecha").filter({ hasText: "Agregaste" });
+      afirmar((await textoDe(agregado)).includes("1 foto puesta desde tus fotos."), "la foto puesta: " + await textoDe(agregado));
+      const cambio = ultimaIA().locator(".asis-prop").filter({ hasText: "1 cambio" });
+      afirmar((await textoDe(cambio)).includes("Foto nueva:"), "el cambio es la foto");
+      await cambio.getByRole("button", { name: "Hacer 1 cambio" }).click(); await p.waitForTimeout(1500);
+      afirmar(subidas.length >= 2, "las dos fotos se suben como las demás");
+
+      const diseno = ultimaIA().locator(".asis-prop").filter({ hasText: "Diseño para tu página" });
+      const td = await textoDe(diseno);
+      afirmar(td.includes("Tema: Mercado") && td.includes("Letra de los títulos: Bebas Neue") && (await diseno.locator(".asis-color").count()) === 1, "lo que cambia: " + td);
+      await diseno.getByRole("button", { name: "Aplicar diseño" }).click(); await p.waitForTimeout(400);
+      const aplicado = ultimaIA().locator(".asis-prop.hecha").filter({ hasText: "Cambiaste el diseño" });
+      igual(await selloDe(aplicado), "Aplicado", "aplicado");
+      await aplicado.getByRole("button", { name: "Deshacer" }).click(); await p.waitForTimeout(300);
+      await ultimaIA().getByRole("button", { name: "Aplicar diseño" }).click(); await p.waitForTimeout(300);
+
+      await p.getByRole("button", { name: "Guardar" }).click(); await p.waitForTimeout(1200);
+      const ultimo = guardados.filter((c) => c && c.contenido).pop();
+      afirmar(ultimo, "guardó la página");
+      const prods = ultimo.contenido.catalogo.productos;
+      const malta = prods.find((x) => x.nombre === "Malta"), queso = prods.find((x) => x.id === "p2");
+      afirmar(/eu-media\/.+/.test(malta.foto) && /eu-media\/.+/.test(queso.foto) && malta.foto !== queso.foto, "cada uno con su foto: " + malta.foto + " " + queso.foto);
+      igual([ultimo.contenido.tema.preset, ultimo.contenido.tema.colores.principal, ultimo.contenido.tema.fuente], ["mercado", "#1E7B45", "bebas"], "con el diseño");
       sinErrores(errs, "el panel");
       await ctx.close();
     },
@@ -1023,7 +1143,7 @@ module.exports = [
       igual(await elegir.first().getAttribute("aria-pressed"), "true", "empieza en los rellenos");
       let asis = p.locator(".asis");
       igual(await textoDe(asis.locator(".asis-msg.ia .asis-globo p").first()), "Hola. Mándame fotos de tu menú o lista de precios, o escríbeme tus rellenos, y los agrego con nombre y tipo. También cambio nombres y quito los que ya no tienes.", "la bienvenida de los rellenos");
-      igual(await asis.locator(".asis-ideas button").allInnerTexts(), ["Agregar desde fotos de mi menú", "Escribir una lista de rellenos"], "sin precios, descripciones ni fotos");
+      igual(await asis.locator(".asis-ideas button").allInnerTexts(), ["Agregar desde fotos de mi menú", "Escribir una lista de rellenos", "Diseñar mi página con mi logo"], "sin precios, descripciones ni fotos");
       igual(await asis.locator(".asis-cupo").allInnerTexts(), ["30 mensajes", "2 lecturas de fotos"], "sin fotos con IA");
       await asis.locator("form.asis-form textarea").fill("Agrega pabellón y salsa tártara, y quita el picante");
       await asis.locator("button.asis-enviar").click(); await p.waitForTimeout(1200);
