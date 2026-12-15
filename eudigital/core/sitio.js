@@ -982,6 +982,49 @@
     if (meta && limpios.principal) meta.content = limpios.principal;
   };
 
+  // Nombres largos: donde sale el nombre del negocio, la letra se achica sola hasta que quepa.
+  // En una línea (barras de arriba, con «…»): hasta 72 % para que se lea entero. En varias líneas:
+  // hasta 3 líneas y sin palabras que se salgan del recuadro, sin bajar del 55 % ni de 16 px.
+  EU.ajustarNombres = function () {
+    const s = EU.sitio;
+    const nombres = [s && s.nombre, s && s.c && s.c.negocio && s.c.negocio.nombre].map((x) => String(x || "").trim()).filter(Boolean);
+    if (!nombres.length) return;
+    const lista = [];
+    for (const el of document.body.querySelectorAll("h1, h2, b, strong, p, span, div, a")) {
+      if (el.dataset.euNombreFijo != null) continue;
+      if (el.children.length || !nombres.includes(el.textContent.trim())) continue;
+      for (const k of ["font-size", "max-width", "white-space", "display", "-webkit-line-clamp", "-webkit-box-orient", "line-height", "overflow-wrap"]) el.style.removeProperty(k);
+      if (el.getClientRects().length) lista.push(el);
+    }
+    for (const el of lista) {
+      const cs = getComputedStyle(el);
+      const base = parseFloat(cs.fontSize) || 16;
+      const sale = () => el.scrollWidth > el.clientWidth + 1;
+      if (/nowrap|pre/.test(cs.whiteSpace)) {
+        // Una línea: se achica justo lo que haga falta; si ni así cabe, pasa a dos líneas
+        if (!sale()) continue;
+        const min = Math.max(13, base * 0.72);
+        const justo = Math.floor(base * (el.clientWidth / el.scrollWidth) * 10) / 10;
+        if (justo >= min) { el.style.fontSize = justo + "px"; if (!sale()) continue; }
+        el.style.fontSize = Math.max(13, base * 0.82).toFixed(1) + "px";
+        Object.assign(el.style, { whiteSpace: "normal", display: "-webkit-box", webkitLineClamp: "2", webkitBoxOrient: "vertical", lineHeight: "1.15" });
+        continue;
+      }
+      // Varias líneas: un tope en «ch» encoge el recuadro junto con la letra, así que se suelta primero
+      const lineas = (fs) => { const lh = parseFloat(getComputedStyle(el).lineHeight); return el.getBoundingClientRect().height / (lh > 0 ? lh : fs * 1.2); };
+      const mal = (fs) => sale() || lineas(fs) > 3.4;
+      if (!mal(base)) continue;
+      if (/ch$/.test(el.style.maxWidth || "") || /\d/.test(cs.maxWidth)) el.style.maxWidth = "none";
+      const min = Math.max(16, base * 0.55);
+      let fs = base;
+      while (fs > min && mal(fs)) { fs = Math.max(min, fs * 0.93); el.style.fontSize = fs.toFixed(1) + "px"; }
+      if (sale()) el.style.overflowWrap = "anywhere";
+    }
+  };
+  let ajusteNombres = 0;
+  const reajustarNombres = () => { clearTimeout(ajusteNombres); ajusteNombres = setTimeout(() => { try { EU.ajustarNombres(); } catch (_) { /* nada */ } }, 120); };
+  addEventListener("resize", reajustarNombres);
+
   // «Secciones de la página»: el dueño cambia el orden de las secciones de su plantilla (P.bloques)
   // o esconde las que no usa. Cada sección movible ocupa uno de los «puestos» originales de las
   // movibles, así lo que no se puede mover (buscador, resultados) queda donde estaba.
@@ -1354,7 +1397,7 @@
         try { sessionStorage.setItem("eu:scroll", String(scrollY)); } catch (_) { /* nada */ }
         location.reload();
       }
-      if (e.data.tipo === "eu:tema" && EU.sitio) EU.aplicarTema(e.data.tema);
+      if (e.data.tipo === "eu:tema" && EU.sitio) { EU.aplicarTema(e.data.tema); reajustarNombres(); }
     });
     // Los enlaces de la vista previa no deben sacar al cliente del panel
     document.addEventListener("click", (e) => {
@@ -1486,6 +1529,8 @@
       try { fn(sitio); } catch (err) { console.error(err); }
     }
     try { ordenarBloques(sitio.c); } catch (err) { console.error(err); }
+    try { EU.ajustarNombres(); } catch (err) { console.error(err); }
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(reajustarNombres);
     EU.pintarRedes();
     EU.pintarMascotas();
     pieTiendo(sitio);
