@@ -204,7 +204,12 @@ EU.alListo(function (sitio) {
     const vistos = new Set(), orden = [];
     const porCat = CATS.map((cat) => PRODUCTOS.filter((p) => p.cat === cat.id && !fotoDe(p)));
     for (let i = 0; i < 12; i++) porCat.forEach((lista) => { const p = lista[i]; if (p && !vistos.has(p.dibujo)) { vistos.add(p.dibujo); orden.push(p.dibujo); } });
-    const muestra = orden.length >= 4 ? orden : ["harina", "aceite", "leche", "cafe", "refresco", "huevos", "detergente", "galletas", "queso", "papel", "agua", "pasta"];
+    // Con pocos dibujos se rellena la repisa con la familia del negocio: una tienda de limpieza no muestra harina ni huevos
+    const LIMPIEZA = ["detergente", "lavaplatos", "cloro", "suavizante", "papel", "jabon", "crema", "champu", "panales"];
+    const propios = orden.length ? orden : CATS.map((cat) => cat.dibujo).filter((d) => d && d !== "otro");
+    const deLimpieza = propios.length && propios.filter((d) => LIMPIEZA.includes(d)).length * 2 > propios.length;
+    const relleno = deLimpieza ? LIMPIEZA : ["harina", "aceite", "leche", "cafe", "refresco", "huevos", "detergente", "galletas", "queso", "papel", "agua", "pasta"];
+    const muestra = orden.length >= 4 ? orden : orden.concat(relleno.filter((d) => !orden.includes(d)));
     const dibujarEstante = () => {
       const W = estante.clientWidth, H = estante.clientHeight;
       if (!W || !H) return;
