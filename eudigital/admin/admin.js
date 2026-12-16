@@ -32,6 +32,22 @@
   const extrasTxt = (n) => (Number(n) > 0 ? " + " + n + (Number(n) === 1 ? " página adicional" : " páginas adicionales") : "");
   // pais: el del negocio (contenido.negocio.pais); las páginas de antes de los países no lo tienen: Venezuela
   const SEL_SITIOS = "select=id,slug,nombre,plantilla,estado,dominio,creado,actualizado,dueno,principal,pais:contenido->negocio->>pais&order=creado.desc";
+  // Con el logo y las fotos propias (para «Sin editar»); si la base aún no tiene eu_fotos_propias, sin ellos
+  const SEL_SITIOS_MAS = SEL_SITIOS.replace("&order=", ",logo:contenido->negocio->>logo,fotos:eu_fotos_propias&order=");
+  const leerSitios = () => api.select("eu_sitios", SEL_SITIOS_MAS).catch(() => api.select("eu_sitios", SEL_SITIOS));
+  /* Cuánto editó el cliente su página: «nada» (no la tocó desde que se registró), «poco» (la tocó, pero sin
+     logo ni fotos propias) o «editada». Y hace cuántos días fue el último cambio. */
+  function edicionDe(s) {
+    const creado = new Date(s.creado).getTime(), cambio = new Date(s.actualizado || s.creado).getTime();
+    const dias = Math.max(0, Math.floor((Date.now() - cambio) / 864e5));
+    if (!("fotos" in s)) return { nivel: "", dias };
+    const tocada = cambio - creado > 3 * 60000;
+    return { nivel: !tocada ? "nada" : !s.logo && !(Number(s.fotos) > 0) ? "poco" : "editada", dias, fotos: Number(s.fotos) || 0 };
+  }
+  const sinEditar = (s) => ["nada", "poco"].includes(edicionDe(s).nivel);
+  // Abandonada: más de 7 días sin cambios y no es un cliente al día pagando (en prueba, vencida o suspendida)
+  const abandonada = (s) => edicionDe(s).dias >= 7 && (planDe(s) === "prueba" || ["vencida", "suspendida"].includes(estadoDe(s).id));
+  const haceDias = (d) => (d === 0 ? "hoy" : d === 1 ? "ayer" : "hace " + d + " días");
   const paisDe = (s) => K.pais(principalDe(s).pais || "VE");
   const enlaceSitio = (s) => EU.enlaceNegocio(s.slug, s.dominio);
   const enlacePanel = (s) => location.origin + "/panel/?u=" + encodeURIComponent(s.slug);
@@ -99,7 +115,7 @@
       const esAdmin = await api.rpc("eu_es_admin", {});
       if (esAdmin !== true) { await api.salir(); return pantallaEntrada("Esta cuenta no es de Tiendo. Los clientes entran por /panel."); }
       const [sitios, cuentas, pagos, notas, ajustes] = await Promise.all([
-        api.select("eu_sitios", SEL_SITIOS),
+        leerSitios(),
         api.select("eu_cuentas", "select=*"),
         api.select("eu_pagos", "select=*&order=creado.desc&limit=500"),
         api.select("eu_notas", "select=*"),
@@ -285,17 +301,24 @@
   /* ---------- Fichas de clientes ---------- */
   function ficha(s) {
     const est = estadoDe(s), c = cuentaDe(s), extra = paginasDe(s).length;
-    const prueba = planDe(s) === "prueba";
+    const prueba = planDe(s) === "prueba", ed = edicionDe(s);
+    const selloEd = ed.nivel === "nada" ? h("span", { class: "sello rojo", title: "No ha cambiado nada desde que se registró" }, "Sin tocar")
+      : ed.nivel === "poco" ? h("span", { class: "sello ambar", title: "La editó un poco, pero no tiene logo ni fotos propias" }, "Poco editada") : null;
     return h("button", { class: "ficha", type: "button", onclick: () => abrirCliente(s) },
       h("span", {}, h("b", {}, s.nombre), h("br"), h("span", { class: "suave" }, paisDe(s).bandera + " " + s.slug + ", " + nombrePlantilla(s.plantilla) + (extra ? " y " + extra + (extra === 1 ? " página más" : " páginas más") : ""))),
       h("span", { class: "sello " + est.tono }, est.sello),
       h("span", { class: "suave", style: "grid-column:1/-1;display:flex;gap:8px;align-items:center;flex-wrap:wrap" }, selloPlan(s),
+        selloEd,
         c.idioma && c.idioma !== "es" ? h("span", { class: "sello azul", title: "Idioma que eligió al registrarse" }, "🌐 " + ({ en: "Inglés", pt: "Portugués", it: "Italiano" }[c.idioma] || c.idioma)) : null,
-        (c.vence ? (prueba ? "Prueba hasta el " : "Fecha de corte: ") + EU.fecha(c.vence, true) : "Sin fecha de corte") + (prueba ? "." : ". " + EU.usd(precioDe(s)) + (cicloDe(s) === "anual" ? " al año." : " al mes."))));
+        (c.vence ? (prueba ? "Prueba hasta el " : "Fecha de corte: ") + EU.fecha(c.vence, true) : "Sin fecha de corte") + (prueba ? "." : ". " + EU.usd(precioDe(s)) + (cicloDe(s) === "anual" ? " al año." : " al mes.")) + " Último cambio: " + haceDias(ed.dias) + "."));
   }
 
   function clientes() {
-    const FILTROS = [["todos", "Todos"], ["activas", "Al día"], ["prueba", "En prueba"], ["porvencer", "Por vencer"], ["vencidas", "Vencidas"], ["suspendidas", "Suspendidas"]];
+    const FILTROS = [["todos", "Todos"], ["activas", "Al día"], ["prueba", "En prueba"], ["porvencer", "Por vencer"], ["vencidas", "Vencidas"], ["suspendidas", "Suspendidas"],
+      ["sineditar", "Sin editar (" + principales().filter(sinEditar).length + ")"], ["abandonadas", "Abandonadas (" + principales().filter(abandonada).length + ")"]];
+    const AYUDA = { sineditar: "No han cambiado nada desde que se registraron, o la tocaron un poco pero sin logo ni fotos propias. Escríbeles para ayudarlos a armarla.",
+      abandonadas: "En prueba, vencidas o suspendidas, y sin ningún cambio en más de 7 días. Las que llevan más tiempo salen primero." };
+    const ayuda = h("p", { class: "suave", style: "margin:0" });
     const buscar = h("input", { class: "entrada", type: "search", placeholder: "Buscar por nombre, usuario o teléfono", value: D.buscar, "aria-label": "Buscar clientes" });
     const lista = h("div", { class: "fichas" });
     const chips = h("div", { class: "chips", role: "group", "aria-label": "Filtrar" });
@@ -309,10 +332,14 @@
         if (f === "porvencer" && est !== "porvencer") return false;
         if (f === "vencidas" && est !== "vencida") return false;
         if (f === "suspendidas" && est !== "suspendida") return false;
+        if (f === "sineditar" && !sinEditar(s)) return false;
+        if (f === "abandonadas" && !abandonada(s)) return false;
         if (!q) return true;
         const c = cuentaDe(s);
         return [s.nombre, s.slug, s.dominio, c.contacto, c.telefono, ...paginasDe(s).flatMap((x) => [x.nombre, x.slug, x.dominio])].filter(Boolean).join(" ").toLowerCase().includes(q);
       });
+      if (D.filtro === "abandonadas") ok.sort((a, b) => edicionDe(b).dias - edicionDe(a).dias);
+      ayuda.textContent = AYUDA[D.filtro] || ""; ayuda.hidden = !AYUDA[D.filtro];
       lista.replaceChildren(...(ok.length ? ok.map(ficha) : [h("p", { class: "vacio-adm", style: "grid-column:1/-1" }, D.sitios.length ? "Ningún cliente coincide." : "Todavía no tienes clientes. Crea el primero en Nuevo cliente o comparte tu enlace de registro.")]));
       chips.querySelectorAll(".chip").forEach((x) => x.setAttribute("aria-pressed", String(x.dataset.f === D.filtro)));
     };
@@ -321,7 +348,7 @@
     pintarLista();
     const nC = principales().length, nP = D.sitios.length;
     return [titulo("Clientes", nC + (nC === 1 ? " cuenta" : " cuentas") + (nP > nC ? " con " + nP + " páginas" : "") + " en total.", h("button", { class: "btn", type: "button", onclick: () => irA("nuevo") }, "Nuevo cliente")),
-      h("div", { class: "filtros" }, buscar, chips), lista];
+      h("div", { class: "filtros" }, buscar, chips), ayuda, lista];
   }
 
   /* ---------- Pagos ---------- */
@@ -629,7 +656,7 @@
 
   async function recargarDatos() {
     const [sitios, cuentas, pagos] = await Promise.all([
-      api.select("eu_sitios", SEL_SITIOS),
+      leerSitios(),
       api.select("eu_cuentas", "select=*"),
       api.select("eu_pagos", "select=*&order=creado.desc&limit=500"),
     ]);

@@ -211,6 +211,15 @@ En el panel del cliente, **Apariencia > Mascota bailarina**: elige entre 35 pers
 - Cada plantilla pone primero las suyas en el panel (`mascotas: [...]` en su `datos.js`): la botella en la Licorería, la pastilla en la Farmacia, la muela en el Consultorio, el poste en la Barbería, la lavadora en Lavadoras, la cesta en el Bodegón, el pan en la Panadería, la llanta en Repuestos, el casco en Motos, el celular en Tecnología, la caja en Detodito, la mazorca en la Agropecuaria, el labial en Maquillaje, el esmalte en Uñas, el espejo en el Salón y la olla en el Restaurante. Prueba: `pruebas/apariencia.test.js`.
 - Los personajes están en `core/mascotas.js` y los bailes en `core/mascotas.css`. Para verlos todos juntos: `tools/mascotas.html`.
 
+## Administrador: clientes sin editar y abandonados
+
+En **Clientes** hay dos filtros más, con su número:
+
+- **Sin editar**: no cambiaron nada desde que se registraron (sello rojo «Sin tocar»), o la tocaron un poco pero no tienen logo ni fotos propias (sello ámbar «Poco editada»). Sirve para escribirles y ayudarlos a armar su página.
+- **Abandonadas**: en prueba, vencidas o suspendidas, y sin ningún cambio en más de 7 días; las más viejas primero.
+
+Cada ficha dice «Último cambio: hace N días». Las fotos propias se cuentan en la base con `eu_fotos_propias` (ver `sql/2026-12-16b_admin_fotos_propias.sql`); no cuenta la imagen para compartir que se crea sola. Si esa función faltara, el administrador abre igual, sin estos sellos.
+
 ## Plantilla Delicias (plan Pro)
 
 Menú moderno de comida rápida, hecho a partir de la página de Son D'licias pero sin su marca (nombre, logo, fotos con su logo, ciudad, teléfono e Instagram). Está en el área de comida rápida, junto a Burgers.

@@ -369,4 +369,43 @@ module.exports = [
       await ctx.close();
     },
   },
+  {
+    nombre: "Admin: filtros «Sin editar» y «Abandonadas» en Clientes",
+    async fn(base) {
+      const ctx = await contexto({ escritorio: true });
+      const ahora = Date.now(), dia = 86400000, iso = (ms) => new Date(ms).toISOString();
+      const SITIOS = [
+        // No la tocó: se registró hace 10 días y no cambió nada → sin editar y abandonada (en prueba)
+        { id: "s1", slug: "nada", nombre: "Sin Tocar", plantilla: "sushi", estado: "activo", creado: iso(ahora - 10 * dia), actualizado: iso(ahora - 10 * dia + 30000), logo: null, fotos: 0 },
+        // La tocó pero sin logo ni fotos, ayer → sin editar, no abandonada
+        { id: "s2", slug: "poco", nombre: "Poco Editada", plantilla: "sushi", estado: "activo", creado: iso(ahora - 3 * dia), actualizado: iso(ahora - dia), logo: "", fotos: 0 },
+        // Con logo y fotos, cambiada hoy → ninguna de las dos
+        { id: "s3", slug: "lista", nombre: "Bien Armada", plantilla: "sushi", estado: "activo", creado: iso(ahora - 30 * dia), actualizado: iso(ahora - 3600000), logo: "https://x/logo.webp", fotos: 6 },
+        // Con fotos pero sin cambios hace 20 días y en prueba → abandonada, no sin editar
+        { id: "s4", slug: "vieja", nombre: "Abandonada Vieja", plantilla: "sushi", estado: "activo", creado: iso(ahora - 40 * dia), actualizado: iso(ahora - 20 * dia), logo: "https://x/l.webp", fotos: 3 },
+      ];
+      await supabase(ctx, ({ url }) => {
+        if (url.includes("/rpc/eu_es_admin")) return { body: true };
+        if (url.includes("/rpc/")) return { body: [] };
+        if (url.includes("eu_sitios")) return { body: SITIOS };
+        if (url.includes("eu_cuentas")) return { body: SITIOS.map((x) => ({ sitio_id: x.id, plan: x.id === "s3" ? "basico" : "prueba", vence: iso(ahora + 5 * dia) })) };
+        if (url.includes("eu_ajustes")) return { body: [{ id: "eu", datos: { registroAbierto: true } }] };
+        return { body: [] };
+      });
+      const a = await ctx.newPage(), errs = errores(a);
+      await sesionAdmin(a);
+      await a.goto(base + "/admin/#clientes", { waitUntil: "networkidle" }); await a.waitForTimeout(1200);
+      const nombres = () => a.locator(".ficha b").allInnerTexts();
+      await a.locator('.chip[data-f="sineditar"]').click(); await a.waitForTimeout(300);
+      igual((await nombres()).sort(), ["Poco Editada", "Sin Tocar"], "sin editar");
+      afirmar(/Sin editar \(2\)/.test(await a.locator('.chip[data-f="sineditar"]').innerText()), "el número en el botón");
+      afirmar(await a.locator('.ficha:has-text("Sin Tocar") .sello:has-text("Sin tocar")').count(), "sello «Sin tocar»");
+      afirmar(await a.locator('.ficha:has-text("Poco Editada") .sello:has-text("Poco editada")').count(), "sello «Poco editada»");
+      await a.locator('.chip[data-f="abandonadas"]').click(); await a.waitForTimeout(300);
+      igual(await nombres(), ["Abandonada Vieja", "Sin Tocar"], "abandonadas, la más vieja primero");
+      afirmar(/hace 20 días/.test(await a.locator(".ficha").first().innerText()), "dice hace cuántos días fue el último cambio");
+      sinErrores(errs, "el admin");
+      await ctx.close();
+    },
+  },
 ];
