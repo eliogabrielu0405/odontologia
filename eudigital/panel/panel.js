@@ -18,7 +18,7 @@
     editor: null, vistaPendiente: false, guardando: false,
     resumen: null, resumenT: 0, resumenError: "", pago: null,
   };
-  const ORDEN = ["pizzeria", "arepera", "burgers", "delicias", "helados", "restaurante", "sushi", "panaderia", "boutique", "licoreria", "bodegon", "farmacia", "repuestos", "motos", "tecnologia", "detodito", "agropecuaria", "consultorio", "barberia", "maquillaje", "unas", "salon", "lavadoras"];
+  const ORDEN = ["pizzeria", "arepera", "burgers", "delicias", "helados", "restaurante", "sushi", "panaderia", "boutique", "licoreria", "bodegon", "farmacia", "repuestos", "motos", "tecnologia", "detodito", "producto", "agropecuaria", "consultorio", "barberia", "maquillaje", "unas", "salon", "lavadoras"];
   const PLANTILLAS = () => ORDEN.map((id) => (window.EU_PLANTILLAS || {})[id]).filter(Boolean);
   const LLAVE_PAGINA = "eu:panel:pagina";
 

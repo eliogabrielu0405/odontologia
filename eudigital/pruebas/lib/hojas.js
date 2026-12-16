@@ -43,6 +43,7 @@ const HOJAS = {
   consultorio: { abierta: "#hoja-cita.abierta", abrir: (p) => tocar(p, "[data-agendar]") },
   delicias: delMenu,
   helados: delMenu,
+  producto: { abierta: "#hoja:not([hidden])", abrir: (p) => tocar(p, "#quiero") },
   detodito: { abierta: "#hoja:not([hidden])", abrir: enBarra("#lista [data-mas]", "#ver-pedido") },
   agropecuaria: { abierta: "#hoja:not([hidden])", abrir: enBarra("#lista [data-mas]", "#ver-pedido") },
   motos: { abierta: "#hoja:not([hidden])", abrir: enBarra("#lista [data-mas]", "#ver-pedido") },

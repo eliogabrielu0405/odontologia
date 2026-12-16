@@ -463,6 +463,20 @@ Para **heladerías**, carritos de helados, distribuidores de paletas y fábricas
 - Las fotos son de Pexels (libres, sin marcas; ver `t/helados/img/*/*.webp.json`). Los productos y precios son ejemplos.
 - Ver `sql/2026-12-14_plantilla_helados.sql` (plantilla permitida) y las pruebas `pruebas/helados.test.js`.
 
+## Plantilla Producto estrella (un solo producto, plan Básico)
+
+Para quien vende **un solo producto** por Instagram o TikTok: licuadoras portátiles, fajas, cremas, perfumes, gadgets, termos, lámparas. Marca de muestra: **Batí** (licuadora portátil sin marca). Diseño propio: la foto grande sobre un «escenario» de color, títulos Familjen Grotesk y texto DM Sans. Se revisó en teléfonos de 360 px y en computadora.
+
+- **Arriba la compra**: fotos que se pasan con el dedo (y miniaturas en computadora, con visor a pantalla completa), el sello «Ahorra 22%» si hay precio de antes, el nombre, la frase, el precio y el botón **«Lo quiero»** con el total.
+- **Colores o modelos**: cada uno con su color de muestra y su foto; al elegirlo cambia la primera foto y el escenario toma su tono. Se pueden marcar agotados y llevan **stock por color**.
+- **Precios por cantidad** («2 por $45», «3 por $63», con su etiqueta como «El más pedido»): tarjetas con cuánto sale cada una y lo que se ahorra. Los colores distintos suman para el precio por cantidad, y se calcula la combinación más barata (5 = 3 + 2). Un precio por cantidad que no ahorra nada no sale.
+- **Abajo**: beneficios con ícono, descripción, «Así de fácil se usa» (pasos), «Qué trae la caja» y garantía, **«Entregas y envíos»** (delivery, encomienda con sus empresas, retiro en tienda, y el tiempo de entrega), preguntas frecuentes y contacto. Cada bloque se puede mover u ocultar en «Secciones».
+- **El pedido**: una hoja con una línea por color (con + y −), «Agregar otro color», las unidades, el descuento por cantidad, delivery o encomienda y el total en $ y Bs. El mensaje de WhatsApp dice cuántas de cada color, «Unidades» y «Precio por cantidad».
+- **Temas**: Menta (de fábrica), Fresa, Lavanda, Limón, Arena y Medianoche (oscuro). **No tiene mesa giratoria.**
+- **En el panel**: «Tu producto» (nombre, frase, fotos, precio y precio de antes, descripción, agotado, colores o modelos y precios por cantidad) y «Beneficios y detalles» (beneficios, pasos, qué trae, garantía, tiempo de entrega y preguntas).
+- Las fotos de la licuadora son **dibujos temporales** hechos con un programa (sin marcas); se cambian por fotos reales. Los precios son ejemplos.
+- Ver `sql/2026-12-16_plantilla_producto.sql` (plantilla permitida) y las pruebas `pruebas/producto.test.js`.
+
 ## Plantilla Motos (plan Básico)
 
 Para tiendas de **repuestos y accesorios para motos** y talleres. Nació de la página de un cliente (Moto Repuestos, en GitHub): se tomó su idea visual (negro, rojo y botones cortados en diagonal, letra de títulos Bebas Neue y texto Montserrat) **sin su nombre, logo, teléfono ni redes**; ese cliente se registra con esta plantilla y sube su logo. La página original tenía las rutas de carpetas rotas (no cargaban estilos ni fotos) y solo decía «consultar»; esta trae catálogo con precio. Marca de muestra: **Motopartes La Recta**. Se revisó en teléfonos de 360 px y en computadora.

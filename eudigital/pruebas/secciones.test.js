@@ -19,7 +19,7 @@ const estado = (p) => p.evaluate(() => EU.bloques()
   .sort((a, b) => (a.el.compareDocumentPosition(b.el) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1))
   .map((b) => ({ id: b.id, fija: !!b.fija, ve: getComputedStyle(b.el).display !== "none" })));
 
-const PLANTILLAS = ["agropecuaria", "barberia", "bodegon", "boutique", "consultorio", "delicias", "detodito", "farmacia", "helados", "lavadoras",
+const PLANTILLAS = ["agropecuaria", "barberia", "bodegon", "boutique", "consultorio", "delicias", "detodito", "farmacia", "helados", "lavadoras", "producto",
   "licoreria", "maquillaje", "motos", "panaderia", "repuestos", "restaurante", "salon", "tecnologia", "unas"];
 
 module.exports = [

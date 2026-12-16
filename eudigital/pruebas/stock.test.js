@@ -114,6 +114,13 @@ const PASOS = {
     await escribir(p, "#cliente", "Ana"); await escribir(p, "#direccion", "Calle 1"); await marcarTodo(p);
     await tocar(p, "#enviar");
   },
+  async producto(p, el) {
+    // Cada «Lo quiero» agrega 1 del color elegido; el tercero ya no alcanza
+    await tres(p, async () => { await tocar(p, `#colores [data-op="${el[0].dos.id}"]`); await tocar(p, "#quiero"); });
+    await p.waitForTimeout(400);
+    await escribir(p, "#cliente", "Ana"); await escribir(p, "#direccion", "Calle 1"); await marcarTodo(p);
+    await tocar(p, "#enviar");
+  },
   async panaderia(p, el) {
     await tres(p, () => tocar(p, `[data-mas="${el[0].dos.id}"]`));
     await tocar(p, "#ver-pedido"); await p.waitForTimeout(400);
