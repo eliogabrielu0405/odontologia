@@ -14,7 +14,19 @@ EU.alListo(function (sitio) {
   const conPalabra = (frase) => (PALABRA ? frase.replace("tratamientos", PALABRA) : tr(frase));
   const $ = (id) => document.getElementById(id);
   const usd = EU.usd;
-  const tr = (s) => (EU.t ? EU.t(s) : s);
+  // Si el dueño cambió la palabra «cita» (ej. «asesoría»), los textos de la página la usan en su lugar.
+  // Solo con la página en español (en otros idiomas sale la traducción de «cita»). Mejor una palabra femenina: reunión, consulta, sesión…
+  const CITA_P = (EU.idioma || "es") !== "es" ? "" : String(TIT.cita == null ? "" : TIT.cita).replace(/[^\p{L} ]/gu, "").replace(/\s+/g, " ").trim().slice(0, 30).toLowerCase();
+  const RE_CITA = /\b([Cc])ita(s?)\b/g;
+  const conCita = (s) => (CITA_P ? String(s).replace(RE_CITA, (_, C, pl) => (C === "C" ? CITA_P[0].toUpperCase() + CITA_P.slice(1) : CITA_P) + (pl ? "s" : "")) : s);
+  const tr = (s) => (CITA_P && RE_CITA.test(s) ? (RE_CITA.lastIndex = 0, conCita(s)) : (EU.t ? EU.t(s) : s));
+  if (CITA_P) {
+    // Los textos fijos de la página (botones «Agendar cita», títulos…)
+    const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    for (let n = w.nextNode(); n; n = w.nextNode()) if (RE_CITA.test(n.nodeValue)) { RE_CITA.lastIndex = 0; n.nodeValue = conCita(n.nodeValue); }
+    document.querySelectorAll("[aria-label]").forEach((el) => { el.setAttribute("aria-label", conCita(el.getAttribute("aria-label"))); });
+    document.title = conCita(document.title);
+  }
   const limpiar = (t, max) => String(t == null ? "" : t).replace(/\s+/g, " ").trim().slice(0, max);
   const sinMovimiento = () => EU.reducido || matchMedia("(prefers-reduced-motion: reduce)").matches;
   const LOCALE = (EU.idiomaInfo && EU.idiomaInfo.locale) || "es-VE";
@@ -413,7 +425,7 @@ EU.alListo(function (sitio) {
 
   function abrirCita(opc) {
     if (CITA.activa === false) {
-      const u = EU.wa("Hola, quisiera agendar una cita en " + sitio.nombre + ".");
+      const u = EU.wa(conCita("Hola, quisiera agendar una cita en ") + sitio.nombre + ".");
       if (EU.enPanel) { avisar("En la vista previa no se envían mensajes."); return; }
       window.open(u, "_blank", "noopener");
       return;
@@ -535,7 +547,7 @@ EU.alListo(function (sitio) {
     const f = cita.dia ? desdeClave(cita.dia) : null;
     const t = buscar(cita.trat);
     const doc = DOCS.find((d) => d.id === cita.doc);
-    let m = "🦷 *Solicitud de cita — " + sitio.nombre + "*\n\n";
+    let m = (CITA_P ? "📅 *" : "🦷 *") + conCita("Solicitud de cita — ") + sitio.nombre + "*\n\n";
     if (cita.apartada) m += "✅ *Ya aparté esta hora en la agenda de la página.*\n\n";
     m += "*Paciente:* " + limpiar(refsCita.nombre.value, 80) + "\n";
     if (limpiar(refsCita.telefono && refsCita.telefono.value, 20)) m += "*Teléfono:* " + limpiar(refsCita.telefono.value, 20) + "\n";
@@ -579,7 +591,7 @@ EU.alListo(function (sitio) {
   }
   function recordarPaciente() {
     const t = buscar(cita.trat);
-    EU.registrarPedido({ items: [{ nombre: "Cita: " + nombreTrat(cita.trat), cantidad: 1, precio: t ? precio(t) : 0 }], total: t ? precio(t) : 0, tipo: "Cita" });
+    EU.registrarPedido({ items: [{ nombre: conCita("Cita: ") + nombreTrat(cita.trat), cantidad: 1, precio: t ? precio(t) : 0 }], total: t ? precio(t) : 0, tipo: "Cita" });
     memoria.recordar({ nombre: refsCita.nombre.value });
     guardar({ nombre: limpiar(refsCita.nombre.value, 80), telefono: limpiar(refsCita.telefono.value, 20), cedula: refsCita.cedula ? limpiar(refsCita.cedula.value, 20) : "" });
   }

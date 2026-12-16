@@ -44,6 +44,16 @@ module.exports = [
       igual([presu.includes("servicios"), presu.includes("tratamientos")], [true, false], "la hoja del presupuesto usa la palabra del dueño");
       sinErrores(x.errs, "consultorio con títulos"); await x.ctx.close();
 
+      // «Cita» → «asesoría» en toda la página y en el mensaje de WhatsApp
+      // (sin los textos de ejemplo del negocio: esos los escribe cada dueño)
+      x = await abrir(base, { titulos: { cita: "Asesoría" }, opiniones: [], preguntas: [], portada: { datos: [] }, negocio: { descripcion: "Agencia de marketing." }, citas: { nota: "Llega 10 minutos antes." } });
+      const textos = await x.p.evaluate(() => [document.getElementById("cab-agendar").textContent, document.getElementById("t-llamado").textContent, document.body.innerText.match(/\bcitas?\b/gi) || []]);
+      igual(textos, ["Agendar asesoría", "¿Agendamos tu próxima asesoría?", []], "no queda ninguna «cita» a la vista");
+      await x.p.evaluate(() => document.getElementById("cab-agendar").click()); await x.p.waitForTimeout(500);
+      const hoja = await x.p.evaluate(() => document.getElementById("hoja-cita").innerText);
+      igual(hoja.split("\n").filter((l) => /\bcitas?\b/i.test(l)), [], "la hoja para agendar dice asesoría");
+      sinErrores(x.errs, "consultorio con asesoría"); await x.ctx.close();
+
       x = await abrir(base, { titulos: { tratEtiqueta: "Servicios", boton: "Conoce nuestros planes" } });
       igual(await x.p.evaluate(() => document.getElementById("ver-presu").textContent), "Conoce nuestros planes", "el botón del banner con su propio texto");
       sinErrores(x.errs, "consultorio con botón"); await x.ctx.close();
