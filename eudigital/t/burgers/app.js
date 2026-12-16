@@ -222,7 +222,7 @@ EU.alListo(function (sitio) {
   /* ---------- Categorías y productos ---------- */
   function renderCats() {
     $("cats").innerHTML = CON_PRODUCTOS.map((k) =>
-      `<button class="cat sticker toca" type="button" data-cat="${esc(k.id)}" aria-pressed="${k.id === cat}"><span aria-hidden="true">${esc(k.emoji || "")}</span>${esc(k.nombre)}</button>`).join("");
+      `<button class="cat sticker toca" type="button" data-cat="${esc(k.id)}" aria-pressed="${k.id === cat}"><span aria-hidden="true">${esc(k.emoji || "")}</span><b class="cat-n">${esc(k.nombre)}</b></button>`).join("");
     $("cats").hidden = CON_PRODUCTOS.length < 2;
   }
   const iconoMas = `<svg class="ic"><use href="#i-mas"/></svg>`;
