@@ -433,6 +433,7 @@ Para vender **de todo**: muebles, venta de garaje, cosas de la casa, plantas, m�
 - **En el panel**, sección «Lo que vendes»: **Categorías** (nombre y foto) y **Cosas a la venta** (nombre, categoría, fotos, precio, precio antes, descripción, detalles, palabras para buscar, destacado y «Vendido o agotado»). En Apariencia: el aviso, el título, el texto y la foto de la portada, «Vendido» o «Agotado», el buscador y el título de la lista.
 - Las fotos de la muestra son de Pexels (libres, sin marcas; ver `t/detodito/img/*.webp.json`) y los precios son ejemplos.
 - Ver `sql/2026-12-12_plantilla_detodito.sql` (plantilla permitida) y las pruebas `pruebas/detodito.test.js`.
+- **Ventas al mayor** (panel, «Ventas al mayor»): al prenderlo sale un aviso arriba del catálogo con la **compra mínima** (en unidades, en dinero o las dos) y una nota. El pedido dice cuánto falta y no deja enviar hasta llegar al mínimo; el mensaje de WhatsApp dice «Venta: Al mayor». Cada cosa puede venderse **de a varias** («Se vende de a 100»: cada toque en + suma 100). Sirve para etiquetas, cajas, estuches y cualquier venta por cantidad.
 
 ## Plantilla Agropecuaria (plan Básico)
 

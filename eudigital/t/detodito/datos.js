@@ -105,9 +105,20 @@
               { tipo: "pares", clave: "detalles", etiqueta: "Detalles", max: 6, boton: "Agregar detalle", placeholderA: "Ej: Estado", placeholderB: "Ej: Usado, como nuevo",
                 ayuda: "Estado, medidas, color, talla, material… lo que tu cliente pregunta siempre." },
               { tipo: "etiquetas", clave: "palabras", etiqueta: "Palabras para buscar (opcional)", max: 10, placeholder: "Ej: poltrona", ayuda: "Otras formas de llamarlo. El cliente lo encuentra en el buscador." },
+              { tipo: "numero", clave: "paso", etiqueta: "Se vende de a (al mayor)", min: 1, max: 10000,
+                ayuda: "Solo con «Ventas al mayor» prendido. Ej: 100: cada toque en + suma 100 unidades. Déjalo en 1 para vender de a una." },
               { tipo: "interruptor", clave: "destacado", etiqueta: "Destacado", ayuda: "Sale primero, y el primero destacado cuelga grande en la portada." },
               { tipo: "interruptor", clave: "agotado", etiqueta: "Vendido o agotado", ayuda: "Sigue a la vista con su sello, pero no se puede pedir." },
             ] },
+        ],
+      },
+      {
+        id: "mayor", titulo: "Ventas al mayor", intro: "Si vendes al mayor, pon una compra mínima: el cliente no puede enviar el pedido hasta llegar a ella.",
+        campos: [
+          { tipo: "interruptor", ruta: "mayor.activo", etiqueta: "Vendo al mayor", ayuda: "Sale un aviso arriba de tu catálogo con la compra mínima, y el pedido dice «Al mayor»." },
+          { tipo: "numero", ruta: "mayor.minimo", etiqueta: "Compra mínima en unidades", min: 0, max: 1000000, ayuda: "Ej: 1000. Suma todas las cosas del pedido. Déjalo en 0 si no hay mínimo en unidades." },
+          { tipo: "dinero", ruta: "mayor.monto", etiqueta: "Compra mínima en dinero", ayuda: "Opcional. Déjalo en 0 si no hay mínimo en dinero. Si pones los dos, el cliente debe cumplir los dos." },
+          { tipo: "area", ruta: "mayor.nota", etiqueta: "Nota para los clientes al mayor", max: 220, ayuda: "Sale en el aviso. Ej: tiempo de fabricación, si se hacen con tu logo, despachos." },
         ],
       },
     ],
@@ -138,6 +149,7 @@
     animaciones: { productos: "ninguna", boton: "ninguna", mascota: false, personaje: "ninguna" },
     portada: { nota: "Entregamos en toda la ciudad", titulo: "De todo un poco", texto: "Muebles, cosas de la casa, plantas y música. Todo revisado, con fotos reales y el precio a la vista." },
     menu: { buscador: true, vendido: "vendido", tituloTodo: "Todo lo que hay" },
+    mayor: { activo: false, minimo: 0, monto: 0, nota: "" },
     catalogo: {
       categorias: [
         { id: "muebles", nombre: "Muebles", foto: "" },

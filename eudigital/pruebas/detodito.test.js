@@ -116,4 +116,39 @@ module.exports = [
       await ctx.close();
     },
   },
+  {
+    nombre: "Detodito al mayor: aviso con la compra mínima, «de a 100» y no deja enviar hasta llegar al mínimo",
+    async fn(base) {
+      const contenido = {
+        negocio: { whatsapp: "584141234567" },
+        mayor: { activo: true, minimo: 1000, monto: 0, nota: "Cajas con tu logo en 5 días." },
+        catalogo: { categorias: [{ id: "cajas", nombre: "Cajas" }], productos: [{ id: "c1", cat: "cajas", nombre: "Caja kraft", precio: 0.5, paso: 100, fotos: [] }, { id: "c2", cat: "cajas", nombre: "Etiqueta", precio: 0.1, fotos: [] }] },
+      };
+      const { ctx, p, errs, enviados } = await abrir(base, contenido, null, 360);
+      igual(await p.evaluate(() => document.documentElement.scrollWidth), 360, "nada se sale de lado a 360 px");
+      afirmar(await p.isVisible("#mayor"), "sale el aviso de ventas al mayor");
+      igual(await texto(p, "#mayor-min"), "Compra mínima: 1.000 unidades", "la compra mínima");
+      afirmar(/de a 100/.test(await texto(p, '#lista .etq[data-pid="c1"]')), "dice que se vende de a 100");
+      for (let i = 0; i < 3; i++) { await tocar(p, '#lista [data-mas="c1"]'); await p.waitForTimeout(150); }
+      await tocar(p, "#ver-pedido"); await p.waitForTimeout(400);
+      igual(await texto(p, "#lineas .num"), "300", "cada toque suma 100");
+      igual(await texto(p, "#minimo-hoja"), "Te faltan 700 unidades para la compra mínima", "dice cuánto falta");
+      await p.evaluate(() => {
+        const n = document.querySelector("#cliente"); n.value = "Ana"; n.dispatchEvent(new Event("input", { bubbles: true }));
+        const r = document.querySelector("#t-llevar"); r.checked = true; r.dispatchEvent(new Event("change", { bubbles: true }));
+      });
+      await p.evaluate(() => { const r = document.querySelector("#pago input:not([disabled])"); if (r) { r.checked = true; r.dispatchEvent(new Event("change", { bubbles: true })); } });
+      await tocar(p, "#enviar"); await p.waitForTimeout(400);
+      igual(enviados.length, 0, "con 300 no se envía");
+      afirmar(/700 unidades/.test(await texto(p, "#error")), "el error dice cuánto falta");
+      for (let i = 0; i < 7; i++) { await tocar(p, '#lineas [data-mas="c1"]'); await p.waitForTimeout(100); }
+      afirmar(/Ya llegaste/.test(await texto(p, "#minimo-hoja")), "llegó a la compra mínima");
+      await tocar(p, "#enviar"); await p.waitForTimeout(800);
+      afirmar(enviados.length >= 1, "con 1.000 sí se envía");
+      const m = mensaje(enviados[0]);
+      afirmar(/\*Venta:\* Al mayor/.test(m) && /1000x Caja kraft - \$500\.00/.test(m), "el mensaje dice al mayor y las 1000 cajas:\n" + m);
+      sinErrores(errs, "detodito al mayor");
+      await ctx.close();
+    },
+  },
 ];

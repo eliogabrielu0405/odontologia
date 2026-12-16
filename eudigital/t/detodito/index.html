@@ -135,7 +135,8 @@ html{scrollbar-color:var(--carton-borde) var(--tablero)}
 .paso button{height:44px;border:none;background:none;font-size:22px;font-weight:700;border-radius:999px}
 .paso button:last-child{background:var(--boton-etq);color:var(--sobre-boton-etq)}
 .paso span{text-align:center;font:700 17px/1 var(--f-texto);font-variant-numeric:tabular-nums}
-.paso.mini{grid-template-columns:34px 30px 34px;min-height:36px}
+.paso.mini{grid-template-columns:34px minmax(30px,auto) 34px;min-height:36px}
+.paso.mini span{padding:0 4px}
 .paso.mini button{height:36px;font-size:19px}
 
 /* Etiqueta grande de la portada */
@@ -348,6 +349,18 @@ textarea{resize:vertical;min-height:64px}
 
 .toast{position:fixed;left:50%;bottom:calc(100px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--texto);color:var(--hoja);padding:10px 16px;border-radius:999px;font:600 15px/1.2 var(--f-texto);z-index:50;white-space:nowrap;pointer-events:none;max-width:calc(100vw - 32px);overflow:hidden;text-overflow:ellipsis}
 @media (prefers-reduced-motion: reduce){.carton,.ventana img,.pista i,.btn,.agregar{transition:none}.salta{animation:none}.etq:hover .ventana img{transform:none}}
+
+/* Ventas al mayor: una etiqueta de cartón ancha con la compra mínima */
+.mayor{padding-top:18px}
+.mayor-c{display:flex;gap:14px;align-items:flex-start;padding:16px 18px;border-radius:14px;background:var(--carton);color:var(--tinta-carton);border:2px dashed var(--carton-borde)}
+.mayor-c svg{flex:none;width:34px;height:34px;margin-top:2px}
+.mayor-c h2{margin:0;font:400 22px/1.1 var(--f-titulos)}
+.mayor-min{margin:4px 0 0;font-weight:800;font-size:17px}
+.mayor-nota{margin:4px 0 0;color:var(--gris-carton);font-size:15px}
+.minimo{margin:0;padding:10px 12px;border-radius:12px;background:var(--carton);color:var(--tinta-carton);font-weight:700;font-size:15px}
+.minimo.listo{background:color-mix(in srgb,#1F7A4D 18%,var(--carton))}
+.de-a{display:block;font-size:13px;font-weight:700;color:var(--gris-carton)}
+.precio small{font-size:.62em;font-weight:700}
 </style>
 </head>
 <body>
@@ -392,6 +405,12 @@ textarea{resize:vertical;min-height:64px}
 </section>
 
 <main id="tienda">
+  <section class="mayor ancho gutter" id="mayor" aria-labelledby="mayor-t" hidden>
+    <div class="mayor-c">
+      <svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M3 9 14 3.5 25 9v11L14 25.5 3 20z"/><path d="M3 9l11 5.5L25 9M14 14.5v11M8.5 6.2l11 5.6"/></svg>
+      <div><h2 id="mayor-t">Ventas al mayor</h2><p class="mayor-min" id="mayor-min" hidden></p><p class="mayor-nota" id="mayor-nota" hidden></p></div>
+    </div>
+  </section>
   <section class="cats ancho gutter" id="cats" aria-label="Categorías">
     <div class="chips" id="chips"></div>
   </section>
@@ -446,6 +465,7 @@ textarea{resize:vertical;min-height:64px}
     <div id="pedido-lleno">
       <div class="form">
         <div class="medidor grande" id="medidor-hoja" hidden><p class="med-txt"></p><div class="pista"><i></i></div></div>
+        <p class="minimo" id="minimo-hoja" role="status" hidden></p>
         <div class="lineas" id="lineas"></div>
         <form id="form" class="form" novalidate>
           <p class="cerrado-nota" id="cerrado" hidden></p>

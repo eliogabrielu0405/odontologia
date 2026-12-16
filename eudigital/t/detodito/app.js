@@ -33,7 +33,7 @@ EU.alListo(function (sitio) {
     const detalles = (Array.isArray(p.detalles) ? p.detalles : []).filter(Array.isArray).map((x) => [limpiar(x[0], 30), limpiar(x[1], 80)]).filter((x) => x[0] && x[1]).slice(0, 6);
     return { id: String(p.id), cat: CAT.has(String(p.cat)) ? String(p.cat) : "", nombre: limpiar(p.nombre, 60), precio, antes: antes > precio ? antes : 0, fotos, detalles,
       desc: limpiar(p.desc, 300), palabras: (Array.isArray(p.palabras) ? p.palabras : []).map((w) => limpiar(w, 30)).filter(Boolean).slice(0, 10),
-      destacado: !!p.destacado, agotado: !!p.agotado || !(precio > 0) };
+      destacado: !!p.destacado, agotado: !!p.agotado || !(precio > 0), paso: Math.max(1, Math.min(10000, Math.floor(Number(p.paso) || 1))) };
   });
   // Primero lo destacado, después lo que hay, y al final lo vendido
   const orden = (p) => (p.agotado ? 2 : p.destacado ? 0 : 1);
@@ -42,6 +42,30 @@ EU.alListo(function (sitio) {
   const menu = c.menu || {};
   const PALABRA_VENDIDO = menu.vendido === "agotado" ? "Agotado" : "Vendido";
   const claveStock = (id) => EU.stock.clave("catalogo.productos", id, "");
+  /* Ventas al mayor: compra mínima en unidades y/o en dinero, y cosas que se venden de a varias (de a 100) */
+  const MAYOR = (() => {
+    const m = c.mayor || {};
+    if (!m.activo) return null;
+    const unidades = Math.max(0, Math.min(1000000, Math.floor(Number(m.minimo) || 0))), monto = leerPrecio(m.monto);
+    return { unidades, monto, nota: limpiar(m.nota, 220) };
+  })();
+  const TOPE = MAYOR ? 99999 : 99;
+  const pasoDe = (p) => (MAYOR ? p.paso : 1);
+  const miles = (x) => String(x).replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+  function faltaMayor() {
+    if (!MAYOR) return "";
+    const u = cuenta(), s = subtotal();
+    if (MAYOR.unidades && u < MAYOR.unidades) return "Te faltan " + miles(MAYOR.unidades - u) + " unidades para la compra mínima";
+    if (MAYOR.monto && s < MAYOR.monto) return "Te faltan " + usd(redondear(MAYOR.monto - s)) + " para la compra mínima";
+    return "";
+  }
+  function textoMinimo() {
+    if (!MAYOR) return "";
+    const partes = [];
+    if (MAYOR.unidades) partes.push(miles(MAYOR.unidades) + " " + (MAYOR.unidades === 1 ? "unidad" : "unidades"));
+    if (MAYOR.monto) partes.push(EU.dineroCorto(MAYOR.monto));
+    return partes.length ? "Compra mínima: " + partes.join(" y ") : "";
+  }
   const chica = (u) => (EU.miniatura || EU.url)(u);
   const TIPOS = [
     { id: "delivery", nombre: "Delivery" },
@@ -63,7 +87,7 @@ EU.alListo(function (sitio) {
   function meterLinea(l) {
     const p = l && POR_ID.get(String(l.id));
     if (!p || p.agotado) return false;
-    const cant = EU.stock.tope(claveStock(p.id), Math.min(99, Math.floor(Number(l.cant) || 0)));
+    const cant = EU.stock.tope(claveStock(p.id), Math.min(TOPE, Math.floor(Number(l.cant) || 0)));
     if (cant > 0) { carrito.set(p.id, cant); return true; }
     return false;
   }
@@ -84,7 +108,7 @@ EU.alListo(function (sitio) {
     const p = POR_ID.get(id);
     if (!p || p.agotado) return false;
     const antes = carrito.get(id) || 0;
-    const n = Math.max(0, Math.min(99, antes + delta));
+    const n = Math.max(0, Math.min(TOPE, antes + delta * pasoDe(p)));
     if (delta > 0 && !EU.stock.alcanza(claveStock(id), n, p.nombre)) return false;
     if (n > 0) carrito.set(id, n); else carrito.delete(id);
     guardar();
@@ -135,7 +159,8 @@ EU.alListo(function (sitio) {
     const sello = p.agotado ? `<span class="sello">${tr(PALABRA_VENDIDO)}</span>` : "";
     return `<button class="ventana" type="button" data-ver="${esc(p.id)}" aria-label="${esc(tr("Ver fotos") + ": " + p.nombre)}">${img}${varias}${rebaja}${sello}</button>`;
   }
-  const preciosHTML = (p) => `<div class="precios"><b class="precio">${esc(usd(p.precio))}</b>${p.antes ? `<s class="antes">${esc(usd(p.antes))}</s>` : ""}${bsHTML(p.precio)}</div>`;
+  const deAHTML = (p) => (pasoDe(p) > 1 ? `<span class="de-a">${esc(tr("Se vende de a " + miles(pasoDe(p))))}</span>` : "");
+  const preciosHTML = (p) => `<div class="precios"><b class="precio">${esc(usd(p.precio))}${pasoDe(p) > 1 ? ` <small>${tr("c/u")}</small>` : ""}</b>${p.antes ? `<s class="antes">${esc(usd(p.antes))}</s>` : ""}${bsHTML(p.precio)}</div>${deAHTML(p)}`;
   function etiqueta(p) {
     const quedan = !p.agotado ? EU.stock.etiqueta(claveStock(p.id)) : "";
     return `<li><article class="etq${p.agotado ? " vendida" : ""}" data-pid="${esc(p.id)}" data-eu-producto><div class="carton">
@@ -349,6 +374,10 @@ EU.alListo(function (sitio) {
     $("#pedido-vacio").hidden = hay;
     if (!hay) return;
     pintarMedidor($("#medidor-hoja"), estadoGratis());
+    const fm = faltaMayor();
+    $("#minimo-hoja").hidden = !MAYOR || !textoMinimo();
+    $("#minimo-hoja").classList.toggle("listo", !fm);
+    $("#minimo-hoja").textContent = tr(fm || "¡Ya llegaste a la compra mínima!");
     pintarLineas();
     $("#campo-dir").hidden = !esDelivery();
     const enc = document.getElementById("campo-enc");
@@ -404,6 +433,8 @@ EU.alListo(function (sitio) {
 
   function falta() {
     if (!cuenta()) return ["Agrega al menos una cosa.", null];
+    const fm = faltaMayor();
+    if (fm) return [fm + ".", null];
     if (!limpiar($("#cliente").value, 60)) return ["Escribe tu nombre para el pedido.", $("#cliente")];
     if (esDelivery() && !limpiar($("#direccion").value, 200)) return ["Escribe la dirección de entrega.", $("#direccion")];
     if (tipo === "encomienda") { const fe = EU.encomienda.falta(); if (fe) return fe; }
@@ -423,10 +454,11 @@ EU.alListo(function (sitio) {
     return [
       "*¡Nuevo pedido en " + sitio.nombre + "!* 🛍️",
       "*Código:* " + cod,
+    ].concat(MAYOR ? ["*Venta:* Al mayor 📦"] : [], [
       LINEA,
       "*Cliente:* " + limpiar($("#cliente").value, 60),
       "*Entrega:* " + (t ? t.nombre : ""),
-    ].concat(esDelivery() ? ["*Dirección:* " + limpiar($("#direccion").value, 200)].concat(envio ? envio.lineas() : []) : tipo === "encomienda" ? EU.encomienda.lineas() : [],
+    ]).concat(esDelivery() ? ["*Dirección:* " + limpiar($("#direccion").value, 200)].concat(envio ? envio.lineas() : []) : tipo === "encomienda" ? EU.encomienda.lineas() : [],
       [LINEA, "*Pedido:*"],
       lineas().map((l) => "- " + l.cant + "x " + l.p.nombre + " - " + usd(l.cant * l.p.precio)),
       [LINEA, "*Subtotal:* " + usd(s)],
@@ -513,6 +545,14 @@ EU.alListo(function (sitio) {
   let toastT;
   function toast(t) { const el = $("#toast"); el.textContent = t; el.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => { el.hidden = true; }, 1500); }
 
+  /* ───────── Aviso de ventas al mayor ───────── */
+  if (MAYOR && (textoMinimo() || MAYOR.nota)) {
+    $("#mayor").hidden = false;
+    $("#mayor-min").textContent = tr(textoMinimo());
+    $("#mayor-min").hidden = !textoMinimo();
+    if (MAYOR.nota) { $("#mayor-nota").textContent = MAYOR.nota; $("#mayor-nota").hidden = false; }
+  }
+
   /* ───────── Información y arranque ───────── */
   $("#info").innerHTML = EU.htmlInfo({ titulo: "Visítanos", redes: false });
   const dir = [n.direccion, n.ciudad].map((x) => limpiar(x, 140)).filter(Boolean).join(", ");
@@ -577,6 +617,8 @@ EU.alListo(function (sitio) {
       "Abrir WhatsApp otra vez": ["Open WhatsApp again", "Abrir o WhatsApp de novo", "Apri di nuovo WhatsApp"], "Empezar otro pedido": ["Start another order", "Começar outro pedido", "Inizia un altro ordine"], "Listo para otro pedido": ["Ready for another order", "Pronto para outro pedido", "Pronto per un altro ordine"],
       "Muebles, casa y cosas lindas": ["Furniture, home and lovely things", "Móveis, casa e coisas lindas", "Mobili, casa e cose belle"], "Entregamos en toda la ciudad": ["We deliver all over the city", "Entregamos em toda a cidade", "Consegniamo in tutta la città"],
       "Muebles, cosas de la casa, plantas y música. Todo revisado, con fotos reales y el precio a la vista.": ["Furniture, home goods, plants and music. Everything checked, with real photos and the price in plain sight.", "Móveis, coisas da casa, plantas e música. Tudo revisado, com fotos reais e o preço à vista.", "Mobili, cose per la casa, piante e musica. Tutto controllato, con foto reali e il prezzo in vista."],
+      "Ventas al mayor": ["Wholesale", "Vendas no atacado", "Vendita all'ingrosso"], "c/u": ["each", "cada", "cad."],
+      "¡Ya llegaste a la compra mínima!": ["You've reached the minimum order!", "Você já atingiu a compra mínima!", "Hai raggiunto l'ordine minimo!"],
       "Muebles": ["Furniture", "Móveis", "Mobili"], "Para la casa": ["For the home", "Para a casa", "Per la casa"], "Plantas": ["Plants", "Plantas", "Piante"], "Música y libros": ["Music and books", "Música e livros", "Musica e libri"],
     };
     const PAT = [
@@ -586,6 +628,10 @@ EU.alListo(function (sitio) {
       [/^(Agregar|Uno menos|Uno más|Ver mi pedido|Ver fotos): (.+)$/, (m) => EU.t(m[1]) + ": " + m[2]],
       [/^Resultados para “(.+)”$/, ["Results for “$1”", "Resultados para “$1”", "Risultati per “$1”"]],
       [/^No encontramos “(.+)”$/, ["We couldn't find “$1”", "Não encontramos “$1”", "Non abbiamo trovato “$1”"]],
+      [/^Te faltan ([\d.]+) unidades para la compra mínima(\.?)$/, ["$1 more units for the minimum order$2", "Faltam $1 unidades para a compra mínima$2", "Ti mancano $1 unità per l'ordine minimo$2"]],
+      [/^Te faltan (\$[\d.,]+|[\d.,]+ €) para la compra mínima(\.?)$/, ["$1 more for the minimum order$2", "Faltam $1 para a compra mínima$2", "Ti mancano $1 per l'ordine minimo$2"]],
+      [/^Compra mínima: (.+)$/, (m) => [["Minimum order: ", "Compra mínima: ", "Ordine minimo: "][EU.idiomaCol] || "Compra mínima: "] + m[1].replace(/ unidades?/, [" units", " unidades", " unità"][EU.idiomaCol] || "$&").replace(" y ", [" and ", " e ", " e "][EU.idiomaCol] || " y ")],
+      [/^Se vende de a ([\d.]+)$/, ["Sold in packs of $1", "Vendido de $1 em $1", "Venduto a gruppi di $1"]],
       [/^Tasa del día: Bs (.+) por dólar$/, ["Today's rate: Bs $1 per dollar", "Taxa do dia: Bs $1 por dólar", "Tasso del giorno: Bs $1 per dollaro"]],
     ];
     EU.idiomaAgregar(D, PAT);
