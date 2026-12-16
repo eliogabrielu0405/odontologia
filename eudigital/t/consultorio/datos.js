@@ -174,7 +174,8 @@
       {
         id: "titulos", titulo: "Títulos de la página", intro: "Cambia los títulos de cada parte de tu página para que hablen de tu negocio. Si dejas uno vacío, sale el que trae la plantilla.",
         campos: [
-          { tipo: "texto", ruta: "titulos.tratEtiqueta", etiqueta: "Tratamientos: frase pequeña", max: 40, placeholder: "Tratamientos", ayuda: "La palabra pequeña de color que sale encima del título y en el menú de arriba. Ej: «Servicios»." },
+          { tipo: "texto", ruta: "titulos.tratEtiqueta", etiqueta: "Tratamientos: frase pequeña", max: 40, placeholder: "Tratamientos", ayuda: "Sale encima del título, en el menú de arriba y en los botones («Ver servicios», «Agregar más servicios»). Ej: «Servicios»." },
+          { tipo: "texto", ruta: "titulos.boton", etiqueta: "Botón del banner", max: 40, placeholder: "Ver tratamientos y precios", ayuda: "El botón que sale sobre las fotos de arriba y lleva a tus tratamientos. Ej: «Ver servicios y precios»." },
           { tipo: "texto", ruta: "titulos.trat", etiqueta: "Tratamientos: título", max: 70, placeholder: "Cuidamos tu sonrisa de principio a fin" },
           { tipo: "area", ruta: "titulos.tratSub", etiqueta: "Tratamientos: texto debajo", max: 160, filas: 2, placeholder: "Mira los precios, agenda tu cita o arma tu presupuesto en un minuto." },
           { tipo: "texto", ruta: "titulos.consEtiqueta", etiqueta: "Fotos del consultorio: frase pequeña", max: 40, placeholder: "Nuestro espacio", ayuda: "El título grande de esta parte se cambia en «Fotos y equipo»." },

@@ -7,6 +7,11 @@ EU.alListo(function (sitio) {
   "use strict";
   const memoria = EU.cliente || { datos: () => ({}), recordar() {}, rellenar() {} };
   const c = sitio.c;
+  // Títulos que el dueño cambió (panel → Títulos de la página). Si cambió «Tratamientos» (ej. «Servicios»),
+  // los botones dicen «Ver servicios», «Agregar más servicios»… El texto del dueño va tal cual, sin traducir.
+  const TIT = c.titulos || {};
+  const PALABRA = String(TIT.tratEtiqueta == null ? "" : TIT.tratEtiqueta).replace(/\s+/g, " ").trim().slice(0, 40).toLowerCase();
+  const conPalabra = (frase) => (PALABRA ? frase.replace("tratamientos", PALABRA) : tr(frase));
   const $ = (id) => document.getElementById(id);
   const usd = EU.usd;
   const tr = (s) => (EU.t ? EU.t(s) : s);
@@ -189,7 +194,7 @@ EU.alListo(function (sitio) {
   function pintarTrats() {
     const lista = TRATS.filter((t) => !filtro || t.cat === filtro);
     const orden = lista.filter((t) => t.destacado).concat(lista.filter((t) => !t.destacado));
-    reemplazar($("lista-trat"), orden.length ? orden.map(tarjeta) : h("p", { class: "vacio" }, tr("Pronto publicaremos nuestros tratamientos.")));
+    reemplazar($("lista-trat"), orden.length ? orden.map(tarjeta) : h("p", { class: "vacio" }, conPalabra("Pronto publicaremos nuestros tratamientos.")));
     if (EU.revelar) EU.revelar($("lista-trat"));
   }
   if (PRESU.activo === false) $("sub-trat").textContent = tr("Mira los precios y agenda tu cita en un minuto.");
@@ -275,7 +280,6 @@ EU.alListo(function (sitio) {
   $("info").innerHTML = EU.htmlInfo({ titulo: limpiar((c.titulos || {}).contacto, 50) || "El consultorio" }); // EU.htmlInfo escapa todo lo del dueño
 
   /* ───────── Títulos que el dueño cambió (Títulos de la página). Vacío = el de la plantilla ───────── */
-  const TIT = c.titulos || {};
   [["ey-trat", "tratEtiqueta", 40], ["nav-trat", "tratEtiqueta", 40], ["nav-consultorio", "navCons", 24], ["t-trat", "trat", 70], ["sub-trat", "tratSub", 160],
     ["ey-cons", "consEtiqueta", 40], ["sub-cons", "consSub", 160],
     ["ey-equipo", "equipoEtiqueta", 40], ["t-equipo", "equipo", 70],
@@ -674,8 +678,8 @@ EU.alListo(function (sitio) {
   function pintarPresu() {
     if (!presupuesto.size) {
       reemplazar($("presu-cuerpo"), h("div", { class: "listo" }, h("div", { class: "ok" }, icono("lista")), h("h3", null, tr("Tu presupuesto está vacío")),
-        h("p", null, tr("Toca el botón + en los tratamientos que te interesan y aquí ves el total."))));
-      reemplazar($("presu-pie"), h("button", { class: "boton ancho", type: "button", onclick: irATratamientos }, tr("Ver tratamientos")));
+        h("p", null, conPalabra("Toca el botón + en los tratamientos que te interesan y aquí ves el total."))));
+      reemplazar($("presu-pie"), h("button", { class: "boton ancho", type: "button", onclick: irATratamientos }, conPalabra("Ver tratamientos")));
       return;
     }
     const nombre = h("input", { class: "entrada", id: "p-nombre", type: "text", autocomplete: "name", maxlength: 80, placeholder: tr("Nombre y apellido"), value: guardado().nombre || (memoria.datos ? memoria.datos().nombre : "") || "" });
@@ -691,7 +695,7 @@ EU.alListo(function (sitio) {
               h("span", { "aria-live": "polite" }, String(n)),
               h("button", { type: "button", "aria-label": tr("Uno más"), disabled: n >= 32, onclick: () => { presupuesto.set(id, Math.min(32, n + 1)); actualizarPresu(); } }, icono("mas")))));
       }),
-      h("button", { class: "agregar-mas", type: "button", onclick: irATratamientos }, icono("mas"), tr("Agregar más tratamientos")),
+      h("button", { class: "agregar-mas", type: "button", onclick: irATratamientos }, icono("mas"), conPalabra("Agregar más tratamientos")),
       h("div", { class: "total" }, h("span", null, hayDesde() ? tr("Total desde") : tr("Total estimado")), h("strong", null, usd(total))),
       EU.tasa() > 0 ? h("p", { class: "total-bs" }, EU.bs(total)) : null,
       limpiar(PRESU.nota, 220) ? h("p", { class: "aviso-presu" }, icono("info"), h("span", null, limpiar(PRESU.nota, 220))) : null,
@@ -728,7 +732,9 @@ EU.alListo(function (sitio) {
   $("dock-presu").addEventListener("click", () => { pintarPresu(); abrirHoja("hoja-presu"); });
   if (EU.whatsapp()) $("dock-wa").href = EU.wa("Hola, quisiera información sobre " + sitio.nombre + ".");
   else $("dock-wa").hidden = true;
-  if (PRESU.activo === false) $("ver-presu").textContent = tr("Ver tratamientos");
+  if (PRESU.activo === false) $("ver-presu").textContent = conPalabra("Ver tratamientos");
+  else if (PALABRA) $("ver-presu").textContent = conPalabra("Ver tratamientos y precios");
+  if (limpiar(TIT.boton, 40)) $("ver-presu").textContent = limpiar(TIT.boton, 40);
 
   pintarChips();
   pintarTrats();

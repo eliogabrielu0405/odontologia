@@ -14,7 +14,7 @@ async function abrir(base, contenido) {
   await p.goto(base + "/t/consultorio/?n=prueba", { waitUntil: "networkidle" }); await p.waitForTimeout(600);
   return { ctx, p, errs };
 }
-const leer = (p) => p.evaluate(() => Object.fromEntries(["nav-trat", "ey-trat", "t-trat", "sub-trat", "ey-op", "t-op", "t-llamado", "llamado-txt", "t-info"]
+const leer = (p) => p.evaluate(() => Object.fromEntries(["ver-presu", "nav-trat", "ey-trat", "t-trat", "sub-trat", "ey-op", "t-op", "t-llamado", "llamado-txt", "t-info"]
   .map((id) => [id, document.getElementById(id).textContent.trim()])));
 
 module.exports = [
@@ -26,18 +26,27 @@ module.exports = [
       igual(t["t-trat"], "Cuidamos tu sonrisa de principio a fin", "sin cambios: título de la plantilla");
       igual(t["t-op"], "Lo que dicen nuestros pacientes", "sin cambios: opiniones de la plantilla");
       igual(t["t-info"], "El consultorio", "sin cambios: horario y dirección");
+      igual(t["ver-presu"], "Ver tratamientos y precios", "sin cambios: botón del banner");
       sinErrores(x.errs, "consultorio sin títulos"); await x.ctx.close();
 
       x = await abrir(base, { titulos: { tratEtiqueta: "Servicios", trat: "Hacemos crecer tu negocio", tratSub: "Mira los planes y agenda una asesoría.",
         opEtiqueta: "Clientes", op: "Lo que dicen nuestros clientes", llamado: "¿Agendamos tu asesoría?", llamadoSub: "Elige el día y la hora.",
         contacto: "La agencia", equipo: "  ", preg: "<b>Dudas</b>" } });
       t = await leer(x.p);
-      igual(t, { "nav-trat": "Servicios", "ey-trat": "Servicios", "t-trat": "Hacemos crecer tu negocio", "sub-trat": "Mira los planes y agenda una asesoría.",
+      igual(t, { "ver-presu": "Ver servicios y precios", "nav-trat": "Servicios", "ey-trat": "Servicios", "t-trat": "Hacemos crecer tu negocio", "sub-trat": "Mira los planes y agenda una asesoría.",
         "ey-op": "Clientes", "t-op": "Lo que dicen nuestros clientes", "t-llamado": "¿Agendamos tu asesoría?", "llamado-txt": "Elige el día y la hora.",
         "t-info": "La agencia" }, "con los títulos del dueño");
       igual(await x.p.evaluate(() => document.getElementById("t-equipo").textContent), "Profesionales que te escuchan", "solo espacios = el de la plantilla");
       igual(await x.p.evaluate(() => [document.getElementById("t-preg").textContent, document.querySelectorAll("#t-preg b").length]), ["<b>Dudas</b>", 0], "el texto del dueño no se vuelve HTML");
+      // El presupuesto vacío ya habla de «servicios»
+      await x.p.evaluate(() => document.getElementById("dock-presu").click()); await x.p.waitForTimeout(400);
+      const presu = await x.p.evaluate(() => document.getElementById("hoja-presu").textContent);
+      igual([presu.includes("servicios"), presu.includes("tratamientos")], [true, false], "la hoja del presupuesto usa la palabra del dueño");
       sinErrores(x.errs, "consultorio con títulos"); await x.ctx.close();
+
+      x = await abrir(base, { titulos: { tratEtiqueta: "Servicios", boton: "Conoce nuestros planes" } });
+      igual(await x.p.evaluate(() => document.getElementById("ver-presu").textContent), "Conoce nuestros planes", "el botón del banner con su propio texto");
+      sinErrores(x.errs, "consultorio con botón"); await x.ctx.close();
     },
   },
 ];
