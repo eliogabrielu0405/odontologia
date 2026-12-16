@@ -272,7 +272,20 @@ EU.alListo(function (sitio) {
   }
 
   /* ───────── Información y pie ───────── */
-  $("info").innerHTML = EU.htmlInfo({ titulo: "El consultorio" }); // EU.htmlInfo escapa todo lo del dueño
+  $("info").innerHTML = EU.htmlInfo({ titulo: limpiar((c.titulos || {}).contacto, 50) || "El consultorio" }); // EU.htmlInfo escapa todo lo del dueño
+
+  /* ───────── Títulos que el dueño cambió (Títulos de la página). Vacío = el de la plantilla ───────── */
+  const TIT = c.titulos || {};
+  [["ey-trat", "tratEtiqueta", 40], ["nav-trat", "tratEtiqueta", 40], ["nav-consultorio", "navCons", 24], ["t-trat", "trat", 70], ["sub-trat", "tratSub", 160],
+    ["ey-cons", "consEtiqueta", 40], ["sub-cons", "consSub", 160],
+    ["ey-equipo", "equipoEtiqueta", 40], ["t-equipo", "equipo", 70],
+    ["ey-op", "opEtiqueta", 40], ["t-op", "op", 70],
+    ["ey-preg", "pregEtiqueta", 40], ["t-preg", "preg", 70],
+    ["t-llamado", "llamado", 70], ["llamado-txt", "llamadoSub", 160],
+    ["t-info", "contacto", 50]].forEach(([id, clave, max]) => {
+    const v = limpiar(TIT[clave], max);
+    if (v && $(id)) { $(id).textContent = v; }
+  });
   const dir = [c.negocio.direccion, c.negocio.ciudad].map((x) => limpiar(x, 140)).filter(Boolean).join(", ");
   reemplazar($("pie"), h("b", null, sitio.nombre), dir ? h("br") : null, dir, EU.tasa() > 0 ? [h("br"), tr("Tasa del día") + ": Bs " + EU.fmtBs.format(EU.tasa())] : null);
 

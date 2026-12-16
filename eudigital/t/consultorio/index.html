@@ -351,7 +351,7 @@ select.entrada{appearance:none;-webkit-appearance:none;background-image:url("dat
   <div class="envoltura cab-in">
     <a class="marca" href="#inicio" id="marca"></a>
     <nav class="cab-nav" aria-label="Secciones">
-      <a href="#tratamientos">Tratamientos</a>
+      <a href="#tratamientos" id="nav-trat">Tratamientos</a>
       <a href="#consultorio" id="nav-consultorio">Consultorio</a>
       <a href="#equipo" id="nav-equipo">Equipo</a>
       <a href="#contacto">Contacto</a>
@@ -386,7 +386,7 @@ select.entrada{appearance:none;-webkit-appearance:none;background-image:url("dat
   <section class="bloque envoltura" id="tratamientos" aria-labelledby="t-trat">
     <div class="bloque-cab">
       <div>
-        <p class="eyebrow">Tratamientos</p>
+        <p class="eyebrow" id="ey-trat">Tratamientos</p>
         <h2 id="t-trat">Cuidamos tu sonrisa de principio a fin</h2>
         <p class="sub" id="sub-trat">Mira los precios, agenda tu cita o arma tu presupuesto en un minuto.</p>
       </div>
@@ -396,28 +396,28 @@ select.entrada{appearance:none;-webkit-appearance:none;background-image:url("dat
   </section>
 
   <section class="bloque envoltura" id="consultorio" aria-labelledby="t-cons" hidden>
-    <div class="bloque-cab"><div><p class="eyebrow">Nuestro espacio</p><h2 id="t-cons">Conoce el consultorio</h2><p class="sub">Un espacio cómodo, limpio y con equipos modernos. Toca una foto para verla en grande.</p></div></div>
+    <div class="bloque-cab"><div><p class="eyebrow" id="ey-cons">Nuestro espacio</p><h2 id="t-cons">Conoce el consultorio</h2><p class="sub" id="sub-cons">Un espacio cómodo, limpio y con equipos modernos. Toca una foto para verla en grande.</p></div></div>
     <div class="galeria" id="galeria"></div>
   </section>
 
   <section class="bloque envoltura" id="equipo" aria-labelledby="t-equipo" hidden>
-    <div class="bloque-cab"><div><p class="eyebrow">Nuestro equipo</p><h2 id="t-equipo">Profesionales que te escuchan</h2></div></div>
+    <div class="bloque-cab"><div><p class="eyebrow" id="ey-equipo">Nuestro equipo</p><h2 id="t-equipo">Profesionales que te escuchan</h2></div></div>
     <div class="equipo" id="lista-equipo"></div>
   </section>
 
   <section class="bloque envoltura" id="opiniones" aria-labelledby="t-op" hidden>
-    <div class="bloque-cab"><div><p class="eyebrow">Opiniones</p><h2 id="t-op">Lo que dicen nuestros pacientes</h2></div></div>
+    <div class="bloque-cab"><div><p class="eyebrow" id="ey-op">Opiniones</p><h2 id="t-op">Lo que dicen nuestros pacientes</h2></div></div>
     <div class="opiniones" id="lista-opiniones"></div>
   </section>
 
   <section class="bloque envoltura" id="preguntas" aria-labelledby="t-preg" hidden>
-    <div class="bloque-cab"><div><p class="eyebrow">Preguntas frecuentes</p><h2 id="t-preg">Resolvemos tus dudas</h2></div></div>
+    <div class="bloque-cab"><div><p class="eyebrow" id="ey-preg">Preguntas frecuentes</p><h2 id="t-preg">Resolvemos tus dudas</h2></div></div>
     <div class="preguntas" id="lista-preguntas"></div>
   </section>
 
   <div class="envoltura">
     <div class="llamado">
-      <div><h2>¿Agendamos tu próxima cita?</h2><p id="llamado-txt">Elige el día y la hora. Te confirmamos por WhatsApp.</p></div>
+      <div><h2 id="t-llamado">¿Agendamos tu próxima cita?</h2><p id="llamado-txt">Elige el día y la hora. Te confirmamos por WhatsApp.</p></div>
       <button class="boton" type="button" data-agendar>Agendar cita</button>
     </div>
   </div>

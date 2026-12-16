@@ -171,6 +171,26 @@
             ] },
         ],
       },
+      {
+        id: "titulos", titulo: "Títulos de la página", intro: "Cambia los títulos de cada parte de tu página para que hablen de tu negocio. Si dejas uno vacío, sale el que trae la plantilla.",
+        campos: [
+          { tipo: "texto", ruta: "titulos.tratEtiqueta", etiqueta: "Tratamientos: frase pequeña", max: 40, placeholder: "Tratamientos", ayuda: "La palabra pequeña de color que sale encima del título y en el menú de arriba. Ej: «Servicios»." },
+          { tipo: "texto", ruta: "titulos.trat", etiqueta: "Tratamientos: título", max: 70, placeholder: "Cuidamos tu sonrisa de principio a fin" },
+          { tipo: "area", ruta: "titulos.tratSub", etiqueta: "Tratamientos: texto debajo", max: 160, filas: 2, placeholder: "Mira los precios, agenda tu cita o arma tu presupuesto en un minuto." },
+          { tipo: "texto", ruta: "titulos.consEtiqueta", etiqueta: "Fotos del consultorio: frase pequeña", max: 40, placeholder: "Nuestro espacio", ayuda: "El título grande de esta parte se cambia en «Fotos y equipo»." },
+          { tipo: "texto", ruta: "titulos.navCons", etiqueta: "Fotos del consultorio: nombre en el menú de arriba", max: 24, placeholder: "Consultorio", ayuda: "El menú de arriba se ve en la computadora. Ej: «La oficina»." },
+          { tipo: "area", ruta: "titulos.consSub", etiqueta: "Fotos del consultorio: texto debajo", max: 160, filas: 2, placeholder: "Un espacio cómodo, limpio y con equipos modernos. Toca una foto para verla en grande." },
+          { tipo: "texto", ruta: "titulos.equipoEtiqueta", etiqueta: "Equipo: frase pequeña", max: 40, placeholder: "Nuestro equipo" },
+          { tipo: "texto", ruta: "titulos.equipo", etiqueta: "Equipo: título", max: 70, placeholder: "Profesionales que te escuchan" },
+          { tipo: "texto", ruta: "titulos.opEtiqueta", etiqueta: "Opiniones: frase pequeña", max: 40, placeholder: "Opiniones" },
+          { tipo: "texto", ruta: "titulos.op", etiqueta: "Opiniones: título", max: 70, placeholder: "Lo que dicen nuestros pacientes", ayuda: "Ej: «Lo que dicen nuestros clientes»." },
+          { tipo: "texto", ruta: "titulos.pregEtiqueta", etiqueta: "Preguntas: frase pequeña", max: 40, placeholder: "Preguntas frecuentes" },
+          { tipo: "texto", ruta: "titulos.preg", etiqueta: "Preguntas: título", max: 70, placeholder: "Resolvemos tus dudas" },
+          { tipo: "texto", ruta: "titulos.llamado", etiqueta: "Cuadro de agendar: título", max: 70, placeholder: "¿Agendamos tu próxima cita?" },
+          { tipo: "area", ruta: "titulos.llamadoSub", etiqueta: "Cuadro de agendar: texto", max: 160, filas: 2, placeholder: "Elige el día y la hora. Te confirmamos por WhatsApp." },
+          { tipo: "texto", ruta: "titulos.contacto", etiqueta: "Horario y dirección: título", max: 50, placeholder: "El consultorio", ayuda: "Ej: «La agencia», «Nuestra oficina»." },
+        ],
+      },
     ],
     // «Secciones de la página» en Apariencia: el dueño las ordena u oculta (las fijas no se ocultan)
     bloques: [

@@ -8,6 +8,29 @@
   const EU = window.EU;
   if (!EU || !EU.idiomaAgregar) return;
   EU.idiomaAgregar({
+    // Plantilla Consultorio: títulos editables
+    "Títulos de la página": ["Page titles", "Títulos da página", "Titoli della pagina"],
+    "Cambia los títulos de cada parte de tu página para que hablen de tu negocio. Si dejas uno vacío, sale el que trae la plantilla.": ["Change the titles of each part of your page so they talk about your business. If you leave one empty, the template's title shows.", "Mude os títulos de cada parte da sua página para que falem do seu negócio. Se deixar um vazio, aparece o do modelo.", "Cambia i titoli di ogni parte della pagina perché parlino della tua attività. Se ne lasci uno vuoto, compare quello del modello."],
+    "Tratamientos: frase pequeña": ["Treatments: small phrase", "Tratamentos: frase pequena", "Trattamenti: frase piccola"],
+    "Tratamientos: título": ["Treatments: title", "Tratamentos: título", "Trattamenti: titolo"],
+    "Tratamientos: texto debajo": ["Treatments: text below", "Tratamentos: texto abaixo", "Trattamenti: testo sotto"],
+    "La palabra pequeña de color que sale encima del título y en el menú de arriba. Ej: «Servicios».": ["The small colored word above the title and in the top menu. E.g. «Services».", "A palavra pequena colorida que aparece acima do título e no menu de cima. Ex.: «Serviços».", "La piccola parola colorata sopra il titolo e nel menu in alto. Es.: «Servizi»."],
+    "Fotos del consultorio: nombre en el menú de arriba": ["Office photos: name in the top menu", "Fotos do consultório: nome no menu de cima", "Foto dello studio: nome nel menu in alto"],
+    "El menú de arriba se ve en la computadora. Ej: «La oficina».": ["The top menu shows on computers. E.g. «The office».", "O menu de cima aparece no computador. Ex.: «O escritório».", "Il menu in alto si vede sul computer. Es.: «L'ufficio»."],
+    "Fotos del consultorio: frase pequeña": ["Office photos: small phrase", "Fotos do consultório: frase pequena", "Foto dello studio: frase piccola"],
+    "Fotos del consultorio: texto debajo": ["Office photos: text below", "Fotos do consultório: texto abaixo", "Foto dello studio: testo sotto"],
+    "El título grande de esta parte se cambia en «Fotos y equipo».": ["The big title of this part is changed in «Photos and team».", "O título grande desta parte se muda em «Fotos e equipe».", "Il titolo grande di questa parte si cambia in «Foto e team»."],
+    "Equipo: frase pequeña": ["Team: small phrase", "Equipe: frase pequena", "Team: frase piccola"],
+    "Equipo: título": ["Team: title", "Equipe: título", "Team: titolo"],
+    "Opiniones: frase pequeña": ["Reviews: small phrase", "Avaliações: frase pequena", "Recensioni: frase piccola"],
+    "Opiniones: título": ["Reviews: title", "Avaliações: título", "Recensioni: titolo"],
+    "Ej: «Lo que dicen nuestros clientes».": ["E.g. «What our customers say».", "Ex.: «O que dizem nossos clientes».", "Es.: «Cosa dicono i nostri clienti»."],
+    "Preguntas: frase pequeña": ["Questions: small phrase", "Perguntas: frase pequena", "Domande: frase piccola"],
+    "Preguntas: título": ["Questions: title", "Perguntas: título", "Domande: titolo"],
+    "Cuadro de agendar: título": ["Booking box: title", "Quadro de agendar: título", "Riquadro prenotazione: titolo"],
+    "Cuadro de agendar: texto": ["Booking box: text", "Quadro de agendar: texto", "Riquadro prenotazione: testo"],
+    "Horario y dirección: título": ["Hours and address: title", "Horário e endereço: título", "Orari e indirizzo: titolo"],
+    "Ej: «La agencia», «Nuestra oficina».": ["E.g. «The agency», «Our office».", "Ex.: «A agência», «Nosso escritório».", "Es.: «L'agenzia», «Il nostro ufficio»."],
     // Plantilla Heladería (al detal y al mayor)
     "Son toppings": ["They're toppings", "São coberturas", "Sono topping"],
     "Precio al detal": ["Retail price", "Preço no varejo", "Prezzo al dettaglio"],
