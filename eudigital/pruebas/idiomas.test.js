@@ -136,4 +136,23 @@ module.exports = [
       sinErrores(errs, "el panel en inglés"); await ctx.close();
     },
   },
+  {
+    nombre: "Cada plantilla trae traducidos su rubro, su descripción, «Ideal para…» y sus puntos (portada y registro)",
+    async fn(base) {
+      const { p, ctx, errs } = await abrir(base, "/?lang=en");
+      const faltan = await p.evaluate(() => {
+        const tiene = (s) => EU.t(s) !== s;
+        const out = [];
+        Object.values(window.EU_PLANTILLAS || {}).forEach((t) => {
+          const ideal = t.ideal ? "Ideal para " + t.ideal.charAt(0).toLowerCase() + t.ideal.slice(1) + "." : "";
+          [t.rubro, t.descripcion, t.ideal, ideal].concat(t.puntos || []).filter(Boolean)
+            .forEach((s) => { if (!tiene(s)) out.push(t.id + ": " + s); });
+        });
+        return { out, cuantas: Object.keys(window.EU_PLANTILLAS || {}).length };
+      });
+      afirmar(faltan.cuantas >= 20, "la portada carga los datos de las plantillas (" + faltan.cuantas + ")");
+      igual(faltan.out, [], "textos de plantillas sin traducir al inglés");
+      sinErrores(errs, "la portada en inglés"); await ctx.close();
+    },
+  },
 ];
