@@ -32,10 +32,15 @@
   // Las listas del menú usan la chica (se descarga 4 o 5 veces menos); las vistas grandes, la original.
   const RE_GRANDE = /-g\.(webp|jpe?g|png)$/i;
   EU.miniatura = (u) => { const x = EU.url(u); return RE_GRANDE.test(x) ? x.replace(RE_GRANDE, "-p.$1") : x; };
-  // Si la chica no carga (no debería pasar), se pide la grande
+  // Si la chica no carga (no debería pasar), se pide la grande. Un logo que no carga del todo (su foto ya no
+  // existe) se esconde: mejor el espacio vacío que una imagen rota arriba de la página.
   document.addEventListener("error", (e) => {
     const im = e.target;
-    if (!im || im.tagName !== "IMG" || im.dataset.euGrande || !/-p\.(webp|jpe?g|png)$/i.test(im.currentSrc || im.src)) return;
+    if (!im || im.tagName !== "IMG") return;
+    if (im.dataset.euGrande || !/-p\.(webp|jpe?g|png)$/i.test(im.currentSrc || im.src)) {
+      if (im.hasAttribute("data-eu-logo")) im.style.visibility = "hidden";
+      return;
+    }
     im.dataset.euGrande = "1";
     e.stopPropagation();
     im.removeAttribute("srcset");

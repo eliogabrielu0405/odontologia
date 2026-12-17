@@ -277,14 +277,15 @@
       return api.urlPublica("eu-media", ruta);
     } finally { S.subiendo--; pintarBarra(); }
   }
-  // Borra las fotos que ya no usa la página (las de hace más de media hora o las subidas en esta visita)
+  // Borra las fotos que ya no usa la página: las subidas en esta visita y las de hace más de un día (una foto
+  // más nueva puede estar en lo que se edita en otro teléfono o computadora y todavía no se guardó)
   async function limpiarFotos() {
     try {
       // Si la página cambió de plantilla, las fotos del menú guardado de la otra plantilla no se tocan
       const guardadas = new Set((await api.rpc("eu_fotos_guardadas", { p_sitio: S.sitio.id })) || []);
       const archivos = await api.listar("eu-media", S.sitio.id);
       const texto = JSON.stringify(S.borrador);
-      const viejo = Date.now() - 30 * 60000;
+      const viejo = Date.now() - 24 * 3600000;
       const usada = (r) => texto.includes(r) || guardadas.has(r);
       // La versión chica ("-p") sigue mientras se use su grande ("-g")
       const enUso = (r) => usada(r) || (/-p\.\w+$/.test(r) && usada(r.replace(/-p\.(\w+)$/, "-g.$1")));
@@ -808,6 +809,9 @@
     refs.descartar.hidden = !s || S.guardando;
   }
 
+  // Guarda solo si nadie guardó la página desde que se abrió aquí (otro teléfono, otra pestaña)
+  const soloSiNoCambio = () => "id=eq." + S.sitio.id + (S.sitio.actualizado ? "&actualizado=eq." + encodeURIComponent(S.sitio.actualizado) : "");
+
   async function guardar() {
     if (S.subiendo) { EU.aviso("Espera a que terminen de subir las fotos.", true); return; }
     const nombre = String(S.nombre || "").trim();
@@ -819,7 +823,23 @@
     try {
       S.nombre = nombre;
       await prepararTarjeta();
-      const filas = await api.actualizar("eu_sitios", "id=eq." + S.sitio.id, { nombre, contenido });
+      let filas = await api.actualizar("eu_sitios", soloSiNoCambio(), { nombre, contenido });
+      if (filas && !filas.length && S.sitio.actualizado) {
+        // Se guardó desde otro teléfono o computadora después de abrir el panel aquí (o cambió otro dato
+        // de la página). Si su contenido cambió, guardar reemplaza esos cambios: el dueño decide.
+        const ahora = ((await api.select("eu_sitios", "select=nombre,contenido,actualizado&id=eq." + S.sitio.id)) || [])[0];
+        if (!ahora) throw new Error("No se pudo guardar. Sal y vuelve a entrar.");
+        const otro = ahora.nombre !== S.sitio.nombre || JSON.stringify(ahora.contenido || {}) !== JSON.stringify(S.sitio.contenido || {});
+        const tr = (t) => (EU.t ? EU.t(t) : t);
+        if (otro && !confirm(tr("Esta página se guardó desde otro teléfono o computadora mientras la tenías abierta aquí.") + "\n\n"
+          + tr("Si guardas, los cambios de allá se reemplazan por los de aquí (las fotos que se subieron allá pueden perderse).") + "\n\n"
+          + tr("¿Guardar de todas formas? Toca Cancelar para no guardar y vuelve a abrir el panel para ver lo último."))) {
+          EU.aviso("No se guardó. Vuelve a abrir el panel para ver lo último de tu página.", true);
+          return;
+        }
+        S.sitio = Object.assign({}, S.sitio, { actualizado: ahora.actualizado });
+        filas = await api.actualizar("eu_sitios", soloSiNoCambio(), { nombre, contenido });
+      }
       if (!filas || !filas.length) throw new Error("No se pudo guardar. Sal y vuelve a entrar.");
       S.sitio = Object.assign({}, S.sitio, filas[0]);
       const enLista = S.sitios.find((x) => x.id === S.sitio.id);
@@ -884,8 +904,9 @@
     S.borrador.compartir = nueva;
     if (!limpio) { pintarBarra(); return; } // se guarda junto con los cambios que está haciendo
     try {
-      const filas = await api.actualizar("eu_sitios", "id=eq." + S.sitio.id, { contenido: S.borrador });
+      const filas = await api.actualizar("eu_sitios", soloSiNoCambio(), { contenido: S.borrador });
       if (filas && filas[0]) { S.sitio = Object.assign({}, S.sitio, filas[0]); S.guardado = firma(); }
+      else S.borrador.compartir = previo; // otro aparato guardó: no se pisa lo suyo
     } catch (_) { /* se intenta de nuevo al guardar */ }
     pintarBarra();
   }

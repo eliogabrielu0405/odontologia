@@ -222,4 +222,66 @@ module.exports = [
       await ctx2.close();
     },
   },
+  {
+    nombre: "Guardar: si la página se guardó desde otro aparato, pregunta antes de reemplazar",
+    async fn(base) {
+      const ctx = await contexto();
+      const T1 = "2026-12-03T20:00:00.123456+00:00", T2 = "2026-12-03T21:00:00.654321+00:00";
+      const deAca = { negocio: { logo: "" } }, deAlla = { negocio: { logo: "https://x.supabase.co/storage/v1/object/public/eu-media/s1/logo-alla-g.webp" } };
+      const parches = [], borrados = [];
+      await supabase(ctx, (q) => {
+        if (q.url.includes("eu_sitios") && q.metodo === "PATCH") {
+          parches.push(decodeURIComponent(q.url.split("eu_sitios?")[1]));
+          // La base solo guarda si «actualizado» es el de ahora (T2: lo guardó el otro aparato)
+          return { body: q.url.includes(T2) ? [{ id: "s1", nombre: "Negocio de Prueba", contenido: q.cuerpo.contenido, actualizado: "2026-12-03T21:30:00+00:00" }] : [] };
+        }
+        if (q.url.includes("eu_sitios") && q.url.includes("select=nombre,contenido,actualizado")) return { body: [{ nombre: "Negocio de Prueba", contenido: deAlla, actualizado: T2 }] };
+        if (q.url.includes("eu_sitios") && q.url.includes("select=contenido")) return { body: [{ contenido: deAca }] };
+        if (q.url.includes("eu_sitios")) return { body: [{ id: "s1", slug: "prueba", nombre: "Negocio de Prueba", plantilla: "sushi", estado: "activo", actualizado: T1, dominio: null, principal: null, creado: T1 }] };
+        if (q.url.includes("/storage/") && q.metodo === "DELETE") { borrados.push(q.cuerpo); return { body: [] }; }
+        return basePanel(q, "sushi");
+      });
+      const p = await ctx.newPage(), errs = errores(p);
+      const dialogos = [];
+      let responder = false;
+      p.on("dialog", (d) => { dialogos.push(d.message()); responder ? d.accept() : d.dismiss(); });
+      await sesionPanel(p);
+      await p.goto(base + "/panel/", { waitUntil: "networkidle" }); await p.waitForTimeout(1200);
+      await p.locator('.tasa-campo input[role="switch"]').click(); await p.waitForTimeout(200);
+      const boton = p.locator(".pnl-guardar button", { hasText: "Guardar" });
+      // 1) Cancelar: no se guarda nada
+      await boton.click(); await p.waitForTimeout(800);
+      igual(dialogos.length, 1, "pregunta una vez");
+      afirmar(/otro teléfono o computadora/.test(dialogos[0]), "explica que se guardó en otro aparato: " + dialogos[0]);
+      igual(parches.length, 1, "solo el intento con la hora de cuando se abrió");
+      afirmar(parches[0].includes("actualizado=eq." + T1), "guarda solo si nadie guardó antes: " + parches[0]);
+      afirmar(/No se guardó/.test(await p.locator(".aviso-flota").innerText()), "avisa que no se guardó");
+      afirmar(/cambios sin guardar/i.test(await p.locator(".pnl-guardar").innerText()), "los cambios siguen en pantalla");
+      // 2) Aceptar: se guarda encima de lo de allá
+      responder = true;
+      await boton.click(); await p.waitForTimeout(1000);
+      igual(dialogos.length, 2, "vuelve a preguntar");
+      igual(parches.length, 3, "segundo intento y guardado con la hora nueva");
+      afirmar(parches[2].includes("actualizado=eq." + T2), "guarda con la hora de lo último: " + parches[2]);
+      afirmar(/Todo guardado/i.test(await p.locator(".pnl-guardar").innerText()), "queda guardado");
+      sinErrores(errs, "el panel");
+      await ctx.close();
+    },
+  },
+  {
+    nombre: "Página: un logo cuya foto ya no existe se esconde en vez de verse roto",
+    async fn(base) {
+      const ctx = await contexto();
+      await supabase(ctx, (q) => {
+        if (q.url.includes("eu_sitios")) return { body: [{ id: "s1", slug: "prueba", nombre: "Negocio de Prueba", plantilla: "detodito", contenido: { negocio: { logo: base + "/no-existe/logo-g.webp" } }, actualizado: new Date().toISOString(), con_marca: false, eu_stock: [] }] };
+        return { body: [] };
+      });
+      const p = await ctx.newPage();
+      await p.goto(base + "/t/detodito/?n=prueba", { waitUntil: "networkidle" }); await p.waitForTimeout(1200);
+      const logo = p.locator("img[data-eu-logo]").first();
+      afirmar(await logo.count(), "la página pone el logo");
+      igual(await logo.evaluate((im) => [im.dataset.euGrande || "", getComputedStyle(im).visibility]), ["1", "hidden"], "probó la grande y después lo escondió");
+      await ctx.close();
+    },
+  },
 ];
