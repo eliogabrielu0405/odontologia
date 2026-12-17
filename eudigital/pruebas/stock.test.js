@@ -114,6 +114,18 @@ const PASOS = {
     await escribir(p, "#cliente", "Ana"); await escribir(p, "#direccion", "Calle 1"); await marcarTodo(p);
     await tocar(p, "#enviar");
   },
+  async neon(p, el) {
+    // Con talla se elige en el foco de la pieza; sin talla (las gorras), con el botón del catálogo
+    const d = el[0].dos;
+    if (d.v) {
+      await tocar(p, `#lista [data-ver="${d.id}"]`); await p.waitForTimeout(500);
+      await tres(p, async () => { await tocar(p, `#tallas [data-talla="${d.v}"]`); await tocar(p, "#agregar"); });
+      await tocar(p, "[data-cerrar-cosa]"); await p.waitForTimeout(300);
+    } else await tres(p, () => tocar(p, `#lista [data-mas="${d.id}"]`));
+    await tocar(p, "#ver-pedido"); await p.waitForTimeout(400);
+    await escribir(p, "#cliente", "Ana"); await escribir(p, "#direccion", "Calle 1"); await marcarTodo(p);
+    await tocar(p, "#enviar");
+  },
   async producto(p, el) {
     // Cada «Lo quiero» agrega 1 del color elegido; el tercero ya no alcanza
     await tres(p, async () => { await tocar(p, `#colores [data-op="${el[0].dos.id}"]`); await tocar(p, "#quiero"); });

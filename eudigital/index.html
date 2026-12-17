@@ -535,14 +535,14 @@ html { scroll-behavior: smooth; }
      medición de la publicidad (nunca en las páginas de los negocios), los catálogos, los datos de cada
      plantilla, los planes, instalar la app y la portada. Una plantilla nueva se suma a PLANTILLAS. */
   function mostrarPortada() {
-    var PLANTILLAS = ["sushi", "arepera", "pizzeria", "burgers", "delicias", "boutique", "licoreria", "consultorio", "barberia", "lavadoras", "bodegon", "farmacia", "panaderia", "restaurante", "maquillaje", "unas", "salon", "repuestos", "motos", "tecnologia", "detodito", "agropecuaria", "helados", "producto"];
+    var PLANTILLAS = ["sushi", "arepera", "pizzeria", "burgers", "delicias", "boutique", "licoreria", "consultorio", "barberia", "lavadoras", "bodegon", "farmacia", "panaderia", "restaurante", "maquillaje", "unas", "salon", "repuestos", "motos", "tecnologia", "detodito", "agropecuaria", "helados", "producto", "neon"];
     var datos = PLANTILLAS.map(function (p) { return "/t/" + p + "/datos.js"; });
     var otroIdioma = window.EU && EU.idioma && EU.idioma !== "es";
     var antes = (otroIdioma ? ["/core/idiomas-plataforma.js"] : []).concat(["/core/medir.js"]);
     var lista = datos.concat(["/core/planes.js", "/core/instalar.js", "/core/portada.js"]);
     antes.forEach(function (src) { var s = document.createElement("script"); s.src = src; s.async = false; document.body.append(s); });
     /* Los datos de cada plantilla usan catalogos.js: van después de que llega. Si la red del teléfono lo
-       corta, se pide otra vez (dos veces más); si no llega, se dice en vez de romper las 23 plantillas. */
+       corta, se pide otra vez (dos veces más); si no llega, se dice en vez de romper las 25 plantillas. */
     (function catalogos(intento) {
       var c = document.createElement("script");
       c.src = "/core/catalogos.js" + (intento ? "?r=" + intento : ""); c.async = false;

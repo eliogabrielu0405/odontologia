@@ -45,6 +45,7 @@ const HOJAS = {
   helados: delMenu,
   producto: { abierta: "#hoja:not([hidden])", abrir: (p) => tocar(p, "#quiero") },
   detodito: { abierta: "#hoja:not([hidden])", abrir: enBarra("#lista [data-mas]", "#ver-pedido") },
+  neon: { abierta: "#hoja:not([hidden])", abrir: enBarra("#lista [data-mas]", "#ver-pedido") },
   agropecuaria: { abierta: "#hoja:not([hidden])", abrir: enBarra("#lista [data-mas]", "#ver-pedido") },
   motos: { abierta: "#hoja:not([hidden])", abrir: enBarra("#lista [data-mas]", "#ver-pedido") },
   farmacia: { abierta: "#hoja:not([hidden])", abrir: enBarra("[data-mas]", "#ver-pedido") },
