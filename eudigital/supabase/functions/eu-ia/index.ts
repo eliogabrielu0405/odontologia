@@ -496,14 +496,19 @@ const BLOQUEOS = ["SAFETY", "PROHIBITED_CONTENT", "BLOCKLIST", "SPII", "RECITATI
 
 // Modelos de respaldo para los textos: si el de los ajustes sigue saturado después de reintentar
 // (Google contesta 429 o 5xx), se prueba con estos, uno por uno, una vez cada uno. Si uno ya no existe
-// (404) se salta. Un modelo que no contestó a tiempo no pasa al respaldo: no alcanzaría el tiempo.
+// (404) se salta. Si el de los ajustes no contestó a tiempo en un pedido corto (sin foto ni chat), no se
+// le vuelve a esperar: se pasa una sola vez al primer respaldo, que es el más rápido. Así la espera total
+// queda igual que antes (dos veces el tiempo de un pedido). Un chat o una foto que se pasó del tiempo no
+// pasa al respaldo: no alcanzaría el tiempo que tiene la función.
 export const MODELOS_TEXTO_RESPALDO = ["gemini-2.5-flash-lite", "gemini-2.5-flash"];
 const saturado = (e) => e instanceof FallaIA && /^Gemini (429|5\d\d):/.test(e.detalle) && !/limit: ?0\b|free.?tier|billing/i.test(e.detalle);
+const sinTiempo = (e) => e instanceof FallaIA && /^Gemini no contestó: TimeoutError/.test(e.detalle || "");
+const pedidoCorto = (pedido) => !pedido.espera && !pedido.imagen && !pedido.contents;
 
 async function gemini(modelo, sistema, pedido) {
   let primera = null;
   const uso = { entrada: 0, salida: 0 };
-  const modelos = [modelo].concat(MODELOS_TEXTO_RESPALDO.filter((m) => m && m !== modelo));
+  let modelos = [modelo].concat(MODELOS_TEXTO_RESPALDO.filter((m) => m && m !== modelo));
   for (let i = 0; i < modelos.length; i++) {
     try {
       const r = await geminiUno(modelos[i], sistema, pedido, i === 0 ? 2 : 1);
@@ -511,6 +516,7 @@ async function gemini(modelo, sistema, pedido) {
       return Object.assign(r, { modelo: modelos[i], respaldo: i > 0 ? primera.detalle : "" });
     } catch (e) {
       if (e instanceof FallaIA && e.uso) { uso.entrada += e.uso.entrada; uso.salida += e.uso.salida; }
+      if (i === 0 && sinTiempo(e) && pedidoCorto(pedido)) { primera = e; modelos = modelos.slice(0, 2); continue; }
       if (i === 0) { if (!saturado(e)) throw e; primera = e; continue; }
       if (saturado(e) || /^Gemini (404|400):/.test(e.detalle || "")) continue;
       throw e;
@@ -538,7 +544,8 @@ async function geminiUno(modelo, sistema, pedido, intentos) {
         signal: AbortSignal.timeout(pedido.espera || (pedido.imagen ? 60000 : 30000)),
       });
     } catch (e) {
-      if (intento < intentos && !(pedido.espera && e && e.name === "TimeoutError")) { await esperar(1200); continue; }
+      // Un pedido que se pasó del tiempo no se repite con el mismo modelo: el corto pasa al respaldo (gemini)
+      if (intento < intentos && !(e && e.name === "TimeoutError")) { await esperar(1200); continue; }
       throw new FallaIA(MENSAJES.ocupada, "Gemini no contestó: " + ((e && e.name) || e), uso, 504);
     }
     j = await r.json().catch(() => null);

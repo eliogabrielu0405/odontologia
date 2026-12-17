@@ -89,6 +89,7 @@ function simular(op) {
       const r = S.gemini.shift();
       if (!r) throw new Error("Google no debía recibir otro pedido");
       if (r.red) throw new TypeError("fetch failed");
+      if (r.tarde) throw new DOMException("The signal has been aborted", "TimeoutError");
       return json(r.cuerpo, r.status);
     }
     throw new Error("dirección inesperada: " + url);
@@ -219,6 +220,17 @@ module.exports = [
         r = await pedir(producto);
         igual(r.status, 504, "Google no contestó");
         igual(S.cerrados[0].p_ok, false, "cerrado como falla");
+
+        // El modelo de siempre no contestó a tiempo: no se le espera otra vez, sale con el respaldo rápido
+        S = simular({ gemini: [{ tarde: true }, respuestaGemini({ textos: [{ id: "p1", texto: "Protege tu motor en el tráfico de todos los días." }] })] });
+        r = await pedir(producto);
+        igual([r.status, r.cuerpo.textos[0].id], [200, "p1"], "tarde: salió con el respaldo");
+        igual(S.googles.map((g) => g.url.split("/models/")[1].split(":")[0]), ["modelo-texto", mod.MODELOS_TEXTO_RESPALDO[0]], "un solo intento con el de siempre y uno con el respaldo");
+        igual([S.cerrados[0].p_ok, S.cerrados[0].p_modelo, S.fallas.length], [true, mod.MODELOS_TEXTO_RESPALDO[0], 0], "cuenta como hecho y no es falla");
+        // Si el respaldo tampoco contesta a tiempo, no se espera a un tercero: falla con 504
+        S = simular({ gemini: [{ tarde: true }, { tarde: true }] });
+        r = await pedir(producto);
+        igual([r.status, S.googles.length, S.cerrados[0].p_ok], [504, 2, false], "tarde los dos: 504 sin tercer intento");
 
         S = simular({ gemini: [respuestaGemini("esto no es JSON", { candidatesTokenCount: 40 })] });
         r = await pedir(producto);
