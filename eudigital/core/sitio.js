@@ -982,7 +982,7 @@
     if (vista === "tarjetas") fotosGrandes();
     else if (EU._obsFotos) { EU._obsFotos.disconnect(); EU._obsFotos = null; }
     // Textura de fondo: una capa fija detrás de todo el contenido (las fotos y tarjetas la tapan)
-    textura(K.texturas.find((x) => x.id === tema.textura && x.img));
+    textura(K.texturas.find((x) => x.id === tema.textura && (x.img || x.plano)));
     const meta = document.querySelector('meta[name="theme-color"]');
     if (meta && limpios.principal) meta.content = limpios.principal;
   };
@@ -1074,6 +1074,12 @@
     if (!t || !cuerpo) {
       if (capa) capa.remove();
       delete raiz.dataset.euTextura;
+      return;
+    }
+    // «Sin dibujo»: sin capa; el CSS de data-eu-textura quita el dibujo que trae la plantilla (puntos, manchas)
+    if (!t.img) {
+      if (capa) capa.remove();
+      raiz.dataset.euTextura = t.id;
       return;
     }
     if (!capa) {

@@ -223,3 +223,8 @@ a.eu-red-pill:focus-visible { outline: 3px solid var(--eu-acento, #fc0); outline
 .eu-enc fieldset { border: 0; margin: 0; padding: 0; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
 .eu-enc-opc { font-weight: 400; opacity: .75; }
 .eu-enc-nota { margin: 0; }
+
+/* Textura del fondo (Apariencia): la elegida reemplaza el dibujo que trae la plantilla en el fondo
+   (los puntos del tablero de Detodito, las manchas de color de Burgers o Tecnología), y «Sin dibujo»
+   deja solo el color de fondo. */
+:root[data-eu-textura] body { background-image: none !important; }

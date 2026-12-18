@@ -148,6 +148,24 @@ module.exports = [
     },
   },
   {
+    nombre: "Textura del fondo: «Sin dibujo» quita los puntos de Detodito y una textura los reemplaza",
+    async fn(base) {
+      const fondo = (p) => p.evaluate(() => ({ img: getComputedStyle(document.body).backgroundImage, marca: document.documentElement.dataset.euTextura || "", capa: !!document.getElementById("eu-textura") }));
+      const a = await abrir(base, "detodito", {});
+      afirmar(/radial-gradient/.test((await fondo(a.p)).img), "la plantilla trae los puntos del tablero");
+      await a.ctx.close();
+      const b = await abrir(base, "detodito", { tema: { textura: "plano" } });
+      igual(await fondo(b.p), { img: "none", marca: "plano", capa: false }, "«Sin dibujo»: solo el color, sin capa");
+      afirmar(await b.p.evaluate(() => getComputedStyle(document.body).backgroundColor !== "rgba(0, 0, 0, 0)"), "y queda el color de fondo");
+      const papel = await b.p.evaluate(() => { EU.aplicarTema(Object.assign({}, EU.sitio.c.tema, { textura: "papel" })); return getComputedStyle(document.body).backgroundImage; });
+      igual(papel, "none", "una textura reemplaza los puntos");
+      const liso = await b.p.evaluate(() => { EU.aplicarTema(Object.assign({}, EU.sitio.c.tema, { textura: "" })); return getComputedStyle(document.body).backgroundImage; });
+      afirmar(/radial-gradient/.test(liso), "con «Liso» vuelven los puntos");
+      sinErrores(b.errs, "detodito sin dibujo");
+      await b.ctx.close();
+    },
+  },
+  {
     nombre: "Textura del fondo: papel, madera o tela detrás de la página, en el panel y con «Liso» se quita",
     async fn(base) {
       // Agropecuaria pinta el fondo en la página y en el cuerpo: el del cuerpo se deja ver para no tapar la capa
@@ -181,7 +199,7 @@ module.exports = [
       await sesionPanel(pp);
       await pp.goto(base + "/panel/", { waitUntil: "networkidle" }); await pp.waitForTimeout(1000);
       await pp.locator(".pnl-nav-in button", { hasText: "Apariencia" }).click(); await pp.waitForTimeout(500);
-      igual(await pp.locator(".texturas .forma-op").allInnerTexts(), ["Liso", "Papel", "Madera", "Tela"], "las opciones");
+      igual(await pp.locator(".texturas .forma-op").allInnerTexts(), ["Liso", "Sin dibujo", "Papel", "Madera", "Tela"], "las opciones");
       igual(await pp.locator(".texturas .textura-muestra i").count(), 3, "cada textura con su muestra");
       await pp.locator('.texturas .forma-op[data-v="madera"]').click(); await pp.waitForTimeout(700);
       const fr = pp.frames().find((f) => /\/t\/bodegon\//.test(f.url()));

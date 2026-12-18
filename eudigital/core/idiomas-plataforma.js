@@ -1042,6 +1042,8 @@
     "Textura del fondo": ["Background texture", "Textura do fundo", "Texture dello sfondo"],
     "Un dibujo muy suave detrás de tu página. Las fotos no cambian.": ["A very soft pattern behind your page. Photos don't change.", "Um desenho bem suave atrás da sua página. As fotos não mudam.", "Un disegno molto leggero dietro la tua pagina. Le foto non cambiano."],
     "Liso": ["Plain", "Liso", "Liscio"],
+    "Sin dibujo": ["No pattern", "Sem desenho", "Senza disegno"],
+    "Solo el color de fondo, sin el dibujo que trae la plantilla.": ["Just the background color, without the template's pattern.", "Só a cor de fundo, sem o desenho do modelo.", "Solo il colore di sfondo, senza il disegno del modello."],
     "Papel": ["Paper", "Papel", "Carta"],
     "Madera": ["Wood", "Madeira", "Legno"],
     "Tela": ["Fabric", "Tecido", "Tessuto"],
