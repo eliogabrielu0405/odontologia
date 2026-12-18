@@ -10,7 +10,7 @@
 
   const ROLES = { titular: 'Titular', odontologo: 'Odontólogo/a', recepcion: 'Recepción' };
   const SPECIALTIES = ['Odontología general', 'Ortodoncia', 'Endodoncia', 'Periodoncia', 'Implantología', 'Odontopediatría', 'Cirugía bucal', 'Rehabilitación oral', 'Estética dental'];
-  const PAYMENT_METHODS = ['Pago móvil', 'Transferencia', 'Zelle', 'Efectivo ($)', 'Efectivo (Bs.)', 'Punto de venta', 'Tarjeta de crédito', 'Binance'];
+  const PAYMENT_METHODS = ['Pago móvil', 'Transferencia', 'Zelle', 'Efectivo ($)', 'Efectivo (Bs.)', 'Punto de venta', 'Tarjeta de crédito', 'Binance', 'Cashea'];
   const APPT_STATUS = { programada: 'Programada', confirmada: 'Confirmada', atendida: 'Atendida', cancelada: 'Cancelada', ausente: 'No asistió' };
   const BUDGET_STATUS = { pendiente: 'Pendiente', aceptado: 'Aceptado', en_curso: 'En curso', finalizado: 'Finalizado', rechazado: 'Rechazado' };
   const TREATMENT_CATEGORIES = ['Diagnóstico', 'Prevención', 'Operatoria', 'Endodoncia', 'Periodoncia', 'Cirugía', 'Prótesis', 'Ortodoncia', 'Implantes', 'Estética'];
