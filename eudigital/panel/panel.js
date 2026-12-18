@@ -157,12 +157,15 @@
       let quiere = slug || params.get("p") || "";
       if (!quiere) { try { quiere = localStorage.getItem(LLAVE_PAGINA) || ""; } catch (_) { /* sin almacenamiento */ } }
       const elegido = sitios.find((x) => x.slug === quiere) || S.principal;
-      const [contenido, cuentas, pagos, ajustes] = await Promise.all([
+      const [contenido, cuentas, pagos, ajustes, regalos] = await Promise.all([
         api.select("eu_sitios", "select=contenido&id=eq." + elegido.id),
         api.select("eu_cuentas", "select=*&sitio_id=eq." + S.principal.id),
         api.select("eu_pagos", "select=*&sitio_id=eq." + S.principal.id + "&order=creado.desc&limit=40"),
         api.select("eu_ajustes", "select=datos&id=eq.eu").catch(() => []),
+        // Créditos de IA de regalo que siguen vigentes, con el mensaje que puso el admin
+        api.select("eu_ia_regalos", "select=id,mensaje,hasta&sitio_id=eq." + S.principal.id + "&hasta=gt." + encodeURIComponent(new Date().toISOString()) + "&order=creado.desc&limit=3").catch(() => []),
       ]);
+      S.regalos = Array.isArray(regalos) ? regalos.filter((x) => x && x.id && String(x.mensaje || "").trim()) : [];
       S.sitio = Object.assign({}, elegido, { contenido: (contenido && contenido[0] && contenido[0].contenido) || {} });
       try { localStorage.setItem(LLAVE_PAGINA, S.sitio.slug); } catch (_) { /* sin almacenamiento */ }
       S.cuenta = (cuentas && cuentas[0]) || null;
@@ -686,6 +689,7 @@
     const cont = [];
     cont.push(h("div", { class: "pnl-titulo" }, h("h1", {}, s.titulo), s.intro ? h("p", {}, s.intro) : null));
     if (S.respaldo) cont.push(bandaRespaldo());
+    cont.push(...bandasRegalo());
     const est = estadoCuenta();
     if (s.id !== "suscripcion") {
       if (est.prueba && est.tono !== "rojo") {
@@ -723,6 +727,20 @@
     ponerMini();
   }
 
+  // El aviso de un regalo de créditos de IA: se ve arriba en todas las secciones hasta que el dueño toca
+  // «Entendido» (se recuerda en este teléfono o computadora)
+  const llaveRegalo = (id) => "eu-regalo-visto-" + id;
+  function bandasRegalo() {
+    return (S.regalos || []).filter((r) => { try { return !localStorage.getItem(llaveRegalo(r.id)); } catch (_) { return true; } })
+      .map((r) => h("div", { class: "banda azul banda-regalo", role: "status" },
+        h("p", { style: "margin-bottom:8px" }, h("b", {}, "Créditos de IA de regalo. "), String(r.mensaje).trim()),
+        h("div", { class: "acciones" },
+          h("button", { class: "btn btn-chico", type: "button", onclick: () => {
+            try { localStorage.setItem(llaveRegalo(r.id), "1"); } catch (_) { /* sin almacenamiento */ }
+            S.regalos = S.regalos.filter((x) => x.id !== r.id);
+            pintarSeccion();
+          } }, "Entendido"))));
+  }
   function bandaRespaldo() {
     return h("div", { class: "banda ambar" },
       h("p", { style: "margin-bottom:8px" }, "Tienes cambios de la última vez que no guardaste."),

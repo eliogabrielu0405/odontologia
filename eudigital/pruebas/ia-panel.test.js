@@ -184,7 +184,7 @@ module.exports = [
       await conFuncion({ GEMINI_API_KEY: "clave-de-prueba" }, async (pedir, mod) => {
         const producto = { accion: "descripciones", productos: [{ id: "p1", nombre: "Aceite 15W40" }] };
         const lleno = () => ({ status: 429, cuerpo: { error: { message: "Resource exhausted" } } });
-        let S = simular({ gemini: [lleno(), lleno(), lleno(), lleno()] });
+        let S = simular({ gemini: [lleno(), lleno(), lleno(), lleno(), lleno()] });
         let r = await pedir(producto);
         igual(r.status, 503, "ocupada");
         afirmar(r.cuerpo.error.includes("no se gastó de tu cupo"), "le dice que no gastó cupo: " + r.cuerpo.error);
@@ -231,6 +231,11 @@ module.exports = [
         S = simular({ gemini: [{ tarde: true }, { tarde: true }] });
         r = await pedir(producto);
         igual([r.status, S.googles.length, S.cerrados[0].p_ok], [504, 2, false], "tarde los dos: 504 sin tercer intento");
+        // Un respaldo que Google ya no tiene: la falla del admin dice qué contestó
+        S = simular({ gemini: [{ tarde: true }, { status: 404, cuerpo: { error: { message: "models/x is not found" } } }] });
+        r = await pedir(producto);
+        igual([r.status, S.googles.length], [504, 2], "tarde y respaldo inexistente: 504");
+        afirmar(S.fallas[0].p_detalle.includes(mod.MODELOS_TEXTO_RESPALDO[0] + ": Gemini 404"), "la falla dice qué pasó con el respaldo: " + S.fallas[0].p_detalle);
 
         S = simular({ gemini: [respuestaGemini("esto no es JSON", { candidatesTokenCount: 40 })] });
         r = await pedir(producto);
@@ -578,6 +583,7 @@ module.exports = [
         S = simular({ tipo: "colores", gemini: [respuestaGemini({ principal: "#1a7f3c", acento: "rojo", fondo: "#FFFDF5" })] });
         const c = await pedir({ accion: "colores", imagen: { mime: "image/png", datos: "B".repeat(400) } });
         igual(c.cuerpo, { principal: "#1A7F3C", acento: "#1A7F3C", fondo: "#FFFDF5", tipo: "colores", restantes: 4, limite: 5 }, "los colores (el acento inválido toma el principal)");
+        afirmar(S.googles[0].cuerpo.generationConfig.maxOutputTokens >= 2048, "deja espacio para que el modelo piense y conteste: " + S.googles[0].cuerpo.generationConfig.maxOutputTokens);
 
         // Cupo de colores agotado
         S = simular({ tipo: "colores", sinCupo: "Ya usaste las 5 propuestas de colores con IA de este mes. Se renuevan el día 1. Con el plan Pro tienes más." });

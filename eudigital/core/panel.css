@@ -451,6 +451,7 @@ dialog.modal::backdrop { background: rgba(25, 32, 43, .5); }
 .banda.rojo { background: var(--rojo-suave); color: #7E1F19; }
 .banda.verde { background: var(--verde-suave); color: #135235; }
 .banda.azul { background: var(--carbon-suave); color: var(--carbon-2); }
+.banda-regalo p { font-weight: 500; line-height: 1.45; }
 
 /* ---------- Entrada (login) ---------- */
 .entrada-pantalla { min-height: 100vh; min-height: 100svh; display: grid; place-items: center; padding: 24px 16px; }

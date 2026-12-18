@@ -275,7 +275,7 @@ export function armarPedido(b) {
     if (!pregunta) return null;
     const actual = corto(b.actual, 400);
     return {
-      accion, max, salida: 1536,
+      accion, max, salida: 4096,
       texto: "Escribe la respuesta a esta pregunta frecuente de los clientes, para la sección de preguntas frecuentes de la página: de 1 a 3 frases, máximo " + max + " caracteres.\n"
         + "Si la respuesta depende de un dato que no tienes (precio, horario, dirección, cuánto dura, si hay cupo), contéstala de forma general y sugiere ver la sección de la página donde está ese dato o escribir por WhatsApp para confirmarlo.\n"
         + (actual ? "Mejora esta respuesta sin quitarle los datos que tiene: «" + actual + "»\n" : "")
@@ -315,7 +315,7 @@ export function armarPedido(b) {
     const imagen = leerImagen(b.imagen);
     if (!imagen) return null;
     return {
-      accion, tipo: "colores", imagen, salida: 512, temperatura: 0.2,
+      accion, tipo: "colores", imagen, salida: 4096, temperatura: 0.2, // los modelos que piensan gastan salida pensando
       texto: "La imagen es el logo del negocio. Propón 3 colores para su página web, en código #RRGGBB:\n"
         + "- principal: el color más fuerte y reconocible del logo (no blanco, negro ni gris si hay otro color).\n"
         + "- acento: un segundo color del logo que combine con el principal; si el logo tiene uno solo, uno que combine bien.\n"
@@ -499,15 +499,16 @@ const BLOQUEOS = ["SAFETY", "PROHIBITED_CONTENT", "BLOCKLIST", "SPII", "RECITATI
 // (404) se salta. Si el de los ajustes no contestó a tiempo en un pedido corto (sin foto ni chat), no se
 // le vuelve a esperar: se pasa una sola vez al primer respaldo, que es el más rápido. Así la espera total
 // queda igual que antes (dos veces el tiempo de un pedido). Un chat o una foto que se pasó del tiempo no
-// pasa al respaldo: no alcanzaría el tiempo que tiene la función.
-export const MODELOS_TEXTO_RESPALDO = ["gemini-2.5-flash-lite", "gemini-2.5-flash"];
+// pasa al respaldo: no alcanzaría el tiempo que tiene la función. Lo que contestó cada respaldo que falló
+// queda en la falla del admin (e.respaldos), para saber si Google ya no tiene alguno.
+export const MODELOS_TEXTO_RESPALDO = ["gemini-3.5-flash-lite", "gemini-3.5-flash", "gemini-2.5-flash"];
 const saturado = (e) => e instanceof FallaIA && /^Gemini (429|5\d\d):/.test(e.detalle) && !/limit: ?0\b|free.?tier|billing/i.test(e.detalle);
 const sinTiempo = (e) => e instanceof FallaIA && /^Gemini no contestó: TimeoutError/.test(e.detalle || "");
 const pedidoCorto = (pedido) => !pedido.espera && !pedido.imagen && !pedido.contents;
 
 async function gemini(modelo, sistema, pedido) {
   let primera = null;
-  const uso = { entrada: 0, salida: 0 };
+  const uso = { entrada: 0, salida: 0 }, respaldos = [];
   let modelos = [modelo].concat(MODELOS_TEXTO_RESPALDO.filter((m) => m && m !== modelo));
   for (let i = 0; i < modelos.length; i++) {
     try {
@@ -518,11 +519,13 @@ async function gemini(modelo, sistema, pedido) {
       if (e instanceof FallaIA && e.uso) { uso.entrada += e.uso.entrada; uso.salida += e.uso.salida; }
       if (i === 0 && sinTiempo(e) && pedidoCorto(pedido)) { primera = e; modelos = modelos.slice(0, 2); continue; }
       if (i === 0) { if (!saturado(e)) throw e; primera = e; continue; }
+      respaldos.push(modelos[i] + ": " + ((e && (e.detalle || e.message)) || e));
       if (saturado(e) || /^Gemini (404|400):/.test(e.detalle || "")) continue;
       throw e;
     }
   }
   primera.uso = uso;
+  primera.respaldos = respaldos;
   throw primera;
 }
 
@@ -738,7 +741,7 @@ export async function atender(req) {
     if (e instanceof AvisoDueno) return error(e.message, e.estado, e.codigo);
     if (e instanceof FallaIA) {
       await cerrar(false, e.uso);
-      await anotarFalla(e.detalle, "modelo " + (reserva && reserva.modelo), sitio, pagina);
+      await anotarFalla(e.detalle, "modelo " + (reserva && reserva.modelo) + (e.respaldos && e.respaldos.length ? " · respaldo " + e.respaldos.join(" · ") : ""), sitio, pagina);
       return error(e.message, e.estado);
     }
     console.error(e);

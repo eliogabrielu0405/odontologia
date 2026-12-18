@@ -223,6 +223,36 @@ module.exports = [
     },
   },
   {
+    nombre: "Panel: el regalo de créditos de IA se avisa arriba hasta que el dueño toca «Entendido»",
+    async fn(base) {
+      const ctx = await contexto();
+      const pedidos = [];
+      await supabase(ctx, (q) => {
+        if (q.url.includes("eu_ia_regalos")) {
+          pedidos.push(q.url);
+          return { body: [{ id: 7, mensaje: "Te regalamos 20 textos con IA por las fallas que tuvo Gemini.", hasta: "2099-01-01T00:00:00+00:00" }] };
+        }
+        return basePanel(q, "sushi");
+      });
+      const p = await ctx.newPage(), errs = errores(p);
+      await sesionPanel(p);
+      await p.goto(base + "/panel/", { waitUntil: "networkidle" }); await p.waitForTimeout(1000);
+      igual(pedidos.length, 1, "pide los regalos una vez");
+      afirmar(/sitio_id=eq\./.test(pedidos[0]) && /hasta=gt\./.test(pedidos[0]), "solo los vigentes de su cuenta: " + pedidos[0]);
+      const banda = p.locator(".banda-regalo");
+      igual(await banda.count(), 1, "se ve el aviso");
+      afirmar(/20 textos con IA/.test(await banda.innerText()), "con el mensaje del admin");
+      await p.locator(".pnl-nav button").nth(1).click(); await p.waitForTimeout(200);
+      igual(await banda.count(), 1, "sigue en otra sección");
+      await banda.locator("button", { hasText: "Entendido" }).click(); await p.waitForTimeout(200);
+      igual(await banda.count(), 0, "se quita al tocar Entendido");
+      await p.reload({ waitUntil: "networkidle" }); await p.waitForTimeout(800);
+      igual(await p.locator(".banda-regalo").count(), 0, "no vuelve a salir en este aparato");
+      sinErrores(errs, "el panel");
+      await ctx.close();
+    },
+  },
+  {
     nombre: "Guardar: si la página se guardó desde otro aparato, pregunta antes de reemplazar",
     async fn(base) {
       const ctx = await contexto();

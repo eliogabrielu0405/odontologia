@@ -388,6 +388,7 @@
     "Cambios descartados.": ["Changes discarded.", "Alterações descartadas.", "Modifiche scartate."],
     "Tienes cambios sin guardar. ¿Salir de todas formas?": ["You have unsaved changes. Leave anyway?", "Você tem alterações não salvas. Sair mesmo assim?", "Hai modifiche non salvate. Uscire comunque?"],
     "Tienes cambios de la última vez que no guardaste.": ["You have changes from last time that you didn't save.", "Você tem alterações da última vez que não salvou.", "Hai modifiche dell'ultima volta non salvate."],
+    "Créditos de IA de regalo. ": ["Bonus AI credits. ", "Créditos de IA de presente. ", "Crediti IA in regalo. "],
     "Recuperarlos": ["Recover them", "Recuperar", "Recuperale"],
     "Descartarlos": ["Discard them", "Descartar", "Scartale"],
     "Espera a que terminen de subir las fotos.": ["Wait for the photos to finish uploading.", "Espere as fotos terminarem de subir.", "Aspetta che finiscano di caricarsi le foto."],
