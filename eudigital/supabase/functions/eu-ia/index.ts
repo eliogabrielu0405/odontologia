@@ -45,6 +45,11 @@ const RUBROS = {
   pizzeria: "una pizzería", repuestos: "una tienda de repuestos y lubricantes para carros", restaurante: "un restaurante",
   tecnologia: "una tienda de celulares, accesorios y servicio técnico",
   salon: "un salón de belleza", sushi: "un restaurante de comida japonesa", unas: "un salón de uñas",
+  agropecuaria: "una agropecuaria (alimento para animales, semillas, insumos y herramientas para el campo)",
+  detodito: "una tienda de cosas variadas (muebles, cosas de la casa, plantas y más, nuevas o usadas)",
+  helados: "una heladería que vende al detal y al mayor", motos: "una tienda de repuestos y accesorios para motos",
+  neon: "una tienda de gorras, zapatos y ropa urbana", producto: "un negocio que vende un producto estrella",
+  viajes: "una agencia de viajes y turismo",
 };
 const PAISES = { VE: "Venezuela", AR: "Argentina", CL: "Chile", CO: "Colombia", EC: "Ecuador", SV: "El Salvador", ES: "España", US: "Estados Unidos", PA: "Panamá" };
 const BELLEZA = "No prometas resultados de salud (caída del cabello, piel, uñas) ni uses palabras médicas.";
@@ -54,6 +59,10 @@ const CUIDADOS = {
   licoreria: "Vende bebidas alcohólicas: no invites a tomar en exceso ni le hables a menores de edad.",
   repuestos: "Vende repuestos y lubricantes: no inventes con qué carros sirve una pieza, códigos, viscosidades, medidas ni especificaciones que no vengan en los datos.",
   tecnologia: "Vende celulares y accesorios: no inventes modelos compatibles, capacidades, especificaciones, garantías ni el estado de un equipo usado que no vengan en los datos.",
+  motos: "Vende repuestos y accesorios para motos: no inventes con qué motos sirve una pieza, códigos, medidas ni especificaciones que no vengan en los datos.",
+  viajes: "Es una agencia de viajes: no inventes horarios, aerolíneas, precios, requisitos de viaje (pasaporte, visa, vacunas) ni lo que incluye un paquete si no viene en los datos; los puestos y las horas los confirma la agencia.",
+  agropecuaria: "Vende insumos para el campo y los animales: no indiques dosis de medicinas veterinarias ni de venenos o abonos, ni prometas resultados; para eso, sugiere preguntarle al encargado.",
+  neon: "Vende gorras, zapatos y ropa: no inventes tallas, materiales ni marcas que no vengan en los datos.",
   barberia: BELLEZA, maquillaje: BELLEZA, salon: BELLEZA, unas: BELLEZA,
 };
 

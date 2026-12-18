@@ -109,6 +109,28 @@
     }
     const idDe = (def) => def._id || (def._id = nuevoId("f"));
 
+    /* Muchas opciones (26 letras, 36 mascotas) alargan Apariencia varias pantallas en el teléfono: se ven las
+       primeras `n` y un botón abre las demás. La elegida siempre se ve, aunque esté más abajo en la lista.
+       cont._plegar se llama cada vez que cambia la elegida. */
+    function plegar(cont, selector, n, textoAbrir) {
+      const ops = () => [...cont.querySelectorAll(selector)];
+      if (ops().length <= n + 2) return cont;
+      let abierta = false;
+      const boton = h("button", { class: "btn btn-sec btn-chico ver-todas", type: "button", "aria-expanded": "false" });
+      cont._plegar = () => {
+        ops().forEach((x, i) => { x.hidden = !abierta && i >= n && x.getAttribute("aria-pressed") !== "true"; });
+        boton.textContent = abierta ? "Ver menos" : textoAbrir;
+        boton.setAttribute("aria-expanded", String(abierta));
+      };
+      boton.addEventListener("click", () => {
+        abierta = !abierta;
+        cont._plegar();
+        if (!abierta) cont.scrollIntoView({ block: "nearest" });
+      });
+      cont._plegar();
+      return h("div", { class: "plegada" }, cont, boton);
+    }
+
     /* ---------- IA en el panel (textos) ----------
        op.ia lo da el panel del dueño (panel/panel.js): estado() dice si la IA está lista y cuánto le queda
        este mes, pedir(accion, datos) le pide los textos a la función eu-ia. La IA solo escribe descripciones
@@ -726,6 +748,7 @@
       },
 
       // Mascota bailarina: una cuadrícula con todos los personajes bailando el baile elegido
+      // (plegada: se ven las primeras y «Ver todas las mascotas» abre el resto)
       mascotas(def) {
         const M = window.EU_MASCOTAS, b = enlace(def);
         const baile = () => EU.obtener(op.raiz(), def.rutaBaile) || "meneo";
@@ -734,18 +757,22 @@
         const sug = (op.plantilla && Array.isArray(op.plantilla.mascotas) ? op.plantilla.mascotas : []).filter((id) => M.existe(id));
         const orden = (x) => (sug.indexOf(x.id) < 0 ? sug.length : sug.indexOf(x.id));
         const opciones = [{ id: "ninguna", nombre: "Sin mascota" }, ...M.personajes.slice().sort((a, b) => orden(a) - orden(b))];
-        const pintar = () => cont.querySelectorAll(".mascota-op").forEach((x, i) => {
-          x.setAttribute("aria-pressed", String((b.get() || "ninguna") === opciones[i].id));
-          const d = x.querySelector(".eu-mascota"); if (d) d.className = "eu-mascota eu-baile-" + baile();
-        });
+        const pintar = () => {
+          cont.querySelectorAll(".mascota-op").forEach((x, i) => {
+            x.setAttribute("aria-pressed", String((b.get() || "ninguna") === opciones[i].id));
+            const d = x.querySelector(".eu-mascota"); if (d) d.className = "eu-mascota eu-baile-" + baile();
+          });
+          if (cont._plegar) cont._plegar();
+        };
         opciones.forEach((o) => {
           const dibujo = h("span", { class: "eu-mascota", "aria-hidden": "true" });
           if (o.id === "ninguna") dibujo.className = "mascota-nada"; else dibujo.innerHTML = M.svg(o.id);
           cont.append(h("button", { class: "mascota-op", type: "button", onclick: () => { b.set(o.id); pintar(); cambio(def); } }, dibujo, h("span", {}, o.nombre)));
         });
+        const envoltura = plegar(cont, ".mascota-op", 9, "Ver todas las mascotas");
         pintar();
         cont._repintar = pintar;
-        return caja(def, cont, { legend: true });
+        return caja(def, envoltura, { legend: true });
       },
 
       /* Letra de los títulos: cada opción escrita con su propia letra (nombre del negocio de muestra).
@@ -759,7 +786,10 @@
         }
         const muestra = String((op.nombre && op.nombre()) || "").trim().slice(0, 22) || "Mi negocio";
         const cont = h("div", { class: "fuentes", role: "group", "aria-label": def.etiqueta || "" });
-        const pintar = () => cont.querySelectorAll(".fuente-op").forEach((x) => x.setAttribute("aria-pressed", String(x.dataset.v === String(b.get() || ""))));
+        const pintar = () => {
+          cont.querySelectorAll(".fuente-op").forEach((x) => x.setAttribute("aria-pressed", String(x.dataset.v === String(b.get() || ""))));
+          if (cont._plegar) cont._plegar();
+        };
         ops.forEach((o) => {
           // «Lilita One: redonda y gruesa» se traduce entero y luego se parte en nombre y descripción
           const nombre = EU.t ? EU.t(o.nombre) : o.nombre;
@@ -770,8 +800,9 @@
             h("span", { class: "fuente-nombre" }, titulo),
             desc ? h("span", { class: "fuente-desc" }, desc) : null));
         });
+        const envoltura = plegar(cont, ".fuente-op", 6, "Ver todas las letras");
         pintar();
-        return caja(def, cont, { legend: true });
+        return caja(def, envoltura, { legend: true });
       },
 
       // Forma de los botones: un botón de muestra con cada forma
@@ -925,11 +956,32 @@
         const btnNuevo = h("button", { class: "btn btn-sec btn-chico", type: "button", onclick: () => agregar() }, "Agregar " + (def.item || "uno"));
         const mia = modoIA(def);
         const barraIA = mia ? barraDeIA() : null;
+        // Con más de 12, un buscador por nombre: deja solo lo que coincide (y las categorías donde está)
+        const buscar = h("input", { class: "entrada lista-buscar", type: "search", placeholder: "Buscar por nombre", "aria-label": "Buscar en " + def.etiqueta, enterkeyhint: "search", hidden: true });
+        const sinCoincidencias = h("p", { class: "lista-vacia", role: "status", hidden: true }, "No hay nada con ese nombre.");
+        buscar.addEventListener("input", filtrar);
         const el = h("div", { class: "campo", "data-tipo": "lista" },
           h("div", { class: "hoja-fila" }, h("span", { class: "etq" }, def.etiqueta, " ", contador), btnNuevo),
           def.ayuda ? h("p", { class: "ayuda" }, def.ayuda) : null,
           barraIA,
-          cont);
+          buscar,
+          cont,
+          sinCoincidencias);
+        const sinAcentos = (t) => String(t || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+        function filtrar() {
+          const q = sinAcentos(buscar.value).trim();
+          let grupo = null, enGrupo = 0, total = 0;
+          const cerrarGrupo = () => { if (grupo) grupo.hidden = !!q && !enGrupo; };
+          for (const n of cont.children) {
+            if (n.classList.contains("lista-grupo")) { cerrarGrupo(); grupo = n; enGrupo = 0; continue; }
+            if (n._nombre == null) continue;
+            const ver = !q || n._nombre.includes(q);
+            n.hidden = !ver;
+            if (ver) { enGrupo++; total++; }
+          }
+          cerrarGrupo();
+          sinCoincidencias.hidden = !q || total > 0;
+        }
         // IA de toda la lista: escribir las descripciones que faltan (hasta 10 de una vez, cuenta como un
         // texto) o proponer preguntas frecuentes nuevas para elegir cuáles agregar.
         function barraDeIA() {
@@ -1177,6 +1229,7 @@
             miniDe(it),
             h("span", { class: "fila-txt" }, h("b", {}, tituloDe(it)), subDe(it) ? h("span", {}, subDe(it)) : null),
             h("span", { class: "fila-der" }, it.agotado ? h("span", { class: "etiqueta-agotado" }, "Agotado") : null, h("span", { html: FLECHA })));
+          f._nombre = sinAcentos(tituloDe(it));
           return f;
         }
         function pintar() {
@@ -1198,6 +1251,9 @@
           }
           if (!a.length && (!gs || gs.length)) cont.append(h("p", { class: "lista-vacia" }, "Todavía no hay nada aquí. Toca «Agregar " + (def.item || "uno") + "»."));
           if (barraIA) barraIA._rotular();
+          buscar.hidden = a.length <= 12;
+          if (buscar.hidden) buscar.value = "";
+          filtrar();
         }
         function agregar(grupo) {
           const a = items();

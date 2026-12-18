@@ -223,6 +223,53 @@ module.exports = [
     },
   },
   {
+    nombre: "Editar en el teléfono: la página flotante se aparta al escribir, Apariencia empieza por lo de la plantilla con letras y mascotas plegadas, y «Lo que vendes» tiene buscador",
+    async fn(base) {
+      const ctx = await contexto({ extra: { viewport: { width: 390, height: 844 } } });
+      await supabase(ctx, (q) => basePanel(q, "detodito"));
+      const p = await ctx.newPage(), errs = errores(p);
+      await sesionPanel(p);
+      await p.goto(base + "/panel/", { waitUntil: "networkidle" }); await p.waitForTimeout(1000);
+      // Apariencia: «Detalles de tu plantilla» primero; 6 letras y 9 mascotas a la vista, el resto con «Ver todas»
+      await p.locator(".pnl-nav-in button", { hasText: "Apariencia" }).click(); await p.waitForTimeout(500);
+      igual(await p.locator(".pnl-editor .hoja-cab h2").first().innerText(), "Detalles de tu plantilla", "lo propio de la plantilla va primero");
+      const vis = (sel) => p.evaluate((s) => [...document.querySelectorAll(s)].filter((x) => !x.hidden).length, sel);
+      const total = await p.evaluate(() => window.EU_CATALOGOS.fuentes.length);
+      igual(await p.locator(".fuente-op").count(), total, "todas las letras siguen en la lista");
+      igual(await vis(".fuente-op"), 6, "6 letras a la vista");
+      igual(await vis(".mascota-op"), 9, "9 mascotas a la vista");
+      await p.locator(".ver-todas", { hasText: "Ver todas las letras" }).click();
+      igual(await vis(".fuente-op"), total, "«Ver todas las letras» las abre");
+      await p.locator('.fuente-op[data-v="bungee"]').click(); await p.waitForTimeout(200);
+      await p.locator(".ver-todas", { hasText: "Ver menos" }).click();
+      igual(await vis(".fuente-op"), 7, "plegada otra vez, con la elegida a la vista");
+      afirmar(await p.locator('.fuente-op[data-v="bungee"]').isVisible(), "la letra elegida se sigue viendo");
+      // Al escribir en un campo, la página flotante se aparta; al salir, vuelve
+      const opacidad = () => p.locator(".pnl-vista.mini").evaluate((x) => getComputedStyle(x).opacity);
+      await p.locator(".pnl-editor input[type=text]").first().focus(); await p.waitForTimeout(300);
+      igual(await opacidad(), "0", "escribiendo, la página flotante no tapa");
+      await p.locator(".pnl-titulo h1").click(); await p.waitForTimeout(700);
+      igual(await opacidad(), "1", "al salir del campo vuelve");
+      // «Lo que vendes»: con más de 12 cosas sale el buscador; busca sin acentos y deja solo su categoría
+      await p.locator(".pnl-nav-in button", { hasText: "Lo que vendes" }).click(); await p.waitForTimeout(500);
+      const lista = p.locator('[data-tipo="lista"]').filter({ has: p.locator(".lista-buscar:not([hidden])") });
+      igual(await lista.count(), 1, "solo la lista larga tiene buscador (las 5 categorías no)");
+      await lista.locator(".lista-buscar").fill("lampara"); await p.waitForTimeout(200);
+      const r = await lista.evaluate((l) => ({
+        filas: [...l.querySelectorAll(".lista > .fila")].filter((x) => !x.hidden).map((x) => x.querySelector("b").textContent),
+        grupos: [...l.querySelectorAll(".lista-grupo")].filter((x) => !x.hidden).length }));
+      igual(r.filas, ["Lámpara de mesa antigua", "Lámpara de pared con pantalla azul"], "«lampara» encuentra las lámparas");
+      igual(r.grupos, 1, "solo la categoría donde están");
+      await lista.locator(".lista-buscar").fill("zzz"); await p.waitForTimeout(200);
+      afirmar(await lista.locator(".lista-vacia", { hasText: "No hay nada con ese nombre." }).isVisible(), "sin resultados lo dice");
+      await lista.locator(".lista-buscar").fill(""); await p.waitForTimeout(200);
+      igual(await lista.evaluate((l) => [...l.querySelectorAll(".lista > .fila")].filter((x) => !x.hidden).length), 15, "vacío, se ven todas");
+      igual(await p.evaluate(() => document.documentElement.scrollWidth), 390, "nada se sale de lado");
+      sinErrores(errs, "editar en el teléfono");
+      await ctx.close();
+    },
+  },
+  {
     nombre: "Panel: el regalo de créditos de IA se avisa arriba hasta que el dueño toca «Entendido»",
     async fn(base) {
       const ctx = await contexto();

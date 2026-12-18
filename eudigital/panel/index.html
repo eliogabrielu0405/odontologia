@@ -82,7 +82,17 @@
   .pnl-vista.mini .mini-ver { display: block; position: absolute; inset: 0; width: 100%; border: 0; background: transparent; cursor: zoom-in; }
   .pnl-vista.mini .mini-cerrar { display: grid; place-items: center; position: absolute; top: 2px; right: 2px; width: 36px; height: 36px; border: 0; border-radius: 50%; background: rgba(25, 32, 43, .82); color: #fff; font-size: 22px; line-height: 1; }
   .mini-volver { position: fixed; right: 12px; bottom: calc(var(--barra, 96px) + 12px); z-index: 35; min-height: 44px; padding: 0 16px; border: 0; border-radius: 999px; background: var(--tinta); color: #fff; font: inherit; font-weight: 700; font-size: 14px; box-shadow: 0 10px 24px -10px rgba(25, 32, 43, .6); }
+  /* Mientras se escribe se aparta (sigue cargada para no recargar al volver) */
+  .pnl-vista.mini, .mini-volver { transition: opacity .18s ease-out, transform .18s ease-out; }
+  .escribiendo .pnl-vista.mini, .escribiendo .mini-volver { opacity: 0; transform: translateY(16px); pointer-events: none; }
 }
+/* Teléfonos angostos: la página flotante más chica, para que tape menos del formulario */
+@media (max-width: 420px) {
+  .pnl-vista.mini { width: 100px; height: 200px; border-width: 2.5px; border-radius: 15px; }
+  .pnl-vista.mini .telefono { transform: scale(.2436); }
+  .con-mini .pnl-editor { padding-bottom: 212px; }
+}
+@media (prefers-reduced-motion: reduce) { .pnl-vista.mini, .mini-volver { transition: none; } }
 .mini-ver, .mini-cerrar { display: none; }
 @media (min-width: 1024px) { .mini-volver { display: none; } }
 @media (max-width: 1023px) {

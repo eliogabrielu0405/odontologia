@@ -451,6 +451,8 @@
     const apariencia = {
       id: "apariencia", titulo: "Apariencia", intro: "Colores, letras y animaciones.",
       hojas: [
+        // Lo propio de la plantilla (títulos de la portada, avisos, fotos) va primero: es lo que más se cambia
+        ...((P.apariencia || []).length ? [{ titulo: "Detalles de tu plantilla", campos: P.apariencia }] : []),
         { titulo: "Colores", campos: [
           { tipo: "temas", etiqueta: "Tema", ayuda: "Cada tema cambia los colores de toda la página." },
           { tipo: "grupo", etiqueta: "Colores propios (opcional)", ayuda: "Pintan encima del tema. Úsalos para poner los colores de tu marca.", campos: [
@@ -494,7 +496,6 @@
           { tipo: "interruptor", ruta: "idiomas.mostrar", etiqueta: "Selector de idioma arriba de tu página",
             ayuda: "Tus clientes pueden ver la página en español, inglés, portugués o italiano. Aunque lo ocultes, la página sale en el idioma del teléfono de quien la abre. Los botones y avisos se traducen solos; los nombres de tus productos, si los escribes en \"En otros idiomas\" dentro de cada producto. Los pedidos te llegan en español." },
         ] },
-        ...((P.apariencia || []).length ? [{ titulo: "Detalles de tu plantilla", campos: P.apariencia }] : []),
       ],
     };
     // El asistente IA: un chat para agregar, cambiar o quitar productos (también desde fotos del menú) y hacerles fotos
@@ -780,6 +781,12 @@
     try { if (si) localStorage.setItem(LLAVE_MINI, "no"); else localStorage.removeItem(LLAVE_MINI); } catch (_) { /* nada */ }
     ponerMini();
   }
+  // Mientras se escribe en un campo, la página flotante se esconde: con el teclado abierto tapaba casi todo
+  // lo que queda a la vista. Vuelve sola al salir del campo (un momento después, por si pasa al siguiente).
+  let escribiendoT;
+  const esCampoTexto = (t) => t && t.closest && t.closest(".pnl-editor") && t.matches("textarea, select, input:not([type=checkbox]):not([type=radio]):not([type=button]):not([type=file]):not([type=color]):not([type=range])");
+  document.addEventListener("focusin", (e) => { if (esCampoTexto(e.target)) { clearTimeout(escribiendoT); document.body.classList.add("escribiendo"); } });
+  document.addEventListener("focusout", (e) => { if (esCampoTexto(e.target)) { clearTimeout(escribiendoT); escribiendoT = setTimeout(() => document.body.classList.remove("escribiendo"), 350); } });
   function ponerMini() {
     if (!refs.vista) return;
     const s = secciones().find((x) => x.id === S.seccion);

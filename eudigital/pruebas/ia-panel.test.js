@@ -112,6 +112,19 @@ async function conFuncion(entorno, fn) {
 
 module.exports = [
   {
+    nombre: "IA (función): conoce el rubro de las 26 plantillas (ninguna sale como «un negocio») y las que lo necesitan traen sus cuidados",
+    async fn() {
+      const codigo = fs.readFileSync(path.join(RAIZ, "supabase/functions/eu-ia/index.ts"), "utf8");
+      const bloque = (nombre) => { const m = codigo.match(new RegExp("const " + nombre + " = \\{([\\s\\S]*?)\\n\\};")); return m ? m[1] : ""; };
+      // Solo las claves (al empezar la línea o después de una coma), no «farmacia:» dentro de un texto
+      const claves = (txt) => [...txt.matchAll(/(?:^[ \t]+|,[ \t]+)([a-z]+):[ \t]/gm)].map((m) => m[1]);
+      const rubros = claves(bloque("RUBROS")), cuidados = claves(bloque("CUIDADOS"));
+      const plantillas = fs.readdirSync(path.join(RAIZ, "t")).filter((d) => fs.existsSync(path.join(RAIZ, "t", d, "index.html")));
+      igual(plantillas.filter((t) => !rubros.includes(t)), [], "todas las plantillas tienen su rubro");
+      for (const t of ["farmacia", "consultorio", "licoreria", "repuestos", "motos", "tecnologia", "viajes", "agropecuaria"]) afirmar(cuidados.includes(t), "cuidados para " + t);
+    },
+  },
+  {
     nombre: "IA (función): sin la clave de Gemini el panel no ofrece la IA y no se aparta nada; con la clave, el saldo sale de la base",
     async fn() {
       await conFuncion({}, async (pedir) => {
