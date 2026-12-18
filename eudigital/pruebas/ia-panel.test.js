@@ -584,6 +584,12 @@ module.exports = [
         const c = await pedir({ accion: "colores", imagen: { mime: "image/png", datos: "B".repeat(400) } });
         igual(c.cuerpo, { principal: "#1A7F3C", acento: "#1A7F3C", fondo: "#FFFDF5", tipo: "colores", restantes: 4, limite: 5 }, "los colores (el acento inválido toma el principal)");
         afirmar(S.googles[0].cuerpo.generationConfig.maxOutputTokens >= 2048, "deja espacio para que el modelo piense y conteste: " + S.googles[0].cuerpo.generationConfig.maxOutputTokens);
+        // Si el modelo de siempre se queda pensando con el logo, pasa al respaldo rápido
+        S = simular({ tipo: "colores", gemini: [{ tarde: true }, respuestaGemini({ principal: "#1a7f3c", acento: "#C0392B", fondo: "#FFFDF5" })] });
+        const ct = await pedir({ accion: "colores", imagen: { mime: "image/png", datos: "B".repeat(400) } });
+        igual([ct.status, ct.cuerpo.principal], [200, "#1A7F3C"], "colores tarde: salió con el respaldo");
+        igual(S.googles.map((g) => g.url.split("/models/")[1].split(":")[0]), ["modelo-texto", mod.MODELOS_TEXTO_RESPALDO[0]], "un intento con el de siempre y uno con el respaldo");
+        igual(S.fallas.length, 0, "y no es falla");
 
         // Cupo de colores agotado
         S = simular({ tipo: "colores", sinCupo: "Ya usaste las 5 propuestas de colores con IA de este mes. Se renuevan el día 1. Con el plan Pro tienes más." });

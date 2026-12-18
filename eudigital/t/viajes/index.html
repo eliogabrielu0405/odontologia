@@ -1,0 +1,562 @@
+<!doctype html>
+<html lang="es" data-plantilla="viajes">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#5A1A2B">
+<title>Viajes y turismo</title>
+<link rel="icon" href="/img/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gloock&family=Public+Sans:ital,wght@0,400..800;1,400&display=swap">
+<link rel="stylesheet" href="/core/sitio.css">
+<link rel="stylesheet" href="/core/mascotas.css">
+<style>:root{--eu-mascota-abajo:92px;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}img{max-width:100%}
+@media (min-width:900px){:root{--eu-mascota-abajo:24px}}</style>
+<style>
+/* VOICE everyday: una agencia de viajes de barrio que se ve tan seria como una aerolínea, pero con la calidez de un pasaporte con sellos
+   IDEA la agencia es un pasaporte abierto: la tapa con el nombre, la hoja con su trama de seguridad, cada salida un sello de tinta
+   PICTURE la hoja de sellos: cada salida (avión, autobús, ferry, van) estampada con su ruta, fecha, hora, precio y puestos
+   COLOUR tapa vinotinto (#5A1A2B) con tinta ocre (#D9A64A); hoja menta pálida (#EAF2EF) con trama (#C5D8D0);
+          tintas de sello: azul (#1E44B0) avión, verde (#0B6B4F) autobús, violeta (#5F3796) ferry, café (#8A4B12) van, rojo (#B3193A) precios de paquetes
+   TYPE Gloock en el nombre, los códigos de ciudad, los precios y los títulos; Public Sans en el texto, con números tabulares
+   LAYOUT teléfono: tapa corta con el nombre y tres pestañas (Salidas, Paquetes, Cotiza), debajo los filtros y los sellos a lo ancho;
+          computadora: tapa a lo ancho con el emblema del globo a la derecha y tres sellos por fila; cotizar en un pliego de dos hojas */
+:root{
+  --eu-fondo:var(--hoja);--eu-tarjeta:var(--papel);--eu-texto:var(--tinta);--eu-suave:var(--gris);--eu-linea:var(--regla);
+  --eu-principal:var(--accion);--eu-sobre-principal:var(--sobre-accion);--eu-acento:var(--oro);--eu-titulos:var(--f-titulos);--eu-cuerpo:var(--f-texto);
+  --tapa:#5A1A2B;--tapa-hondo:#3E0F1C;--oro:#D9A64A;--sobre-tapa:#F6ECE6;--sobre-tapa-2:#DCC5BD;
+  --hoja:#EAF2EF;--hoja-2:#DCE8E3;--trama:#C5D8D0;--papel:#F6FAF8;--tinta:#15211E;--gris:#4A5B56;--regla:#BFD1CA;
+  --azul:#1E44B0;--verde:#0B6B4F;--violeta:#5F3796;--rojo:#B3193A;--cafe:#8A4B12;
+  --accion:var(--tapa);--sobre-accion:#FFFFFF;--wa:#167C45;
+  --f-titulos:"Gloock",Georgia,"Times New Roman",serif;
+  --f-texto:"Public Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --trama-svg:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='60' fill='none' stroke='%23000' stroke-width='.9'%3E%3Cpath d='M0 30C30 0 90 0 120 30S210 60 240 30M0 30C30 60 90 60 120 30S210 0 240 30M0 30C30 12 90 12 120 30S210 48 240 30M0 30C30 48 90 48 120 30S210 12 240 30M0 30C30 22 90 22 120 30S210 38 240 30M0 30C30 38 90 38 120 30S210 22 240 30'/%3E%3C/svg%3E");
+  --gastado:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='f'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='2' seed='7'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -2.4 2.05'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23f)'/%3E%3C/svg%3E");
+  --tinta-mezcla:multiply;
+  color-scheme:light;
+}
+:root[data-theme="dark"]{color-scheme:dark;--tinta-mezcla:normal}
+
+[hidden]{display:none!important}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:64px;background:var(--hoja)}
+body{margin:0;background:var(--hoja);color:var(--tinta);font:17px/1.5 var(--f-texto);padding-bottom:96px;-webkit-text-size-adjust:100%;overflow-x:clip}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:30;background:var(--tapa)}
+::selection{background:var(--oro);color:var(--tapa-hondo)}
+button,input,textarea,select{font:inherit;color:inherit}
+input,textarea{caret-color:var(--accion)}
+::placeholder{color:var(--gris);opacity:1}
+button{-webkit-tap-highlight-color:transparent;touch-action:manipulation;cursor:pointer}
+.gutter{padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.ancho{max-width:1180px;margin:0 auto}
+:focus-visible{outline:3px solid var(--azul);outline-offset:2px}
+.num{font-variant-numeric:tabular-nums}
+a{color:inherit;text-underline-offset:3px}
+.eu-tira-idioma{background:var(--tapa-hondo);color:var(--sobre-tapa-2)}
+.eu-tira-idioma button[aria-current="true"]{background:var(--tapa);color:var(--sobre-tapa);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--oro) 60%,transparent)}
+.eu-tira-idioma button:focus-visible{outline-color:var(--oro)}
+
+/* ───────── La tapa del pasaporte ───────── */
+.tapa{position:relative;background:var(--tapa);color:var(--sobre-tapa);padding-top:18px;overflow:hidden}
+.tapa::before{content:"";position:absolute;inset:9px 9px 0;border:1px solid color-mix(in srgb,var(--oro) 45%,transparent);border-bottom:0;border-radius:16px 16px 0 0;pointer-events:none}
+.tapa-in{position:relative;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 14px;align-items:start;padding-bottom:18px}
+.tapa-fila{grid-column:1/-1;display:flex;align-items:center;gap:12px;margin-bottom:8px}
+.logo{flex:none;width:46px;height:46px;border-radius:50%;object-fit:cover;background:var(--tapa-hondo);box-shadow:0 0 0 1.5px var(--oro)}
+.logo-letra{flex:none;width:46px;height:46px;border-radius:50%;display:grid;place-items:center;background:var(--tapa-hondo);color:var(--oro);box-shadow:0 0 0 1.5px var(--oro);font:400 24px/1 var(--f-titulos)}
+.estado{margin:0 0 0 auto;flex:none;display:inline-flex;align-items:center;gap:7px;padding:6px 12px;border-radius:999px;background:var(--tapa-hondo);color:var(--sobre-tapa);font:600 13px/1.2 var(--f-texto);max-width:58vw}
+.estado i{flex:none;width:8px;height:8px;border-radius:50%;background:#5DD39E}
+.estado.cerrado i{background:var(--sobre-tapa-2)}
+.estado span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.estado .largo{display:none}
+@media (min-width:700px){.estado .largo{display:inline}.estado .corto{display:none}.estado{max-width:46ch}}
+.nombre{margin:0;font:400 clamp(34px,10.4vw,62px)/1.02 var(--f-titulos);letter-spacing:-.01em;color:var(--oro);text-wrap:balance;overflow-wrap:break-word}
+.eslogan{margin:6px 0 0;font:600 15px/1.3 var(--f-texto);color:var(--sobre-tapa-2)}
+.portada-txt{margin:10px 0 0;max-width:52ch;font:400 15px/1.45 var(--f-texto);color:var(--sobre-tapa);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+@media (min-width:700px){.portada-txt{display:block;font-size:16px}}
+.emblema{grid-row:2/span 3;grid-column:2;width:72px;height:72px;color:var(--oro);margin-top:2px}
+.emblema svg{width:100%;height:100%;display:block}
+
+/* Las pestañas de la libreta: se quedan arriba al bajar */
+.pestanas{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;background:var(--tapa)}
+.pestanas-in{display:flex;gap:6px;padding-top:2px;overflow-x:auto;scrollbar-width:none}
+.pestanas-in::-webkit-scrollbar{display:none}
+.pestanas a{flex:none;display:inline-flex;align-items:center;gap:8px;min-height:46px;padding:0 18px;border-radius:12px 12px 0 0;background:var(--tapa-hondo);color:var(--sobre-tapa);font:700 15px/1 var(--f-texto);text-decoration:none;transition:background-color .2s,color .2s}
+.pestanas a svg{width:18px;height:18px;flex:none}
+@media (max-width:699px){.pestanas a{flex:1 1 0;justify-content:center;padding:0 10px;gap:7px}}
+@media (max-width:399px){.pestanas a svg{display:none}}
+.pestanas a[aria-current="true"]{background:var(--hoja);color:var(--tinta)}
+.pestanas a:focus-visible{outline-color:var(--oro);outline-offset:-3px}
+
+/* ───────── La hoja: trama de seguridad detrás de todo ───────── */
+.hoja-pag{position:relative;isolation:isolate}
+.hoja-pag::before{content:"";position:absolute;inset:0;z-index:-1;background:var(--trama);-webkit-mask:var(--trama-svg) 0 0/240px 60px repeat;mask:var(--trama-svg) 0 0/240px 60px repeat;opacity:.75;pointer-events:none}
+.sec{padding-top:34px}
+.sec-h{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:10px 24px;margin-bottom:18px}
+.sec h2{margin:0;font:400 clamp(30px,8vw,46px)/1.04 var(--f-titulos);letter-spacing:-.01em;text-wrap:balance}
+.intro{margin:8px 0 0;max-width:56ch;font-size:16px;color:var(--gris)}
+
+/* Filtros de las salidas */
+.filtros{display:flex;gap:8px 10px;align-items:center;margin:0 -16px 18px;padding:2px 16px;overflow-x:auto;scrollbar-width:none}
+.filtros::-webkit-scrollbar{display:none}
+.chips{display:flex;gap:8px}
+@media (min-width:700px){.filtros{flex-wrap:wrap;overflow:visible;margin-inline:0;padding-inline:0}}
+.destino{flex:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;display:inline-flex;align-items:center;gap:7px;min-height:42px;padding:0 15px;border:1.5px solid var(--regla);border-radius:999px;background:var(--papel);color:var(--tinta);font:600 15px/1 var(--f-texto)}
+.chip svg{width:18px;height:18px;flex:none}
+.chip[aria-pressed="true"]{background:var(--tinta);border-color:var(--tinta);color:var(--hoja)}
+.destino{position:relative;flex:none}
+.destino select{appearance:none;-webkit-appearance:none;min-height:42px;padding:0 38px 0 15px;border:1.5px solid var(--regla);border-radius:999px;background:var(--papel);font:600 15px/1 var(--f-texto);max-width:100%}
+.destino::after{content:"";position:absolute;right:16px;top:50%;width:8px;height:8px;margin-top:-6px;border:solid var(--tinta);border-width:0 2px 2px 0;transform:rotate(45deg);pointer-events:none}
+
+/* ───────── Los sellos de las salidas ───────── */
+.sellos{display:grid;grid-template-columns:minmax(0,1fr);gap:14px}
+@media (min-width:560px){.sellos{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (min-width:980px){.sellos{grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}}
+.sello{--ink:var(--azul);--r:16px;position:relative;display:flex;flex-direction:column;gap:7px;width:100%;min-height:162px;padding:16px 18px 15px;border:0;border-radius:var(--r);background:transparent;color:var(--ink);text-align:left;mix-blend-mode:var(--tinta-mezcla);transition:background-color .15s}
+.sello::before,.sello::after{content:"";position:absolute;pointer-events:none;border-radius:var(--r);transform:rotate(var(--giro,0deg));-webkit-mask:var(--gastado) 0 0/180px 180px;mask:var(--gastado) 0 0/180px 180px}
+.sello::before{inset:0;border:2.5px solid currentColor}
+.sello::after{inset:5px;border:1px solid currentColor;border-radius:calc(var(--r) - 5px)}
+.sello[data-t="bus"]{--ink:var(--verde);--r:5px}
+.sello[data-t="bus"]::after{border:1.5px dashed currentColor;border-radius:2px}
+.sello[data-t="barco"]{--ink:var(--violeta);--r:30px}
+.sello[data-t="barco"]::after{inset:6px;border-radius:24px}
+.sello[data-t="van"]{--ink:var(--cafe);--r:8px}
+.sello[data-t="van"]::before{border:6px double currentColor}
+.sello[data-t="van"]::after{display:none}
+.sello:hover{background:color-mix(in srgb,var(--ink) 6%,transparent)}
+.sello:active{transform:scale(.985)}
+.sello:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+.s-top{display:flex;align-items:center;gap:8px;font:700 14px/1.2 var(--f-texto)}
+.s-top svg{flex:none;width:20px;height:20px}
+.s-top .cia{font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.s-top .iv{margin-left:auto;flex:none;padding:2px 7px;border:1.5px solid currentColor;border-radius:999px;font:700 12.5px/1.2 var(--f-texto)}
+.s-ruta{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:10px;margin-top:2px}
+.cod{font:400 38px/1 var(--f-titulos);letter-spacing:.02em}
+.s-linea{display:flex;align-items:center;gap:6px}
+.s-linea::before,.s-linea::after{content:"";flex:1;border-top:2px dotted currentColor}
+.s-linea svg{flex:none;width:18px;height:18px}
+.s-ciudades{display:flex;justify-content:space-between;gap:12px;margin-top:-3px;font:600 14px/1.25 var(--f-texto)}
+.s-ciudades span:last-child{text-align:right}
+.s-cuando{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;font:600 15px/1.2 var(--f-texto);font-variant-numeric:tabular-nums}
+.s-fecha{padding:3px 8px;border:1.5px solid currentColor;border-radius:4px;font-weight:700}
+.s-pie{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:6px 10px;margin-top:auto;padding-top:4px}
+.s-precio{display:flex;align-items:baseline;gap:6px;font:600 14px/1.2 var(--f-texto)}
+.s-precio b{font:400 30px/1 var(--f-titulos);font-variant-numeric:tabular-nums}
+.s-quedan{padding:4px 9px;border-radius:4px;background:var(--ink);color:var(--hoja);font:700 13px/1.2 var(--f-texto);white-space:nowrap}
+.sello.agotado .s-cuerpo>*{opacity:.42}
+.s-cuerpo{display:contents}
+.s-agotado{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);padding:4px 16px;border:5px double var(--rojo);border-radius:6px;color:var(--rojo);background:color-mix(in srgb,var(--hoja) 70%,transparent);font:400 26px/1.1 var(--f-titulos);white-space:nowrap}
+.sellos.entra .sello{animation:estampa .42s cubic-bezier(.2,.9,.25,1.2) both;animation-delay:calc(var(--i,0) * 60ms)}
+@keyframes estampa{0%{opacity:0;transform:scale(1.07)}60%{opacity:1}100%{opacity:1;transform:none}}
+.vacio-sec{padding:26px 20px;border:1.5px dashed var(--regla);border-radius:16px;background:var(--papel);text-align:center;color:var(--gris)}
+.vacio-sec b{display:block;color:var(--tinta);font:400 24px/1.2 var(--f-titulos);margin-bottom:6px}
+.vacio-sec .wa{margin-top:14px}
+
+/* ───────── Las visas: paquetes y full days ───────── */
+.visas{display:grid;grid-template-columns:minmax(0,1fr);gap:16px}
+@media (min-width:640px){.visas{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.visa{position:relative;display:flex;flex-direction:column;width:100%;padding:0;border:1px solid var(--regla);border-radius:16px;background:var(--papel);color:var(--tinta);text-align:left;overflow:hidden;transition:border-color .15s,transform .15s}
+.visa:hover{border-color:var(--gris)}
+.visa:active{transform:scale(.99)}
+.v-foto{position:relative;display:block;aspect-ratio:3/2;background:var(--hoja-2)}
+.v-foto img{width:100%;height:100%;object-fit:cover;display:block}
+.v-foto .sin-foto{width:100%;height:100%;display:grid;place-items:center;color:var(--gris)}
+.v-foto .sin-foto svg{width:38%;height:38%}
+.v-tipo{position:absolute;left:12px;top:12px;padding:5px 11px;border-radius:999px;background:var(--tapa);color:var(--sobre-tapa);font:700 13px/1.2 var(--f-texto)}
+.v-precio{position:absolute;right:12px;bottom:12px;width:94px;height:94px;border-radius:50%;display:grid;place-content:center;text-align:center;color:var(--rojo);background:var(--papel);border:2.5px solid currentColor;line-height:1}
+.v-precio::after{content:"";position:absolute;inset:4px;border-radius:50%;border:1px dashed currentColor;pointer-events:none}
+.v-precio small{font:700 13px/1.1 var(--f-texto)}
+.v-precio b{font:400 25px/1.05 var(--f-titulos);font-variant-numeric:tabular-nums}
+.v-precio s{font:600 13px/1.2 var(--f-texto);color:var(--gris)}
+.v-datos{position:relative;isolation:isolate;display:flex;flex-direction:column;gap:10px;padding:16px 18px 14px;flex:1}
+.v-datos::before{content:"";position:absolute;inset:0;z-index:-1;background:var(--hoja-2);-webkit-mask:var(--trama-svg) 0 0/180px 45px repeat;mask:var(--trama-svg) 0 0/180px 45px repeat;pointer-events:none}
+.v-nombre{font:400 25px/1.1 var(--f-titulos);letter-spacing:-.005em;text-wrap:balance}
+.v-campos{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 16px}
+.v-campo{display:flex;flex-direction:column;gap:1px}
+.v-campo.todo{grid-column:1/-1}
+.v-campo small{font:600 13px/1.2 var(--f-texto);color:var(--gris)}
+.v-campo b{font:600 15px/1.3 var(--f-texto);font-variant-numeric:tabular-nums}
+.v-campo .quedan{color:var(--rojo);font-weight:700}
+.v-mrz{margin-top:auto;padding-top:9px;border-top:1px dashed var(--regla);font:500 13px/1.3 ui-monospace,"SFMono-Regular",Menlo,Consolas,monospace;letter-spacing:.12em;color:var(--gris);white-space:nowrap;overflow:hidden}
+.visa.agotado .v-foto img{filter:grayscale(1);opacity:.7}
+@media (min-width:900px){
+  .visa{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr)}
+  .v-foto{aspect-ratio:auto;min-height:260px}
+  .visa.ancha{grid-column:1/-1;grid-template-columns:minmax(0,6fr) minmax(0,6fr)}
+  .visa.ancha .v-foto{min-height:320px}
+  .visa.ancha .v-nombre{font-size:32px}
+  .v-datos{padding:22px 24px 16px}
+}
+
+/* ───────── Cotiza y cómo reservar: un pliego de dos hojas ───────── */
+.libro{position:relative;display:grid;grid-template-columns:minmax(0,1fr);border:1px solid var(--regla);border-radius:18px;background:var(--papel)}
+.pag{padding:22px 18px}
+.pag+.pag{border-top:2px dashed var(--regla)}
+.pag h2{font-size:clamp(28px,7.4vw,38px)}
+.pag h3{margin:0 0 12px;font:400 26px/1.15 var(--f-titulos)}
+.cotiza-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 12px;margin-top:16px}
+.cotiza-form .todo{grid-column:1/-1}
+.pasos{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:14px;counter-reset:paso}
+.pasos li{counter-increment:paso;display:grid;grid-template-columns:44px minmax(0,1fr);gap:2px 12px}
+.pasos li::before{content:counter(paso);grid-row:span 2;font:400 38px/1 var(--f-titulos);color:var(--azul)}
+.pasos b{font:700 17px/1.3 var(--f-texto)}
+.pasos p{margin:0;font-size:15px;color:var(--gris)}
+.requisitos{margin:22px 0 0}
+.lista-check{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:10px}
+.lista-check li{display:flex;gap:10px;align-items:flex-start;font-size:16px}
+.lista-check svg{flex:none;width:22px;height:22px;margin-top:1px;color:var(--verde)}
+.libro.solo .pag+.pag{border:0}
+@media (min-width:900px){
+  .libro:not(.solo){grid-template-columns:repeat(2,minmax(0,1fr))}
+  .libro.solo::before{display:none}
+  .libro::before{content:"";position:absolute;top:0;bottom:0;left:50%;width:44px;transform:translateX(-50%);background:linear-gradient(90deg,transparent,rgba(0,0,0,.05) 40%,rgba(0,0,0,.09) 50%,rgba(0,0,0,.05) 60%,transparent);pointer-events:none}
+  .pag{padding:36px 44px 40px}
+  .pag+.pag{border-top:0;border-left:2px dashed var(--regla)}
+}
+
+/* Preguntas e información */
+.preguntas{display:flex;flex-direction:column;border-top:1.5px solid var(--regla)}
+.preguntas details{border-bottom:1.5px solid var(--regla)}
+.preguntas summary{list-style:none;display:flex;align-items:center;justify-content:space-between;gap:16px;padding:18px 2px;font:700 17px/1.35 var(--f-texto);cursor:pointer}
+.preguntas summary::-webkit-details-marker{display:none}
+.preguntas summary::after{content:"+";flex:none;width:32px;height:32px;border-radius:50%;background:var(--papel);border:1px solid var(--regla);display:grid;place-items:center;font:500 22px/1 var(--f-texto);transition:transform .2s}
+.preguntas details[open] summary::after{transform:rotate(45deg)}
+.preguntas p{margin:0 0 18px;max-width:62ch;color:var(--gris);font-size:16px}
+.preg-wrap{display:grid;grid-template-columns:minmax(0,1fr);gap:18px}
+@media (min-width:900px){.preg-wrap{grid-template-columns:minmax(0,4fr) minmax(0,8fr);gap:48px}}
+.info-caja{padding:20px 18px;border-radius:18px;background:var(--papel);border:1px solid var(--regla)}
+.info-caja h2{font-size:clamp(26px,6.8vw,34px);margin-bottom:12px}
+.info-caja .eu-redes{margin-top:12px}
+.wa{display:inline-flex;align-items:center;justify-content:center;gap:9px;min-height:50px;padding:0 20px;border-radius:999px;background:var(--papel);color:var(--tinta);border:1.5px solid var(--regla);font:700 16px/1 var(--f-texto);text-decoration:none}
+.wa svg{width:21px;height:21px;flex:none;color:var(--wa)}
+:root[data-theme="dark"] .wa svg{color:#5DD39E}
+.mas-pregunta{margin-top:16px}
+
+/* El pie: la zona de lectura del pasaporte */
+.pie{margin-top:56px;padding-block:18px 26px;background:var(--hoja-2);border-top:1px solid var(--regla)}
+.mrz{margin:0 auto 14px;font:500 13px/1.5 ui-monospace,"SFMono-Regular",Menlo,Consolas,monospace;letter-spacing:.14em;color:var(--gris);white-space:nowrap;overflow:hidden}
+.pie p{margin:0;font-size:14px;color:var(--gris);text-align:center}
+
+@media (min-width:900px){
+  body{padding-bottom:40px}
+  .tapa{padding-top:26px}
+  .tapa::before{inset:12px 14px 0}
+  .tapa-in{gap:6px 40px;padding-bottom:26px}
+  .tapa-fila{margin-bottom:14px}
+  .emblema{width:148px;height:148px;margin-top:-6px}
+  .portada-txt{font-size:17px}
+  .sec{padding-top:64px}
+  .sec-h{margin-bottom:22px}
+  .info-caja{padding:28px 30px}
+}
+
+/* ───────── Barra fija ───────── */
+.barra{position:fixed;left:0;right:0;bottom:0;z-index:25;background:var(--papel);border-top:1px solid var(--regla);padding-top:10px;padding-bottom:calc(10px + env(safe-area-inset-bottom,0px));transform:translateY(0);transition:transform .25s ease}
+.barra.fuera{transform:translateY(110%)}
+.barra-in{max-width:720px;margin:0 auto;display:flex;align-items:center;gap:12px}
+.barra-txt{flex:1;display:flex;flex-direction:column;line-height:1.2}
+.barra-txt b{font:400 23px/1.1 var(--f-titulos);font-variant-numeric:tabular-nums}
+.barra-txt small{font:500 14px/1.25 var(--f-texto);color:var(--gris);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ver{flex:none;min-height:52px;display:flex;align-items:center;gap:10px;border:none;border-radius:999px;background:var(--accion);color:var(--sobre-accion);padding:0 20px 0 14px;font:700 16px/1 var(--f-texto)}
+.ver.sin-badge{padding:0 22px}
+.badge{min-width:30px;height:30px;padding:0 8px;border-radius:99px;background:var(--sobre-accion);color:var(--accion);display:grid;place-items:center;font:700 15px/1 var(--f-texto);font-variant-numeric:tabular-nums}
+.salta{animation:salta .35s}
+@keyframes salta{40%{transform:scale(1.25)}}
+@media (min-width:900px){
+  .barra{left:auto;right:max(24px,env(safe-area-inset-right,0px));bottom:calc(20px + env(safe-area-inset-bottom,0px));width:420px;padding:12px;border:1px solid var(--regla);border-radius:22px;box-shadow:0 18px 40px -14px rgba(0,0,0,.35)}
+  .barra.fuera{transform:translateY(calc(100% + 80px))}
+}
+
+/* ───────── Hojas: la ficha del viaje y la reserva ───────── */
+.velo{position:fixed;inset:0;background:rgba(20,8,12,.6);z-index:40}
+.hoja{position:fixed;left:0;right:0;bottom:0;z-index:41;max-height:calc(100% - env(safe-area-inset-top,0px) - 36px);display:flex;flex-direction:column;background:var(--papel);color:var(--tinta);border-radius:22px 22px 0 0;max-width:760px;margin:0 auto;box-shadow:0 -10px 40px rgba(0,0,0,.35)}
+@media (min-width:900px){
+  .hoja.lateral{left:auto;top:0;width:480px;max-height:none;border-radius:0;margin:0}
+  .hoja.centro{top:50%;bottom:auto;left:50%;right:auto;width:min(680px,calc(100vw - 48px));max-height:calc(100vh - 48px);transform:translate(-50%,-50%);border-radius:22px}
+}
+.hoja-h{display:flex;align-items:center;gap:10px;padding:14px max(16px,env(safe-area-inset-right,0px)) 12px max(16px,env(safe-area-inset-left,0px));border-bottom:1px solid var(--regla)}
+.hoja-h h2{margin:0;font:400 25px/1.1 var(--f-titulos);overflow-wrap:anywhere}
+.cerrar{margin-left:auto;flex:none;height:44px;padding:0 16px;border-radius:999px;border:1.5px solid var(--regla);background:var(--papel);font:600 15px/1 var(--f-texto)}
+.hoja-b{overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:16px max(16px,env(safe-area-inset-right,0px)) calc(20px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));display:flex;flex-direction:column;gap:18px}
+
+/* La ficha: cabeza de sello en grande, datos, pasajeros y extras */
+.f-sello{--ink:var(--azul);color:var(--ink);display:flex;flex-direction:column;gap:6px;padding:14px 16px;border:2.5px solid currentColor;border-radius:14px;box-shadow:inset 0 0 0 3px var(--papel),inset 0 0 0 4px currentColor}
+.f-sello[data-t="bus"]{--ink:var(--verde);border-radius:5px}
+.f-sello[data-t="barco"]{--ink:var(--violeta);border-radius:26px}
+.f-sello[data-t="van"]{--ink:var(--cafe);border-radius:8px}
+.f-sello .cod{font-size:46px}
+.f-datos{margin:0;display:flex;flex-direction:column;border-top:1px solid var(--regla)}
+.f-datos div{display:grid;grid-template-columns:104px minmax(0,1fr);gap:12px;padding:10px 0;border-bottom:1px solid var(--regla)}
+.f-datos dt{font:600 14px/1.35 var(--f-texto);color:var(--gris)}
+.f-datos dd{margin:0;font:500 16px/1.4 var(--f-texto);font-variant-numeric:tabular-nums}
+.f-datos dd small{display:block;color:var(--gris);font-size:14px}
+.pildoras{display:flex;flex-wrap:wrap;gap:6px}
+.pildoras span{padding:5px 11px;border-radius:999px;background:var(--hoja-2);font:600 14px/1.2 var(--f-texto)}
+.f-nota{margin:0;padding:12px 14px;border-radius:12px;background:var(--hoja-2);font-size:15px}
+.f-t{margin:0 0 10px;font:700 16px/1.3 var(--f-texto)}
+.f-t span{font-weight:500;color:var(--gris)}
+fieldset{border:none;margin:0;padding:0;min-width:0}
+legend{padding:0}
+.pax{display:flex;flex-direction:column;gap:10px}
+.pax-fila{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:12px;padding:10px 12px;border:1.5px solid var(--regla);border-radius:14px;background:var(--papel)}
+.pax-fila b{display:block;font:700 16px/1.25 var(--f-texto)}
+.pax-fila small{font:500 14px/1.3 var(--f-texto);color:var(--gris);font-variant-numeric:tabular-nums}
+.paso{display:grid;grid-template-columns:44px 34px 44px;align-items:center;min-height:44px;border-radius:999px;background:var(--hoja);border:1.5px solid var(--regla)}
+.paso button{height:42px;border:none;background:none;font-size:22px;font-weight:700;border-radius:999px;color:inherit}
+.paso button[disabled]{color:var(--regla);cursor:default}
+.paso span{text-align:center;font:700 18px/1 var(--f-texto);font-variant-numeric:tabular-nums}
+.extras{display:flex;flex-direction:column;gap:8px}
+.extra{position:relative;display:grid;grid-template-columns:26px minmax(0,1fr) auto;align-items:center;gap:12px;padding:11px 12px;border:1.5px solid var(--regla);border-radius:14px;cursor:pointer}
+.extra input{position:absolute;opacity:0;pointer-events:none}
+.extra i{width:24px;height:24px;border-radius:7px;border:2px solid var(--gris);display:grid;place-items:center}
+.extra input:checked~i{background:var(--accion);border-color:var(--accion)}
+.extra input:checked~i::after{content:"";width:6px;height:11px;border:solid var(--sobre-accion);border-width:0 2.5px 2.5px 0;transform:rotate(45deg) translate(-1px,-1px)}
+.extra input:focus-visible~i{outline:3px solid var(--azul);outline-offset:2px}
+.extra:has(input:checked){border-color:var(--accion);background:color-mix(in srgb,var(--accion) 5%,var(--papel))}
+.extra span{font:600 15px/1.3 var(--f-texto)}
+.extra span small{display:block;font-weight:500;color:var(--gris);font-size:13.5px}
+.extra b{font:700 15px/1 var(--f-texto);font-variant-numeric:tabular-nums}
+.f-total{display:flex;align-items:baseline;justify-content:space-between;gap:12px;padding-top:4px}
+.f-total span{font:600 16px/1.3 var(--f-texto);color:var(--gris)}
+.f-total strong{font:400 34px/1 var(--f-titulos);font-variant-numeric:tabular-nums}
+.f-total small{display:block;text-align:right;font:500 14px/1.3 var(--f-texto);color:var(--gris)}
+.reservar{display:flex;align-items:center;justify-content:center;gap:12px;width:100%;min-height:58px;padding:0 22px;border:none;border-radius:999px;background:var(--accion);color:var(--sobre-accion);font:700 18px/1 var(--f-texto);transition:filter .15s,transform .12s}
+.reservar:hover{filter:brightness(1.12)}
+.reservar:active{transform:scale(.98)}
+.reservar b{font:400 21px/1 var(--f-titulos);font-variant-numeric:tabular-nums}
+.f-galeria{position:relative;margin:-2px 0 0}
+.f-fotos{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;border-radius:14px;aspect-ratio:3/2;background:var(--hoja-2)}
+.f-fotos::-webkit-scrollbar{display:none}
+.f-fotos img{flex:0 0 100%;width:100%;height:100%;object-fit:cover;scroll-snap-align:center;scroll-snap-stop:always;display:block}
+.f-flecha{position:absolute;top:50%;width:42px;height:42px;margin-top:-21px;border:none;border-radius:50%;background:var(--papel);color:var(--tinta);display:grid;place-items:center;box-shadow:0 4px 14px -4px rgba(0,0,0,.35)}
+.f-flecha svg{width:18px;height:18px}
+.f-flecha.izq{left:10px}.f-flecha.der{right:10px}
+.f-precio{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px}
+.f-precio b{font:400 34px/1 var(--f-titulos);font-variant-numeric:tabular-nums;color:var(--rojo)}
+.f-precio s{font:600 16px/1 var(--f-texto);color:var(--gris)}
+.f-precio span{font:600 15px/1.2 var(--f-texto);color:var(--gris)}
+.f-desc{margin:0;font-size:16px;line-height:1.55}
+.fechas{display:flex;flex-wrap:wrap;gap:8px}
+.fecha-op{display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-height:52px;padding:8px 14px;border:1.5px solid var(--regla);border-radius:12px;background:var(--papel);font:700 15px/1.2 var(--f-texto);font-variant-numeric:tabular-nums;text-align:left}
+.fecha-op small{font:600 13px/1.2 var(--f-texto);color:var(--rojo)}
+.fecha-op[aria-pressed="true"]{border-color:var(--accion);box-shadow:inset 0 0 0 1.5px var(--accion);background:color-mix(in srgb,var(--accion) 6%,var(--papel))}
+.fecha-op[disabled]{color:var(--gris);text-decoration:line-through;cursor:default;background:var(--hoja)}
+.dos-listas{display:grid;grid-template-columns:minmax(0,1fr);gap:16px}
+@media (min-width:560px){.dos-listas{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.lista-x{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:8px}
+.lista-x li{display:flex;gap:10px;align-items:flex-start;font-size:15px;color:var(--gris)}
+.lista-x svg{flex:none;width:20px;height:20px;margin-top:1px;color:var(--rojo)}
+.itin{margin:0;padding:0;list-style:none;position:relative;display:flex;flex-direction:column;gap:14px}
+.itin::before{content:"";position:absolute;left:7px;top:8px;bottom:8px;border-left:2px dotted var(--gris)}
+.itin li{position:relative;padding-left:30px}
+.itin li::before{content:"";position:absolute;left:0;top:4px;width:16px;height:16px;border-radius:50%;background:var(--papel);border:2.5px solid var(--azul)}
+.itin b{display:block;font:700 15px/1.3 var(--f-texto)}
+.itin span{font-size:15px;color:var(--gris)}
+
+/* La reserva */
+.lineas{display:flex;flex-direction:column;gap:10px}
+.linea{--ink:var(--azul);display:grid;grid-template-columns:40px minmax(0,1fr) auto;gap:4px 12px;align-items:start;padding:12px;border:1.5px solid var(--regla);border-radius:14px}
+.linea[data-t="bus"]{--ink:var(--verde)}.linea[data-t="barco"]{--ink:var(--violeta)}.linea[data-t="van"]{--ink:var(--cafe)}.linea[data-t="paquete"]{--ink:var(--rojo)}
+.linea .ic{width:40px;height:40px;border-radius:10px;display:grid;place-items:center;color:var(--ink);border:1.5px solid currentColor}
+.linea .ic svg{width:22px;height:22px}
+.linea h4{margin:0;font:700 16px/1.3 var(--f-texto)}
+.linea p{margin:2px 0 0;font:500 14px/1.35 var(--f-texto);color:var(--gris);font-variant-numeric:tabular-nums}
+.linea .der{display:flex;flex-direction:column;align-items:flex-end;gap:6px}
+.linea .der b{font:700 16px/1 var(--f-texto);font-variant-numeric:tabular-nums}
+.quitar{min-height:34px;padding:0 12px;border-radius:999px;border:1.5px solid var(--regla);background:var(--papel);font:600 14px/1 var(--f-texto)}
+.otro{display:inline-flex;align-self:flex-start;align-items:center;gap:8px;min-height:40px;padding:0 14px;border-radius:999px;border:1.5px dashed var(--gris);background:transparent;font:600 15px/1 var(--f-texto)}
+.form{display:flex;flex-direction:column;gap:16px}
+.campo{display:flex;flex-direction:column;gap:6px}
+.campo label,.form legend{font:700 15px/1.2 var(--f-texto)}
+input[type=text],input[type=tel],input[type=date],input[type=number],textarea,.campo select{width:100%;min-height:48px;font-size:16px;padding:11px 13px;border-radius:12px;border:1.5px solid var(--regla);background:var(--papel)}
+input[type=date]{appearance:none;-webkit-appearance:none}
+textarea{resize:vertical;min-height:64px}
+.ayuda{font-size:14px;color:var(--gris);margin:0}
+.cuentas{border-radius:16px;padding:12px 14px;display:flex;flex-direction:column;gap:6px;background:var(--hoja-2);font:600 16px/1.3 var(--f-texto);font-variant-numeric:tabular-nums}
+.cuentas div{display:flex;justify-content:space-between;gap:12px}
+.cuentas div span:first-child{overflow:hidden;text-overflow:ellipsis}
+.cuentas .total{border-top:1px solid var(--regla);padding-top:8px;margin-top:4px;align-items:baseline}
+.cuentas .total span{font-weight:700}
+.cuentas .total strong{font:400 30px/1 var(--f-titulos)}
+.cuentas .abono{color:var(--tinta);font-weight:700}
+.cuentas .abono strong{font:400 24px/1 var(--f-titulos)}
+.cuentas .suave{justify-content:flex-end;color:var(--gris);font-size:15px;font-weight:500}
+.error{margin:0;color:#B42318;font-weight:700;font-size:15px}
+:root[data-theme="dark"] .error{color:#FF9C8A}
+.cerrado-nota{margin:0;background:var(--hoja-2);border-radius:12px;padding:10px 12px;font-size:15px;font-weight:600}
+.enviar{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:58px;border:none;border-radius:999px;background:var(--wa);color:#fff;font:700 18px/1 var(--f-texto);text-decoration:none}
+.enviar svg{width:22px;height:22px;flex:none}
+.seguir{width:100%;min-height:50px;border:1.5px solid var(--regla);background:var(--papel);border-radius:999px;font:600 16px/1 var(--f-texto)}
+.vacio{padding:28px 16px;text-align:center;color:var(--gris);background:var(--hoja-2);border-radius:18px}
+.vacio b{display:block;color:var(--tinta);font:400 23px/1.25 var(--f-titulos);margin-bottom:4px}
+.listo-caja{text-align:center;padding:10px 0}
+.listo-caja h3{margin:10px 0 4px;font:400 32px/1.05 var(--f-titulos)}
+.listo-caja p{margin:0 0 4px;color:var(--gris)}
+.listo-caja .codigo{color:var(--tinta);font-weight:700}
+.visor{position:fixed;inset:0;z-index:45;background:rgba(10,8,10,.94);display:grid;place-items:center;padding:56px 12px 24px}
+.visor img{max-width:100%;max-height:100%;object-fit:contain;border-radius:12px}
+.visor .cerrar{position:absolute;top:calc(12px + env(safe-area-inset-top,0px));right:12px;background:#fff;color:#111;border:none}
+.toast{position:fixed;left:50%;bottom:calc(100px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--tinta);color:var(--hoja);padding:10px 16px;border-radius:999px;font:600 15px/1.2 var(--f-texto);z-index:50;white-space:nowrap;pointer-events:none;max-width:calc(100vw - 32px);overflow:hidden;text-overflow:ellipsis}
+@media (prefers-reduced-motion: reduce){.barra,.sello,.visa,.pestanas a,.reservar{transition:none}.sellos.entra .sello,.salta{animation:none}.f-fotos{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<div data-eu-avisos></div>
+<header class="tapa gutter" data-eu-portada>
+  <div class="tapa-in ancho">
+    <div class="tapa-fila">
+      <span class="logo-letra" id="logo" aria-hidden="true" data-eu-logo></span>
+      <p class="estado" id="estado"><i></i><span class="corto"></span><span class="largo"></span></p>
+    </div>
+    <h1 class="nombre" id="nombre"></h1>
+    <p class="eslogan" id="eslogan" hidden></p>
+    <p class="portada-txt" id="portada-txt" hidden></p>
+    <div class="emblema" aria-hidden="true">
+      <svg viewBox="0 0 120 120" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+        <circle cx="60" cy="60" r="38"/>
+        <ellipse cx="60" cy="60" rx="16" ry="38"/>
+        <path d="M60 22v76M22 60h76M27.5 41h65M27.5 79h65"/>
+        <ellipse cx="60" cy="60" rx="56" ry="19" transform="rotate(-24 60 60)" stroke-width="1.6" stroke-dasharray="0 0"/>
+        <path transform="translate(104.5 33) rotate(-69.5) scale(1.25)" fill="currentColor" stroke="var(--tapa)" stroke-width="2.4" paint-order="stroke" d="M0-7c.8 0 1.2.8 1.2 1.6V-2l5.8 3.4v1.6L1.2 1.4V5L3 6.4V8L0 7.2-3 8V6.4L-1.2 5V1.4L-7 3V1.4L-1.2-2v-3.4C-1.2-6.2-.8-7 0-7z"/>
+      </svg>
+    </div>
+  </div>
+</header>
+<nav class="pestanas gutter" id="pestanas" aria-label="Secciones">
+  <div class="pestanas-in ancho">
+    <a href="#salidas" data-pestana="salidas" aria-current="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M10.6 3.6 12 3l1.4.6v6l7.6 4.3v2l-7.6-2.1v4.3l2.2 1.6v1.6L12 20.4l-3.6.9v-1.6l2.2-1.6v-4.3L3 15.9v-2l7.6-4.3z"/></svg><span>Salidas</span></a>
+    <a href="#paquetes" data-pestana="paquetes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="7" width="16" height="13" rx="2.5"/><path d="M9 7V4.5h6V7M4 12h16"/></svg><span>Paquetes</span></a>
+    <a href="#cotiza" data-pestana="cotiza"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6.5h16v4a2 2 0 0 0 0 3v4H4v-4a2 2 0 0 0 0-3z"/><path d="M14 6.5v11" stroke-dasharray="2 2.4"/></svg><span>Cotiza</span></a>
+  </div>
+</nav>
+
+<main id="tienda" class="hoja-pag">
+
+  <section class="sec ancho gutter" id="salidas" aria-labelledby="salidas-t">
+    <div class="sec-h"><div><h2 id="salidas-t">Próximas salidas</h2><p class="intro" id="salidas-intro">Fechas y horas confirmadas con cada compañía. Toca un sello para reservar.</p></div></div>
+    <div class="filtros" id="filtros" hidden>
+      <div class="chips" id="chips" role="group" aria-label="Transporte"></div>
+      <label class="destino" id="destino-caja" hidden><span class="eu-solo-lector" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">Destino</span><select id="destino"></select></label>
+    </div>
+    <div class="sellos" id="sellos"></div>
+    <div class="vacio-sec" id="salidas-vacio" hidden></div>
+  </section>
+
+  <section class="sec ancho gutter" id="paquetes" aria-labelledby="paquetes-t">
+    <div class="sec-h"><div><h2 id="paquetes-t">Paquetes y full days</h2><p class="intro">Toca una visa para ver qué incluye, el itinerario y las fechas.</p></div></div>
+    <div class="visas" id="visas"></div>
+  </section>
+
+  <section class="sec ancho gutter" id="cotiza" aria-labelledby="cotiza-t">
+    <div class="libro">
+      <div class="pag" id="cotiza-pag">
+        <h2 id="cotiza-t">Cotiza tu boleto</h2>
+        <p class="intro" id="cotiza-txt"></p>
+        <form class="cotiza-form" id="cotiza-form" novalidate>
+          <div class="campo"><label for="q-origen">Sales de</label><input type="text" id="q-origen" maxlength="40" placeholder="Ej: Caracas" autocomplete="off"></div>
+          <div class="campo"><label for="q-destino">Vas a</label><input type="text" id="q-destino" maxlength="40" placeholder="Ej: Bogotá" autocomplete="off"></div>
+          <div class="campo"><label for="q-ida">Ida</label><input type="date" id="q-ida"></div>
+          <div class="campo"><label for="q-vuelta">Regreso (opcional)</label><input type="date" id="q-vuelta"></div>
+          <div class="campo"><label for="q-adultos">Adultos</label><input type="number" id="q-adultos" inputmode="numeric" min="1" max="20" value="1"></div>
+          <div class="campo"><label for="q-ninos">Niños</label><input type="number" id="q-ninos" inputmode="numeric" min="0" max="20" value="0"></div>
+          <div class="campo todo"><label for="q-transporte">Cómo quieres viajar</label><select id="q-transporte"></select></div>
+          <div class="campo todo"><label for="q-notas">Algo más (opcional)</label><textarea id="q-notas" maxlength="200" placeholder="Ej: viajo con mascota, prefiero en la mañana"></textarea></div>
+          <p class="error todo" id="q-error" role="alert" hidden></p>
+          <a class="enviar todo cotizar-btn" id="cotizar" href="https://wa.me/" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2Zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.2-.4.7-1.4.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.7 11.8 11.8 0 0 0 4.5 4c1.7.7 2.3.8 3.2.6a2.7 2.7 0 0 0 1.8-1.3 2.2 2.2 0 0 0 .1-1.3c0-.1-.2-.2-.4-.3Z"/></svg><span>Pedir precio por WhatsApp</span></a>
+        </form>
+      </div>
+      <div class="pag">
+        <h3>Cómo reservar</h3>
+        <ol class="pasos">
+          <li><b>Elige tu salida o paquete</b><p>Toca el sello o la visa y mira la fecha, la hora y lo que incluye.</p></li>
+          <li><b>Di cuántos viajan y manda tu reserva</b><p>Se abre WhatsApp con todo listo. Solo tocas enviar.</p></li>
+          <li><b id="paso3-t">Paga para apartar tu puesto</b><p id="paso3">Te confirmamos el puesto y te mandamos el boleto.</p></li>
+        </ol>
+        <div class="requisitos" id="requisitos" hidden>
+          <h3>Requisitos para viajar</h3>
+          <ul class="lista-check" id="requisitos-l"></ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec ancho gutter" id="preguntas" aria-labelledby="preguntas-t" hidden>
+    <div class="preg-wrap">
+      <div><h2 id="preguntas-t">Preguntas frecuentes</h2>
+        <a class="wa mas-pregunta" id="otra-pregunta" href="https://wa.me/" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2Zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.2-.4.7-1.4.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.7 11.8 11.8 0 0 0 4.5 4c1.7.7 2.3.8 3.2.6a2.7 2.7 0 0 0 1.8-1.3 2.2 2.2 0 0 0 .1-1.3c0-.1-.2-.2-.4-.3Z"/></svg>¿Otra pregunta? Escríbenos</a></div>
+      <div class="preguntas" id="preguntas-l"></div>
+    </div>
+  </section>
+
+  <section class="sec ancho gutter" id="info" aria-labelledby="info-t">
+    <div class="info-caja">
+      <h2 id="info-t">Visítanos</h2>
+      <div id="info-l"></div>
+      <div class="eu-redes" data-eu-redes="Síguenos"></div>
+    </div>
+  </section>
+</main>
+<footer class="pie gutter">
+  <div class="ancho"><p class="mrz" id="mrz" aria-hidden="true"></p><p id="pie"></p></div>
+</footer>
+
+<div class="barra gutter fuera" id="barra">
+  <div class="barra-in">
+    <div class="barra-txt"><b id="barra-precio"></b><small id="barra-sub"></small></div>
+    <button class="ver" type="button" id="ver-reserva"><span class="badge num" id="cuenta">0</span><span id="ver-txt">Ver mi reserva</span></button>
+  </div>
+</div>
+
+<div class="visor" id="visor" role="dialog" aria-modal="true" aria-label="Foto en grande" hidden><button class="cerrar" type="button" id="visor-cerrar">Cerrar</button><img id="visor-img" alt=""></div>
+
+<div class="velo" id="velo" hidden></div>
+<div class="hoja centro" id="ficha" role="dialog" aria-modal="true" aria-labelledby="ficha-t" hidden>
+  <div class="hoja-h"><h2 id="ficha-t"></h2><button class="cerrar" type="button" data-cerrar>Cerrar</button></div>
+  <div class="hoja-b" id="ficha-b"></div>
+</div>
+<div class="hoja lateral" id="hoja" role="dialog" aria-modal="true" aria-labelledby="hoja-t" hidden>
+  <div class="hoja-h"><h2 id="hoja-t">Tu reserva</h2><button class="cerrar" type="button" data-cerrar>Cerrar</button></div>
+  <div class="hoja-b">
+    <div id="reserva-llena">
+      <div class="form">
+        <div class="lineas" id="lineas"></div>
+        <button class="otro" type="button" id="otro-viaje">+ Agregar otro viaje</button>
+        <form id="form" class="form" novalidate>
+          <p class="cerrado-nota" id="cerrado" hidden></p>
+          <div class="campo"><label for="cliente">Nombre de quien viaja (titular)</label><input type="text" id="cliente" autocomplete="name" maxlength="60" placeholder="Como sale en la cédula o el pasaporte"></div>
+          <div class="campo" id="campo-doc"><label for="doc" id="doc-t">Cédula o pasaporte</label><input type="text" id="doc" maxlength="30" autocomplete="off" placeholder="Ej: V-12345678"></div>
+          <div class="campo" id="campo-otros" hidden><label for="otros">Los demás pasajeros</label><textarea id="otros" maxlength="400" placeholder="Nombre y cédula de cada uno"></textarea><p class="ayuda" id="otros-ayuda"></p></div>
+          <div id="pago"></div>
+          <div id="pago-detalle"></div>
+          <div class="campo"><label for="notas">Notas (opcional)</label><textarea id="notas" maxlength="200" placeholder="Ej: asiento de ventana, viajo con un bebé"></textarea></div>
+          <div class="cuentas" id="cuentas"></div>
+          <p class="ayuda" id="nota-reserva" hidden></p>
+          <p class="error" id="error" role="alert" hidden></p>
+          <a class="enviar" id="enviar" href="https://wa.me/" target="_blank" rel="noopener">
+            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2Zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.2-.4.7-1.4.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.7 11.8 11.8 0 0 0 4.5 4c1.7.7 2.3.8 3.2.6a2.7 2.7 0 0 0 1.8-1.3 2.2 2.2 0 0 0 .1-1.3c0-.1-.2-.2-.4-.3Z"/></svg>
+            <span>Enviar reserva por WhatsApp</span>
+          </a>
+          <button class="seguir" type="button" data-cerrar>Seguir mirando</button>
+        </form>
+      </div>
+    </div>
+    <div class="vacio" id="reserva-vacia" hidden><b>Todavía no tienes viajes</b>Toca un sello o una visa y elige cuántos viajan.</div>
+    <div class="listo-caja" id="reserva-lista" hidden></div>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" hidden></div>
+
+<script src="/core/config.js"></script>
+<script src="/core/fallas.js"></script>
+<script src="/core/catalogos.js"></script>
+<script src="/t/viajes/datos.js"></script>
+<script src="/core/mascotas.js"></script>
+<script src="/core/idiomas.js"></script>
+<script src="/core/mapa.js"></script>
+<script src="/core/sitio.js"></script>
+<script src="/t/viajes/app.js"></script>
+</body>
+</html>

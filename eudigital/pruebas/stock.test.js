@@ -126,6 +126,14 @@ const PASOS = {
     await escribir(p, "#cliente", "Ana"); await escribir(p, "#direccion", "Calle 1"); await marcarTodo(p);
     await tocar(p, "#enviar");
   },
+  async viajes(p, el) {
+    // La salida se abre en su ficha; con 2 puestos, el tercer pasajero ya no se suma
+    await tocar(p, `#sellos [data-salida="${el[0].dos.id}"]`); await p.waitForTimeout(500);
+    await tres(p, () => tocar(p, '#ficha-b [data-pax="adultos"][data-d="1"]'));
+    await tocar(p, "#reservar"); await p.waitForTimeout(500);
+    await escribir(p, "#cliente", "Ana"); await escribir(p, "#doc", "V-1234567"); await escribir(p, "#otros", "Luis"); await marcarTodo(p);
+    await tocar(p, "#enviar");
+  },
   async producto(p, el) {
     // Cada «Lo quiero» agrega 1 del color elegido; el tercero ya no alcanza
     await tres(p, async () => { await tocar(p, `#colores [data-op="${el[0].dos.id}"]`); await tocar(p, "#quiero"); });
@@ -171,8 +179,9 @@ module.exports = Object.keys(PASOS).map((plantilla) => ({
       const P = window.EU_PLANTILLAS[document.documentElement.dataset.plantilla], c = EU.sitio.c;
       return (P.stock || []).map((def) => {
         const lista = def.ruta.split(".").reduce((o, k) => o && o[k], c) || [];
-        return { ruta: def.ruta, items: lista.filter((x) => x && x.id && x.nombre && !x.agotado && (x.precio == null || Number(x.precio) > 0 || x.presentaciones))
-          .map((x) => ({ id: x.id, nombre: x.nombre, vars: def.variantes ? (def.variantes(x, c) || []).map((v) => (typeof v === "object" ? v.id : v)) : [] })) };
+        const nom = (x) => (def.nombreDe ? def.nombreDe(x) : x.nombre); // las salidas de viajes no tienen nombre: es su ruta
+        return { ruta: def.ruta, items: lista.filter((x) => x && x.id && nom(x) && !x.agotado && (x.precio == null || Number(x.precio) > 0 || x.presentaciones))
+          .map((x) => ({ id: x.id, nombre: nom(x), vars: def.variantes ? (def.variantes(x, c) || []).map((v) => (typeof v === "object" ? v.id : v)) : [] })) };
       });
     });
     await p0.close();

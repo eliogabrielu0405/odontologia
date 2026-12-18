@@ -7,7 +7,7 @@
   const EU = window.EU;
   const K = window.EU_CATALOGOS;
   const P = window.EU_PLANTILLAS || {};
-  const ORDEN = ["pizzeria", "arepera", "burgers", "delicias", "helados", "restaurante", "sushi", "panaderia", "boutique", "neon", "licoreria", "bodegon", "farmacia", "repuestos", "motos", "tecnologia", "detodito", "producto", "agropecuaria", "consultorio", "barberia", "maquillaje", "unas", "salon", "lavadoras"];
+  const ORDEN = ["pizzeria", "arepera", "burgers", "delicias", "helados", "restaurante", "sushi", "panaderia", "boutique", "neon", "licoreria", "bodegon", "farmacia", "repuestos", "motos", "tecnologia", "detodito", "producto", "agropecuaria", "consultorio", "barberia", "maquillaje", "unas", "salon", "lavadoras", "viajes"];
   const METODOS_BASE = ["Pago Móvil", "Zelle", "Binance", "Efectivo"];
   let pl = EU.planes.leer();
   let ciclo = "mensual";

@@ -46,6 +46,7 @@ const HOJAS = {
   producto: { abierta: "#hoja:not([hidden])", abrir: (p) => tocar(p, "#quiero") },
   detodito: { abierta: "#hoja:not([hidden])", abrir: enBarra("#lista [data-mas]", "#ver-pedido") },
   neon: { abierta: "#hoja:not([hidden])", abrir: enBarra("#lista [data-mas]", "#ver-pedido") },
+  viajes: { abierta: "#hoja:not([hidden])", async abrir(p) { await tocar(p, "#sellos [data-salida]"); await pausa(p, 500); await tocar(p, "#reservar"); await pausa(p, 500); } },
   agropecuaria: { abierta: "#hoja:not([hidden])", abrir: enBarra("#lista [data-mas]", "#ver-pedido") },
   motos: { abierta: "#hoja:not([hidden])", abrir: enBarra("#lista [data-mas]", "#ver-pedido") },
   farmacia: { abierta: "#hoja:not([hidden])", abrir: enBarra("[data-mas]", "#ver-pedido") },

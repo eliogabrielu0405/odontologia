@@ -315,7 +315,9 @@ export function armarPedido(b) {
     const imagen = leerImagen(b.imagen);
     if (!imagen) return null;
     return {
-      accion, tipo: "colores", imagen, salida: 4096, temperatura: 0.2, // los modelos que piensan gastan salida pensando
+      // Los modelos que piensan gastan salida pensando. Si el de los ajustes no contesta en 40 segundos
+      // (se puso a pensar de más con el logo), pasa al respaldo rápido: cabe en el tiempo de la función.
+      accion, tipo: "colores", imagen, salida: 4096, temperatura: 0.2, espera: 40000, respaldoSiTarda: true,
       texto: "La imagen es el logo del negocio. Propón 3 colores para su página web, en código #RRGGBB:\n"
         + "- principal: el color más fuerte y reconocible del logo (no blanco, negro ni gris si hay otro color).\n"
         + "- acento: un segundo color del logo que combine con el principal; si el logo tiene uno solo, uno que combine bien.\n"
@@ -499,12 +501,12 @@ const BLOQUEOS = ["SAFETY", "PROHIBITED_CONTENT", "BLOCKLIST", "SPII", "RECITATI
 // (404) se salta. Si el de los ajustes no contestó a tiempo en un pedido corto (sin foto ni chat), no se
 // le vuelve a esperar: se pasa una sola vez al primer respaldo, que es el más rápido. Así la espera total
 // queda igual que antes (dos veces el tiempo de un pedido). Un chat o una foto que se pasó del tiempo no
-// pasa al respaldo: no alcanzaría el tiempo que tiene la función. Lo que contestó cada respaldo que falló
+// pasa al respaldo: no alcanzaría el tiempo que tiene la función (los colores del logo sí: esperan menos). Lo que contestó cada respaldo que falló
 // queda en la falla del admin (e.respaldos), para saber si Google ya no tiene alguno.
 export const MODELOS_TEXTO_RESPALDO = ["gemini-3.5-flash-lite", "gemini-3.5-flash", "gemini-2.5-flash"];
 const saturado = (e) => e instanceof FallaIA && /^Gemini (429|5\d\d):/.test(e.detalle) && !/limit: ?0\b|free.?tier|billing/i.test(e.detalle);
 const sinTiempo = (e) => e instanceof FallaIA && /^Gemini no contestó: TimeoutError/.test(e.detalle || "");
-const pedidoCorto = (pedido) => !pedido.espera && !pedido.imagen && !pedido.contents;
+const pedidoCorto = (pedido) => (!pedido.espera && !pedido.imagen && !pedido.contents) || !!pedido.respaldoSiTarda;
 
 async function gemini(modelo, sistema, pedido) {
   let primera = null;

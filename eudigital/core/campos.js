@@ -883,14 +883,16 @@
 
       agotados(def) {
         const lista = EU.obtener(raiz(), def.ruta);
-        const items = Array.isArray(lista) ? lista.filter((x) => x && x.nombre) : [];
+        // def.nombreDe: para las listas sin «nombre» (las salidas de viajes se nombran por su ruta y fecha)
+        const nom = (x) => String((def.nombreDe ? def.nombreDe(x) : x.nombre) || "").trim();
+        const items = Array.isArray(lista) ? lista.filter((x) => x && nom(x)) : [];
         const cont = h("div", { class: "lista" });
         const buscar = items.length > 12 ? h("input", { class: "entrada", type: "search", placeholder: "Buscar por nombre", "aria-label": "Buscar en " + def.titulo }) : null;
         const filas = items.map((it) => {
-          const sw = h("input", { type: "checkbox", role: "switch", checked: !!it.agotado, "aria-label": it.nombre + " agotado" });
+          const sw = h("input", { type: "checkbox", role: "switch", checked: !!it.agotado, "aria-label": nom(it) + " agotado" });
           sw.addEventListener("change", () => { it.agotado = sw.checked; cambio(def); });
-          const f = h("label", { class: "fila interruptor peligro", style: "grid-template-columns:minmax(0,1fr) auto" }, h("span", { class: "fila-txt" }, h("b", {}, it.nombre)), sw);
-          f._nombre = String(it.nombre).toLowerCase();
+          const f = h("label", { class: "fila interruptor peligro", style: "grid-template-columns:minmax(0,1fr) auto" }, h("span", { class: "fila-txt" }, h("b", {}, nom(it))), sw);
+          f._nombre = nom(it).toLowerCase();
           return f;
         });
         cont.append(...filas);

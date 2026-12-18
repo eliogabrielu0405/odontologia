@@ -20,7 +20,7 @@ const estado = (p) => p.evaluate(() => EU.bloques()
   .map((b) => ({ id: b.id, fija: !!b.fija, ve: getComputedStyle(b.el).display !== "none" })));
 
 const PLANTILLAS = ["agropecuaria", "barberia", "bodegon", "boutique", "consultorio", "delicias", "detodito", "farmacia", "helados", "lavadoras", "producto",
-  "licoreria", "maquillaje", "motos", "neon", "panaderia", "repuestos", "restaurante", "salon", "tecnologia", "unas"];
+  "licoreria", "maquillaje", "motos", "neon", "panaderia", "repuestos", "restaurante", "salon", "tecnologia", "unas", "viajes"];
 
 module.exports = [
   {

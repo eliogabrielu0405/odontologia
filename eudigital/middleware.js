@@ -28,6 +28,7 @@ const PLANTILLAS = {
   agropecuaria: { nombre: "Agropecuaria", texto: "Página para agropecuarias y ventas de alimento animal: la hora de cierre a la vista, lo más vendido y los productos con su presentación y precio en dólares y bolívares. Pedidos por WhatsApp." },
   producto: { nombre: "Producto estrella", texto: "Página para vender un solo producto: la foto grande, el precio, los colores y los precios por cantidad. Beneficios, entregas, encomiendas y preguntas. Pedidos por WhatsApp." },
   neon: { nombre: "Vitrina Neón", texto: "Tienda urbana de gorras, zapatos y ropa: una pared iluminada en neón con tus piezas en repisas, todo el catálogo abajo con tallas y precio en dólares y bolívares. Pedidos por WhatsApp." },
+  viajes: { nombre: "Viajes y turismo", texto: "Agencia de viajes: salidas en avión, autobús o ferry con su fecha, hora, precio y puestos; paquetes y full days con lo que incluyen. El cliente arma su reserva y la manda por WhatsApp." },
   helados: { nombre: "Heladería", texto: "Página para heladerías y ventas de helados al detal y al mayor: el cliente elige cómo compra, ve el precio por unidad o por caja, y pide con sabores y toppings. Pedidos por WhatsApp." },
   detodito: { nombre: "Detodito", texto: "Página para vender de todo: muebles, venta de garaje, plantas o lo que sea. Tus categorías, varias fotos por cosa, detalles y precio en dólares y bolívares. Pedidos por WhatsApp." },
   lavadoras: { nombre: "Alquiler de lavadoras", texto: "Alquiler de lavadoras por horas: precio al instante, marcas y reservas por WhatsApp." },

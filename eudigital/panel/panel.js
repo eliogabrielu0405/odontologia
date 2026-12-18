@@ -18,7 +18,7 @@
     editor: null, vistaPendiente: false, guardando: false,
     resumen: null, resumenT: 0, resumenError: "", pago: null,
   };
-  const ORDEN = ["pizzeria", "arepera", "burgers", "delicias", "helados", "restaurante", "sushi", "panaderia", "boutique", "neon", "licoreria", "bodegon", "farmacia", "repuestos", "motos", "tecnologia", "detodito", "producto", "agropecuaria", "consultorio", "barberia", "maquillaje", "unas", "salon", "lavadoras"];
+  const ORDEN = ["pizzeria", "arepera", "burgers", "delicias", "helados", "restaurante", "sushi", "panaderia", "boutique", "neon", "licoreria", "bodegon", "farmacia", "repuestos", "motos", "tecnologia", "detodito", "producto", "agropecuaria", "consultorio", "barberia", "maquillaje", "unas", "salon", "lavadoras", "viajes"];
   const PLANTILLAS = () => ORDEN.map((id) => (window.EU_PLANTILLAS || {})[id]).filter(Boolean);
   const LLAVE_PAGINA = "eu:panel:pagina";
 
@@ -314,7 +314,7 @@
         ] },
         // Lo de cada día propio de la plantilla (la farmacia de turno)
         ...(P.hoy || []),
-        ...(P.agotados || []).map((a) => ({ titulo: null, campos: [{ tipo: "agotados", ruta: a.ruta, titulo: a.tituloHoy || a.titulo + " agotados hoy", ayuda: a.ayuda }] })),
+        ...(P.agotados || []).map((a) => ({ titulo: null, campos: [{ tipo: "agotados", ruta: a.ruta, titulo: a.tituloHoy || a.titulo + " agotados hoy", ayuda: a.ayuda, nombreDe: a.nombreDe }] })),
       ],
     };
     /* Cada lista de la plantilla con "nombre" (productos, categorías, ingredientes…) suma una parte
@@ -1364,10 +1364,12 @@
     const out = [];
     listasStock().forEach((def) => {
       const lista = EU.obtener(S.borrador, def.ruta);
-      (Array.isArray(lista) ? lista : []).filter((it) => it && it.id != null && String(it.nombre || "").trim()).forEach((it) => {
-        const vars = variantesStock(def, it);
-        if (!vars.length) out.push({ def, it, clave: claveStock(def.ruta, it.id), nombre: it.nombre });
-        else vars.forEach((v) => out.push({ def, it, clave: claveStock(def.ruta, it.id, v.id), nombre: it.nombre, sub: v.nombre, v: v.id }));
+      // def.nombreDe: para las listas cuyos elementos no tienen «nombre» (las salidas de viajes: «Caracas → Mérida, 27/12»)
+      const nom = (it) => String((def.nombreDe ? def.nombreDe(it) : it.nombre) || "").trim();
+      (Array.isArray(lista) ? lista : []).filter((it) => it && it.id != null && nom(it)).forEach((it) => {
+        const vars = variantesStock(def, it), nombre = nom(it);
+        if (!vars.length) out.push({ def, it, clave: claveStock(def.ruta, it.id), nombre });
+        else vars.forEach((v) => out.push({ def, it, clave: claveStock(def.ruta, it.id, v.id), nombre, sub: v.nombre, v: v.id }));
       });
     });
     return out;
