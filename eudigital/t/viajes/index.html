@@ -97,12 +97,11 @@ a{color:inherit;text-underline-offset:3px}
 .intro{margin:8px 0 0;max-width:56ch;font-size:16px;color:var(--gris)}
 
 /* Filtros de las salidas */
-.filtros{display:flex;gap:8px 10px;align-items:center;margin:0 -16px 18px;padding:2px 16px;overflow-x:auto;scrollbar-width:none}
-.filtros::-webkit-scrollbar{display:none}
-.chips{display:flex;gap:8px}
-@media (min-width:700px){.filtros{flex-wrap:wrap;overflow:visible;margin-inline:0;padding-inline:0}}
-.destino{flex:none}
+/* Teléfono: los transportes se deslizan en su fila y el destino va debajo, a la vista. Computadora: todo en una línea */
+.filtros{display:flex;flex-direction:column;align-items:flex-start;gap:10px;margin:0 0 18px}
+.chips{display:flex;gap:8px;align-self:stretch;margin:0 -16px;padding:2px 16px;overflow-x:auto;scrollbar-width:none}
 .chips::-webkit-scrollbar{display:none}
+@media (min-width:700px){.filtros{flex-direction:row;flex-wrap:wrap;align-items:center}.chips{align-self:auto;flex-wrap:wrap;margin:0;padding:0;overflow:visible}}
 .chip{flex:none;display:inline-flex;align-items:center;gap:7px;min-height:42px;padding:0 15px;border:1.5px solid var(--regla);border-radius:999px;background:var(--papel);color:var(--tinta);font:600 15px/1 var(--f-texto)}
 .chip svg{width:18px;height:18px;flex:none}
 .chip[aria-pressed="true"]{background:var(--tinta);border-color:var(--tinta);color:var(--hoja)}

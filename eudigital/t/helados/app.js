@@ -451,7 +451,7 @@ EU.alListo(function (sitio) {
   // Teléfono y la red social principal (Instagram si la hay)
   if (EU.whatsapp()) {
     const tel = $("accion-telefono");
-    tel.href = "https://wa.me/" + EU.whatsapp();
+    tel.href = EU.wa("*Hola, " + EU.sitio.nombre + "* 👋 Vi tu página y tengo una pregunta:");
     tel.target = "_blank"; tel.rel = "noopener";
     tel.setAttribute("aria-label", "Escríbenos por WhatsApp");
     $("accion-telefono-texto").textContent = EU.telefonoVisible();

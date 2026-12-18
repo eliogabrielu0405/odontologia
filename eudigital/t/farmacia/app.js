@@ -1129,7 +1129,7 @@ EU.alListo(function (sitio) {
       "De turno: abierto las 24 horas": ["On duty: open 24 hours", "De plantão: aberto 24 horas", "Di turno: aperto 24 ore"],
       "Buscar y categorías": ["Search and categories", "Buscar e categorias", "Cerca e categorie"],
       "Buscar y departamentos": ["Search and departments", "Buscar e departamentos", "Cerca e reparti"],
-      "Medicina, componente o síntoma": ["Medicine, ingredient or symptom", "Remédio, componente ou sintoma", "Farmaco, principio attivo o sintomo"],
+      "Medicina, componente o síntoma": ["Medicine, ingredient or symptom", "Remédio, componente ou sintoma", "Farmaco, componente o sintomo"],
       "Buscar un medicamento, componente o síntoma": ["Search a medicine, ingredient or symptom", "Buscar um remédio, componente ou sintoma", "Cerca un farmaco, principio attivo o sintomo"],
       "Borrar la búsqueda": ["Clear search", "Limpar a busca", "Cancella la ricerca"],
       "¿Tienes un récipe?": ["Got a prescription?", "Tem uma receita?", "Hai una ricetta?"],

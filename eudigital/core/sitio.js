@@ -845,7 +845,7 @@
       <div class="eu-info-col"><h3>Horario</h3><p class="eu-estado ${est.abierto ? "abierto" : "cerrado"}">${EU.esc(est.texto)}</p><div class="eu-horario">${filasHorario}</div></div>
       ${dir ? `<div class="eu-info-col"><h3>Dónde estamos</h3><p>${EU.esc(dir)}</p>${n.referencia ? `<p class="eu-suave">${EU.esc(n.referencia)}</p>` : ""}${mapa ? `<a class="eu-boton-sec" href="${EU.esc(mapa)}" target="_blank" rel="noopener">Cómo llegar</a>` : ""}</div>` : ""}
       ${pagos ? `<div class="eu-info-col"><h3>Formas de pago</h3><div class="eu-chips">${pagos}</div>${EU.tasa() > 0 ? `<p class="eu-suave">Tasa del día: Bs ${fmtBs.format(EU.tasa())} por dólar</p>` : ""}</div>` : ""}
-      ${redes || EU.whatsapp() ? `<div class="eu-info-col"><h3>Contacto</h3>${EU.whatsapp() ? `<a class="eu-red" href="https://wa.me/${EU.whatsapp()}" target="_blank" rel="noopener"><b>WhatsApp</b><span>${EU.esc(EU.telefonoVisible())}</span></a>` : ""}${redes}</div>` : ""}
+      ${redes || EU.whatsapp() ? `<div class="eu-info-col"><h3>Contacto</h3>${EU.whatsapp() ? `<a class="eu-red" href="${EU.esc(EU.wa("*Hola, " + EU.sitio.nombre + "* 👋 Vi tu página y tengo una pregunta:"))}" target="_blank" rel="noopener"><b>WhatsApp</b><span>${EU.esc(EU.telefonoVisible())}</span></a>` : ""}${redes}</div>` : ""}
     </section>`;
   };
 
