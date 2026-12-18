@@ -227,6 +227,57 @@
     });
   };
 
+  /* ---------- Cashea: inicial + cuotas sin interés cada 14 días ---------- */
+  // El paciente paga la inicial en el consultorio y el resto en cuotas iguales. La inicial depende de su nivel
+  // en la app de Cashea; la comisión es la del contrato de cada consultorio (se ajusta en Configuración).
+  const CASHEA = 'Cashea';
+  const CASHEA_INITIALS = [20, 25, 30, 40, 50, 60, 70];
+  const CASHEA_COUNTS = [3, 6];
+  const casheaConf = () => {
+    const s = DB.settings();
+    const initialPct = CASHEA_INITIALS.includes(Number(s.casheaInitial)) ? Number(s.casheaInitial) : 40;
+    const count = CASHEA_COUNTS.includes(Number(s.casheaCount)) ? Number(s.casheaCount) : 3;
+    const days = Math.min(31, Math.max(7, Math.round(Number(s.casheaDays) || 14)));
+    const commissionPct = Math.min(30, Math.max(0, Number(s.casheaCommission) || 0));
+    return { initialPct, count, days, commissionPct, budget: !!s.casheaBudget };
+  };
+  /** Reparte el total: inicial de hoy y cuotas iguales (la última absorbe los céntimos que sobran). */
+  const casheaPlan = (total, initialPct, count, days, commissionPct, startIso) => {
+    const t = U.cents(total);
+    const initial = U.cents((t * initialPct) / 100);
+    const rest = U.cents(t - initial);
+    const each = Math.floor((rest / count) * 100) / 100;
+    const start = parseDate(startIso || isoDate());
+    const installments = [];
+    for (let i = 1; i <= count; i++) {
+      installments.push({ n: i, date: isoDate(addDays(start, days * i)), amount: i === count ? U.cents(rest - each * (count - 1)) : each, receivedOn: '' });
+    }
+    const commission = U.cents((t * commissionPct) / 100);
+    return { total: t, initialPct, initial, count, days, commissionPct, commission, net: U.cents(t - commission), installments };
+  };
+  const casheaPending = () => DB.all('payments').filter((x) => x.cashea && Array.isArray(x.cashea.installments))
+    .flatMap((x) => x.cashea.installments.filter((c) => !c.receivedOn).map((c) => ({ pay: x, c })))
+    .sort((a, b) => a.c.date.localeCompare(b.c.date));
+  const casheaDue = (iso) => {
+    const d = U.daysBetween(isoDate(), iso);
+    if (d < 0) return `<span class="badge b-danger">Atrasada ${U.plural(-d, 'día', 'días')}</span>`;
+    if (d === 0) return '<span class="badge b-warn">Vence hoy</span>';
+    return `<span class="badge b-info">En ${U.plural(d, 'día', 'días')}</span>`;
+  };
+  const casheaTable = (plan, startIso) => `<table class="cashea-table"><thead><tr><th>Pago</th><th>Fecha</th><th class="num">Monto</th></tr></thead><tbody>
+      <tr><td>Inicial (${plan.initialPct}%)</td><td>${fmtDate(startIso)}</td><td class="num">${money(plan.initial)}</td></tr>
+      ${plan.installments.map((c) => `<tr><td>Cuota ${c.n} de ${plan.count}${c.receivedOn ? ' ✓' : ''}</td><td>${fmtDate(c.date)}</td><td class="num">${money(c.amount)}</td></tr>`).join('')}
+    </tbody></table>`;
+  const markCasheaReceived = (payId, n, after) => {
+    const pay = DB.get('payments', payId);
+    if (!pay || !pay.cashea) return;
+    const plan = { ...pay.cashea, installments: pay.cashea.installments.map((c) => (c.n === n ? { ...c, receivedOn: isoDate() } : c)) };
+    const c = plan.installments.find((x) => x.n === n);
+    DB.update('payments', payId, { cashea: plan }, `Cashea: cuota ${n} de ${plan.count} recibida (${money(c ? c.amount : 0)}) · ${fullName(patientById(pay.patientId))}`);
+    toast(`Cuota ${n} de ${plan.count} marcada como recibida`);
+    if (after) after();
+  };
+
   const openPaymentModal = (preset = {}, after) => {
     const patientBudgets = (pid) => DB.all('budgets').filter((b) => b.patientId === pid && b.status !== 'rechazado');
     if (!DB.all('patients').length) { toast('Primero registra un paciente.', 'err'); return; }
@@ -248,8 +299,15 @@
         <label class="field full">Presupuesto asociado<select name="budgetId"></select></label>
         <label class="field">Método de pago<select name="method">${options(DB.PAYMENT_METHODS.map((m) => ({ id: m })), 'Pago móvil', (x) => x.id)}</select></label>
         <label class="field"><span>Fecha <span class="req">*</span></span><input type="date" name="date" required value="${isoDate()}"></label>
-        ${now ? `<div class="field full"><span>Moneda en que paga</span><div class="seg seg-full" role="group" aria-label="Moneda en que paga">${['USD', 'VES'].map((c) => `<button type="button" data-cur="${c}">${c === 'VES' ? 'Bolívares (Bs.)' : 'Dólares ($)'}</button>`).join('')}</div></div>` : ''}
+        ${now ? `<div class="field full" data-cur-box><span>Moneda en que paga</span><div class="seg seg-full" role="group" aria-label="Moneda en que paga">${['USD', 'VES'].map((c) => `<button type="button" data-cur="${c}">${c === 'VES' ? 'Bolívares (Bs.)' : 'Dólares ($)'}</button>`).join('')}</div></div>` : ''}
         <label class="field"><span data-amount-label>Monto <span class="req">*</span></span><input type="number" name="amount" min="0.01" step="0.01" inputmode="decimal" required></label>
+        <div class="cashea-box full" data-cashea hidden>
+          <div class="form-grid">
+            <label class="field">Inicial del paciente<select name="casheaInitial">${CASHEA_INITIALS.map((v) => `<option value="${v}" ${v === casheaConf().initialPct ? 'selected' : ''}>${v}%</option>`).join('')}</select><small class="hint">Según su nivel en la app de Cashea.</small></label>
+            <label class="field">Cuotas<select name="casheaCount">${CASHEA_COUNTS.map((v) => `<option value="${v}" ${v === casheaConf().count ? 'selected' : ''}>${v} cuotas cada ${casheaConf().days} días</option>`).join('')}</select></label>
+          </div>
+          <div data-cashea-plan aria-live="polite"></div>
+        </div>
         <label class="field">Referencia<input name="reference" placeholder="Opcional"></label>
         ${now ? '<p class="pay-equiv full" data-pay-equiv aria-live="polite"></p>' : ''}
         <label class="field full">Concepto<input name="concept" placeholder="Abono, cuota, pago total…"></label>
@@ -258,8 +316,26 @@
       onMount: (form) => {
         const balanceOf = () => (form.patientId.value ? DB.patientBalance(form.patientId.value).balance : 0);
         const inCur = (amount) => (cur === base ? U.cents(amount) : Rates.toOther(amount, r.rate));
+        const isCashea = () => form.method.value === CASHEA;
+        const paintCashea = () => {
+          const box = form.querySelector('[data-cashea]');
+          box.hidden = !isCashea();
+          const curBox = form.querySelector('[data-cur-box]');
+          if (curBox) curBox.hidden = isCashea();
+          if (!isCashea()) return;
+          const total = Number(form.amount.value) || 0;
+          const conf = casheaConf();
+          const out = form.querySelector('[data-cashea-plan]');
+          if (!(total > 0)) { out.innerHTML = '<p class="hint no-margin">Escribe el total de la compra y te calculo la inicial y las cuotas.</p>'; return; }
+          const plan = casheaPlan(total, Number(form.casheaInitial.value), Number(form.casheaCount.value), conf.days, conf.commissionPct, form.date.value);
+          out.innerHTML = `<div class="cashea-sum"><div><small>Paga hoy</small><strong>${money(plan.initial)}</strong></div><div><small>${plan.count} cuotas de</small><strong>${money(plan.installments[0].amount)}</strong></div>${plan.commissionPct ? `<div><small>Te queda (comisión ${plan.commissionPct}%)</small><strong>${money(plan.net)}</strong></div>` : ''}</div>
+            ${casheaTable(plan, form.date.value)}
+            ${plan.commissionPct ? '' : '<p class="hint no-margin">Pon el % de comisión de tu contrato en Configuración para ver cuánto te queda neto.</p>'}`;
+        };
         const paint = () => {
-          form.querySelector('[data-amount-label]').innerHTML = `Monto${r ? ` en ${cur === 'VES' ? 'Bs.' : '$'}` : ''} <span class="req">*</span>`;
+          if (isCashea() && cur !== base) { cur = base; }
+          paintCashea();
+          form.querySelector('[data-amount-label]').innerHTML = `${isCashea() ? 'Total de la compra' : 'Monto'}${r ? ` en ${cur === 'VES' ? 'Bs.' : '$'}` : ''} <span class="req">*</span>`;
           const balance = balanceOf();
           form.amount.placeholder = balance > 0 ? `Saldo pendiente: ${money(inCur(balance), cur)}` : '';
           if (!r) return;
@@ -285,15 +361,21 @@
         };
         form.patientId.addEventListener('change', fill);
         form.amount.addEventListener('input', paint);
+        form.casheaInitial.addEventListener('change', paint);
+        form.casheaCount.addEventListener('change', paint);
         form.date.addEventListener('change', () => {
-          if (!now) return;
+          if (!now) { paint(); return; }
           r = rateFor(form.date.value);
           // Si estaba puesto "todo el saldo", se recalcula con la tasa de esa fecha.
           if (payAll && form.amount.value === payAll.value && payAll.rate !== r.rate) setPayAll();
           paint();
         });
         // Pago móvil, transferencia, punto o efectivo en Bs. se proponen en bolívares (si no se eligió la moneda a mano).
-        form.method.addEventListener('change', () => { if (r && !curTouched && curFor(form.method.value) !== cur) { cur = curFor(form.method.value); form.amount.value = ''; paint(); } });
+        form.method.addEventListener('change', () => {
+          if (isCashea()) { paint(); return; }
+          if (r && !curTouched && curFor(form.method.value) !== cur) { cur = curFor(form.method.value); form.amount.value = ''; }
+          paint();
+        });
         form.addEventListener('click', (e) => {
           const btn = e.target.closest('[data-cur]');
           if (btn) { if (btn.dataset.cur !== cur) { cur = btn.dataset.cur; form.amount.value = ''; } curTouched = true; paint(); form.amount.focus(); return; }
@@ -313,7 +395,14 @@
         if (payAll && form.amount.value === payAll.value && payAll.rate === r.rate && cur !== base) amount = payAll.balance;
         if (!(amount > 0)) { toast('El monto es demasiado pequeño.', 'err'); return false; }
         const b = data.budgetId ? DB.get('budgets', data.budgetId) : null;
-        const record = { ...data, amount, ...extra, concept: data.concept || (b ? `Pago presupuesto #${b.number}` : 'Abono a cuenta'), receipt: await DB.reserveReceipt() };
+        const casheaInitial = data.casheaInitial; const casheaCount = data.casheaCount;
+        delete data.casheaInitial; delete data.casheaCount;
+        if (data.method === CASHEA) {
+          const conf = casheaConf();
+          extra.cashea = casheaPlan(amount, Number(casheaInitial), Number(casheaCount), conf.days, conf.commissionPct, data.date);
+        }
+        const autoConcept = extra.cashea ? `Cashea · inicial ${extra.cashea.initialPct}% + ${extra.cashea.count} cuotas${b ? ` · presupuesto #${b.number}` : ''}` : (b ? `Pago presupuesto #${b.number}` : 'Abono a cuenta');
+        const record = { ...data, amount, ...extra, concept: data.concept || autoConcept, receipt: await DB.reserveReceipt() };
         const p = patientById(record.patientId);
         DB.insert('payments', record, `Cobro de ${extra.paidCurrency ? `${money(typed, cur)} (${money(amount)})` : money(amount)} a ${fullName(p)}`);
         toast(`Cobro registrado · recibo ${record.receipt}`);
@@ -412,6 +501,7 @@
     + 'table{width:100%;border-collapse:collapse}th,td{padding:9px;border-bottom:1px solid #dce6e4;text-align:left}th{background:#f5f8f8;font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:#5d7370}'
     + '.num{text-align:right}.doc-total{text-align:right;display:grid;gap:4px;justify-items:end}.doc-total strong{font-size:22px;color:#0f766e}'
     + '.rx-cols{display:grid;grid-template-columns:1fr 1fr;gap:20px}.rx-cols section{border:1px solid #dce6e4;border-radius:12px;padding:14px 16px}.rx-title{margin:0 0 8px;font-size:18px;color:#0f766e}.rx-list{margin:0;padding-left:20px;display:grid;gap:10px}.rx-list strong,.rx-list span{display:block}.rx-list span{color:#3c4f4c}.rx-extra{margin:12px 0 0;padding-top:10px;border-top:1px dashed #dce6e4;white-space:pre-wrap}.rx-sign{margin-top:36px}.rx-line{width:260px;border-bottom:1px solid #10201e;height:40px}@media (max-width:560px){.rx-cols{grid-template-columns:1fr}}'
+    + '.doc-cashea{margin:0;padding:10px 12px;border-radius:10px;background:#f2eeff;color:#3b2a75;font-size:13.5px}.cashea-table th,.cashea-table td{padding:6px 9px}'
     + '.doc-equiv{margin:0;color:#3c4f4c;font-size:13.5px}.doc-total+.doc-equiv{text-align:right}'
     + '.doc-amount{font-size:34px;font-weight:800;color:#0f766e}.doc-foot{color:#5d7370;font-size:12.5px;margin:0}p{margin:0}.table-wrap{overflow:visible}@media print{body{padding:0}}';
 
@@ -433,6 +523,12 @@
         if (!r) return '';
         return `<p class="doc-equiv">Equivale a <strong>${esc(Rates.equiv(DB.budgetTotal(b), r.rate))}</strong> · ${esc(Rates.rateLine(r))}.${Rates.base() === 'USD' ? ' Si paga en bolívares, se calcula con la tasa del día del pago.' : ''}</p>`;
       })()}
+      ${(() => {
+        const c = casheaConf();
+        if (!c.budget || !(DB.budgetTotal(b) > 0)) return '';
+        const plan = casheaPlan(DB.budgetTotal(b), c.initialPct, c.count, c.days, 0);
+        return `<p class="doc-cashea"><strong>Con Cashea:</strong> inicial de ${money(plan.initial)} (${plan.initialPct}%) y ${plan.count} cuotas de ${money(plan.installments[0].amount)} cada ${plan.days} días, sin intereses. La inicial puede variar según tu nivel en Cashea.</p>`;
+      })()}
       ${b.notes ? `<p><strong>Observaciones:</strong> ${esc(b.notes)}</p>` : ''}
       <p class="doc-foot">Presupuesto válido por 30 días. ${esc(s.receiptFooter)}</p>`;
   };
@@ -444,10 +540,12 @@
         <div class="doc-num"><span>Recibo</span><strong>${esc(pay.receipt)}</strong><small>${fmtDate(pay.date)}</small></div></header>
       <p>${p && isMinor(p) && repName(p)
         ? `Recibimos de <strong>${esc(repName(p))}</strong>${p.repDni ? ` (C.I. ${esc(p.repDni)})` : ''}, en representación de <strong>${esc(fullName(p))}</strong> (${esc(idLine(p))}), la cantidad de:`
-        : `Recibimos de <strong>${esc(fullName(p))}</strong>${p ? ` (${esc(idLine(p))})` : ''} la cantidad de:`}</p>
-      <div class="doc-amount">${pay.paidCurrency ? money(pay.paidAmount, pay.paidCurrency) : money(pay.amount)}</div>
-      ${pay.rate ? `<p class="doc-equiv">Equivale a <strong>${pay.paidCurrency ? money(pay.amount) : esc(Rates.equiv(pay.amount, pay.rate))}</strong> · ${esc(Rates.rateLine({ rate: pay.rate, date: pay.rateDate, mode: pay.rateMode }))}</p>` : ''}
+        : `Recibimos de <strong>${esc(fullName(p))}</strong>${p ? ` (${esc(idLine(p))})` : ''} ${pay.cashea ? 'la inicial de su compra con Cashea:' : 'la cantidad de:'}`}</p>
+      ${pay.cashea ? `<div class="doc-amount">${money(pay.cashea.initial)}</div>
+      <p class="doc-equiv">Total de la compra: <strong>${money(pay.amount)}</strong>. El resto (${money(U.cents(pay.amount - pay.cashea.initial))}) lo paga en ${pay.cashea.count} cuotas con Cashea.${pay.rate ? ` La inicial equivale a ${esc(Rates.equiv(pay.cashea.initial, pay.rate))} · ${esc(Rates.rateLine({ rate: pay.rate, date: pay.rateDate, mode: pay.rateMode }))}` : ''}</p>` : `<div class="doc-amount">${pay.paidCurrency ? money(pay.paidAmount, pay.paidCurrency) : money(pay.amount)}</div>`}
+      ${pay.rate && !pay.cashea ? `<p class="doc-equiv">Equivale a <strong>${pay.paidCurrency ? money(pay.amount) : esc(Rates.equiv(pay.amount, pay.rate))}</strong> · ${esc(Rates.rateLine({ rate: pay.rate, date: pay.rateDate, mode: pay.rateMode }))}</p>` : ''}
       <dl class="doc-meta"><dt>Concepto</dt><dd>${esc(pay.concept)}</dd><dt>Método</dt><dd>${esc(pay.method)}${pay.reference ? ` · ref. ${esc(pay.reference)}` : ''}</dd></dl>
+      ${pay.cashea ? `<p><strong>Plan de pagos con Cashea</strong> (sin intereses), cuotas cada ${pay.cashea.days} días:</p>${casheaTable(pay.cashea, pay.date)}` : ''}
       <p class="doc-foot">${esc(s.receiptFooter)}</p>`;
   };
 
@@ -1095,6 +1193,7 @@
       </section>
       ${can('team') ? firstSteps() : ''}
       <div class="grid grid-4 kpis">${kpis.join('')}</div>
+      ${(() => { const late = casheaPending().filter((x) => x.c.date <= today); if (!late.length) return ''; const sum = late.reduce((t, x) => t + Number(x.c.amount), 0); return `<a class="zone zone-warn mt cashea-zone" href="#pagos">${icon('cash')}<div class="grow"><h4>${late.length === 1 ? '1 cuota de Cashea vence hoy o está atrasada' : `${late.length} cuotas de Cashea vencen hoy o están atrasadas`}</h4><p>${seeMoney ? `${money(sum)} · ` : ''}Revisa si ya llegaron y márcalas como recibidas.</p></div><span class="btn btn-sm">Ver cuotas</span></a>`; })()}
       ${toRecall ? `<a class="zone zone-info mt recall-zone" href="#controles">${icon('bell')}<div class="grow"><h4>${toRecall === 1 ? 'A 1 paciente le toca' : `A ${toRecall} pacientes les toca`} su control</h4><p>Avísales por WhatsApp para que vuelvan al consultorio.</p></div><span class="btn btn-sm">Ver controles</span></a>` : ''}
 
       <div class="grid grid-3 mt">
@@ -1926,13 +2025,29 @@
     let to = isoDate(now);
     let method = '';
     let current = [];
+    const renderCashea = () => {
+      const box = el.querySelector('[data-cashea-pending]');
+      const list = casheaPending();
+      if (!list.length) { box.innerHTML = ''; return; }
+      const total = list.reduce((t, x) => t + Number(x.c.amount), 0);
+      const late = list.filter((x) => x.c.date < isoDate()).length;
+      box.innerHTML = `<div class="card gap-bottom cashea-card">
+        <div class="card-head"><div><h3><span class="cashea-mark">C</span>Por recibir de Cashea</h3><small class="muted">${U.plural(list.length, 'cuota', 'cuotas')} · ${money(total)}${late ? ` · <span class="neg">${U.plural(late, 'atrasada', 'atrasadas')}</span>` : ''}</small></div></div>
+        <div class="card-body">${list.map(({ pay, c }) => { const p = patientById(pay.patientId); return `<div class="list-item cashea-item">
+          <span class="badge b-violet time-chip">${fmtDate(c.date).slice(0, 5)}</span>
+          <div class="grow"><strong>${esc(fullName(p))}</strong><small>Cuota ${c.n} de ${pay.cashea.count} · recibo ${esc(pay.receipt)}</small></div>
+          <strong class="money">${money(c.amount)}</strong>${casheaDue(c.date)}
+          <button class="btn btn-sm" data-cashea-ok="${pay.id}" data-n="${c.n}">${icon('check')}Recibida</button></div>`; }).join('')}</div></div>`;
+    };
     const render = () => {
+      renderCashea();
       current = DB.all('payments').filter((x) => x.date >= from && x.date <= to && (!method || x.method === method)).sort((a, b) => b.date.localeCompare(a.date));
       el.querySelector('[data-total]').textContent = money(current.reduce((s, x) => s + Number(x.amount), 0));
-      el.querySelector('[data-body]').innerHTML = current.map((x) => `<tr><td>${fmtDate(x.date)}</td><td>${patientCell(patientById(x.patientId))}</td><td>${esc(x.concept)}</td><td><span class="badge b-muted">${esc(x.method)}</span>${x.reference ? `<br><small class="muted">ref. ${esc(x.reference)}</small>` : ''}</td><td class="num money">${payAmount(x)}</td><td class="muted">${esc(x.receipt)}</td>
+      el.querySelector('[data-body]').innerHTML = current.map((x) => `<tr><td>${fmtDate(x.date)}</td><td>${patientCell(patientById(x.patientId))}</td><td>${esc(x.concept)}${x.cashea ? `<br><small class="muted">${x.cashea.installments.filter((c) => c.receivedOn).length} de ${x.cashea.count} cuotas recibidas</small>` : ''}</td><td><span class="badge ${x.method === CASHEA ? 'b-violet' : 'b-muted'}">${esc(x.method)}</span>${x.reference ? `<br><small class="muted">ref. ${esc(x.reference)}</small>` : ''}</td><td class="num money">${payAmount(x)}</td><td class="muted">${esc(x.receipt)}</td>
         <td><div class="act"><button title="Ver recibo" aria-label="Ver recibo" data-show="${x.id}">${icon('eye')}</button>${can('delete') ? `<button class="del" title="Anular" aria-label="Anular cobro" data-del="${x.id}">${icon('trash')}</button>` : ''}</div></td></tr>`).join('') || '<tr><td colspan="7" class="empty">No hay cobros en el período elegido.</td></tr>';
     };
     el.innerHTML = `${pageHead('Cobros', 'Pagos de tus pacientes y sus recibos', `<button class="btn" data-csv>${icon('download')}CSV</button><button class="btn btn-primary" data-new>${icon('plus')}Registrar cobro</button>`)}
+      <div data-cashea-pending></div>
       <div class="card"><div class="toolbar">
         <label class="field">Desde<input type="date" data-from value="${from}"></label>
         <label class="field">Hasta<input type="date" data-to value="${to}"></label>
@@ -1948,6 +2063,10 @@
       { label: 'Fecha', value: (x) => x.date }, { label: 'Paciente', value: (x) => fullName(patientById(x.patientId)) }, { label: 'Concepto', value: (x) => x.concept },
       { label: 'Método', value: (x) => x.method }, { label: 'Referencia', value: (x) => x.reference }, { label: 'Monto', value: (x) => x.amount }, { label: 'Recibo', value: (x) => x.receipt },
     ], 'Cobros'));
+    el.querySelector('[data-cashea-pending]').addEventListener('click', (e) => {
+      const b = e.target.closest('[data-cashea-ok]');
+      if (b) markCasheaReceived(b.dataset.casheaOk, Number(b.dataset.n), render);
+    });
     el.querySelector('[data-body]').addEventListener('click', (e) => {
       const b = e.target.closest('button');
       if (!b) return;
@@ -2095,6 +2214,14 @@
           ${Rates.manualHTML(s.bcvManualRate, Rates.isAuto())}
           <p class="hint no-margin">${(() => { const r = Rates.current(); return r ? `En uso: ${esc(Rates.rateLine(r))}.` : 'Todavía no hay tasa cargada.'; })()}</p>
         </div>
+        <div class="card-head bordered"><h3>Cashea</h3><span class="muted small">Para calcular la inicial y las cuotas al cobrar</span></div>
+        <div class="card-body form-grid">
+          <label class="field">Inicial que se propone<select name="casheaInitial">${CASHEA_INITIALS.map((v) => `<option value="${v}" ${v === casheaConf().initialPct ? 'selected' : ''}>${v}%</option>`).join('')}</select><small class="hint">Al cobrar se cambia según el nivel del paciente.</small></label>
+          <label class="field">Número de cuotas<select name="casheaCount">${CASHEA_COUNTS.map((v) => `<option value="${v}" ${v === casheaConf().count ? 'selected' : ''}>${v} cuotas</option>`).join('')}</select></label>
+          <label class="field">Días entre cuotas<input type="number" name="casheaDays" min="7" max="31" step="1" value="${casheaConf().days}"></label>
+          <label class="field">Comisión de Cashea (%)<input type="number" name="casheaCommission" min="0" max="30" step="0.1" inputmode="decimal" value="${casheaConf().commissionPct || ''}" placeholder="La de tu contrato"><small class="hint">Para ver cuánto te queda neto de cada venta.</small></label>
+          <label class="field inline full"><input type="checkbox" name="casheaBudget" ${casheaConf().budget ? 'checked' : ''}> Mostrar en los presupuestos cómo quedaría el pago con Cashea</label>
+        </div>
         <div class="card-head bordered"><h3>Consentimiento informado</h3><button type="button" class="btn btn-sm" data-consent-default>Usar el texto sugerido</button></div>
         <div class="card-body">
           <label class="field">Texto que firma el paciente o su representante<textarea name="consentText" rows="12" data-consent-text>${esc(s.consentText || DEFAULT_CONSENT)}</textarea>
@@ -2120,7 +2247,7 @@
       try {
         await Session.updateClinic({ clinicName: data.clinicName, rif: data.rif, phone: data.phone, address: data.address });
         Rates.saveChoice(data, { silent: true });
-        DB.saveConfig({ email: data.email.trim(), openTime: data.openTime, closeTime: data.closeTime, workDays: data.workDays, slotMinutes: Number(data.slotMinutes) || 30, currency: data.currency, receiptFooter: data.receiptFooter, recallMonths: Number(data.recallMonths) || 0, consentText: String(data.consentText || '').trim() === DEFAULT_CONSENT ? '' : String(data.consentText || '').trim() });
+        DB.saveConfig({ email: data.email.trim(), openTime: data.openTime, closeTime: data.closeTime, workDays: data.workDays, slotMinutes: Number(data.slotMinutes) || 30, currency: data.currency, receiptFooter: data.receiptFooter, recallMonths: Number(data.recallMonths) || 0, casheaInitial: Number(data.casheaInitial) || 40, casheaCount: Number(data.casheaCount) || 3, casheaDays: Math.min(31, Math.max(7, Math.round(Number(data.casheaDays) || 14))), casheaCommission: Math.min(30, Math.max(0, Number(data.casheaCommission) || 0)), casheaBudget: data.casheaBudget === 'on', consentText: String(data.consentText || '').trim() === DEFAULT_CONSENT ? '' : String(data.consentText || '').trim() });
         toast('Configuración guardada');
         App.render({ keepScroll: true });
       } catch (err) { toast(err.message, 'err'); }
