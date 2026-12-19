@@ -1499,7 +1499,10 @@
     try { const g = JSON.parse(localStorage.getItem("eu:tasa-bcv") || "null"); return g && g.valor > 0 && Date.now() - g.t < 3 * 86400000 ? g : null; } catch (_) { return null; }
   }
 
+  let yendo = false;
   async function iniciar() {
+    // Mientras carga, la pestaña no dice el nombre de la plantilla («Bodegón»): sale el enlace del negocio
+    if (!enPanel && identificar()) document.title = "";
     let datos;
     // La tasa del BCV va en paralelo con la carga del negocio cuando quien mira está en Venezuela
     let tasaBCV = zonaTel === "America/Caracas" ? pedirTasaBCV() : null;
@@ -1510,6 +1513,7 @@
       ? { id: null, slug: null, nombre: (!enPanel && nombrePrueba) || P.nombreDemo || P.nombre || "Mi negocio", plantilla: PLANTILLA, demo: true, prueba: !enPanel && !!nombrePrueba, contenido: {} }
       : datos;
     if (sitio.plantilla && PLANTILLA && sitio.plantilla !== PLANTILLA && !enPanel) {
+      yendo = true; // se queda escondida mientras abre la plantilla del negocio
       location.replace("/t/" + encodeURIComponent(sitio.plantilla) + "/" + location.search);
       return;
     }
@@ -1557,6 +1561,9 @@
       parent.postMessage({ tipo: "eu:montado" }, location.origin);
     }
   }
-  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", iniciar);
-  else setTimeout(iniciar, 0);
+  /* La página se muestra cuando ya está armada con los datos del negocio (core/sitio.css la esconde mientras
+     tanto). También si algo falló a medias: mejor verla que dejarla en blanco. */
+  const arrancar = () => iniciar().finally(() => { if (!yendo) document.documentElement.classList.add("eu-listo"); });
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", arrancar);
+  else setTimeout(arrancar, 0);
 })();

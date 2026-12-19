@@ -479,6 +479,27 @@ module.exports = [
     },
   },
   {
+    nombre: "Página: mientras llegan los datos del negocio no se ve la plantilla de muestra",
+    async fn(base) {
+      const ctx = await contexto();
+      await supabase(ctx, (q) => new Promise((ok) => setTimeout(() => {
+        if (q.url.includes("eu_sitios")) ok({ body: [{ id: "s1", slug: "prueba", nombre: "Ferretería Azul", plantilla: "bodegon", contenido: {}, actualizado: new Date().toISOString(), con_marca: false, eu_stock: [] }] });
+        else ok({ body: [] });
+      }, 1200)));
+      const p = await ctx.newPage(), errs = errores(p);
+      await p.goto(base + "/t/bodegon/?n=prueba", { waitUntil: "commit" });
+      await p.waitForTimeout(600);
+      const visibles = () => p.evaluate(() => [...document.body.children].filter((e) => e.getClientRects().length && getComputedStyle(e).visibility === "visible").length);
+      igual(await visibles(), 0, "mientras carga no se ve nada de la plantilla");
+      igual(await p.title(), "", "la pestaña no dice «Bodegón»");
+      await p.waitForFunction(() => document.documentElement.classList.contains("eu-listo"), null, { timeout: 8000 });
+      afirmar(await visibles() > 0, "al llegar los datos se ve la página");
+      afirmar((await p.title()).startsWith("Ferretería Azul"), "y la pestaña dice el nombre del negocio");
+      sinErrores(errs, "la página");
+      await ctx.close();
+    },
+  },
+  {
     nombre: "Página: un logo cuya foto ya no existe se esconde en vez de verse roto",
     async fn(base) {
       const ctx = await contexto();

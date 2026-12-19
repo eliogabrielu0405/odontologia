@@ -641,6 +641,10 @@ En el panel de cada negocio aparece **Escribir con IA** debajo de la descripció
 
 En **Ajustes** pon también tus datos de cobro (Pago Móvil, Zelle, Binance): tus clientes los ven en su panel con botón para copiar. En la portada solo se ven los nombres de las formas de pago, no los datos.
 
+## Al abrir la página de un negocio
+
+Mientras llegan los datos del negocio (nombre, colores, productos), la página no muestra la plantilla de muestra: se ve el fondo liso y, si tarda más de un tercio de segundo, una rueda pequeña. Apenas está armada con lo del negocio, aparece de una vez. La pestaña tampoco dice el nombre de la plantilla («Bodegón») mientras carga. Si algo fallara, la página se muestra igual a los 8 segundos (`core/sitio.css` «Mientras carga» y `.eu-listo` en `core/sitio.js`).
+
 ## Publicar sin romper las páginas abiertas
 
 Al publicar, nadie debe quedar con una mezcla de código nuevo y viejo (eso dejaba el menú vacío durante unos minutos):

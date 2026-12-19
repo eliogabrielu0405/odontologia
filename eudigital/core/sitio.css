@@ -2,6 +2,25 @@
    --eu-fondo, --eu-tarjeta, --eu-texto, --eu-suave, --eu-linea, --eu-principal,
    --eu-sobre-principal, --eu-acento, --eu-titulos y --eu-cuerpo. */
 
+/* ---------- Mientras carga ----------
+   La plantilla no se ve hasta que llegan los datos del negocio (core/sitio.js pone .eu-listo): así nadie ve
+   por un momento la plantilla de muestra antes que la del negocio. Si la carga tarda, a los 0,35 s sale una
+   rueda discreta; si algo falla, la página se muestra igual a los 8 segundos. */
+html:not(.eu-listo):not(.eu-sin-pagina) body > * { visibility: hidden !important; animation: eu-revelar 0s linear 8s forwards !important; }
+html:not(.eu-listo):not(.eu-sin-pagina)::after {
+  content: ""; position: fixed; z-index: 2147483647; top: 50%; left: 50%; width: 30px; height: 30px; margin: -15px 0 0 -15px;
+  box-sizing: border-box; border-radius: 50%; border: 3px solid rgba(128, 128, 128, .22); border-top-color: rgba(128, 128, 128, .8);
+  opacity: 0; animation: eu-carga-ver .2s ease-out .35s forwards, eu-carga-gira .8s linear infinite, eu-carga-fin 0s linear 8s forwards;
+  pointer-events: none;
+}
+@keyframes eu-revelar { to { visibility: visible; } }
+@keyframes eu-carga-ver { to { opacity: 1; } }
+@keyframes eu-carga-gira { to { transform: rotate(360deg); } }
+@keyframes eu-carga-fin { to { visibility: hidden; } }
+@media (prefers-reduced-motion: reduce) {
+  html:not(.eu-listo):not(.eu-sin-pagina)::after { animation: eu-carga-ver .2s ease-out .35s forwards, eu-carga-fin 0s linear 8s forwards; }
+}
+
 .eu-sin-pagina body { margin: 0; }
 .eu-pantalla {
   min-height: 100vh; min-height: 100svh; display: grid; place-content: center; gap: 12px; text-align: center;
