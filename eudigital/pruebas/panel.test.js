@@ -223,6 +223,36 @@ module.exports = [
     },
   },
   {
+    nombre: "Hoy: las visitas a la página (en total, hoy, 7 días y el mes) y el panel anota que el dueño entró",
+    async fn(base) {
+      const ctx = await contexto({ extra: { viewport: { width: 390, height: 844 } } });
+      let marcas = 0, visitas = { hoy: 7, semana: 65, mes: 420, historico: 1434 };
+      await supabase(ctx, (q) => {
+        if (q.url.includes("/rpc/eu_marcar_panel")) { marcas++; return { body: null }; }
+        if (q.url.includes("/rpc/eu_resumen_pedidos")) return { body: { hoy: { n: 0, total: 0 }, semana: { n: 0, total: 0 }, mes: { n: 0, total: 0 }, mesPasado: { n: 0, total: 0 }, historico: 0, dias: [], top: [], tipos: {}, ultimos: [], visitas } };
+        return basePanel(q, "detodito");
+      });
+      const p = await ctx.newPage(), errs = errores(p);
+      await sesionPanel(p);
+      await p.goto(base + "/panel/", { waitUntil: "networkidle" }); await p.waitForTimeout(1000);
+      igual(marcas, 1, "al abrir, el panel anota la entrada una vez");
+      const caja = p.locator(".visitas-hoy");
+      await caja.waitFor();
+      const txt = await caja.innerText();
+      afirmar(/1\.434\s*visitas desde que abriste tu página/.test(txt), "el total grande: " + txt);
+      afirmar(/Hoy\s*7/.test(txt) && /Últimos 7 días\s*65/.test(txt) && /Este mes\s*420/.test(txt), "hoy, 7 días y el mes");
+      await caja.locator("button", { hasText: "Compartir mi enlace" }).click(); await p.waitForTimeout(300);
+      igual(await p.locator(".pnl-titulo h1").innerText(), "Compartir", "el botón lleva a Compartir");
+      // Sin visitas todavía: la invita a compartir
+      visitas = {};
+      await p.reload({ waitUntil: "networkidle" }); await p.waitForTimeout(800);
+      afirmar(/Todavía nadie ha abierto tu enlace/.test(await p.locator(".visitas-hoy").innerText()), "sin visitas, la invita a compartir");
+      igual(await p.evaluate(() => document.documentElement.scrollWidth), 390, "nada se sale de lado");
+      sinErrores(errs, "el panel");
+      await ctx.close();
+    },
+  },
+  {
     nombre: "Editar en el teléfono: la página flotante se aparta al escribir, Apariencia empieza por lo de la plantilla con letras y mascotas plegadas, y «Lo que vendes» tiene buscador",
     async fn(base) {
       const ctx = await contexto({ extra: { viewport: { width: 390, height: 844 } } });

@@ -408,4 +408,59 @@ module.exports = [
       await ctx.close();
     },
   },
+  {
+    nombre: "Admin: actividad de hoy (entraron al panel, cambiaron su página, visitas), la ficha con su última entrada y visitas, y los filtros «Entraron hoy» y «Más visitas»",
+    async fn(base) {
+      const ctx = await contexto({ escritorio: true });
+      const ahora = Date.now(), dia = 86400000, iso = (ms) => new Date(ms).toISOString();
+      const SITIOS = [
+        { id: "s1", slug: "activa", nombre: "Entró Hoy", plantilla: "sushi", estado: "activo", creado: iso(ahora - 9 * dia), actualizado: iso(ahora - 5 * 60000), logo: "x", fotos: 4 },
+        { id: "s2", slug: "visitada", nombre: "Muy Visitada", plantilla: "sushi", estado: "activo", creado: iso(ahora - 9 * dia), actualizado: iso(ahora - 3 * dia), logo: "x", fotos: 4 },
+        { id: "s2b", slug: "visitada-2", nombre: "Segunda de Visitada", plantilla: "sushi", estado: "activo", principal: "s2", creado: iso(ahora - 9 * dia), actualizado: iso(ahora - 4 * dia) },
+        { id: "s3", slug: "quieta", nombre: "Sin Visitas", plantilla: "sushi", estado: "activo", creado: iso(ahora - 9 * dia), actualizado: iso(ahora - 6 * dia), logo: "x", fotos: 4 },
+      ];
+      const ACT = [
+        { sitio_id: "s1", ultimo_panel: iso(ahora - 20 * 60000), visitas_hoy: 3, visitas_7: 10, visitas_total: 12 },
+        { sitio_id: "s2", ultimo_panel: iso(ahora - 3 * dia), visitas_hoy: 40, visitas_7: 300, visitas_total: 400 },
+        { sitio_id: "s2b", ultimo_panel: iso(ahora - 3 * dia), visitas_hoy: 2, visitas_7: 20, visitas_total: 34 },
+        { sitio_id: "s3", ultimo_panel: null, visitas_hoy: 0, visitas_7: 0, visitas_total: 0 },
+      ];
+      await supabase(ctx, ({ url }) => {
+        if (url.includes("/rpc/eu_es_admin")) return { body: true };
+        if (url.includes("/rpc/eu_admin_actividad")) return { body: ACT };
+        if (url.includes("/rpc/")) return { body: [] };
+        if (url.includes("eu_sitios")) return { body: SITIOS };
+        if (url.includes("eu_cuentas")) return { body: SITIOS.map((x) => ({ sitio_id: x.id, plan: "basico", vence: iso(ahora + 20 * dia) })) };
+        if (url.includes("eu_ajustes")) return { body: [{ id: "eu", datos: { registroAbierto: true } }] };
+        return { body: [] };
+      });
+      const a = await ctx.newPage(), errs = errores(a);
+      await sesionAdmin(a);
+      await a.goto(base + "/admin/", { waitUntil: "networkidle" }); await a.waitForTimeout(1200);
+      const act = a.locator("section.hoja", { has: a.locator("h2", { hasText: "Actividad de hoy" }) });
+      afirmar(await act.count(), "sale «Actividad de hoy» en el resumen");
+      const txt = await act.innerText();
+      afirmar(/1\s*Entraron al panel/.test(txt), "1 entró hoy: " + txt);
+      afirmar(/1\s*Cambiaron su página/.test(txt), "1 cambió hoy");
+      afirmar(/45\s*Visitas a todas las páginas/.test(txt), "visitas de hoy de todas las páginas (3 + 40 + 2)");
+      afirmar(/Más visitadas hoy: Muy Visitada \(42\), Entró Hoy \(3\)/.test(txt), "las más visitadas, sumando las páginas de la cuenta: " + txt);
+      afirmar(/Entró al panel: hace 20 minutos/.test(txt), "la ficha dice cuándo entró");
+      afirmar(/Último cambio: hace 5 minutos/.test(txt), "y cuándo cambió su página");
+      afirmar(/Visitas: 3 hoy, 10 en 7 días, 12 visitas en total/.test(txt), "y sus visitas");
+      await a.locator(".adm-nav-in button", { hasText: "Clientes" }).click(); await a.waitForTimeout(300);
+      const nombres = () => a.locator(".ficha > span:first-child > b").allInnerTexts();
+      await a.locator('.chip[data-f="entraronhoy"]').click(); await a.waitForTimeout(300);
+      igual(await nombres(), ["Entró Hoy"], "«Entraron hoy»");
+      afirmar(/Entraron hoy \(1\)/.test(await a.locator('.chip[data-f="entraronhoy"]').innerText()), "con su número");
+      await a.locator('.chip[data-f="visitas"]').click(); await a.waitForTimeout(300);
+      igual(await nombres(), ["Muy Visitada", "Entró Hoy"], "«Más visitas», de más a menos y sin las que no tienen");
+      const muy = await a.locator(".ficha").first().innerText();
+      afirmar(/434 visitas en total/.test(muy), "la cuenta suma sus dos páginas: " + muy);
+      afirmar(/Entró al panel: hace 3 días/.test(muy), "hace 3 días");
+      await a.locator('.chip[data-f="todos"]').click(); await a.waitForTimeout(300);
+      afirmar(/Entró al panel: nunca/.test(await a.locator('.ficha:has-text("Sin Visitas")').innerText()), "la que nunca entró dice «nunca»");
+      sinErrores(errs, "el admin");
+      await ctx.close();
+    },
+  },
 ];

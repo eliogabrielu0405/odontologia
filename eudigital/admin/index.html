@@ -56,6 +56,9 @@ button.cifra:hover { border-color: var(--carbon); }
 .recibo-pago .nota { background: var(--papel-2); border-radius: 10px; padding: 8px 10px; font-size: 14px; }
 .ficha { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 12px; align-items: center; width: 100%; padding: 14px 16px; border-radius: var(--radio); background: var(--papel); border: 1px solid var(--linea-2); box-shadow: var(--sombra); text-align: left; font: inherit; color: inherit; cursor: pointer; }
 .ficha:hover { border-color: var(--carbon); }
+.actividad-adm { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 14px; color: var(--suave); }
+.ficha .actividad-adm b { font-family: inherit; font-weight: 700; font-size: 14px; color: var(--tinta); }
+.ficha .actividad-adm b.hoy { color: var(--verde); }
 .ficha b { font-family: var(--titulos); font-weight: 800; font-size: 18px; overflow-wrap: anywhere; }
 .ficha .suave { font-size: 14px; }
 .fichas { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 10px; }

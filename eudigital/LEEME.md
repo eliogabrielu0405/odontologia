@@ -127,7 +127,7 @@ En todas las plantillas, cuando alguien envía un pedido, su teléfono recuerda 
 
 Cada página cuenta cuántas personas la abren: una visita por teléfono y por día (el teléfono lo recuerda). No se guarda nada de la persona, solo el número de visitas de cada día. El teléfono donde el dueño tiene abierto su panel no cuenta.
 
-- En el panel del cliente, **Hoy** muestra "Visitas hoy" junto a los pedidos, y **Mis pedidos** tiene "Visitas a tu página" (hoy, 7 días, este mes), "Visitas por día" y, con 10 visitas o más, "de cada 100 personas que entraron, N te hicieron un pedido".
+- En el panel del cliente, **Hoy** tiene la tarjeta **"Visitas a tu página"**: el total de visitas desde que abrió su página (en grande), más hoy, últimos 7 días y este mes, con el botón «Compartir mi enlace» (si nadie ha entrado, lo invita a compartir el enlace). También muestra "Visitas hoy" junto a los pedidos, y **Mis pedidos** tiene "Visitas a tu página" (hoy, 7 días, este mes), "Visitas por día" y, con 10 visitas o más, "de cada 100 personas que entraron, N te hicieron un pedido".
 - Base de datos: tabla `eu_visitas` (cada dueño solo ve las suyas), función `eu_registrar_visita` (solo suma en páginas activas, con tope por día) y `eu_resumen_pedidos` trae `visitas`. Se borran solas después de 13 meses. Ver `sql/2026-11-25_visitas.sql`.
 - Se cuentan desde el 25 de noviembre de 2026.
 
@@ -220,7 +220,11 @@ En **Clientes** hay dos filtros más, con su número:
 - **Sin editar**: no cambiaron nada desde que se registraron (sello rojo «Sin tocar»), o la tocaron un poco pero no tienen logo ni fotos propias (sello ámbar «Poco editada»). Sirve para escribirles y ayudarlos a armar su página.
 - **Abandonadas**: en prueba, vencidas o suspendidas, y sin ningún cambio en más de 7 días; las más viejas primero.
 
-Cada ficha dice «Último cambio: hace N días». Las fotos propias se cuentan en la base con `eu_fotos_propias` (ver `sql/2026-12-16b_admin_fotos_propias.sql`); no cuenta la imagen para compartir que se crea sola. Si esa función faltara, el administrador abre igual, sin estos sellos.
+Cada ficha dice «Entró al panel: …», «Último cambio: …» y «Visitas: N hoy, M en 7 días, T en total» (lo de hoy sale en verde). En **Resumen** está **«Actividad de hoy»**: cuántos entraron al panel, cuántos cambiaron su página, las visitas de todas las páginas, las 5 más visitadas y las fichas de quienes se movieron hoy. En **Clientes** hay dos filtros más: **Entraron hoy** y **Más visitas**.
+
+- «Entró al panel» se anota cada vez que el dueño abre o vuelve a mirar su panel (como mucho una vez cada 10 minutos), aunque ya tuviera la sesión abierta; antes solo se sabía cuando escribía su contraseña. Se cuenta desde el 19 de diciembre de 2026. Tabla `eu_actividad`, funciones `eu_marcar_panel` (la llama el panel) y `eu_admin_actividad` (solo administradores). Ver `sql/2026-12-19_actividad.sql`. Los administradores no se anotan.
+
+Las fotos propias se cuentan en la base con `eu_fotos_propias` (ver `sql/2026-12-16b_admin_fotos_propias.sql`); no cuenta la imagen para compartir que se crea sola. Si esa función faltara, el administrador abre igual, sin estos sellos.
 
 ## Plantilla Delicias (plan Pro)
 

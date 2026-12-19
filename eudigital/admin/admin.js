@@ -10,7 +10,7 @@
   const ORDEN = ["pizzeria", "arepera", "burgers", "delicias", "helados", "restaurante", "sushi", "panaderia", "boutique", "neon", "licoreria", "bodegon", "farmacia", "repuestos", "motos", "tecnologia", "detodito", "producto", "agropecuaria", "consultorio", "barberia", "maquillaje", "unas", "salon", "lavadoras", "viajes"];
   const plantillas = () => ORDEN.map((id) => (window.EU_PLANTILLAS || {})[id]).filter(Boolean);
   const nombrePlantilla = (id) => ((window.EU_PLANTILLAS || {})[id] || { nombre: id }).nombre;
-  const D = { sitios: [], cuentas: {}, pagos: [], notas: {}, ajustes: {}, creadores: [], comisiones: [], seccion: "resumen", filtro: "todos", buscar: "" };
+  const D = { sitios: [], cuentas: {}, pagos: [], notas: {}, ajustes: {}, creadores: [], comisiones: [], actividad: {}, seccion: "resumen", filtro: "todos", buscar: "" };
   let refs = {};
 
   /* ---------- Ayudas ---------- */
@@ -47,6 +47,32 @@
   const sinEditar = (s) => ["nada", "poco"].includes(edicionDe(s).nivel);
   // Abandonada: más de 7 días sin cambios y no es un cliente al día pagando (en prueba, vencida o suspendida)
   const abandonada = (s) => edicionDe(s).dias >= 7 && (planDe(s) === "prueba" || ["vencida", "suspendida"].includes(estadoDe(s).id));
+  /* Actividad de la cuenta (todas sus páginas): última vez que el dueño abrió el panel, último cambio
+     guardado y visitas de hoy, 7 días y en total. Las fechas «de hoy» son las de Venezuela. */
+  const diaVE = (x) => new Date(x).toLocaleDateString("en-CA", { timeZone: "America/Caracas" });
+  const esHoy = (x) => !!x && diaVE(x) === diaVE(Date.now());
+  function actividadDe(s) {
+    const todas = [s, ...paginasDe(s)], a = todas.map((x) => D.actividad[x.id] || {});
+    const suma = (k) => a.reduce((n, x) => n + (Number(x[k]) || 0), 0);
+    const ultimo = (lista) => lista.filter(Boolean).sort().pop() || null;
+    return { panel: ultimo(a.map((x) => x.ultimo_panel)), cambio: ultimo(todas.map((x) => x.actualizado || x.creado)),
+      hoy: suma("visitas_hoy"), semana: suma("visitas_7"), total: suma("visitas_total"), hay: a.some((x) => x.sitio_id) };
+  }
+  // «hace 5 minutos», «hace 3 horas», «ayer a las 4:20 p. m.», «hace 6 días»
+  function haceRato(x) {
+    if (!x) return "nunca";
+    const min = Math.max(0, Math.round((Date.now() - Date.parse(x)) / 60000));
+    if (min < 1) return "ahora mismo";
+    if (min < 60) return "hace " + min + (min === 1 ? " minuto" : " minutos");
+    const hora = new Date(x).toLocaleTimeString("es-VE", { timeZone: "America/Caracas", hour: "numeric", minute: "2-digit" });
+    if (esHoy(x)) return "hoy a las " + hora;
+    if (diaVE(Date.parse(x) + 864e5) === diaVE(Date.now())) return "ayer a las " + hora;
+    const d = Math.max(2, Math.round((Date.now() - Date.parse(x)) / 864e5));
+    return "hace " + d + " días";
+  }
+  const entroHoy = (s) => esHoy(actividadDe(s).panel);
+  const editoHoy = (s) => esHoy(actividadDe(s).cambio);
+  const visitasTxt = (n) => new Intl.NumberFormat("es-VE").format(n) + (n === 1 ? " visita" : " visitas");
   const haceDias = (d) => (d === 0 ? "hoy" : d === 1 ? "ayer" : "hace " + d + " días");
   const paisDe = (s) => K.pais(principalDe(s).pais || "VE");
   const enlaceSitio = (s) => EU.enlaceNegocio(s.slug, s.dominio);
@@ -131,6 +157,8 @@
         D.creadores = cr || []; D.comisiones = co || [];
       } catch (_) { D.creadores = []; D.comisiones = []; }
       // Fallas anotadas solas por core/fallas.js (si la tabla todavía no existe, la sección sale vacía)
+      // Última entrada al panel y visitas de cada página (si la función todavía no existe, no salen)
+      try { D.actividad = Object.fromEntries(((await api.rpc("eu_admin_actividad", {})) || []).map((a) => [a.sitio_id, a])); } catch (_) { D.actividad = {}; }
       try { D.fallas = (await api.select("eu_fallas", "select=*&order=ultima.desc&limit=300")) || []; } catch (_) { D.fallas = []; }
       D.ajustes = (ajustes && ajustes[0] && ajustes[0].datos) || {};
       await revisarAvisos();
@@ -209,6 +237,7 @@
         cifra(cuenta.vencida, "Vencidas", cuenta.vencida ? "rojo" : "", () => irA("clientes", "vencidas")),
         cifra(cuenta.suspendida, "Suspendidas", "", () => irA("clientes", "suspendidas"))),
       ...[invitarAvisos()].filter(Boolean),
+      actividadHoy(cuentas, cifra),
       h("section", { class: "hoja" },
         h("div", { class: "hoja-cab" }, h("h2", {}, "Cobrado este mes"), h("p", {}, "Pagos aprobados desde el día 1.")),
         h("div", { class: "talon-fila", style: "display:flex;gap:24px;flex-wrap:wrap;align-items:flex-end" },
@@ -222,6 +251,24 @@
       porActivar(cuentas),
       registrosNuevos(cuentas),
     ];
+  }
+
+  // Lo que se movió hoy: quién entró a su panel, quién cambió su página y cuánta gente abrió las páginas
+  function actividadHoy(cuentas, cifra) {
+    if (!Object.keys(D.actividad).length) return null;
+    const entraron = cuentas.filter(entroHoy), editaron = cuentas.filter(editoHoy);
+    const visitas = cuentas.reduce((n, s) => n + actividadDe(s).hoy, 0);
+    const movidas = cuentas.filter((s) => entroHoy(s) || editoHoy(s))
+      .sort((a, b) => String([actividadDe(b).panel, actividadDe(b).cambio].sort().pop()).localeCompare(String([actividadDe(a).panel, actividadDe(a).cambio].sort().pop())));
+    const top = cuentas.filter((s) => actividadDe(s).hoy).sort((a, b) => actividadDe(b).hoy - actividadDe(a).hoy).slice(0, 5);
+    return h("section", { class: "hoja" },
+      h("div", { class: "hoja-cab" }, h("h2", {}, "Actividad de hoy"), h("p", {}, "Quién entró a su panel, quién cambió su página y cuánta gente abrió las páginas hoy (hora de Venezuela).")),
+      h("div", { class: "cifras" },
+        cifra(entraron.length, "Entraron al panel", entraron.length ? "verde" : "", () => irA("clientes", "entraronhoy")),
+        cifra(editaron.length, "Cambiaron su página", editaron.length ? "verde" : ""),
+        cifra(new Intl.NumberFormat("es-VE").format(visitas), "Visitas a todas las páginas", "", () => irA("clientes", "visitas"))),
+      top.length ? h("p", { class: "suave", style: "margin-top:12px" }, "Más visitadas hoy: " + top.map((s) => s.nombre + " (" + actividadDe(s).hoy + ")").join(", ") + ".") : null,
+      movidas.length ? h("div", { class: "fichas", style: "margin-top:12px" }, movidas.map(ficha)) : h("p", { class: "suave", style: "margin-top:12px" }, "Hoy nadie ha entrado a su panel todavía."));
   }
 
   // Se registraron hace 1 a 10 días y nunca guardaron un cambio: la página sigue con el menú de muestra.
@@ -310,14 +357,26 @@
       h("span", { class: "suave", style: "grid-column:1/-1;display:flex;gap:8px;align-items:center;flex-wrap:wrap" }, selloPlan(s),
         selloEd,
         c.idioma && c.idioma !== "es" ? h("span", { class: "sello azul", title: "Idioma que eligió al registrarse" }, "🌐 " + ({ en: "Inglés", pt: "Portugués", it: "Italiano" }[c.idioma] || c.idioma)) : null,
-        (c.vence ? (prueba ? "Prueba hasta el " : "Fecha de corte: ") + EU.fecha(c.vence, true) : "Sin fecha de corte") + (prueba ? "." : ". " + EU.usd(precioDe(s)) + (cicloDe(s) === "anual" ? " al año." : " al mes.")) + " Último cambio: " + haceDias(ed.dias) + "."));
+        (c.vence ? (prueba ? "Prueba hasta el " : "Fecha de corte: ") + EU.fecha(c.vence, true) : "Sin fecha de corte") + (prueba ? "." : ". " + EU.usd(precioDe(s)) + (cicloDe(s) === "anual" ? " al año." : " al mes.")) + (actividadDe(s).hay ? "" : " Último cambio: " + haceDias(ed.dias) + ".")),
+      lineaActividad(s));
+  }
+  function lineaActividad(s) {
+    const a = actividadDe(s);
+    if (!a.hay) return null;
+    return h("span", { class: "actividad-adm" },
+      h("span", {}, "Entró al panel: ", h("b", { class: esHoy(a.panel) ? "hoy" : null }, haceRato(a.panel))),
+      h("span", {}, "Último cambio: ", h("b", { class: esHoy(a.cambio) ? "hoy" : null }, haceRato(a.cambio))),
+      h("span", {}, "Visitas: ", h("b", {}, a.hoy + " hoy"), ", " + a.semana + " en 7 días, " + visitasTxt(a.total) + " en total"));
   }
 
   function clientes() {
     const FILTROS = [["todos", "Todos"], ["activas", "Al día"], ["prueba", "En prueba"], ["porvencer", "Por vencer"], ["vencidas", "Vencidas"], ["suspendidas", "Suspendidas"],
-      ["sineditar", "Sin editar (" + principales().filter(sinEditar).length + ")"], ["abandonadas", "Abandonadas (" + principales().filter(abandonada).length + ")"]];
+      ["sineditar", "Sin editar (" + principales().filter(sinEditar).length + ")"], ["abandonadas", "Abandonadas (" + principales().filter(abandonada).length + ")"],
+      ["entraronhoy", "Entraron hoy (" + principales().filter(entroHoy).length + ")"], ["visitas", "Más visitas"]];
     const AYUDA = { sineditar: "No han cambiado nada desde que se registraron, o la tocaron un poco pero sin logo ni fotos propias. Escríbeles para ayudarlos a armarla.",
-      abandonadas: "En prueba, vencidas o suspendidas, y sin ningún cambio en más de 7 días. Las que llevan más tiempo salen primero." };
+      abandonadas: "En prueba, vencidas o suspendidas, y sin ningún cambio en más de 7 días. Las que llevan más tiempo salen primero.",
+      entraronhoy: "Abrieron su panel hoy (hora de Venezuela). La que entró más recién sale primero.",
+      visitas: "Las páginas que más gente abre, en total. Una visita es una persona por día; las del dueño no cuentan. Se cuentan desde el 25 de noviembre de 2026." };
     const ayuda = h("p", { class: "suave", style: "margin:0" });
     const buscar = h("input", { class: "entrada", type: "search", placeholder: "Buscar por nombre, usuario o teléfono", value: D.buscar, "aria-label": "Buscar clientes" });
     const lista = h("div", { class: "fichas" });
@@ -334,11 +393,15 @@
         if (f === "suspendidas" && est !== "suspendida") return false;
         if (f === "sineditar" && !sinEditar(s)) return false;
         if (f === "abandonadas" && !abandonada(s)) return false;
+        if (f === "entraronhoy" && !entroHoy(s)) return false;
+        if (f === "visitas" && !actividadDe(s).total) return false;
         if (!q) return true;
         const c = cuentaDe(s);
         return [s.nombre, s.slug, s.dominio, c.contacto, c.telefono, ...paginasDe(s).flatMap((x) => [x.nombre, x.slug, x.dominio])].filter(Boolean).join(" ").toLowerCase().includes(q);
       });
       if (D.filtro === "abandonadas") ok.sort((a, b) => edicionDe(b).dias - edicionDe(a).dias);
+      if (D.filtro === "entraronhoy") ok.sort((a, b) => String(actividadDe(b).panel).localeCompare(String(actividadDe(a).panel)));
+      if (D.filtro === "visitas") ok.sort((a, b) => actividadDe(b).total - actividadDe(a).total || actividadDe(b).hoy - actividadDe(a).hoy);
       ayuda.textContent = AYUDA[D.filtro] || ""; ayuda.hidden = !AYUDA[D.filtro];
       lista.replaceChildren(...(ok.length ? ok.map(ficha) : [h("p", { class: "vacio-adm", style: "grid-column:1/-1" }, D.sitios.length ? "Ningún cliente coincide." : "Todavía no tienes clientes. Crea el primero en Nuevo cliente o comparte tu enlace de registro.")]));
       chips.querySelectorAll(".chip").forEach((x) => x.setAttribute("aria-pressed", String(x.dataset.f === D.filtro)));

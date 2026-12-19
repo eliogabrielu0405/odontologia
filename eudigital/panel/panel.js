@@ -184,6 +184,7 @@
       if (params.get("bienvenida")) { if (EU.idioma && EU.idioma !== idiomaCuenta) guardarIdioma(EU.idioma); }
       else if (EU.idiomaCambiar && !params.get("lang") && EU.idioma && idiomaCuenta !== EU.idioma) { EU.idiomaCambiar(idiomaCuenta); return; }
       pintarPanel();
+      marcarPanel();
       revisarCodigo();
       cargarCitas(true);
       cargarStock(true);
@@ -197,6 +198,10 @@
         h("div", { class: "acciones" }, h("button", { class: "btn", type: "button", onclick: () => cargar() }, "Intentar de nuevo"), h("button", { class: "btn btn-sec", type: "button", onclick: salir }, "Salir")))));
     }
   }
+  // Anota que el dueño abrió su panel (también con la sesión ya abierta), para el administrador de Tiendo.
+  // La base lo guarda como mucho una vez cada 10 minutos; si falla, no pasa nada.
+  function marcarPanel() { api.rpc("eu_marcar_panel", {}).catch(() => { /* es solo un dato para Tiendo */ }); }
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && S.sitio) marcarPanel(); });
   function quitarParametro(nombre) {
     params.delete(nombre);
     const q = params.toString();
@@ -705,7 +710,7 @@
           h("button", { class: "btn btn-plano btn-chico", type: "button", onclick: () => irA("suscripcion") }, "Ver los planes")));
       }
     }
-    if (s.id === "hoy") cont.push(...primerosPasos(), resumenAgendaHoy(), resumenVencimientosHoy(), resumenStockHoy(), invitarApp(), resumenHoy());
+    if (s.id === "hoy") cont.push(...primerosPasos(), resumenAgendaHoy(), resumenVencimientosHoy(), resumenStockHoy(), invitarApp(), resumenHoy(), visitasHoy());
     // Al entrar a la agenda (o a Hoy) se traen las citas nuevas si lo cargado tiene más de 30 segundos
     if (S.P.agenda && (s.id === "hoy" || s.especial === "agenda")) setTimeout(() => cargarCitas(false), 0);
     if ((S.P.stock || []).length && (s.id === "hoy" || s.especial === "stock")) setTimeout(() => cargarStock(false), 0);
@@ -939,6 +944,26 @@
   /* ---------- Ventas y reportes ---------- */
   // Tarjeta de ventas en «Hoy» (panel/reportes.js)
   function resumenHoy() { return EU.reportes.tarjetaHoy({ S, api, irA }); }
+  // Cuántas personas abrieron el enlace de la página: hoy, en 7 días y desde que empezó
+  function visitasHoy() {
+    const caja = h("section", { class: "hoja visitas-hoy", hidden: true });
+    const id = S.sitio.id;
+    api.rpc("eu_resumen_pedidos", { p_sitio: id }).then((r) => {
+      if (!r || !S.sitio || S.sitio.id !== id) return;
+      const v = r.visitas || {}, n = (x) => Number(x) || 0, total = n(v.historico);
+      const fmt = (x) => new Intl.NumberFormat("es-VE").format(x);
+      const cifra = (t, x) => h("div", { class: "cifra" }, h("span", {}, t), h("b", {}, fmt(n(x))));
+      caja.replaceChildren(
+        h("div", { class: "hoja-fila" }, h("h2", {}, "Visitas a tu página"),
+          h("button", { class: "btn btn-sec btn-chico", type: "button", onclick: () => irA("compartir") }, "Compartir mi enlace")),
+        total ? h("p", { class: "visitas-total" }, h("b", {}, fmt(total)), h("span", {}, total === 1 ? "visita desde que abriste tu página" : "visitas desde que abriste tu página"))
+          : h("p", {}, "Todavía nadie ha abierto tu enlace. Compártelo en tus estados, grupos y redes para que te lleguen pedidos."),
+        total ? h("div", { class: "cifras tres" }, cifra("Hoy", v.hoy), cifra("Últimos 7 días", v.semana), cifra("Este mes", v.mes)) : null,
+        h("p", { class: "ayuda" }, "Cuenta una visita por teléfono y por día. Tus propias visitas desde el teléfono donde abres este panel no cuentan."));
+      caja.hidden = false;
+    }).catch(() => { /* la tarjeta es un extra */ });
+    return caja;
+  }
   // Ventas y reportes: día, semana y mes (panel/reportes.js)
   function pintarPedidos() { return EU.reportes.pintar({ S, api, irA }); }
 
