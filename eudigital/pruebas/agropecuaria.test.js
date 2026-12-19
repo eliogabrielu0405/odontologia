@@ -2,7 +2,7 @@
    la lista por categoría con la presentación de cada producto, el buscador, la ficha, lo agotado y el pedido por
    WhatsApp con la presentación en el mensaje. En el panel, cada producto tiene su presentación y «Más vendido». */
 "use strict";
-const { contexto, supabase, errores, sesionPanel, basePanel, afirmar, igual, sinErrores } = require("./lib/comun");
+const { contexto, supabase, errores, sesionPanel, basePanel, afirmar, igual, sinErrores, seccion } = require("./lib/comun");
 
 const texto = (p, sel) => p.evaluate((s) => { const e = document.querySelector(s); return e ? e.textContent.replace(/\s+/g, " ").trim() : null; }, sel);
 const tocar = (p, sel) => p.evaluate((s) => document.querySelector(s).click(), sel);
@@ -117,7 +117,7 @@ module.exports = [
       const p = await ctx.newPage(), errs = errores(p);
       await sesionPanel(p);
       await p.goto(base + "/panel/", { waitUntil: "networkidle" }); await p.waitForTimeout(1200);
-      await p.locator(".pnl-nav-in button").filter({ hasText: /^Tus productos$/ }).first().click(); await p.waitForTimeout(500);
+      await seccion(p, /^Tus productos$/); await p.waitForTimeout(500);
       afirmar(await p.getByText(/^Alimento animal \(5\)$/).first().isVisible(), "los productos agrupados por categoría");
       await p.getByText("Alimento para ganado de engorde", { exact: true }).first().click(); await p.waitForTimeout(400);
       igual(await p.getByLabel("Presentación").first().inputValue(), "Saco de 40 kg", "la presentación del producto");

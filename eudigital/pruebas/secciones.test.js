@@ -1,7 +1,7 @@
 /* Apariencia → Secciones de la página: el dueño cambia el orden de las secciones de su plantilla
    (P.bloques) o esconde las que no usa. Las «fijas» (catálogo, reservas) se mueven pero no se ocultan. */
 "use strict";
-const { contexto, supabase, errores, sesionPanel, basePanel, afirmar, igual, sinErrores } = require("./lib/comun");
+const { contexto, supabase, errores, sesionPanel, basePanel, afirmar, igual, sinErrores, seccion } = require("./lib/comun");
 
 async function abrir(base, plantilla, contenido, op = {}) {
   const ctx = await contexto(op.ctx);
@@ -74,7 +74,7 @@ module.exports = [
       const p = await c.newPage(), e = errores(p);
       await sesionPanel(p);
       await p.goto(base + "/panel/", { waitUntil: "networkidle" }); await p.waitForTimeout(1000);
-      await p.locator(".pnl-nav-in button", { hasText: "Apariencia" }).click(); await p.waitForTimeout(500);
+      await seccion(p, "Apariencia"); await p.waitForTimeout(500);
       igual(await p.locator(".bloques-lista .bloque-nombre").allInnerTexts(), ["Ofertas de la semana", "Todos los productos\nSiempre visible"], "las dos secciones del bodegón");
       igual(await p.locator(".bloques-lista input[role=switch]:disabled").count(), 1, "la fija no se apaga");
       await p.locator('.bloque-mover[data-k="ofertas:abajo"]').click();
@@ -100,7 +100,7 @@ module.exports = [
       const p2 = await c2.newPage();
       await sesionPanel(p2);
       await p2.goto(base + "/panel/", { waitUntil: "networkidle" }); await p2.waitForTimeout(1000);
-      await p2.locator(".pnl-nav-in button", { hasText: "Apariencia" }).click(); await p2.waitForTimeout(500);
+      await seccion(p2, "Apariencia"); await p2.waitForTimeout(500);
       igual(await p2.locator(".bloques-lista").count(), 0, "burgers sin la hoja");
       await c2.close();
     },

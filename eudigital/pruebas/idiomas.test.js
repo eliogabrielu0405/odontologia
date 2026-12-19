@@ -4,7 +4,7 @@
    después de cargar); lo que se lee en voz alta en la boutique y la arepera; y los campos de cada
    plantilla en el panel, que llegan en un archivo aparte solo cuando el panel no está en español. */
 "use strict";
-const { contexto, supabase, errores, afirmar, igual, sinErrores, sesionPanel, basePanel } = require("./lib/comun");
+const { contexto, supabase, errores, afirmar, igual, sinErrores, sesionPanel, basePanel, seccion } = require("./lib/comun");
 
 async function abrir(base, url, plantilla) {
   const ctx = await contexto({ idioma: "en-US" });
@@ -121,9 +121,9 @@ module.exports = [
       await sesionPanel(p);
       await p.goto(base + "/panel/?lang=en", { waitUntil: "networkidle" }); await p.waitForTimeout(1200);
       afirmar(pedidos.some(campos), "el panel en inglés descarga los campos de las plantillas");
-      const menu = p.locator(".pnl-nav-in button").filter({ hasText: "Menu" });
+      await seccion(p, "Menu"); await p.waitForTimeout(500);
+      const menu = p.locator(".pnl-nav-in button[aria-current=page]").filter({ hasText: "Menu" });
       igual(await menu.count() > 0, true, "la sección «Carta» del restaurante sale como «Menu»");
-      await menu.first().click(); await p.waitForTimeout(500);
       await p.getByText("Brasa Burger", { exact: true }).first().click(); await p.waitForTimeout(400);
       const lista = await textos(p);
       for (const t of ["The search also finds dishes by these ingredients.", "Optional. It shows in a tag next to the name.", "Square is best. On the menu it shows round."]) {

@@ -377,6 +377,11 @@
     // Barra del panel y guardar
     "Ver página": ["View page", "Ver página", "Vedi pagina"],
     "Secciones del panel": ["Panel sections", "Seções do painel", "Sezioni del pannello"],
+    "Mi día": ["My day", "Meu dia", "La mia giornata"],
+    "Servicios": ["Services", "Serviços", "Servizi"],
+    "Mi cuenta": ["My account", "Minha conta", "Il mio account"],
+    "Menú del panel": ["Panel menu", "Menu do painel", "Menu del pannello"],
+    "Partes de este grupo": ["Parts of this group", "Partes deste grupo", "Parti di questo gruppo"],
     "Guardar": ["Save", "Salvar", "Salva"],
     "Descartar": ["Discard", "Descartar", "Scarta"],
     "Vista previa": ["Preview", "Prévia", "Anteprima"],

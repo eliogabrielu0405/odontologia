@@ -4,7 +4,7 @@
    También la sesión: una falla pasajera al renovarla no saca al dueño, un token que ya no sirve lo manda
    a entrar (sin abrir el panel a medias) y lo que no alcanzó a guardar queda en el teléfono. */
 "use strict";
-const { contexto, supabase, errores, sesionPanel, basePanel, afirmar, igual, sinErrores } = require("./lib/comun");
+const { contexto, supabase, errores, sesionPanel, basePanel, afirmar, igual, sinErrores, seccion } = require("./lib/comun");
 
 const DOMINIO = "@clientes.eudigital.invalid";
 const CLAVE = "clave-buena-1", NUEVA = "clave-nueva-22", CODIGO = "K7QM3XHP9TAD";
@@ -289,7 +289,7 @@ module.exports = [
       try {
         await sesionPanel(p);
         await p.goto(base + "/panel/", { waitUntil: "networkidle" }); await p.waitForTimeout(800);
-        const entregas = () => p.locator(".pnl-nav-in button").filter({ hasText: /^Entregas y pagos$/ }).first().click();
+        const entregas = () => seccion(p, /^Entregas y pagos$/);
         await entregas(); await p.waitForTimeout(400);
         const campo = p.getByLabel("Delivery gratis desde");
         await campo.fill("20"); await campo.dispatchEvent("input"); await campo.dispatchEvent("change"); await p.waitForTimeout(300);

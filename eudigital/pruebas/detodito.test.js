@@ -2,7 +2,7 @@
    palabras que pone el dueño, la ficha pasa las fotos con flechas, lo vendido sale sellado y no se pide, y el
    pedido llega por WhatsApp con las cosas y el total. En el panel, cada cosa tiene varias fotos y sus detalles. */
 "use strict";
-const { contexto, supabase, errores, sesionPanel, basePanel, afirmar, igual, sinErrores } = require("./lib/comun");
+const { contexto, supabase, errores, sesionPanel, basePanel, afirmar, igual, sinErrores, seccion } = require("./lib/comun");
 
 const texto = (p, sel) => p.evaluate((s) => { const e = document.querySelector(s); return e ? e.textContent.replace(/\s+/g, " ").trim() : null; }, sel);
 const tocar = (p, sel) => p.evaluate((s) => document.querySelector(s).click(), sel);
@@ -106,7 +106,7 @@ module.exports = [
       const p = await ctx.newPage(), errs = errores(p);
       await sesionPanel(p);
       await p.goto(base + "/panel/", { waitUntil: "networkidle" }); await p.waitForTimeout(1200);
-      await p.locator(".pnl-nav-in button").filter({ hasText: /^Lo que vendes$/ }).first().click(); await p.waitForTimeout(500);
+      await seccion(p, /^Lo que vendes$/); await p.waitForTimeout(500);
       afirmar(await p.getByText(/^Muebles \(5\)$/).first().isVisible(), "las cosas agrupadas por categoría");
       await p.getByText("Sillón de cuero con tachas", { exact: true }).first().click(); await p.waitForTimeout(400);
       igual(await p.locator(".fotos-rejilla .foto-mini").count(), 2, "las dos fotos del sillón");

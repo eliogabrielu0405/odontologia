@@ -22,19 +22,42 @@
    a la derecha (en computadora) un teléfono con la vista previa. Abajo, la barra para guardar. */
 .pnl-arriba { position: sticky; top: 0; z-index: 20; background: var(--mesa); padding-top: env(safe-area-inset-top, 0px); }
 .pnl-cab { background: var(--papel); border-bottom: 1px solid var(--linea-2); }
-.pnl-cab-in, .pnl-nav-in, .pnl-main { max-width: 1320px; margin: 0 auto; }
+.pnl-cab-in, .pnl-main { max-width: 1320px; margin: 0 auto; }
 .pnl-cab-in { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 16px; }
 .pnl-marca { min-width: 0; display: flex; align-items: center; gap: 10px; }
 .pnl-marca .logo { width: 38px; height: 38px; border-radius: 50%; object-fit: cover; flex: none; background: var(--papel-2); border: 1px solid var(--linea-2); }
 .pnl-marca div { min-width: 0; display: flex; flex-direction: column; line-height: 1.2; }
 .pnl-marca b { font-family: var(--titulos); font-weight: 800; font-size: 18px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .pnl-marca span { color: var(--suave); font-size: 14px; }
+/* Menú en dos niveles. Arriba, 4 grupos grandes con dibujo; el elegido se une, en blanco, con su página.
+   Encima de cada sección, sus partes en botones que se ven todos (sin deslizar). */
 .pnl-nav { border-bottom: 1px solid var(--linea-2); }
-.pnl-nav-in { display: flex; gap: 8px; overflow-x: auto; padding: 10px 16px; scrollbar-width: none; }
-.pnl-nav-in::-webkit-scrollbar { display: none; }
-.pnl-nav button { flex: none; min-height: 40px; padding: 0 15px; border-radius: 999px; border: 1.5px solid var(--linea); background: var(--papel); font-weight: 700; color: var(--tinta); }
-.pnl-nav button[aria-current="page"] { background: var(--tinta); border-color: var(--tinta); color: #fff; }
-.pnl-nav button .punto { display: inline-block; width: 8px; height: 8px; margin-left: 6px; border-radius: 50%; background: var(--ambar); vertical-align: 1px; }
+.pnl-grupos { max-width: 1320px; margin: 0 auto; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; padding: 6px 10px 0; }
+.pnl-grupos button { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; min-width: 0; min-height: 56px; padding: 7px 4px 9px; border: 0; border-radius: 12px 12px 0 0; background: none; color: var(--suave); font-weight: 700; font-size: 14px; line-height: 1.1; }
+.pnl-grupos button:hover { color: var(--tinta); }
+.pnl-grupos button[aria-current="true"] { background: var(--papel); color: var(--tinta); box-shadow: 0 1px 0 var(--papel); }
+.pnl-grupos button[aria-current="true"]::after { content: ""; position: absolute; left: 22%; right: 22%; top: 0; height: 3px; border-radius: 0 0 3px 3px; background: var(--sol); }
+.pnl-grupos .g-icono { display: block; width: 24px; height: 24px; }
+.pnl-grupos .g-icono svg { display: block; width: 100%; height: 100%; }
+.pnl-grupos .g-nombre { max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pnl-grupos .g-aviso { position: absolute; top: 5px; left: calc(50% + 8px); min-width: 19px; height: 19px; padding: 0 5px; border-radius: 999px; background: var(--rojo); color: #fff; font-size: 12px; line-height: 19px; text-align: center; }
+.pnl-grupos .g-aviso.punto { min-width: 10px; width: 10px; height: 10px; padding: 0; top: 8px; left: calc(50% + 10px); background: var(--ambar); }
+.pnl-nav-in { display: flex; flex-wrap: wrap; gap: 8px; padding: 2px 0 4px; }
+.pnl-nav-in button { flex: none; min-height: 40px; padding: 0 14px; border-radius: 999px; border: 1.5px solid var(--linea); background: var(--papel); font-weight: 700; font-size: 15px; color: var(--tinta); }
+.pnl-nav-in button[aria-current="page"] { background: var(--tinta); border-color: var(--tinta); color: #fff; }
+.pnl-nav-in button .punto { display: inline-block; width: 8px; height: 8px; margin-left: 6px; border-radius: 50%; background: var(--ambar); vertical-align: 1px; }
+@media (max-width: 400px) {
+  .pnl-grupos { gap: 2px; padding: 6px 6px 0; }
+  .pnl-grupos button { padding: 7px 2px 9px; font-size: 13px; }
+  .pnl-nav-in { gap: 6px; }
+  .pnl-nav-in button { min-height: 38px; padding: 0 12px; font-size: 14px; }
+}
+@media (min-width: 620px) {
+  .pnl-nav-in button { min-height: 42px; padding: 0 16px; font-size: 16px; }
+  .pnl-grupos { grid-template-columns: repeat(4, minmax(0, 190px)); padding: 6px 16px 0; }
+  .pnl-grupos button { flex-direction: row; gap: 9px; min-height: 50px; font-size: 15px; }
+  .pnl-grupos .g-aviso { position: static; }
+}
 .pnl-main { display: grid; gap: 20px; padding: 16px 16px calc(110px + env(safe-area-inset-bottom, 0px)); align-items: start; }
 .pnl-editor { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
 .pnl-titulo { display: flex; flex-direction: column; gap: 4px; padding: 4px 2px 2px; }

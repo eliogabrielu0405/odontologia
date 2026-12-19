@@ -3,7 +3,7 @@
    destino y agencia; todo va en el mensaje de WhatsApp, el envío no se suma al total y los datos se
    recuerdan en su teléfono. */
 "use strict";
-const { contexto, supabase, errores, sesionPanel, basePanel, afirmar, igual, sinErrores } = require("./lib/comun");
+const { contexto, supabase, errores, sesionPanel, basePanel, afirmar, igual, sinErrores, seccion } = require("./lib/comun");
 
 const texto = (p, sel) => p.evaluate((s) => { const e = document.querySelector(s); return e ? e.textContent.replace(/\s+/g, " ").trim() : null; }, sel);
 const visible = (p, sel) => p.evaluate((s) => { const e = document.querySelector(s); return !!e && !e.closest("[hidden]"); }, sel);
@@ -118,7 +118,7 @@ module.exports = [
         const p = await ctx.newPage(), errs = errores(p);
         await sesionPanel(p);
         await p.goto(base + "/panel/", { waitUntil: "networkidle" }); await p.waitForTimeout(1000);
-        await p.locator(".pnl-nav-in button", { hasText: "Entregas y pagos" }).click(); await p.waitForTimeout(500);
+        await seccion(p, "Entregas y pagos"); await p.waitForTimeout(500);
         const sw = p.locator("label", { hasText: "Envíos por encomienda a todo el país" });
         igual(await sw.count() > 0, tiene, plantilla + (tiene ? " tiene" : " no tiene") + " el interruptor");
         if (tiene) {

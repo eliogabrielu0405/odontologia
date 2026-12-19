@@ -4,7 +4,7 @@
    - la letra de los títulos, cada opción escrita con su letra en el panel;
    - las fotos de portada que pasan solas, con puntos, pausa, flechas del teclado y el dedo. */
 "use strict";
-const { contexto, supabase, errores, sesionPanel, basePanel, afirmar, igual, sinErrores } = require("./lib/comun");
+const { contexto, supabase, errores, sesionPanel, basePanel, afirmar, igual, sinErrores, seccion } = require("./lib/comun");
 
 const FOTOS = ["/t/salon/img/portada/salon-g.webp", "/t/delicias/img/fotos/sandwiches.webp", "/t/barberia/img/fotos/local-g.webp"];
 
@@ -121,7 +121,7 @@ module.exports = [
       const p = await ctx.newPage(), errs = errores(p);
       await sesionPanel(p);
       await p.goto(base + "/panel/", { waitUntil: "networkidle" }); await p.waitForTimeout(1000);
-      await p.locator(".pnl-nav-in button", { hasText: "Apariencia" }).click(); await p.waitForTimeout(500);
+      await seccion(p, "Apariencia"); await p.waitForTimeout(500);
       const r = await p.evaluate(() => {
         const ops = [...document.querySelectorAll(".fuente-op")];
         const bungee = document.querySelector('.fuente-op[data-v="bungee"] .fuente-muestra');
@@ -198,7 +198,7 @@ module.exports = [
       const pp = await c2.newPage(), e2 = errores(pp);
       await sesionPanel(pp);
       await pp.goto(base + "/panel/", { waitUntil: "networkidle" }); await pp.waitForTimeout(1000);
-      await pp.locator(".pnl-nav-in button", { hasText: "Apariencia" }).click(); await pp.waitForTimeout(500);
+      await seccion(pp, "Apariencia"); await pp.waitForTimeout(500);
       igual(await pp.locator(".texturas .forma-op").allInnerTexts(), ["Liso", "Sin dibujo", "Papel", "Madera", "Tela"], "las opciones");
       igual(await pp.locator(".texturas .textura-muestra i").count(), 3, "cada textura con su muestra");
       await pp.locator('.texturas .forma-op[data-v="madera"]').click(); await pp.waitForTimeout(700);
@@ -218,7 +218,7 @@ module.exports = [
       const p = await ctx.newPage(), errs = errores(p);
       await sesionPanel(p);
       await p.goto(base + "/panel/", { waitUntil: "networkidle" }); await p.waitForTimeout(1000);
-      await p.locator(".pnl-nav-in button", { hasText: "Apariencia" }).click(); await p.waitForTimeout(500);
+      await seccion(p, "Apariencia"); await p.waitForTimeout(500);
       const nombres = await p.locator(".mascota-op > span:last-child").allInnerTexts();
       igual(nombres.slice(0, 3), ["Sin mascota", "Muela", "Estrella"], "la del consultorio primero");
       igual(nombres.length, 36, "las 35 y «Sin mascota»");

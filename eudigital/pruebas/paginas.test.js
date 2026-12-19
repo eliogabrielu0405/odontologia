@@ -412,7 +412,9 @@ module.exports = [
     nombre: "Admin: actividad de hoy (entraron al panel, cambiaron su página, visitas), la ficha con su última entrada y visitas, y los filtros «Entraron hoy» y «Más visitas»",
     async fn(base) {
       const ctx = await contexto({ escritorio: true });
-      const ahora = Date.now(), dia = 86400000, iso = (ms) => new Date(ms).toISOString();
+      // A las 3 de la tarde en Venezuela: «hace 20 minutos» siempre cae hoy, corra la prueba a la hora que corra
+      const hoyVE = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Caracas" }).format(new Date());
+      const ahora = Date.parse(hoyVE + "T15:00:00-04:00"), dia = 86400000, iso = (ms) => new Date(ms).toISOString();
       const SITIOS = [
         { id: "s1", slug: "activa", nombre: "Entró Hoy", plantilla: "sushi", estado: "activo", creado: iso(ahora - 9 * dia), actualizado: iso(ahora - 5 * 60000), logo: "x", fotos: 4 },
         { id: "s2", slug: "visitada", nombre: "Muy Visitada", plantilla: "sushi", estado: "activo", creado: iso(ahora - 9 * dia), actualizado: iso(ahora - 3 * dia), logo: "x", fotos: 4 },
@@ -435,6 +437,7 @@ module.exports = [
         return { body: [] };
       });
       const a = await ctx.newPage(), errs = errores(a);
+      await a.clock.setFixedTime(new Date(ahora));
       await sesionAdmin(a);
       await a.goto(base + "/admin/", { waitUntil: "networkidle" }); await a.waitForTimeout(1200);
       const act = a.locator("section.hoja", { has: a.locator("h2", { hasText: "Actividad de hoy" }) });

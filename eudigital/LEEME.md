@@ -76,6 +76,17 @@ Las cuentas se crean desde tu panel o desde el registro. El registro libre de Su
 - El descuento y las comisiones se cambian en **Ajustes > Creadores**. Si pausas un código, nadie nuevo lo puede usar. Ver `sql/2026-11-28_creadores.sql`.
 - **Cualquiera puede hacerse afiliado solo** en `www.tiendo.store/afiliados/` (enlace en el pie de la portada): ve cuánto se gana (sale de Ajustes), deja su nombre y su WhatsApp, elige su código (se le propone uno con su nombre y le dice al momento si está libre) y le sale su código y su enlace con botones para copiarlo y compartirlo por WhatsApp. El código funciona de una vez. En **Creadores** sale de primero con el sello **«Nuevo: se inscribió solo»**, cuenta en el número de la pestaña, y tiene «Darle la bienvenida» (WhatsApp) y «Marcar revisado»; si no te convence, «Editar» y apagas «Código activo». Si un negocio que usó su código tiene su mismo WhatsApp, sale un aviso (puede estar usando su propio código). La inscripción se cierra en **Ajustes > Creadores** («Cualquiera puede hacerse afiliado»). Frenos: 3 inscripciones por conexión al día y 40 por hora en total; no se aceptan códigos que empiecen con TIENDO, ADMIN, GRATIS, PRUEBA, TEST o DESCUENTO, ni un WhatsApp que ya es de otro afiliado. Aún no llega aviso al teléfono cuando alguien se inscribe. Ver `sql/2026-12-12_afiliados.sql`, `afiliados/` y `pruebas/afiliados.test.js`.
 
+## El menú del panel en 4 grupos
+
+Para que se entienda sin saber de computación, el panel no muestra 14 pestañas juntas: arriba hay **4 botones grandes con su dibujo**, siempre a la vista:
+
+- **Mi día** (sol): Hoy, Agenda (si tiene citas), Ventas y Stock.
+- **Productos** (bolsa), o **Servicios** en las plantillas con agenda: lo que vende (el menú, sus productos, sus servicios…), el Asistente IA y Promociones.
+- **Mi página** (teléfono): Mi negocio, Entregas y pagos, Apariencia, Compartir, y lo de la plantilla que es de la página y no de lo que vende (fotos y equipo, opiniones y preguntas, títulos y textos).
+- **Mi cuenta** (persona): Mis páginas, Mi suscripción y Fallas y sugerencias.
+
+Al tocar un grupo, arriba de la sección salen sus partes en botones, todos a la vista (sin deslizar). Al volver a un grupo se abre la última parte que se usó de él. Los avisos (citas por confirmar, suscripción por revisar) salen también en el botón del grupo. El Asistente IA sabe en qué grupo está cada sección para explicar dónde tocar. Una plantilla puede decir en qué grupo va una sección suya con `grupo: "vendo"` o `grupo: "pagina"`. Las pruebas abren secciones con `seccion(p, "Apariencia")` (en `pruebas/lib/comun.js`), que pasa por los grupos hasta encontrarla.
+
 ## Ver tu página mientras editas (panel del cliente)
 
 En la computadora, a la derecha del panel hay un teléfono con tu página que cambia con cada cambio. En el teléfono y la tableta, en las secciones donde se edita la página (Hoy, Mi negocio, el menú, Apariencia…), tu página queda **chiquita en una esquina**, encima de la barra de guardar: al tocarla se abre en grande y «Volver a editar» la deja chiquita otra vez. La **×** la oculta (se recuerda en ese teléfono) y **«Ver mi página»** la trae de vuelta. Mientras el dueño escribe en un campo de texto, la página chiquita se aparta (se desvanece hacia abajo) para no tapar lo que escribe, y vuelve sola al salir del campo (`body.escribiendo` en `panel/panel.js`). En teléfonos de 420 px o menos es un poco más chica (100 × 200 px). En Ventas, Agenda, Stock, Compartir, Mis páginas, Mi suscripción y Fallas no sale.

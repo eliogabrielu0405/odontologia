@@ -157,4 +157,17 @@ async function sinCortes(p, donde) {
   afirmar(!b.deLado.length, donde + " tiene algo que se mueve de lado: " + b.deLado.join(" | "));
 }
 
-module.exports = { RAIZ, servidor, navegador, cerrarNavegador, contexto, supabase, errores, sesionPanel, sesionAdmin, basePanel, afirmar, igual, sinErrores, esperar, bordes, sinCortes };
+// El menú del panel va en 4 grupos (Mi día, Productos, Mi página, Mi cuenta) y cada grupo muestra solo sus
+// partes: busca la sección (por texto o expresión) pasando por los grupos y la abre.
+async function seccion(p, que) {
+  const boton = () => p.locator(".pnl-nav-in button").filter({ hasText: que }).first();
+  if (!(await boton().count())) {
+    for (const g of await p.locator(".pnl-grupos button").all()) {
+      await g.click(); await p.waitForTimeout(120);
+      if (await boton().count()) break;
+    }
+  }
+  await boton().click();
+}
+
+module.exports = { RAIZ, servidor, navegador, cerrarNavegador, contexto, supabase, errores, sesionPanel, sesionAdmin, seccion, basePanel, afirmar, igual, sinErrores, esperar, bordes, sinCortes };

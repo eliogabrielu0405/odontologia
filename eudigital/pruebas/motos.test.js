@@ -3,7 +3,7 @@
    lo agotado no se pide, y el pedido llega por WhatsApp con la moto del cliente. En el panel: motos, repuestos y
    servicios con fotos del taller. */
 "use strict";
-const { contexto, supabase, errores, sesionPanel, basePanel, afirmar, igual, sinErrores } = require("./lib/comun");
+const { contexto, supabase, errores, sesionPanel, basePanel, afirmar, igual, sinErrores, seccion } = require("./lib/comun");
 
 const texto = (p, sel) => p.evaluate((s) => { const e = document.querySelector(s); return e ? e.textContent.replace(/\s+/g, " ").trim() : null; }, sel);
 const tocar = (p, sel) => p.evaluate((s) => document.querySelector(s).click(), sel);
@@ -120,7 +120,7 @@ module.exports = [
       const p = await ctx.newPage(), errs = errores(p);
       await sesionPanel(p);
       await p.goto(base + "/panel/", { waitUntil: "networkidle" }); await p.waitForTimeout(1200);
-      const ir = async (t) => { await p.locator(".pnl-nav-in button").filter({ hasText: new RegExp("^" + t + "$") }).first().click(); await p.waitForTimeout(500); };
+      const ir = async (t) => { await seccion(p, new RegExp("^" + t + "$")); await p.waitForTimeout(500); };
       await ir("Motos");
       afirmar(await p.getByText("Bera SBR 150", { exact: true }).first().isVisible(), "la lista de motos");
       await ir("Servicios y fotos");

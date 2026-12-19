@@ -3,7 +3,7 @@
    recordado y sale escrito en el pedido de WhatsApp. En el panel, los carros se agrupan por marca y cada
    repuesto marca a qué carros les sirve. */
 "use strict";
-const { contexto, supabase, errores, sesionPanel, basePanel, afirmar, igual, sinErrores } = require("./lib/comun");
+const { contexto, supabase, errores, sesionPanel, basePanel, afirmar, igual, sinErrores, seccion } = require("./lib/comun");
 
 const texto = (p, sel) => p.evaluate((s) => { const e = document.querySelector(s); return e ? e.textContent.replace(/\s+/g, " ").trim() : null; }, sel);
 const hay = (p, sel) => p.evaluate((s) => !!document.querySelector(s), sel);
@@ -115,12 +115,12 @@ module.exports = [
       const p = await ctx.newPage(), errs = errores(p);
       await sesionPanel(p);
       await p.goto(base + "/panel/", { waitUntil: "networkidle" }); await p.waitForTimeout(1200);
-      await p.locator(".pnl-nav-in button").filter({ hasText: /^Carros$/ }).first().click(); await p.waitForTimeout(500);
+      await seccion(p, /^Carros$/); await p.waitForTimeout(500);
       afirmar(await p.getByText(/^Chevrolet \(3\)$/).first().isVisible(), "el grupo de Chevrolet con sus 3 carros");
       await p.getByText("Corolla", { exact: true }).first().click(); await p.waitForTimeout(400);
       afirmar(await p.getByText("Aceite que lleva").first().isVisible(), "el campo del aceite del carro");
       await p.getByRole("button", { name: "Listo" }).first().click(); await p.waitForTimeout(400);
-      await p.locator(".pnl-nav-in button").filter({ hasText: /^Repuestos$/ }).first().click(); await p.waitForTimeout(500);
+      await seccion(p, /^Repuestos$/); await p.waitForTimeout(500);
       await p.getByText("Pastillas de freno delanteras", { exact: true }).first().click(); await p.waitForTimeout(400);
       afirmar(await p.getByText("A qué carros les sirve").first().isVisible(), "el campo de los carros del repuesto");
       afirmar(await p.getByText("Toyota Corolla 1.8", { exact: true }).first().isVisible(), "los carros como opciones");

@@ -2,7 +2,7 @@
    especiales, la carta con buscador sin tildes y filtros, el cambio Bs ⇄ $, el pedido por WhatsApp, la
    portada sencilla cuando el dueño apaga la mesa y los campos del plato insignia en el panel. */
 "use strict";
-const { contexto, supabase, errores, sesionPanel, basePanel, afirmar, igual, sinErrores } = require("./lib/comun");
+const { contexto, supabase, errores, sesionPanel, basePanel, afirmar, igual, sinErrores, seccion } = require("./lib/comun");
 
 const texto = (p, sel) => p.evaluate((s) => { const e = document.querySelector(s); return e ? e.textContent.replace(/\s+/g, " ").trim() : null; }, sel);
 const visible = (p, sel) => p.evaluate((s) => { const e = document.querySelector(s); return !!e && !e.closest("[hidden]"); }, sel);
@@ -119,7 +119,7 @@ module.exports = [
       const p = await ctx.newPage(), errs = errores(p);
       await sesionPanel(p);
       await p.goto(base + "/panel/", { waitUntil: "networkidle" }); await p.waitForTimeout(1200);
-      await p.locator(".pnl-nav-in button").filter({ hasText: "Carta" }).first().click(); await p.waitForTimeout(500);
+      await seccion(p, "Carta"); await p.waitForTimeout(500);
       await p.getByText("Brasa Burger", { exact: true }).first().click(); await p.waitForTimeout(400);
       afirmar(await p.getByText("Ingredientes que flotan").first().isVisible(), "el insignia muestra los ingredientes que flotan");
       afirmar(await p.getByText("Foto vista desde arriba").first().isVisible(), "y la foto vista desde arriba");

@@ -3,7 +3,7 @@
    - En la página, las fotos de la prenda salen en la tarjeta, en la portada y en la ficha, para todos los colores;
      si un color tiene sus propias fotos, al elegir ese color mandan esas. */
 "use strict";
-const { contexto, supabase, errores, sesionPanel, basePanel, afirmar, igual, sinErrores } = require("./lib/comun");
+const { contexto, supabase, errores, sesionPanel, basePanel, afirmar, igual, sinErrores, seccion } = require("./lib/comun");
 
 const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAIAAACQkWg2AAAAGUlEQVR4nGO8ZpzDQApgIkn1qIZRDUNKAwCoHAGVHD7WpAAAAABJRU5ErkJggg==", "base64");
 const GENERAL = "/t/salon/img/portada/salon-g.webp";
@@ -70,7 +70,7 @@ module.exports = [
       await sesionPanel(p);
       await p.goto(base + "/panel/", { waitUntil: "networkidle" });
       await p.locator(".pnl-nav-in button").first().waitFor();
-      await p.locator(".pnl-nav-in button", { hasText: /^Prendas$/ }).click(); await p.waitForTimeout(400);
+      await seccion(p, /^Prendas$/); await p.waitForTimeout(400);
       await p.getByText("Vestido Coqueta", { exact: true }).first().click(); await p.waitForTimeout(500);
 
       // El campo está a la vista en el editor de la prenda, justo después de la descripción

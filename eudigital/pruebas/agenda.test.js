@@ -1,7 +1,7 @@
 /* Agenda de citas (Consultorio, Barbería y las de belleza): apartar una hora en la página (y el aviso al dueño), la
    Agenda del panel y los avisos de citas nuevas en el teléfono del dueño. La hora del navegador queda fija. */
 "use strict";
-const { contexto, supabase, errores, sesionPanel, basePanel, afirmar, igual, sinErrores } = require("./lib/comun");
+const { contexto, supabase, errores, sesionPanel, basePanel, afirmar, igual, sinErrores, seccion } = require("./lib/comun");
 
 const t = (dia, hh, mm) => new Date(dia + "T" + String(hh).padStart(2, "0") + ":" + String(mm || 0).padStart(2, "0") + ":00-04:00").toISOString();
 // Una foto chiquita (16×16) para la foto de inspiración
@@ -263,7 +263,7 @@ module.exports = [
       await p.clock.setFixedTime(new Date(HOY + "T10:00:00-04:00"));
       await sesionPanel(p);
       await p.goto(base + "/panel/", { waitUntil: "networkidle" }); await p.waitForTimeout(1200);
-      await p.locator(".pnl-nav-in button").filter({ hasText: "Agenda" }).first().click(); await p.waitForTimeout(600);
+      await seccion(p, "Agenda"); await p.waitForTimeout(600);
       const fila = p.locator('.cita-fila:has-text("Valentina Ríos")');
       const txt = (await fila.innerText()).replace(/\s+/g, " ");
       const recargo = await p.evaluate(() => EU.usd(8)), abono = await p.evaluate(() => EU.usd(15));
@@ -308,7 +308,7 @@ module.exports = [
       await p.goto(base + "/panel/", { waitUntil: "networkidle" }); await p.waitForTimeout(1200);
       afirmar(/Agenda\s*2/.test(await p.locator(".pnl-nav-in").innerText()), "la pestaña Agenda muestra 2 por confirmar");
       afirmar(await p.locator('section.hoja:has(h2:text-is("Agenda de hoy"))').count(), "falta la tarjeta «Agenda de hoy» en Hoy");
-      await p.locator(".pnl-nav-in button").filter({ hasText: "Agenda" }).first().click(); await p.waitForTimeout(600);
+      await seccion(p, "Agenda"); await p.waitForTimeout(600);
       const dias = await p.locator(".agenda-dia h2").allInnerTexts();
       afirmar(/^Hoy/.test(dias[0]) && /^Mañana/.test(dias[1]), "días agrupados: " + dias.join(" | "));
       const href = decodeURIComponent(await p.locator('.cita-fila:has-text("María Pérez") a:has-text("Confirmar por WhatsApp")').getAttribute("href"));
@@ -363,7 +363,7 @@ module.exports = [
       await sesionPanel(p);
       await p.goto(base + "/panel/", { waitUntil: "networkidle" }); await p.waitForTimeout(1200);
       afirmar(/1 cita hoy/.test(await p.locator('section.hoja:has(h2:text-is("Agenda de hoy"))').innerText()), "«Agenda de hoy» cuenta la de las 9:30 pm de hoy en Caracas");
-      await p.locator(".pnl-nav-in button").filter({ hasText: "Agenda" }).first().click(); await p.waitForTimeout(600);
+      await seccion(p, "Agenda"); await p.waitForTimeout(600);
       igual(await p.locator(".agenda-dia h2").allInnerTexts(), ["Hoy · martes, 1 de diciembre", "Mañana · miércoles, 2 de diciembre"], "los días son los del local");
       igual(await p.locator(".cita-fila .cita-hora b").allInnerTexts(), ["9:30 pm", "9 am"], "las horas son las del local");
       // Una cita a mano el miércoles a las 10:00 y un bloqueo del sábado entero (abre de 8 am a 12 m)

@@ -5,7 +5,7 @@ const fs = require("fs");
 const os = require("os");
 const path = require("path");
 const { pathToFileURL } = require("url");
-const { RAIZ, afirmar, igual, contexto, supabase, errores, sesionPanel, sesionAdmin, basePanel, sinErrores } = require("./lib/comun");
+const { RAIZ, afirmar, igual, contexto, supabase, errores, sesionPanel, sesionAdmin, basePanel, sinErrores, seccion } = require("./lib/comun");
 
 const DUENO = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
 const PAGINA = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
@@ -42,7 +42,7 @@ async function abrirPanel(ctx, ruta) {
   await p.goto(ruta, { waitUntil: "networkidle" }); await p.waitForTimeout(1200);
   return { p, errs };
 }
-const pestana = async (p, nombre) => { await p.locator(".pnl-nav-in button").filter({ hasText: nombre }).first().click(); await p.waitForTimeout(500); };
+const pestana = async (p, nombre) => { await seccion(p, nombre); await p.waitForTimeout(500); };
 const textoDe = async (loc) => (await loc.innerText()).replace(/\s+/g, " ").trim();
 // El sello se ve en mayúsculas (CSS): se lee su texto tal como está escrito
 const selloDe = async (loc) => (await loc.locator(".sello").textContent()).trim();

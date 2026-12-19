@@ -2,7 +2,7 @@
    gratis en la cuenta y en el mensaje de WhatsApp, en 0 se cobra siempre, el monto se lleva a la moneda de
    cada país y el dueño lo cambia en «Entregas y pagos». */
 "use strict";
-const { contexto, supabase, errores, sesionPanel, basePanel, afirmar, igual, sinErrores } = require("./lib/comun");
+const { contexto, supabase, errores, sesionPanel, basePanel, afirmar, igual, sinErrores, seccion } = require("./lib/comun");
 
 const texto = (p, sel) => p.evaluate((s) => { const e = document.querySelector(s); return e ? e.textContent.replace(/\s+/g, " ").trim() : null; }, sel);
 const visible = (p, sel) => p.evaluate((s) => { const e = document.querySelector(s); return !!e && !e.closest("[hidden]"); }, sel);
@@ -107,7 +107,7 @@ module.exports = [
       const p = await ctx.newPage(), errs = errores(p);
       await sesionPanel(p);
       await p.goto(base + "/panel/", { waitUntil: "networkidle" }); await p.waitForTimeout(1200);
-      await p.locator(".pnl-nav-in button").filter({ hasText: /^Entregas y pagos$/ }).first().click(); await p.waitForTimeout(500);
+      await seccion(p, /^Entregas y pagos$/); await p.waitForTimeout(500);
       const campo = p.getByLabel("Delivery gratis desde");
       afirmar(/^15([.,]00)?$/.test(await campo.inputValue()), "el monto guardado: " + await campo.inputValue());
       await campo.fill("20"); await campo.dispatchEvent("input"); await campo.dispatchEvent("change"); await p.waitForTimeout(300);
@@ -123,7 +123,7 @@ module.exports = [
       const p2 = await ctx2.newPage();
       await sesionPanel(p2);
       await p2.goto(base + "/panel/", { waitUntil: "networkidle" }); await p2.waitForTimeout(1200);
-      await p2.locator(".pnl-nav-in button").filter({ hasText: /^Entregas y pagos$/ }).first().click(); await p2.waitForTimeout(500);
+      await seccion(p2, /^Entregas y pagos$/); await p2.waitForTimeout(500);
       igual(await p2.getByLabel("Delivery gratis desde").count(), 0, "el sushi no tiene delivery gratis por monto");
       await ctx2.close();
     },

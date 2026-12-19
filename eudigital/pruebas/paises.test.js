@@ -4,7 +4,7 @@
 "use strict";
 const fs = require("fs");
 const path = require("path");
-const { RAIZ, contexto, supabase, errores, sesionPanel, sesionAdmin, basePanel, afirmar, igual, sinErrores } = require("./lib/comun");
+const { RAIZ, contexto, supabase, errores, sesionPanel, sesionAdmin, basePanel, afirmar, igual, sinErrores, seccion } = require("./lib/comun");
 
 const PLANTILLAS = fs.readdirSync(path.join(RAIZ, "t")).filter((d) => fs.existsSync(path.join(RAIZ, "t", d, "index.html"))).sort();
 // Lo que solo puede salir en Venezuela
@@ -223,10 +223,10 @@ module.exports = [
       await p.goto(base + "/panel/", { waitUntil: "networkidle" }); await p.waitForTimeout(1200);
       igual(await p.locator(".tasa-campo").count(), 0, "en Chile no hay tasa del BCV");
       igual(await p.evaluate(() => [EU.pais.id, EU.zona]), ["CL", "America/Santiago"], "el panel trabaja con el país del negocio");
-      await p.locator(".pnl-nav-in button").filter({ hasText: /^Entregas y pagos$/ }).first().click(); await p.waitForTimeout(500);
+      await seccion(p, /^Entregas y pagos$/); await p.waitForTimeout(500);
       igual(await p.getByLabel("Costo del delivery").inputValue(), "1.900", "el delivery en pesos, con punto de miles");
       igual(venezolano(await p.locator("main").innerText()), "", "«Entregas y pagos» sin nada de Venezuela");
-      await p.locator(".pnl-nav-in button").filter({ hasText: /^Mi negocio$/ }).first().click(); await p.waitForTimeout(500);
+      await seccion(p, /^Mi negocio$/); await p.waitForTimeout(500);
       afirmar(await p.locator('section.hoja:has(h2:text-is("País y moneda"))').isVisible(), "hoja «País y moneda»");
       const pais = p.getByLabel("País de tu negocio");
       igual(await pais.inputValue(), "CL", "Chile elegido");

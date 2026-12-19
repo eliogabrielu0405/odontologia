@@ -4,7 +4,7 @@
    sale escrita en el pedido de WhatsApp. El servicio técnico se cotiza con una orden de servicio. En el panel,
    cada producto marca de qué marca es o a cuáles les sirve. */
 "use strict";
-const { contexto, supabase, errores, sesionPanel, basePanel, afirmar, igual, sinErrores } = require("./lib/comun");
+const { contexto, supabase, errores, sesionPanel, basePanel, afirmar, igual, sinErrores, seccion } = require("./lib/comun");
 
 const texto = (p, sel) => p.evaluate((s) => { const e = document.querySelector(s); return e ? e.textContent.replace(/\s+/g, " ").trim() : null; }, sel);
 const hay = (p, sel) => p.evaluate((s) => !!document.querySelector(s), sel);
@@ -142,9 +142,9 @@ module.exports = [
       const p = await ctx.newPage(), errs = errores(p);
       await sesionPanel(p);
       await p.goto(base + "/panel/", { waitUntil: "networkidle" }); await p.waitForTimeout(1200);
-      await p.locator(".pnl-nav-in button").filter({ hasText: /^Marcas$/ }).first().click(); await p.waitForTimeout(500);
+      await seccion(p, /^Marcas$/); await p.waitForTimeout(500);
       afirmar(await p.getByText("Infinix", { exact: true }).first().isVisible(), "las marcas de la demostración");
-      await p.locator(".pnl-nav-in button").filter({ hasText: /^Productos$/ }).first().click(); await p.waitForTimeout(500);
+      await seccion(p, /^Productos$/); await p.waitForTimeout(500);
       await p.getByText("Forro antigolpes Galaxy A15", { exact: true }).first().click(); await p.waitForTimeout(400);
       afirmar(await p.getByText("De qué marca es o a cuáles les sirve").first().isVisible(), "el campo de las marcas del producto");
       afirmar(await p.getByText("Motorola", { exact: true }).first().isVisible(), "las marcas como opciones");

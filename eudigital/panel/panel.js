@@ -344,7 +344,9 @@
         if (c.tipo === "lista") { suelta = null; hojas.push({ titulo: null, campos: [c] }); }
         else { if (!suelta) { suelta = { titulo: null, campos: [] }; hojas.push(suelta); } suelta.campos.push(c); }
       });
-      return { id: s.id, titulo: s.titulo, intro: s.intro || "", hojas };
+      // Lo que vende va en su grupo; las fotos, opiniones y textos de la página, en «Mi página»
+      const grupo = s.grupo || (/^(Fotos|Opiniones|Textos|Títulos)/.test(s.titulo || "") ? "pagina" : "vendo");
+      return { id: s.id, titulo: s.titulo, intro: s.intro || "", hojas, grupo };
     });
     const negocio = {
       id: "negocio", titulo: "Mi negocio", intro: "Nombre, logo, contacto, redes sociales, dirección y horario.",
@@ -510,17 +512,24 @@
       id: "asistente", titulo: "Asistente IA", especial: "asistente",
       intro: "Agrega y cambia tus " + nombresIA + " escribiéndole o con fotos de tu menú o lista de precios.",
     }] : [];
+    /* El menú va en 4 grupos (ver GRUPOS): Mi día, lo que vende, Mi página y Mi cuenta. Aquí van en ese
+       orden y cada sección dice su grupo. */
+    const ir = (s, grupo) => Object.assign(s, { grupo });
     return [
-      hoy,
-      ...asistente,
-      ...(P.agenda ? [{ id: "agenda", titulo: "Agenda", intro: "Las citas que te apartan desde tu página y las que agregas tú.", especial: "agenda" }] : []),
-      { id: "pedidos-recibidos", titulo: TX.pedidos || "Ventas", intro: TX.pedidosIntro || "Tus ventas del día, la semana y el mes, el cierre por forma de pago y tus pedidos.", especial: "pedidos" },
-      ...((P.stock || []).length ? [{ id: "stock", titulo: "Stock", intro: "Cuántas unidades tienes de cada producto. Cada pedido que te envían desde tu página las descuenta solo.", especial: "stock" }] : []),
-      ...propias, negocio, pedidos, ...(P.sinPromos ? [] : [promos]), apariencia,
-      { id: "compartir", titulo: "Compartir", intro: "Tu enlace, cómo se ve en WhatsApp y tu código QR.", especial: "compartir" },
-      { id: "paginas", titulo: "Mis páginas", intro: plan() === "premium" ? "Las páginas de tu cuenta, cada una con su enlace y su plantilla." : "Tu página y tu plantilla.", especial: "paginas" },
-      { id: "suscripcion", titulo: "Mi suscripción", intro: "Tu plan, cómo pagar y tu contraseña.", especial: "suscripcion" },
-      { id: "ayuda", titulo: "Fallas y sugerencias", intro: "Avísanos si algo no funciona o cuéntanos cómo mejorar la app.", especial: "ayuda" },
+      ir(hoy, "dia"),
+      ...(P.agenda ? [ir({ id: "agenda", titulo: "Agenda", intro: "Las citas que te apartan desde tu página y las que agregas tú.", especial: "agenda" }, "dia")] : []),
+      ir({ id: "pedidos-recibidos", titulo: TX.pedidos || "Ventas", intro: TX.pedidosIntro || "Tus ventas del día, la semana y el mes, el cierre por forma de pago y tus pedidos.", especial: "pedidos" }, "dia"),
+      ...((P.stock || []).length ? [ir({ id: "stock", titulo: "Stock", intro: "Cuántas unidades tienes de cada producto. Cada pedido que te envían desde tu página las descuenta solo.", especial: "stock" }, "dia")] : []),
+      ...propias.filter((s) => s.grupo === "vendo"),
+      ...asistente.map((s) => ir(s, "vendo")),
+      ...(P.sinPromos ? [] : [ir(promos, "vendo")]),
+      ir(negocio, "pagina"), ir(pedidos, "pagina"),
+      ...propias.filter((s) => s.grupo !== "vendo"),
+      ir(apariencia, "pagina"),
+      ir({ id: "compartir", titulo: "Compartir", intro: "Tu enlace, cómo se ve en WhatsApp y tu código QR.", especial: "compartir" }, "pagina"),
+      ir({ id: "paginas", titulo: "Mis páginas", intro: plan() === "premium" ? "Las páginas de tu cuenta, cada una con su enlace y su plantilla." : "Tu página y tu plantilla.", especial: "paginas" }, "cuenta"),
+      ir({ id: "suscripcion", titulo: "Mi suscripción", intro: "Tu plan, cómo pagar y tu contraseña.", especial: "suscripcion" }, "cuenta"),
+      ir({ id: "ayuda", titulo: "Fallas y sugerencias", intro: "Avísanos si algo no funciona o cuéntanos cómo mejorar la app.", especial: "ayuda" }, "cuenta"),
     ];
   }
   /* Lo guardado encima de los valores de fábrica de la plantilla, ya llevados al país del negocio
@@ -569,7 +578,8 @@
         const campos = (hj.campos || []).map(nombre).filter(Boolean);
         return (hj.titulo ? hj.titulo + (campos.length ? " (" + campos.join(", ") + ")" : "") : campos.join(", "));
       }).filter(Boolean);
-      lineas.push("- «" + s.titulo + "»: " + (s.intro || "") + (partes.length ? " Tiene: " + partes.join("; ") + "." : ""));
+      const g = grupos().find((x) => x.id === s.grupo);
+      lineas.push("- «" + s.titulo + "»" + (g ? " (botón de arriba «" + g.titulo + "»)" : "") + ": " + (s.intro || "") + (partes.length ? " Tiene: " + partes.join("; ") + "." : ""));
     });
     return lineas.join("\n").slice(0, 7000);
   }
@@ -635,7 +645,8 @@
       iframe, cubre, vista,
       nombre: h("b", {}, S.nombre),
       logo: h("img", { class: "logo", src: logo || "/img/favicon.svg", alt: "" }),
-      nav: h("div", { class: "pnl-nav-in", role: "navigation", "aria-label": "Secciones del panel" }),
+      grupos: h("div", { class: "pnl-grupos", role: "navigation", "aria-label": "Menú del panel" }),
+      nav: h("div", { class: "pnl-nav-in", role: "navigation", "aria-label": "Partes de este grupo" }),
       editor: h("section", { class: "pnl-editor", "aria-live": "polite" }),
       estado: h("p", { class: "estado-ok" }, "Todo guardado"),
       guardar: h("button", { class: "btn", type: "button", onclick: guardar }, "Guardar"),
@@ -654,7 +665,7 @@
           h("div", { class: "acciones" },
             h("a", { class: "btn btn-sec btn-chico", href: enlacePagina(), target: "_blank", rel: "noopener" }, "Ver página"),
             h("button", { class: "btn btn-plano btn-chico", type: "button", onclick: salir }, "Salir")))),
-        h("nav", { class: "pnl-nav" }, refs.nav)),
+        h("nav", { class: "pnl-nav" }, refs.grupos)),
       h("main", { class: "pnl-main" }, refs.editor, vista),
       refs.barra, refs.miniVolver);
     // La página flotante va justo encima de la barra de guardar, que cambia de alto
@@ -678,22 +689,57 @@
     setTimeout(tarjetaInicial, 2500);
   }
 
+  /* El menú en dos niveles, para que se entienda sin saber de computación: arriba 4 grupos grandes con
+     su dibujo (siempre a la vista) y, encima de cada sección, las partes de ese grupo. Al volver a un
+     grupo se abre la última parte que se usó de él. */
+  const ICONOS = {
+    dia: '<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M2.5 12h2M19.5 12h2M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/>',
+    vendo: '<path d="M5.5 8h13l-1 12.5h-11L5.5 8z"/><path d="M9 10.5V7a3 3 0 0 1 6 0v3.5"/>',
+    pagina: '<rect x="6.5" y="2.5" width="11" height="19" rx="2.5"/><path d="M10.5 18h3"/>',
+    cuenta: '<circle cx="12" cy="8" r="3.8"/><path d="M4.5 20.5c1.3-3.6 4.2-5.6 7.5-5.6s6.2 2 7.5 5.6"/>',
+  };
+  function grupos() {
+    return [
+      { id: "dia", titulo: "Mi día" },
+      { id: "vendo", titulo: S.P.agenda ? "Servicios" : "Productos" },
+      { id: "pagina", titulo: "Mi página" },
+      { id: "cuenta", titulo: "Mi cuenta" },
+    ];
+  }
+  function icono(id) {
+    const i = h("span", { class: "g-icono", "aria-hidden": "true" });
+    i.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">' + ICONOS[id] + "</svg>";
+    return i;
+  }
   function pintarNav() {
     const est = estadoCuenta();
-    refs.nav.replaceChildren(...secciones().map((s) => h("button", {
-      type: "button", "aria-current": s.id === S.seccion ? "page" : null,
-      onclick: () => { S.seccion = s.id; pintarNav(); pintarSeccion(); scrollTo({ top: 0, behavior: EU.reducido ? "auto" : "smooth" }); },
-    }, s.titulo, s.especial === "suscripcion" && est.id !== "activa" ? h("span", { class: "punto", "aria-label": "Revisa" }) : null,
+    const todas = secciones();
+    const actual = todas.find((s) => s.id === S.seccion) || todas[0];
+    S.ultima = S.ultima || {};
+    S.ultima[actual.grupo] = actual.id;
+    const marca = (s) => s.especial === "suscripcion" && est.id !== "activa" ? "punto" : s.especial === "agenda" && citasPorConfirmar() ? citasPorConfirmar() : null;
+    refs.grupos.replaceChildren(...grupos().map((g) => {
+      const suyas = todas.filter((s) => s.grupo === g.id);
+      if (!suyas.length) return null;
+      const aviso = suyas.map(marca).find(Boolean);
+      return h("button", {
+        type: "button", "aria-current": g.id === actual.grupo ? "true" : null,
+        onclick: () => irA(suyas.some((s) => s.id === S.ultima[g.id]) ? S.ultima[g.id] : suyas[0].id),
+      }, icono(g.id), h("span", { class: "g-nombre" }, g.titulo),
+        aviso ? h("span", { class: "g-aviso" + (aviso === "punto" ? " punto" : ""), "aria-label": aviso === "punto" ? "Revisa" : aviso + " por confirmar" }, aviso === "punto" ? "" : String(aviso)) : null);
+    }).filter(Boolean));
+    refs.nav.replaceChildren(...todas.filter((s) => s.grupo === actual.grupo).map((s) => h("button", {
+      type: "button", "aria-current": s.id === actual.id ? "page" : null,
+      onclick: () => irA(s.id),
+    }, s.titulo, marca(s) === "punto" ? h("span", { class: "punto", "aria-label": "Revisa" }) : null,
       s.especial === "agenda" && citasPorConfirmar() ? h("span", { class: "nav-cuenta", "aria-label": citasPorConfirmar() + " por confirmar" }, String(citasPorConfirmar())) : null)));
-    const act = refs.nav.querySelector('[aria-current="page"]');
-    if (act) act.scrollIntoView({ block: "nearest", inline: "center" });
   }
 
   function pintarSeccion() {
     const s = secciones().find((x) => x.id === S.seccion) || secciones()[0];
     S.seccion = s.id;
     const cont = [];
-    cont.push(h("div", { class: "pnl-titulo" }, h("h1", {}, s.titulo), s.intro ? h("p", {}, s.intro) : null));
+    cont.push(refs.nav, h("div", { class: "pnl-titulo" }, h("h1", {}, s.titulo), s.intro ? h("p", {}, s.intro) : null));
     if (S.respaldo) cont.push(bandaRespaldo());
     cont.push(...bandasRegalo());
     const est = estadoCuenta();

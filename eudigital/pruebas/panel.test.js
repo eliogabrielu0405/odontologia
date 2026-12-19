@@ -4,7 +4,7 @@
 const fs = require("fs");
 const os = require("os");
 const path = require("path");
-const { contexto, supabase, errores, sesionPanel, basePanel, afirmar, igual, sinErrores } = require("./lib/comun");
+const { contexto, supabase, errores, sesionPanel, basePanel, afirmar, igual, sinErrores, seccion } = require("./lib/comun");
 const { leerZip } = require("./lib/zip");
 
 const AHORA = Date.parse("2026-12-03T17:30:00-04:00"); // jueves
@@ -90,7 +90,7 @@ module.exports = [
       await sesionPanel(p);
       await p.goto(base + "/panel/", { waitUntil: "networkidle" }); await p.waitForTimeout(1200);
       afirmar(/California Roll[\s\S]*Agotado[\s\S]*Philadelphia Roll[\s\S]*Quedan 3/.test(await p.locator('section.hoja:has(h2:text-is("Stock bajo"))').innerText()), "tarjeta «Stock bajo» en Hoy");
-      await p.locator(".pnl-nav-in button").filter({ hasText: /^Stock$/ }).first().click(); await p.waitForTimeout(600);
+      await seccion(p, /^Stock$/); await p.waitForTimeout(600);
       const filas = p.locator(".stock-fila");
       afirmar((await filas.count()) > 10, "lista de productos del menú");
       await filas.nth(0).locator("input").fill("12"); await p.waitForTimeout(1000);
@@ -125,7 +125,7 @@ module.exports = [
       const hoy = pedidos.filter((x) => x.creado >= "2026-12-03T04:00:00.000Z" && x.estado !== "cancelado");
       const totalHoy = "$" + hoy.reduce((s, x) => s + x.total, 0).toFixed(2);
       afirmar((await p.locator("section.resumen-hoy").innerText()).includes(totalHoy), "«Ventas de hoy» con " + totalHoy);
-      await p.locator(".pnl-nav-in button").filter({ hasText: /^Ventas$/ }).first().click(); await p.waitForTimeout(1200);
+      await seccion(p, /^Ventas$/); await p.waitForTimeout(1200);
       afirmar(/Hoy, jueves, 3 de diciembre/i.test(await p.locator(".rep-titulo").innerText()), "título del día");
       const cifras = await p.locator(".rep-cifras").innerText();
       afirmar(cifras.includes(totalHoy) && cifras.includes(hoy.length + " por atender"), "cifras del día: " + cifras.replace(/\n/g, " | "));
@@ -165,6 +165,42 @@ module.exports = [
     },
   },
   {
+    nombre: "Menú en 4 grupos: Mi día, Productos (o Servicios), Mi página y Mi cuenta; cada grupo muestra sus partes y recuerda la última",
+    async fn(base) {
+      for (const [plantilla, vendo, ancho] of [["pizzeria", "Productos", 390], ["consultorio", "Servicios", 360]]) {
+        const ctx = await contexto({ extra: { viewport: { width: ancho, height: 800 } } });
+        await supabase(ctx, (q) => basePanel(q, plantilla));
+        const p = await ctx.newPage(), errs = errores(p);
+        await sesionPanel(p);
+        await p.goto(base + "/panel/", { waitUntil: "networkidle" }); await p.waitForTimeout(1000);
+        const g = p.locator(".pnl-grupos button");
+        igual((await g.allInnerTexts()).map((x) => x.replace(/\d+$/, "").trim()).join(" | "), "Mi día | " + vendo + " | Mi página | Mi cuenta", plantilla + ": los 4 grupos");
+        igual(await p.locator('.pnl-grupos button[aria-current="true"]').innerText(), "Mi día", "abre en Mi día");
+        const partes = async () => (await p.locator(".pnl-nav-in").innerText()).split("\n").map((x) => x.replace(/\d+$/, "").trim()).filter(Boolean);
+        afirmar((await partes()).includes("Hoy") && !(await partes()).includes("Apariencia"), "Mi día muestra solo lo suyo: " + (await partes()).join(", "));
+        await g.nth(2).click(); await p.waitForTimeout(300);
+        const pag = await partes();
+        afirmar(["Mi negocio", "Apariencia", "Compartir"].every((x) => pag.includes(x)) && !pag.includes("Hoy"), "Mi página: " + pag.join(", "));
+        igual(await p.locator(".pnl-titulo h1").innerText(), "Mi negocio", "el grupo abre su primera parte");
+        await p.locator(".pnl-nav-in button", { hasText: "Apariencia" }).click(); await p.waitForTimeout(300);
+        await g.nth(3).click(); await p.waitForTimeout(300);
+        afirmar((await partes()).includes("Mi suscripción"), "Mi cuenta tiene la suscripción");
+        await g.nth(2).click(); await p.waitForTimeout(300);
+        igual(await p.locator(".pnl-titulo h1").innerText(), "Apariencia", "al volver a Mi página abre la última parte que usó");
+        if (plantilla === "consultorio") {
+          await g.nth(1).click(); await p.waitForTimeout(300);
+          const serv = await partes();
+          afirmar(serv.includes("Tratamientos") && !serv.includes("Opiniones y preguntas"), "Servicios: " + serv.join(", "));
+          afirmar(pag.includes("Opiniones y preguntas"), "las opiniones van en Mi página");
+        }
+        igual(await p.evaluate(() => document.documentElement.scrollWidth), ancho, "sin salirse de lado a " + ancho + " px");
+        for (const b of await g.all()) afirmar(await b.evaluate((e) => { const n = e.querySelector(".g-nombre"); return n.scrollWidth <= n.clientWidth; }), "el nombre del grupo cabe entero a " + ancho + " px");
+        sinErrores(errs, plantilla);
+        await ctx.close();
+      }
+    },
+  },
+  {
     nombre: "Pestañas según la plantilla: Pizzería con Ventas y Stock, Consultorio con Agenda y sin Stock",
     async fn(base) {
       for (const [plantilla, debe, noDebe] of [["pizzeria", ["Ventas", "Stock"], ["Agenda"]], ["consultorio", ["Agenda", "Estadísticas"], ["Stock"]]]) {
@@ -173,7 +209,11 @@ module.exports = [
         const p = await ctx.newPage(), errs = errores(p);
         await sesionPanel(p);
         await p.goto(base + "/panel/", { waitUntil: "networkidle" }); await p.waitForTimeout(1000);
-        const nav = (await p.locator(".pnl-nav-in").innerText()).split("\n").map((x) => x.replace(/\d+$/, "").trim());
+        const nav = [];
+        for (const g of await p.locator(".pnl-grupos button").all()) {
+          await g.click(); await p.waitForTimeout(150);
+          nav.push(...(await p.locator(".pnl-nav-in").innerText()).split("\n").map((x) => x.replace(/\d+$/, "").trim()));
+        }
         debe.forEach((x) => afirmar(nav.includes(x), plantilla + " debía tener «" + x + "»: " + nav.join(", ")));
         noDebe.forEach((x) => afirmar(!nav.includes(x), plantilla + " no debía tener «" + x + "»"));
         sinErrores(errs, plantilla);
@@ -190,7 +230,7 @@ module.exports = [
       await sesionPanel(p);
       await p.goto(base + "/panel/", { waitUntil: "networkidle" }); await p.waitForTimeout(1000);
       const mini = p.locator(".pnl-vista.mini");
-      await p.locator(".pnl-nav-in button", { hasText: "Apariencia" }).click(); await p.waitForTimeout(400);
+      await seccion(p, "Apariencia"); await p.waitForTimeout(400);
       afirmar(await mini.isVisible(), "en Apariencia se ve la página flotante");
       const caja = await mini.boundingBox(), barra = await p.locator(".pnl-guardar").boundingBox();
       afirmar(caja.y + caja.height <= barra.y, "queda encima de la barra de guardar");
@@ -203,12 +243,12 @@ module.exports = [
       await p.locator(".mini-cerrar").click();
       afirmar(!(await mini.count()) && await p.locator(".mini-volver").isVisible(), "oculta, con el botón para traerla");
       await p.reload({ waitUntil: "networkidle" }); await p.waitForTimeout(1000);
-      await p.locator(".pnl-nav-in button", { hasText: "Apariencia" }).click(); await p.waitForTimeout(300);
+      await seccion(p, "Apariencia"); await p.waitForTimeout(300);
       afirmar(!(await mini.count()), "sigue oculta al volver a entrar");
       await p.locator(".mini-volver").click();
       afirmar(await mini.isVisible(), "«Ver mi página» la trae de vuelta");
       // En lo que no es editar la página (Ventas, Compartir) no sale
-      await p.locator(".pnl-nav-in button", { hasText: "Compartir" }).click(); await p.waitForTimeout(300);
+      await seccion(p, "Compartir"); await p.waitForTimeout(300);
       afirmar(!(await mini.count()) && !(await p.locator(".mini-volver").isVisible()), "en Compartir no sale");
       sinErrores(errs, "página flotante");
       await ctx.close();
@@ -261,7 +301,7 @@ module.exports = [
       await sesionPanel(p);
       await p.goto(base + "/panel/", { waitUntil: "networkidle" }); await p.waitForTimeout(1000);
       // Apariencia: «Detalles de tu plantilla» primero; 6 letras y 9 mascotas a la vista, el resto con «Ver todas»
-      await p.locator(".pnl-nav-in button", { hasText: "Apariencia" }).click(); await p.waitForTimeout(500);
+      await seccion(p, "Apariencia"); await p.waitForTimeout(500);
       igual(await p.locator(".pnl-editor .hoja-cab h2").first().innerText(), "Detalles de tu plantilla", "lo propio de la plantilla va primero");
       const vis = (sel) => p.evaluate((s) => [...document.querySelectorAll(s)].filter((x) => !x.hidden).length, sel);
       const total = await p.evaluate(() => window.EU_CATALOGOS.fuentes.length);
@@ -281,7 +321,7 @@ module.exports = [
       await p.locator(".pnl-titulo h1").click(); await p.waitForTimeout(700);
       igual(await opacidad(), "1", "al salir del campo vuelve");
       // «Lo que vendes»: con más de 12 cosas sale el buscador; busca sin acentos y deja solo su categoría
-      await p.locator(".pnl-nav-in button", { hasText: "Lo que vendes" }).click(); await p.waitForTimeout(500);
+      await seccion(p, "Lo que vendes"); await p.waitForTimeout(500);
       const lista = p.locator('[data-tipo="lista"]').filter({ has: p.locator(".lista-buscar:not([hidden])") });
       igual(await lista.count(), 1, "solo la lista larga tiene buscador (las 5 categorías no)");
       await lista.locator(".lista-buscar").fill("lampara"); await p.waitForTimeout(200);

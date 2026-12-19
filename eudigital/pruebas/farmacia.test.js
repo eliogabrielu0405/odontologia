@@ -4,7 +4,7 @@
    controlados solo en la farmacia; la farmacia de turno; el genérico más económico; sin departamentos, todo en
    una sola página; y lo vencido sale agotado mientras el panel avisa lo que está por vencer. */
 "use strict";
-const { contexto, supabase, errores, sesionPanel, basePanel, afirmar, igual, sinErrores } = require("./lib/comun");
+const { contexto, supabase, errores, sesionPanel, basePanel, afirmar, igual, sinErrores, seccion } = require("./lib/comun");
 
 const texto = (p, sel) => p.evaluate((s) => { const e = document.querySelector(s); return e ? e.textContent.replace(/\s+/g, " ").trim() : null; }, sel);
 const visible = (p, sel) => p.evaluate((s) => { const e = document.querySelector(s); return !!e && !e.closest("[hidden]"); }, sel);
@@ -290,7 +290,7 @@ module.exports = [
       const p = await ctx.newPage(), errs = errores(p);
       await sesionPanel(p);
       await p.goto(base + "/panel/", { waitUntil: "networkidle" }); await p.waitForTimeout(1200);
-      const pestana = (t) => p.locator(".pnl-nav-in button").filter({ hasText: new RegExp("^" + t + "$") }).first().click();
+      const pestana = (t) => seccion(p, new RegExp("^" + t + "$"));
       await pestana("Productos"); await p.waitForTimeout(500);
       const cuerpo = await p.locator("main").innerText();
       afirmar(/Departamentos\s*\(8\)/.test(cuerpo), "la lista de departamentos");
