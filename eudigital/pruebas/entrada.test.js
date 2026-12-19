@@ -103,7 +103,8 @@ module.exports = [
 
         await p.fill("#usuario", "https://tiendo.store/?n=alele-makeup&cupon=AMIGO10"); await p.fill("#clave", CLAVE);
         await p.locator("form button[type=submit]").click();
-        await p.waitForSelector(".pnl-nav-in", { timeout: 8000 });
+        // Abre el panel (una página recién creada y sin logo abre en la guía «Arma tu página», sin el menú)
+        await p.locator(".pnl-nav-in:visible, .guia-pasos:visible").first().waitFor({ timeout: 8000 });
         igual(S.entradas[S.entradas.length - 1].email, "alele-makeup" + DOMINIO, "el enlace pegado se vuelve usuario");
         const guardada = await p.evaluate(() => JSON.parse(localStorage.getItem("eu:panel") || "null"));
         afirmar(guardada && guardada.token === "t" && guardada.uid === "u1", "la sesión queda guardada en el teléfono");
@@ -140,7 +141,7 @@ module.exports = [
 
         await llenar("https://alele-makeup.tiendo.store/", "k7qm-3xhp-9tad");
         await p.locator("form button[type=submit]").click();
-        await p.waitForSelector(".pnl-nav-in", { timeout: 8000 });
+        await p.locator(".pnl-nav-in:visible, .guia-pasos:visible").first().waitFor({ timeout: 8000 });
         igual(S.recuperar[S.recuperar.length - 1].p_usuario, "alele-makeup", "el enlace de la página se vuelve usuario");
         const ultima = S.entradas[S.entradas.length - 1];
         igual([ultima.email, ultima.password], ["alele-makeup" + DOMINIO, NUEVA], "entra con la contraseña nueva");

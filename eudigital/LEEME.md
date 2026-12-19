@@ -31,7 +31,7 @@ La sesión del panel de administración se cierra sola al cerrar la pestaña.
 |---|---|---|
 | Prueba gratis | 15 días, sin tarjeta | Una página con la plantilla que elija (también las Pro) |
 | Básico | $10 al mes o $110 al año | Una página con la plantilla que elija, menos las Pro |
-| Pro | $15 al mes o $165 al año | Hasta 5 páginas, cada una con su enlace y su plantilla (también las Pro), y cambia de plantilla cuando quiera |
+| Pro | $15 al mes o $165 al año | 2 páginas incluidas (más páginas se cobran aparte cada mes), cada una con su enlace y su plantilla (también las Pro), y cambia de plantilla cuando quiera |
 
 - Los precios, los días de prueba, el tope de páginas de Pro y si el registro está abierto se cambian en **Ajustes > Planes y precios**. La portada, el registro y el panel de cada cliente toman esos valores solos.
 - Cuando termina la prueba, esa noche la página se suspende sola si no ha pagado (las pruebas no tienen días de gracia). Todo lo que cargó queda guardado.
@@ -96,6 +96,28 @@ En la computadora, a la derecha del panel hay un teléfono con tu página que ca
 ## Primeros pasos (panel del cliente)
 
 Arriba de **Hoy** sale una lista con barra de progreso («2 de 6 listos») con lo que necesita una página para empezar a recibir pedidos: **poner su WhatsApp** (en rojo: sin él no llega nada), **cambiar los productos y precios de ejemplo**, **subir el logo**, **poner sus formas de pago**, **revisar horario y dirección** y **compartir su enlace**. Cada paso se marca solo al completarlo y su botón lleva directo al campo (lo resalta). Los que no se pueden saber solos tienen «Lo dejo así». Al terminar sale «¡Tu página está lista!». La lista se puede ocultar; si la oculta sin haber puesto el WhatsApp, queda un aviso rojo en Hoy. Lo que revisó y si compartió el enlace se recuerda en ese teléfono. Cada plantilla puede cambiar el texto del paso de productos (`textosPanel.pasoCatalogo`).
+
+## Guía para armar tu página (panel del cliente)
+
+Una página recién creada (de menos de 7 días, sin logo y todavía con los productos de ejemplo) abre el panel en la guía **«Arma tu página»**. También se abre al terminar el registro y con el botón **«Armar mi página paso a paso»** (o «Seguir armando mi página») de la lista de **Primeros pasos**. Mientras está en la guía se esconde el menú del panel, para que vaya en orden:
+
+1. **Negocio:** nombre, eslogan, logo y su WhatsApp.
+2. **Lo que vende** (el nombre cambia por plantilla: «Tus rellenos», «Tus servicios», «Tus prendas»…): la lista de productos con sus categorías, y un atajo al **Asistente IA** para pasar un menú o catálogo en foto.
+3. **Colores:** temas, colores, letras y fotos de portada, con enlace a toda la Apariencia.
+4. **Pagos:** cómo le piden (delivery, para llevar…) y sus formas de pago, con enlace a Entregas y pagos.
+5. **¡Lista!:** lo que le falta (con «Arreglar» en cada cosa; el WhatsApp en rojo), su enlace para compartir (WhatsApp, copiar, abrir) y, si no lo tiene, el código para recuperar la contraseña.
+
+Arriba van los 5 pasos con su número (✓ los que ya están). «Guardar y seguir» guarda y pasa al siguiente; si falta el nombre del negocio, lo lleva al campo. «Salir de la guía» vuelve al panel normal y si sale a ver algo (por ejemplo el horario) le queda «Volver a la guía» en el mismo paso. En qué paso iba se recuerda en ese teléfono. Está en `panel/panel.js` (`pintarGuia`, `pasosGuia`, `pasoListo`).
+
+## Quitar los productos de ejemplo
+
+Cada plantilla trae productos de ejemplo. Cuando el dueño agrega **el primero suyo**, sale **«¿Quitamos los ejemplos de la plantilla?»** con cuántos quedan («20 rellenos y 12 bebidas de ejemplo») y dos botones: **«Sí, quitarlos»** y **«Todavía no»**. Si dice que todavía no, queda una línea pequeña con «Quitarlos» para cuando quiera.
+
+- Solo se quita lo que sigue **igual** al ejemplo de la plantilla: lo que agregó o cambió (aunque sea el precio o la foto) se queda.
+- Las categorías de ejemplo que usa algún producto suyo se quedan; las que nadie usa se van.
+- Mientras no guarde, sale **«Deshacer»** y todo vuelve a su lugar. Al guardar, su página queda solo con lo suyo.
+- Funciona en todas las plantillas que tienen lista de productos (en la Arepera quita rellenos y bebidas; en la Farmacia productos, departamentos y categorías). La de **Producto estrella** no tiene lista de productos, así que no sale.
+- Sale en la guía y también en la sección normal de productos del panel (`ejemplos`, `quitarEjemplos` en `panel/panel.js`).
 
 ## El usuario al entrar
 

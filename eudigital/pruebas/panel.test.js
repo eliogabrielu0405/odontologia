@@ -416,6 +416,69 @@ module.exports = [
     },
   },
   {
+    nombre: "Guía paso a paso: se abre sola en una página nueva y quita solo los ejemplos de la plantilla",
+    async fn(base) {
+      const ctx = await contexto({ extra: { viewport: { width: 390, height: 820 } } });
+      const guardados = [];
+      await supabase(ctx, (q) => {
+        if (q.url.includes("eu_sitios") && q.metodo === "PATCH") {
+          guardados.push(q.cuerpo);
+          return { body: [{ id: "s1", nombre: "Negocio de Prueba", contenido: q.cuerpo.contenido, actualizado: new Date().toISOString() }] };
+        }
+        return basePanel(q, "boutique");
+      });
+      const p = await ctx.newPage(), errs = errores(p);
+      await sesionPanel(p);
+      // Una página recién creada que nunca abrió la guía (sin «oculto»)
+      await p.addInitScript(() => localStorage.setItem("eu:pasos:s1", "{}"));
+      await p.goto(base + "/panel/", { waitUntil: "networkidle" }); await p.waitForTimeout(1200);
+      igual(await p.locator(".guia-pasos li").count(), 5, "cinco pasos: negocio, lo que vende, colores, pagos y lista");
+      igual((await p.locator(".pnl-titulo h1").innerText()).trim(), "Tu negocio", "empieza por el negocio");
+      igual(await p.locator(".pnl-nav:visible").count(), 0, "en la guía no se ve el menú del panel");
+      await p.getByRole("button", { name: "Seguir", exact: true }).click(); await p.waitForTimeout(300);
+      igual((await p.locator(".guia-de").innerText()).trim(), "Paso 2 de 5", "pasa al paso 2");
+      afirmar(/ejemplos de la plantilla/.test(await p.locator(".ejemplos").innerText()), "avisa que lo de abajo son ejemplos");
+      const filas = () => p.locator('.pnl-editor .campo[data-tipo="lista"]').last().locator(".fila").count();
+      const antes = await filas();
+      afirmar(antes > 3, "la plantilla trae prendas de ejemplo: " + antes);
+      // Agrega su primera prenda
+      await p.locator('.pnl-editor .campo[data-tipo="lista"]').last().locator(":scope > .hoja-fila > .btn").click(); await p.waitForTimeout(300);
+      await p.locator("dialog.modal input.entrada").first().fill("Vestido de la casa");
+      await p.keyboard.press("Escape"); await p.waitForTimeout(400);
+      igual(await p.locator(".ejemplos-oferta").count(), 1, "ofrece quitar los ejemplos");
+      afirmar(/11 prendas de ejemplo/.test(await p.locator(".ejemplos-oferta").innerText()), "dice cuántos quedan: " + await p.locator(".ejemplos-oferta").innerText());
+      await p.getByRole("button", { name: "Sí, quitarlos" }).click(); await p.waitForTimeout(300);
+      igual(await filas(), 1, "queda solo la prenda del dueño");
+      afirmar(/^Quitamos 11 prendas/.test(await p.locator(".ejemplos-banda").innerText()), "dice lo que quitó");
+      // Deshacer: vuelven todas
+      await p.getByRole("button", { name: "Deshacer" }).click(); await p.waitForTimeout(300);
+      igual(await filas(), antes + 1, "vuelven los ejemplos con la suya");
+      await p.getByRole("button", { name: "Sí, quitarlos" }).click(); await p.waitForTimeout(300);
+      // Guardar y seguir: lo guardado lleva solo lo suyo
+      await p.getByRole("button", { name: "Guardar y seguir" }).click(); await p.waitForTimeout(1200);
+      // (al abrir, el panel guarda sola la tarjeta para compartir: ese guardado no lleva el nombre)
+      const delDueno = guardados.filter((g) => g && "nombre" in g);
+      igual(delDueno.length, 1, "guardó una vez");
+      const cat = delDueno[0].contenido.catalogo || {};
+      igual((cat.productos || []).map((x) => x.nombre), ["Vestido de la casa"], "en la página queda solo su prenda");
+      const usadas = new Set((cat.productos || []).map((x) => x.categoria).filter(Boolean));
+      afirmar((cat.categorias || []).every((c) => usadas.has(c.id)), "solo quedan las categorías que usa su prenda");
+      igual((await p.locator(".guia-de").innerText()).trim(), "Paso 3 de 5", "sigue a los colores");
+      // El último paso: lista de lo que falta y el enlace para compartir
+      await p.locator(".guia-pasos li button").nth(4).click(); await p.waitForTimeout(300);
+      const resumen = await p.locator(".guia-resumen").innerText();
+      afirmar(/WhatsApp para los pedidos/.test(resumen) && /Formas de pago/.test(resumen), "dice lo que falta: " + resumen);
+      afirmar(/1 prenda/.test(resumen), "cuenta lo que agregó: " + resumen);
+      igual(await p.getByRole("button", { name: "Copiar enlace" }).count(), 1, "deja copiar el enlace");
+      await p.getByRole("button", { name: "Ir a mi panel" }).click(); await p.waitForTimeout(400);
+      igual(await p.locator(".guia-pasos").count(), 0, "sale de la guía");
+      afirmar(await p.locator(".pnl-nav").isVisible(), "vuelve el menú del panel");
+      igual(await p.evaluate(() => document.documentElement.scrollWidth), 390, "nada se sale de lado");
+      sinErrores(errs, "el panel");
+      await ctx.close();
+    },
+  },
+  {
     nombre: "Página: un logo cuya foto ya no existe se esconde en vez de verse roto",
     async fn(base) {
       const ctx = await contexto();

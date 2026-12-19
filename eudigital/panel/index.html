@@ -63,6 +63,49 @@
 .pnl-titulo { display: flex; flex-direction: column; gap: 4px; padding: 4px 2px 2px; }
 .pnl-titulo h1 { font-size: 26px; }
 .pnl-titulo p { color: var(--suave); }
+.pnl-titulo h1:focus { outline: none; }
+/* Guía para armar la página: el menú se esconde y arriba quedan los pasos, unidos por la línea punteada
+   de un talonario. El paso en curso va en carbón con el amarillo del toldo; los listos, en verde. */
+body.en-guia .pnl-nav { display: none; }
+.guia-cab { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: -4px 0 -6px; }
+.guia-nombre { font: 800 16px/1.2 var(--titulos); letter-spacing: -.01em; }
+.guia-pasos { position: relative; list-style: none; margin: 0; padding: 4px 0 0; display: flex; justify-content: space-between; gap: 4px; max-width: 680px; }
+.guia-pasos::before { content: ""; position: absolute; top: 21px; left: 24px; right: 24px; border-top: 2px dashed var(--linea); }
+.guia-pasos li { position: relative; min-width: 0; flex: 0 1 auto; }
+.guia-pasos button { width: 100%; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 0 2px 2px; border: 0; background: none; color: var(--suave); font-size: 13px; font-weight: 700; line-height: 1.15; }
+.guia-pasos button:hover .guia-num { border-color: var(--suave); }
+.guia-num { position: relative; width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; background: var(--papel); border: 2px solid var(--linea); color: var(--suave); font: 800 15px/1 var(--titulos); transition: background-color .2s, border-color .2s; }
+.guia-pasos .visto .guia-num { border-color: var(--suave); color: var(--tinta); }
+.guia-pasos .hecho .guia-num { background: var(--verde); border-color: var(--verde); color: #fff; }
+.guia-pasos .actual .guia-num { background: var(--carbon); border-color: var(--carbon); color: #fff; box-shadow: 0 0 0 4px var(--sol); }
+.guia-pasos .actual button { color: var(--tinta); }
+.guia-corto { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.guia-de { font-size: 14px; font-weight: 700; color: var(--suave); }
+.pnl-titulo .guia-de { color: var(--suave); }
+.guia-pie { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 6px 0 8px; }
+.guia-pie .btn { min-height: 50px; }
+.guia-pie .guia-seguir, .guia-pie .btn:last-child:not(.btn-sec) { flex: 0 1 300px; }
+@media (max-width: 619px) { .guia-pie .guia-seguir, .guia-pie .btn:last-child:not(.btn-sec) { flex: 1 1 auto; } }
+.guia-mas { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 6px; color: var(--suave); padding: 0 2px; }
+.guia-ia { padding: 12px 14px; border-radius: 12px; background: var(--papel); border: 1px solid var(--linea-2); line-height: 1.4; }
+.guia-ia.banda { border: 0; font-weight: 600; }
+.guia-nota { font-weight: 600; line-height: 1.45; }
+.guia-ia, .guia-volver, .guia-guardar, .ejemplos-banda { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; justify-content: space-between; }
+.guia-ia p, .guia-volver p, .guia-guardar p, .ejemplos-banda p { flex: 1 1 260px; }
+.ejemplos-oferta { box-shadow: 0 0 0 2px var(--sol), var(--sombra); border-color: transparent; }
+.guia-lista { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.guia-lista li { display: grid; grid-template-columns: 32px minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 12px 0; border-top: 1px solid var(--linea-2); }
+.guia-lista .paso-marca { background: var(--ambar-suave); color: var(--ambar); border-color: #EBD3A6; }
+.guia-lista .importante .paso-marca { background: var(--rojo); color: #fff; border-color: var(--rojo); }
+.guia-lista .hecho .paso-marca { background: var(--verde); color: #fff; border-color: var(--verde); }
+.pasos-guia { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; padding: 12px 14px; border-radius: 12px; background: var(--carbon-suave); }
+.pasos-guia p { flex: 1 1 240px; font-weight: 600; line-height: 1.4; }
+@media (max-width: 400px) {
+  .guia-pasos button { font-size: 12px; }
+  .guia-num { width: 32px; height: 32px; font-size: 14px; }
+  .guia-pasos::before { top: 19px; }
+}
+@media (min-width: 620px) { .guia-pasos button { font-size: 14px; } }
 .pnl-vista { display: none; }
 .pnl-vista .vista-cab { display: none; }
 .telefono { position: relative; width: 390px; height: min(844px, calc(100vh - 190px)); border: 10px solid var(--tinta); border-radius: 38px; overflow: hidden; background: #fff; box-shadow: 0 24px 50px -24px rgba(25, 32, 43, .55); }

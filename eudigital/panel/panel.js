@@ -190,7 +190,8 @@
       cargarStock(true);
       if (location.hash === "#agenda" && S.P.agenda) { history.replaceState(null, "", location.pathname + location.search); irA("agenda"); }
       avisarRegistro();
-      if (params.get("bienvenida")) { quitarParametro("bienvenida"); bienvenida(); }
+      if (params.get("bienvenida")) { quitarParametro("bienvenida"); abrirGuia(0); bienvenida(); }
+      else if (S.seccion === "hoy" && guiaSola()) abrirGuia(0);
     } catch (err) {
       if (err.status === 401 || err.status === 403) { await api.salir(); return pantallaEntrada("Tu sesión venció. Vuelve a entrar."); }
       app.replaceChildren(h("main", { class: "entrada-pantalla" }, h("div", { class: "hoja entrada-hoja" },
@@ -736,11 +737,14 @@
   }
 
   function pintarSeccion() {
+    if (S.seccion === "guia" && S.guia) return pintarGuia();
+    document.body.classList.remove("en-guia");
     const s = secciones().find((x) => x.id === S.seccion) || secciones()[0];
     S.seccion = s.id;
     const cont = [];
     cont.push(refs.nav, h("div", { class: "pnl-titulo" }, h("h1", {}, s.titulo), s.intro ? h("p", {}, s.intro) : null));
     if (S.respaldo) cont.push(bandaRespaldo());
+    cont.push(bandaVolverGuia());
     cont.push(...bandasRegalo());
     const est = estadoCuenta();
     if (s.id !== "suscripcion") {
@@ -768,9 +772,12 @@
     else if (s.especial === "agenda") cont.push(...pintarAgenda());
     else if (s.especial === "stock") cont.push(...pintarStock());
     else if (s.especial === "asistente") cont.push(h("section", { class: "hoja asis-hoja" }, S.editor.campos([{ tipo: "iaAsistente" }])));
-    else s.hojas.forEach((hj) => cont.push(h("section", { class: "hoja" },
+    else {
+      if (s.id === seccionProductos()) cont.push(cajaEjemplos(false));
+      s.hojas.forEach((hj) => cont.push(h("section", { class: "hoja" },
       hj.titulo ? h("div", { class: "hoja-cab" }, h("h2", {}, hj.titulo), hj.ayuda ? h("p", {}, hj.ayuda) : null) : null,
       S.editor.campos(hj.campos))));
+    }
     // Acceso rápido a «Fallas y sugerencias» al pie de Hoy (en el teléfono la pestaña queda al final)
     if (s.id === "hoy") cont.push(h("p", { class: "ayuda pie-ayuda" }, "¿Algo no funciona o tienes una idea para mejorar la app? ",
       h("button", { class: "btn btn-plano btn-chico", type: "button", onclick: () => { S.ayudaTipo = "falla"; irA("ayuda"); } }, "Reportar una falla"), " ",
@@ -817,6 +824,8 @@
     if (ruta === "negocio.logo") refs.logo.src = EU.url(S.borrador.negocio.logo) || "/img/favicon.svg";
     pintarBarra();
     respaldar();
+    if (S.cajaEjemplos && S.cajaEjemplos.el.isConnected) pintarEjemplos();
+    if (S.seccion === "guia" && S.rotularSeguir) S.rotularSeguir();
   }
   function enviarTema() {
     const w = refs.iframe.contentWindow;
@@ -841,7 +850,8 @@
   function ponerMini() {
     if (!refs.vista) return;
     const s = secciones().find((x) => x.id === S.seccion);
-    const edita = !!(s && !s.especial) && !matchMedia("(min-width: 1024px)").matches && !refs.vista.classList.contains("abierta");
+    const enGuia = S.seccion === "guia" && S.guia && S.guia.paso < pasosGuia().length - 1;
+    const edita = (enGuia || !!(s && !s.especial)) && !matchMedia("(min-width: 1024px)").matches && !refs.vista.classList.contains("abierta");
     const ver = edita && !miniOculta();
     refs.vista.classList.toggle("mini", ver);
     document.body.classList.toggle("con-mini", ver); // espacio abajo para que lo último no quede debajo
@@ -891,7 +901,10 @@
   async function guardar() {
     if (S.subiendo) { EU.aviso("Espera a que terminen de subir las fotos.", true); return; }
     const nombre = String(S.nombre || "").trim();
-    if (!nombre) { S.seccion = "negocio"; pintarNav(); pintarSeccion(); EU.aviso("Escribe el nombre de tu negocio.", true); return; }
+    if (!nombre) {
+      if (S.seccion === "guia") { S.guia.paso = 0; pintarSeccion(); } else { S.seccion = "negocio"; pintarNav(); pintarSeccion(); }
+      EU.aviso("Escribe el nombre de tu negocio.", true); return;
+    }
     const contenido = S.borrador;
     const tam = JSON.stringify(contenido).length;
     if (tam > 580000) { EU.aviso("Tu página tiene demasiada información para guardarla. Borra algunos productos o textos largos.", true); return; }
@@ -925,6 +938,7 @@
       try { localStorage.removeItem(llaveBorrador()); } catch (_) { /* nada */ }
       EU.aviso("Cambios guardados. Ya se ven en tu página.");
       limpiarFotos();
+      if (S.quitados) { S.quitados = null; if (S.cajaEjemplos && S.cajaEjemplos.el.isConnected) pintarEjemplos(); }
     } catch (err) {
       if (err.status === 401 && respaldar()) {
         // Los cambios quedan en este teléfono y al volver a entrar se ofrecen para recuperarlos
@@ -943,6 +957,7 @@
     if (!confirm("¿Descartar los cambios que no has guardado?")) return;
     S.borrador = borradorGuardado();
     S.nombre = S.sitio.nombre;
+    S.quitados = null;
     refs.nombre.textContent = S.nombre;
     try { localStorage.removeItem(llaveBorrador()); } catch (_) { /* nada */ }
     pintarSeccion(); pintarBarra(); recargarVista(); enviarTema();
@@ -1803,6 +1818,8 @@
       h("div", { class: "hoja-fila" }, h("div", { class: "hoja-cab" }, h("h2", {}, "Primeros pasos"), h("p", {}, hechos + " de " + total + " listos")),
         h("button", { class: "btn btn-plano btn-chico", type: "button", onclick: ocultar }, "Ocultar")),
       barra,
+      h("div", { class: "pasos-guia" }, h("p", {}, "¿Prefieres ir paso a paso? Te llevamos por todo: tu negocio, lo que vendes, tus colores y tus pagos."),
+        h("button", { class: "btn btn-chico", type: "button", onclick: () => abrirGuia(v.guiaPaso || 0) }, v.guiaPaso ? "Seguir armando mi página" : "Armar mi página paso a paso")),
       h("ol", { class: "pasos-lista" }, pasos.map((p, i) => h("li", { class: "paso" + (p.hecho ? " hecho" : "") + (p === siguiente ? " siguiente" : "") + (p.importante && !p.hecho ? " importante" : "") },
         h("span", { class: "paso-marca", "aria-hidden": "true" }, p.hecho ? "✓" : String(i + 1)),
         h("div", { class: "paso-txt" },
@@ -1813,6 +1830,395 @@
             p.manual ? h("button", { class: "btn btn-plano btn-chico", type: "button", onclick: () => { ponerPasos({ vistos: (leerPasos().vistos || []).concat(p.id) }); pintarSeccion(); } }, "Lo dejo así") : null) : null)))),
       sucio() ? h("p", { class: "ayuda" }, "Tienes cambios sin guardar: toca «Guardar» para que tus clientes los vean.") : null));
     return out;
+  }
+
+  /* ---------- Productos de ejemplo ----------
+     Una página nueva trae los productos de muestra de su plantilla. Cuando el dueño agrega el primero suyo
+     (o cambia uno de los de muestra), se le ofrece quitar de una vez los que siguen tal cual vinieron. Solo se
+     quitan esos: lo que agregó o cambió no se toca, y una categoría de muestra se queda si un producto suyo
+     está en ella. Se puede deshacer, y nada sale en la página hasta que toca Guardar. */
+  const plural = (p) => (/ión$/.test(p) ? p.replace(/ión$/, "iones") : /[aeiouáéíóú]$/i.test(p) ? p + "s" : p + "es");
+  const cuantos = (n, item) => n + " " + (n === 1 ? item : plural(item));
+  // Para comparar con la muestra: sin lo vacío (lo que el editor pone al abrir un elemento) y las fotos de la
+  // plantilla sin su formato (las muestras pasaron de .jpg a .webp y siguen siendo las mismas)
+  function limpio(v) {
+    if (Array.isArray(v)) { const a = v.map(limpio).filter((x) => x !== undefined); return a.length ? a : undefined; }
+    if (v && typeof v === "object") {
+      const o = {};
+      Object.keys(v).sort().forEach((k) => { const x = limpio(v[k]); if (x !== undefined) o[k] = x; });
+      return Object.keys(o).length ? o : undefined;
+    }
+    if (v === "" || v == null || v === false || v === 0) return undefined;
+    if (typeof v === "string") { const t = v.trim(); return !t ? undefined : /^\/(t|img)\//.test(t) ? t.replace(/\.(jpe?g|png|webp|avif)$/i, "") : t; }
+    return v;
+  }
+  // Lo que el dueño puede cambiar de un elemento: las claves de los campos de la lista (y de sus partes plegables)
+  function clavesDe(campos, out) {
+    (campos || []).forEach((c) => {
+      if (!c) return;
+      if (c.clave != null) out.add(String(c.clave));
+      else if (Array.isArray(c.campos)) clavesDe(c.campos, out);
+    });
+    return out;
+  }
+  const huella = (x, claves) => JSON.stringify(limpio([...claves].sort().map((k) => [k, EU.obtener(x, k)])) || null);
+  function fabrica() {
+    if (!S.fabrica || S.fabrica.pais !== EU.pais.id || S.fabrica.P !== S.P) S.fabrica = { pais: EU.pais.id, P: S.P, d: K.defaultsDelPais(S.P, S.P.defaults || K.contenidoBase, EU.pais) || {} };
+    return S.fabrica.d;
+  }
+  // La sección donde está lo que vende (la del Asistente IA, o la primera con una lista)
+  function seccionProductos() {
+    const la = EU.listasAsistente ? EU.listasAsistente(S.P) : [];
+    if (la[0]) return la[0].seccion;
+    const s = (S.P.secciones || []).find((x) => (x.campos || []).some((c) => c && c.tipo === "lista" && c.ruta));
+    return s ? s.id : null;
+  }
+  // Las listas donde se buscan muestras: las de esa sección y las del asistente (en la arepera, también las bebidas)
+  function listasEjemplo() {
+    const la = EU.listasAsistente ? EU.listasAsistente(S.P) : [];
+    if (!la.length) return [];
+    const sec = (S.P.secciones || []).find((s) => s.id === la[0].seccion);
+    const defs = [];
+    ((sec && sec.campos) || []).forEach((c) => { if (c && c.tipo === "lista" && c.ruta) defs.push(c); });
+    la.forEach((l) => { if (!defs.some((d) => d.ruta === l.def.ruta)) defs.push(l.def); });
+    return defs.map((def) => ({ def, principal: la.some((l) => l.def.ruta === def.ruta) }));
+  }
+  function ejemplos() {
+    const listas = listasEjemplo();
+    if (!listas.length || !S.borrador) return null;
+    const d = fabrica();
+    const info = listas.map(({ def, principal }) => {
+      const claves = clavesDe(def.campos, new Set());
+      const muestra = new Map();
+      (EU.obtener(d, def.ruta) || []).forEach((x) => { if (x && x.id != null) muestra.set(String(x.id), huella(x, claves)); });
+      const items = (EU.obtener(S.borrador, def.ruta) || []).filter((x) => x && typeof x === "object");
+      const ejemplo = new Set(items.filter((x) => x.id != null && muestra.get(String(x.id)) === huella(x, claves)));
+      return { def, principal, items, ejemplo, tuyos: items.filter((x) => !ejemplo.has(x)).length };
+    });
+    // Se queda la muestra que usa algo que se queda (la categoría de un producto suyo), hasta que no cambie nada
+    const quitar = new Set();
+    info.forEach((l) => l.ejemplo.forEach((x) => quitar.add(x)));
+    const textos = (v, out) => {
+      if (typeof v === "string" || typeof v === "number") out.add(String(v));
+      else if (Array.isArray(v)) v.forEach((x) => textos(x, out));
+      else if (v && typeof v === "object") Object.keys(v).forEach((k) => { if (k !== "id") textos(v[k], out); });
+      return out;
+    };
+    for (let otra = true; otra;) {
+      otra = false;
+      const usados = new Set();
+      info.forEach((l) => l.items.forEach((x) => { if (!quitar.has(x)) textos(x, usados); }));
+      quitar.forEach((x) => { if (usados.has(String(x.id))) { quitar.delete(x); otra = true; } });
+    }
+    const out = info.map((l) => {
+      let q = l.items.filter((x) => quitar.has(x));
+      if (l.def.minimo && l.items.length - q.length < l.def.minimo) q = [];
+      return Object.assign(l, { quitar: q });
+    });
+    const prin = out.filter((l) => l.principal);
+    return {
+      listas: out,
+      queda: describir(prin),
+      item: (prin[0] && prin[0].def.item) || "producto",
+      tuyos: prin.reduce((a, l) => a + l.tuyos, 0),
+      quedan: prin.reduce((a, l) => a + l.quitar.length, 0),
+      total: out.reduce((a, l) => a + l.quitar.length, 0),
+    };
+  }
+  // «20 rellenos y 12 bebidas»: lo que se quitaría, nombrando cada lista (primero lo que vende)
+  function describir(listas) {
+    const partes = listas.filter((l) => l.quitar.length).sort((a, b) => b.principal - a.principal).map((l) => cuantos(l.quitar.length, l.def.item || "elemento"));
+    return partes.length > 1 ? partes.slice(0, -1).join(", ") + " y " + partes[partes.length - 1] : partes[0] || "";
+  }
+  function quitarEjemplos() {
+    const e = ejemplos();
+    if (!e || !e.total) return;
+    const deshacer = [], texto = "Quitamos " + describir(e.listas) + " de ejemplo.";
+    e.listas.forEach((l) => {
+      if (!l.quitar.length) return;
+      const a = EU.obtener(S.borrador, l.def.ruta) || [], fuera = new Set(l.quitar);
+      deshacer.push({ ruta: l.def.ruta, quitados: a.map((x, i) => ({ i, x })).filter((q) => fuera.has(q.x)) });
+      EU.poner(S.borrador, l.def.ruta, a.filter((x) => !fuera.has(x)));
+    });
+    S.quitados = { deshacer, texto };
+    pintarSeccion();
+    alCambiar({ ruta: "catalogo" });
+    if (S.ultimaCaja) S.ultimaCaja.scrollIntoView({ block: "nearest", behavior: EU.reducido ? "auto" : "smooth" });
+  }
+  function deshacerEjemplos() {
+    if (!S.quitados) return;
+    S.quitados.deshacer.forEach(({ ruta, quitados }) => {
+      const a = (EU.obtener(S.borrador, ruta) || []).slice();
+      quitados.forEach(({ i, x }) => { if (!a.some((y) => y && y.id === x.id)) a.splice(Math.min(i, a.length), 0, x); });
+      EU.poner(S.borrador, ruta, a);
+    });
+    S.quitados = null;
+    pintarSeccion();
+    alCambiar({ ruta: "catalogo" });
+    EU.aviso("Volvieron los ejemplos de la plantilla.");
+  }
+  /* La caja arriba de lo que vende (en su sección y en la guía). Cambia sola mientras el dueño agrega o
+     edita: alCambiar la vuelve a pintar. */
+  function cajaEjemplos(enGuia) {
+    const el = h("div", { class: "ejemplos", "aria-live": "polite" });
+    S.cajaEjemplos = { el, enGuia };
+    pintarEjemplos();
+    return el;
+  }
+  function pintarEjemplos() {
+    const c = S.cajaEjemplos;
+    if (!c || !c.el) return;
+    const el = c.el, e = ejemplos();
+    S.ultimaCaja = el;
+    let cont = null;
+    if (S.quitados) {
+      cont = h("div", { class: "banda verde ejemplos-banda" },
+        h("p", {}, S.quitados.texto + (sucio() ? " Toca «Guardar» para que tu página quede solo con lo tuyo." : "")),
+        h("div", { class: "acciones" }, h("button", { class: "btn btn-sec btn-chico", type: "button", onclick: deshacerEjemplos }, "Deshacer")));
+    } else if (e && e.quedan && e.tuyos && !leerPasos().ejemplosLuego) {
+      cont = h("section", { class: "hoja ejemplos-oferta" },
+        h("div", { class: "hoja-cab" }, h("h2", {}, "¿Quitamos los ejemplos de la plantilla?"),
+          h("p", {}, "Ya agregaste lo tuyo, pero tu página todavía muestra " + e.queda + " de ejemplo. Quitamos solo esos: lo que agregaste o cambiaste no se toca.")),
+        h("div", { class: "acciones" },
+          h("button", { class: "btn", type: "button", onclick: quitarEjemplos }, "Sí, quitarlos"),
+          h("button", { class: "btn btn-plano", type: "button", onclick: () => { ponerPasos({ ejemplosLuego: true }); pintarEjemplos(); } }, "Todavía no")));
+    } else if (e && e.quedan && e.tuyos) {
+      cont = h("p", { class: "banda azul ejemplos-banda" }, "Tu página todavía muestra " + e.queda + " de ejemplo. ",
+        h("button", { class: "btn btn-plano btn-chico", type: "button", onclick: quitarEjemplos }, "Quitarlos"));
+    } else if (e && e.quedan && c.enGuia) {
+      cont = h("p", { class: "banda azul ejemplos-banda guia-nota" }, "Lo que ves abajo son ejemplos de la plantilla. Agrega lo tuyo y, cuando tengas el primero, te ofrecemos quitar los ejemplos de una vez.");
+    }
+    el.replaceChildren(...(cont ? [cont] : []));
+    el.hidden = !cont;
+    // La primera vez que sale la pregunta (al agregar su primer producto, más abajo en la lista), se trae a la vista
+    const oferta = !!(cont && cont.classList.contains("ejemplos-oferta"));
+    if (oferta && !S.ofertaVista && el.isConnected) {
+      S.ofertaVista = true;
+      el.scrollIntoView({ block: "center", behavior: EU.reducido ? "auto" : "smooth" });
+    }
+  }
+
+  /* ---------- Guía para armar la página ----------
+     Paso a paso, como en una libreta: tu negocio, lo que vendes, tus colores, cómo te pagan y listo para
+     compartir. Cada paso trae solo sus campos; «Guardar y seguir» guarda y pasa al siguiente. Se abre sola
+     después del registro (y una vez en las páginas nuevas); también desde «Primeros pasos» en Hoy. */
+  function pasosGuia() {
+    const prod = seccionProductos();
+    const sp = prod && secciones().find((s) => s.id === prod);
+    const la = EU.listasAsistente ? EU.listasAsistente(S.P) : [];
+    const item = (la[0] && la[0].def.item) || (S.P.agenda ? "servicio" : "producto");
+    const tituloProd = sp && /^(Tu |Lo que)/.test(sp.titulo) ? sp.titulo : "Tus " + plural(item);
+    const TX = S.P.textosPanel || {};
+    return [
+      { id: "negocio", corto: "Negocio", titulo: "Tu negocio", intro: "Así te reconocen tus clientes. El nombre y el logo salen arriba en tu página y cuando compartes tu enlace." },
+      sp ? { id: "productos", corto: S.P.agenda ? "Servicios" : /^Tu /.test(sp.titulo) ? "Producto" : "Productos", titulo: tituloProd, seccion: sp,
+        intro: "Cambia los ejemplos por lo que " + (S.P.agenda ? "ofreces" : "vendes") + ", con tus precios y tus fotos. Toca uno para editarlo." } : null,
+      { id: "colores", corto: "Colores", titulo: "Tus colores", intro: "Elige un tema o pon los colores de tu marca. Lo ves en tu página al momento." },
+      { id: "pagos", corto: "Pagos", titulo: "Cómo te pagan", intro: "Tus datos de pago le salen a tu cliente con un botón para copiarlos. Así te paga sin preguntarte." },
+      { id: "lista", corto: "¡Lista!", titulo: "¡Tu página está lista!", intro: "Comparte tu enlace: ahí empiezan a llegar " + (TX.pedidos ? "las solicitudes" : "los pedidos") + "." },
+    ].filter(Boolean);
+  }
+  function abrirGuia(paso) {
+    S.guia = { paso: Math.max(0, paso || 0) };
+    S.guiaVolver = null;
+    S.seccion = "guia";
+    ponerPasos({ guia: true });
+    pintarSeccion();
+    scrollTo({ top: 0, behavior: "auto" });
+  }
+  function salirGuia(a) {
+    document.body.classList.remove("en-guia");
+    irA(a || "hoy");
+  }
+  // Sale de la guía a otra sección (el asistente, más opciones) con un aviso para volver al mismo paso
+  function guiaHacia(id) { S.guiaVolver = S.guia ? S.guia.paso : 0; salirGuia(id); }
+  function irPasoGuia(i) {
+    const n = pasosGuia().length;
+    S.guia.paso = Math.min(n - 1, Math.max(0, i));
+    ponerPasos({ guiaPaso: S.guia.paso });
+    pintarSeccion();
+    scrollTo({ top: 0, behavior: EU.reducido ? "auto" : "smooth" });
+    const t = refs.editor.querySelector(".pnl-titulo h1");
+    if (t) { t.setAttribute("tabindex", "-1"); t.focus({ preventScroll: true }); }
+  }
+  // Los campos de una sección que ya arma el panel, por su ruta (así salen con la misma etiqueta y ayuda)
+  function camposDe(id, rutas) {
+    const s = secciones().find((x) => x.id === id);
+    const todos = [];
+    ((s && s.hojas) || []).forEach((hj) => (hj.campos || []).forEach((c) => todos.push(c)));
+    return rutas.map((r) => todos.find((c) => c.ruta === r)).filter(Boolean);
+  }
+  function hojaDe(id, titulo) {
+    const s = secciones().find((x) => x.id === id);
+    return ((s && s.hojas) || []).find((hj) => hj.titulo === titulo) || null;
+  }
+  const hojaCampos = (titulo, campos, ayuda) => (campos && campos.length ? h("section", { class: "hoja" },
+    titulo ? h("div", { class: "hoja-cab" }, h("h2", {}, titulo), ayuda ? h("p", {}, ayuda) : null) : null,
+    S.editor.campos(campos)) : null);
+  function pintarGuia() {
+    const pasos = pasosGuia();
+    if (S.guia.paso >= pasos.length) S.guia.paso = pasos.length - 1;
+    const i = S.guia.paso, p = pasos[i], ultimo = i === pasos.length - 1;
+    const limpioAntes = !sucio();
+    document.body.classList.add("en-guia");
+    const listos = estadoGuia();
+    const cont = [];
+    cont.push(h("div", { class: "guia-cab" },
+      h("p", { class: "guia-nombre" }, "Arma tu página"),
+      h("button", { class: "btn btn-plano btn-chico", type: "button", onclick: () => salirGuia("hoy") }, "Salir de la guía")));
+    cont.push(h("ol", { class: "guia-pasos", style: "--n:" + pasos.length, "aria-label": "Pasos para armar tu página" }, pasos.map((x, j) => {
+      const hecho = j !== i && !!listos[x.id];
+      return h("li", { class: j === i ? "actual" : hecho ? "hecho" : j < i ? "visto" : "" },
+        h("button", { type: "button", "aria-current": j === i ? "step" : null, onclick: () => irPasoGuia(j) },
+          h("span", { class: "guia-num", "aria-hidden": "true" }, hecho ? "✓" : String(j + 1)),
+          h("span", { class: "guia-corto" }, x.corto),
+          hecho ? h("span", { class: "sr" }, " (listo)") : null));
+    })));
+    const listo = p.id === "lista" ? pasoListo(pasos) : null;
+    const titulo = listo ? (listo.faltan ? "Casi lista" : "¡Tu página está lista!") : p.titulo;
+    const intro = listo ? (listo.faltan ? "Tu página ya funciona. Completa lo que falta y comparte tu enlace." : p.intro) : p.intro;
+    cont.push(h("div", { class: "pnl-titulo" }, h("p", { class: "guia-de" }, "Paso " + (i + 1) + " de " + pasos.length), h("h1", {}, titulo), h("p", {}, intro)));
+    if (S.respaldo) cont.push(bandaRespaldo());
+    if (p.id === "negocio") {
+      cont.push(hojaCampos(null, camposDe("negocio", ["$nombre", "negocio.eslogan", "negocio.logo"])));
+      cont.push(hojaCampos("Tu WhatsApp", camposDe("negocio", ["negocio.whatsapp"]), "Ahí te llegan " + ((S.P.textosPanel || {}).pedidos ? "las solicitudes" : "los pedidos") + " de tu página."));
+    } else if (p.id === "productos") {
+      cont.push(cajaEjemplos(true));
+      const la = EU.listasAsistente ? EU.listasAsistente(S.P) : [];
+      if (la.length && secciones().some((s) => s.id === "asistente")) {
+        cont.push(h("div", { class: "guia-ia" },
+          h("p", {}, "¿Tienes tu menú, catálogo o lista de precios en foto? El Asistente IA lo lee y agrega todo por ti."),
+          h("div", { class: "acciones" }, h("button", { class: "btn btn-sec btn-chico", type: "button", onclick: () => guiaHacia("asistente") }, "Usar el Asistente IA"))));
+      }
+      p.seccion.hojas.forEach((hj) => cont.push(hojaCampos(hj.titulo, hj.campos, hj.ayuda)));
+    } else if (p.id === "colores") {
+      const col = hojaDe("apariencia", "Colores");
+      cont.push(hojaCampos(null, ((col && col.campos) || []).filter((c) => ["temas", "grupo", "fuentes"].includes(c.tipo))));
+      const portada = hojaDe("apariencia", "Fotos de portada");
+      if (portada) cont.push(hojaCampos("Fotos de portada", portada.campos));
+      cont.push(h("p", { class: "ayuda guia-mas" }, "Animaciones, mascota y más opciones: ",
+        h("button", { class: "btn btn-plano btn-chico", type: "button", onclick: () => guiaHacia("apariencia") }, "Ver toda la apariencia")));
+    } else if (p.id === "pagos") {
+      if (!S.P.sinTipos) cont.push(hojaCampos("Cómo te piden", camposDe("pedidos", ["pedidos.tipos", "pedidos.delivery"])));
+      cont.push(hojaCampos(null, camposDe("pedidos", ["pagos"])));
+      if (!S.P.sinTipos) cont.push(h("p", { class: "ayuda guia-mas" }, "Delivery según la distancia y envíos a todo el país: ",
+        h("button", { class: "btn btn-plano btn-chico", type: "button", onclick: () => guiaHacia("pedidos") }, "Ver entregas y pagos")));
+    } else cont.push(...listo.nodos);
+    // Al abrir sus campos, el editor llena lo vacío (una lista sin fotos queda en []): eso no es un cambio del dueño
+    if (limpioAntes && sucio()) { S.guardado = firma(); pintarBarra(); }
+    const seguir = ultimo ? null : h("button", { class: "btn guia-seguir", type: "button" });
+    if (seguir) {
+      const rotular = () => { seguir.textContent = sucio() ? "Guardar y seguir" : "Seguir"; };
+      rotular();
+      S.rotularSeguir = rotular;
+      seguir.addEventListener("click", async () => {
+        if (p.id === "negocio" && !String(S.nombre || "").trim()) { irAlCampoGuia("Nombre del negocio"); EU.aviso("Escribe el nombre de tu negocio.", true); return; }
+        if (sucio()) {
+          seguir.disabled = true; seguir.textContent = "Guardando";
+          await guardar();
+          seguir.disabled = false; rotular();
+          if (sucio()) return; // no se pudo guardar: se queda en este paso
+        }
+        irPasoGuia(i + 1);
+      });
+    } else S.rotularSeguir = null;
+    cont.push(h("div", { class: "guia-pie" },
+      i > 0 ? h("button", { class: "btn btn-sec", type: "button", onclick: () => irPasoGuia(i - 1) }, "Atrás") : h("span"),
+      seguir || h("button", { class: "btn", type: "button", onclick: () => salirGuia("hoy") }, "Ir a mi panel")));
+    refs.editor.replaceChildren(...cont.filter(Boolean));
+    ponerMini();
+  }
+  function irAlCampoGuia(etiqueta) {
+    const buscado = (EU.t ? EU.t(etiqueta) : etiqueta).toLowerCase();
+    const campo = [...document.querySelectorAll(".pnl-editor .campo")].find((c) => { const e = c.querySelector(":scope > label, :scope > .etq, legend"); return e && e.textContent.toLowerCase().includes(buscado); });
+    if (!campo) return;
+    campo.scrollIntoView({ block: "center", behavior: EU.reducido ? "auto" : "smooth" });
+    const control = campo.querySelector("input, select, textarea");
+    if (control) control.focus({ preventScroll: true });
+  }
+  // Qué pasos ya tienen lo suyo (para la marca ✓ del paso y el resumen del final)
+  function estadoGuia() {
+    const pp = Object.fromEntries(pasosPagina().map((x) => [x.id, x]));
+    const e = ejemplos();
+    return {
+      negocio: !!String(S.nombre || "").trim() && pp.whatsapp.hecho && !!EU.url((S.borrador.negocio || {}).logo),
+      productos: e ? e.tuyos > 0 && !e.quedan : pp.catalogo.hecho,
+      colores: JSON.stringify(S.borrador.tema || {}) !== JSON.stringify(fabrica().tema || {}) || (!!S.guia && S.guia.paso > pasosGuia().findIndex((x) => x.id === "colores")),
+      pagos: pp.pagos.hecho,
+    };
+  }
+  // El último paso: lo que tiene y lo que falta, guardar si hay cambios y compartir el enlace
+  function pasoListo(pasos) {
+    const pp = Object.fromEntries(pasosPagina().map((x) => [x.id, x]));
+    const e = ejemplos(), n = S.borrador.negocio || {};
+    const a = (id) => pasos.findIndex((x) => x.id === id);
+    const item = e ? e.item : "producto";
+    const filas = [
+      { ok: !!String(S.nombre || "").trim() && !!EU.url(n.logo), titulo: "Nombre y logo", falta: EU.url(n.logo) ? "Falta el nombre" : "Falta tu logo", ir: () => irPasoGuia(a("negocio")) },
+      { ok: pp.whatsapp.hecho, titulo: "WhatsApp para " + ((S.P.textosPanel || {}).pedidos ? "las solicitudes" : "los pedidos"), falta: "Sin tu número no te llega nada", ir: () => irPasoGuia(a("negocio")), importante: true },
+      a("productos") >= 0 ? {
+        ok: e ? e.tuyos > 0 && !e.quedan : pp.catalogo.hecho, titulo: pasos[a("productos")].titulo,
+        listo: e && e.tuyos ? cuantos(e.tuyos, item) : "",
+        falta: e && e.tuyos && e.quedan ? "Quedan " + e.queda + " de ejemplo" : "Todavía muestras los ejemplos de la plantilla",
+        ir: () => irPasoGuia(a("productos")), boton: e && e.tuyos && e.quedan ? { texto: "Quitarlos", fn: quitarEjemplos } : null,
+      } : null,
+      { ok: pp.pagos.hecho, titulo: "Formas de pago", falta: "Pon tus datos de pago", ir: () => irPasoGuia(a("pagos")) },
+      { ok: pp.horario.hecho, titulo: "Horario y dirección", falta: "Revisa cuándo atiendes y cómo llegar", ir: () => { S.guiaVolver = S.guia.paso; document.body.classList.remove("en-guia"); irAlCampo("negocio", "Días y horas de atención"); } },
+    ].filter(Boolean);
+    const faltan = filas.filter((f) => !f.ok).length;
+    const out = [];
+    out.push(h("section", { class: "hoja guia-resumen" + (faltan ? "" : " pasos-listo") },
+      h("div", { class: "hoja-cab" }, h("h2", {}, faltan ? (faltan === 1 ? "Te falta 1 cosa" : "Te faltan " + faltan + " cosas") : "Tienes todo lo importante")),
+      h("ul", { class: "guia-lista" }, filas.map((f) => h("li", { class: f.ok ? "hecho" : f.importante ? "importante" : "" },
+        h("span", { class: "paso-marca", "aria-hidden": "true" }, f.ok ? "✓" : "!"),
+        h("div", { class: "paso-txt" }, h("b", {}, f.titulo, h("span", { class: "sr" }, f.ok ? " (listo)" : " (falta)")),
+          h("span", {}, f.ok ? (f.listo || "Listo") : f.falta)),
+        f.ok ? h("span") : h("button", { class: "btn btn-sec btn-chico", type: "button", onclick: f.boton ? f.boton.fn : f.ir }, f.boton ? f.boton.texto : "Arreglar"))))));
+    if (S.quitados) out.push(cajaEjemplos(true));
+    if (sucio()) {
+      out.push(h("div", { class: "banda ambar guia-guardar" }, h("p", {}, "Tienes cambios sin guardar: tus clientes todavía no los ven."),
+        h("div", { class: "acciones" }, h("button", { class: "btn btn-chico", type: "button", onclick: async () => { await guardar(); if (!sucio()) pintarSeccion(); } }, "Guardar"))));
+    }
+    out.push(compartirGuia());
+    if (S.codigoCreado === null) {
+      out.push(h("div", { class: "banda azul guia-ia" }, h("p", {}, "🔑 Crea tu código para recuperar la contraseña si algún día la olvidas."),
+        h("div", { class: "acciones" }, h("button", { class: "btn btn-chico", type: "button", onclick: crearCodigo }, "Crear mi código"))));
+    }
+    return { faltan, nodos: out };
+  }
+  function compartirGuia() {
+    const enlace = enlacePagina();
+    const d = EU.datosTarjeta ? EU.datosTarjeta({ nombre: S.nombre, plantilla: S.P, contenido: S.borrador }) : {};
+    const texto = (d.frase ? d.frase + " " : "") + ((S.P.textosPanel && S.P.textosPanel.compartir) || "Haz tu pedido aquí:") + " " + enlace;
+    const copiar = h("button", { class: "btn btn-sec", type: "button" }, "Copiar enlace");
+    copiar.addEventListener("click", () => { EU.copiar(enlace, copiar); marcarCompartido(); });
+    const compartir = navigator.share ? h("button", { class: "btn", type: "button", onclick: () => { marcarCompartido(); navigator.share({ title: S.nombre, text: texto.replace(enlace, "").trim(), url: enlace }).catch(() => { /* lo cerró */ }); } }, "Compartir") : null;
+    return h("section", { class: "hoja" },
+      h("div", { class: "hoja-cab" }, h("h2", {}, "Comparte tu enlace"), h("p", {}, "Ponlo en la biografía de tu Instagram, en tus estados de WhatsApp y en tus publicaciones.")),
+      h("p", { class: "enlace-caja" }, enlace.replace(/^https?:\/\//, "")),
+      h("div", { class: "acciones" }, compartir,
+        h("a", { class: "btn btn-verde", href: "https://wa.me/?text=" + encodeURIComponent(texto), target: "_blank", rel: "noopener", onclick: marcarCompartido }, "Enviar por WhatsApp"),
+        copiar,
+        h("a", { class: "btn btn-plano", href: enlace, target: "_blank", rel: "noopener", onclick: marcarCompartido }, "Abrir mi página")));
+  }
+  // En una sección normal, después de salir de la guía a ver algo: volver al mismo paso
+  function bandaVolverGuia() {
+    if (S.guiaVolver == null) return null;
+    const n = pasosGuia().length, paso = Math.min(S.guiaVolver, n - 1);
+    return h("div", { class: "banda azul guia-volver" },
+      h("p", {}, "Estás armando tu página: vas en el paso " + (paso + 1) + " de " + n + "."),
+      h("div", { class: "acciones" },
+        h("button", { class: "btn btn-chico", type: "button", onclick: () => abrirGuia(paso) }, "Volver a la guía"),
+        h("button", { class: "btn btn-plano btn-chico", type: "button", onclick: () => { S.guiaVolver = null; pintarSeccion(); } }, "Cerrar")));
+  }
+  // Se abre sola una vez en las páginas nuevas: sin logo, con los productos de muestra, creadas hace poco
+  function guiaSola() {
+    const v = leerPasos();
+    if (v.oculto || v.guia) return false;
+    const creado = Date.parse((S.sitio && S.sitio.creado) || "") || 0;
+    if (!creado || Date.now() - creado > 7 * 864e5) return false;
+    const pp = pasosPagina();
+    return !EU.url((S.borrador.negocio || {}).logo) && !pp.find((x) => x.id === "catalogo").hecho;
   }
 
   /* ---------- Fallas y sugerencias ----------

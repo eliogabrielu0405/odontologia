@@ -1886,6 +1886,108 @@
     "Mozzarella": ["Mozzarella", "Muçarela", "Mozzarella"],
     "Queso blanco": ["White cheese", "Queijo branco", "Formaggio bianco"],
     "Tocineta crujiente": ["Crispy bacon", "Bacon crocante", "Pancetta croccante"],
+    // Guía paso a paso del panel (panel/panel.js: pintarGuia) y quitar los productos de ejemplo
+    "Arma tu página": ["Set up your page", "Monte sua página", "Prepara la tua pagina"],
+    "Salir de la guía": ["Leave the guide", "Sair do guia", "Esci dalla guida"],
+    "Pasos para armar tu página": ["Steps to set up your page", "Passos para montar sua página", "Passi per preparare la tua pagina"],
+    "Negocio": ["Business", "Negócio", "Attività"],
+    "Tu negocio": ["Your business", "Seu negócio", "La tua attività"],
+    "Tus colores": ["Your colors", "Suas cores", "I tuoi colori"],
+    "Cómo te pagan": ["How you get paid", "Como te pagam", "Come ti pagano"],
+    "¡Tu página está lista!": ["Your page is ready!", "Sua página está pronta!", "La tua pagina è pronta!"],
+    "Casi lista": ["Almost ready", "Quase pronta", "Quasi pronta"],
+    "¡Lista!": ["Ready!", "Pronta!", "Pronta!"],
+    "Tu WhatsApp": ["Your WhatsApp", "Seu WhatsApp", "Il tuo WhatsApp"],
+    "Tu producto": ["Your product", "Seu produto", "Il tuo prodotto"],
+    "Así te reconocen tus clientes. El nombre y el logo salen arriba en tu página y cuando compartes tu enlace.": ["This is how your customers recognize you. Your name and logo show at the top of your page and when you share your link.", "É assim que seus clientes te reconhecem. O nome e o logo aparecem no topo da sua página e quando você compartilha seu link.", "Così ti riconoscono i tuoi clienti. Il nome e il logo appaiono in alto nella tua pagina e quando condividi il tuo link."],
+    "Cambia los ejemplos por lo que vendes, con tus precios y tus fotos. Toca uno para editarlo.": ["Replace the examples with what you sell, with your prices and your photos. Tap one to edit it.", "Troque os exemplos pelo que você vende, com seus preços e suas fotos. Toque em um para editá-lo.", "Sostituisci gli esempi con quello che vendi, con i tuoi prezzi e le tue foto. Tocca uno per modificarlo."],
+    "Cambia los ejemplos por lo que ofreces, con tus precios y tus fotos. Toca uno para editarlo.": ["Replace the examples with what you offer, with your prices and your photos. Tap one to edit it.", "Troque os exemplos pelo que você oferece, com seus preços e suas fotos. Toque em um para editá-lo.", "Sostituisci gli esempi con quello che offri, con i tuoi prezzi e le tue foto. Tocca uno per modificarlo."],
+    "Elige un tema o pon los colores de tu marca. Lo ves en tu página al momento.": ["Pick a theme or use your brand colors. You see it on your page right away.", "Escolha um tema ou use as cores da sua marca. Você vê na sua página na hora.", "Scegli un tema o usa i colori del tuo marchio. Lo vedi subito nella tua pagina."],
+    "Tus datos de pago le salen a tu cliente con un botón para copiarlos. Así te paga sin preguntarte.": ["Your customer sees your payment details with a button to copy them. That way they pay you without asking.", "Seus dados de pagamento aparecem para o cliente com um botão para copiá-los. Assim ele te paga sem perguntar.", "Il cliente vede i tuoi dati di pagamento con un pulsante per copiarli. Così ti paga senza chiedere."],
+    "Comparte tu enlace: ahí empiezan a llegar los pedidos.": ["Share your link: that's where orders start coming in.", "Compartilhe seu link: é aí que os pedidos começam a chegar.", "Condividi il tuo link: è lì che iniziano ad arrivare gli ordini."],
+    "Comparte tu enlace: ahí empiezan a llegar las solicitudes.": ["Share your link: that's where requests start coming in.", "Compartilhe seu link: é aí que as solicitações começam a chegar.", "Condividi il tuo link: è lì che iniziano ad arrivare le richieste."],
+    "Tu página ya funciona. Completa lo que falta y comparte tu enlace.": ["Your page already works. Finish what's missing and share your link.", "Sua página já funciona. Complete o que falta e compartilhe seu link.", "La tua pagina funziona già. Completa quello che manca e condividi il tuo link."],
+    "Ahí te llegan los pedidos de tu página.": ["Orders from your page reach you there.", "É aí que chegam os pedidos da sua página.", "Lì ti arrivano gli ordini della tua pagina."],
+    "Ahí te llegan las solicitudes de tu página.": ["Requests from your page reach you there.", "É aí que chegam as solicitações da sua página.", "Lì ti arrivano le richieste della tua pagina."],
+    "¿Tienes tu menú, catálogo o lista de precios en foto? El Asistente IA lo lee y agrega todo por ti.": ["Do you have your menu, catalog or price list in a photo? The AI Assistant reads it and adds everything for you.", "Tem seu cardápio, catálogo ou lista de preços em foto? O Assistente IA lê e adiciona tudo por você.", "Hai il tuo menù, catalogo o listino in foto? L'Assistente IA lo legge e aggiunge tutto per te."],
+    "Usar el Asistente IA": ["Use the AI Assistant", "Usar o Assistente IA", "Usa l'Assistente IA"],
+    "Animaciones, mascota y más opciones:": ["Animations, mascot and more options:", "Animações, mascote e mais opções:", "Animazioni, mascotte e altre opzioni:"],
+    "Ver toda la apariencia": ["See all appearance options", "Ver toda a aparência", "Vedi tutto l'aspetto"],
+    "Cómo te piden": ["How customers order", "Como te pedem", "Come ti ordinano"],
+    "Delivery según la distancia y envíos a todo el país:": ["Delivery by distance and shipping nationwide:", "Entrega pela distância e envios para todo o país:", "Consegna in base alla distanza e spedizioni in tutto il paese:"],
+    "Ver entregas y pagos": ["See delivery and payments", "Ver entregas e pagamentos", "Vedi consegne e pagamenti"],
+    "Guardar y seguir": ["Save and continue", "Salvar e continuar", "Salva e continua"],
+    "Seguir": ["Continue", "Continuar", "Continua"],
+    "Atrás": ["Back", "Voltar", "Indietro"],
+    "Ir a mi panel": ["Go to my dashboard", "Ir para meu painel", "Vai al mio pannello"],
+    "Te falta 1 cosa": ["1 thing left", "Falta 1 coisa", "Ti manca 1 cosa"],
+    "Tienes todo lo importante": ["You have everything important", "Você tem tudo o que importa", "Hai tutto l'importante"],
+    "Nombre y logo": ["Name and logo", "Nome e logo", "Nome e logo"],
+    "Falta el nombre": ["The name is missing", "Falta o nome", "Manca il nome"],
+    "Falta tu logo": ["Your logo is missing", "Falta seu logo", "Manca il tuo logo"],
+    "WhatsApp para los pedidos": ["WhatsApp for orders", "WhatsApp para os pedidos", "WhatsApp per gli ordini"],
+    "WhatsApp para las solicitudes": ["WhatsApp for requests", "WhatsApp para as solicitações", "WhatsApp per le richieste"],
+    "Sin tu número no te llega nada": ["Without your number nothing reaches you", "Sem seu número não chega nada", "Senza il tuo numero non ti arriva niente"],
+    "Todavía muestras los ejemplos de la plantilla": ["You're still showing the template's examples", "Você ainda mostra os exemplos do modelo", "Mostri ancora gli esempi del modello"],
+    "Pon tus datos de pago": ["Add your payment details", "Coloque seus dados de pagamento", "Inserisci i tuoi dati di pagamento"],
+    "Horario y dirección": ["Hours and address", "Horário e endereço", "Orari e indirizzo"],
+    "Revisa cuándo atiendes y cómo llegar": ["Check your opening hours and directions", "Revise quando você atende e como chegar", "Controlla quando sei aperto e come arrivare"],
+    "(falta)": ["(missing)", "(falta)", "(manca)"],
+    "(listo)": ["(done)", "(pronto)", "(fatto)"],
+    "Arreglar": ["Fix", "Arrumar", "Sistema"],
+    "Tienes cambios sin guardar: tus clientes todavía no los ven.": ["You have unsaved changes: your customers don't see them yet.", "Você tem alterações não salvas: seus clientes ainda não as veem.", "Hai modifiche non salvate: i tuoi clienti non le vedono ancora."],
+    "Comparte tu enlace": ["Share your link", "Compartilhe seu link", "Condividi il tuo link"],
+    "🔑 Crea tu código para recuperar la contraseña si algún día la olvidas.": ["🔑 Create your code to recover your password if you ever forget it.", "🔑 Crie seu código para recuperar a senha se algum dia esquecê-la.", "🔑 Crea il tuo codice per recuperare la password se un giorno la dimentichi."],
+    "Volver a la guía": ["Back to the guide", "Voltar ao guia", "Torna alla guida"],
+    "¿Prefieres ir paso a paso? Te llevamos por todo: tu negocio, lo que vendes, tus colores y tus pagos.": ["Prefer to go step by step? We walk you through everything: your business, what you sell, your colors and your payments.", "Prefere ir passo a passo? Levamos você por tudo: seu negócio, o que você vende, suas cores e seus pagamentos.", "Preferisci andare passo passo? Ti guidiamo in tutto: la tua attività, quello che vendi, i tuoi colori e i tuoi pagamenti."],
+    "Armar mi página paso a paso": ["Set up my page step by step", "Montar minha página passo a passo", "Prepara la mia pagina passo passo"],
+    "Seguir armando mi página": ["Keep setting up my page", "Continuar montando minha página", "Continua a preparare la mia pagina"],
+    "¿Quitamos los ejemplos de la plantilla?": ["Shall we remove the template's examples?", "Tiramos os exemplos do modelo?", "Togliamo gli esempi del modello?"],
+    "Sí, quitarlos": ["Yes, remove them", "Sim, tirar", "Sì, toglili"],
+    "Todavía no": ["Not yet", "Ainda não", "Non ancora"],
+    "Quitarlos": ["Remove them", "Tirar", "Toglili"],
+    "Lo que ves abajo son ejemplos de la plantilla. Agrega lo tuyo y, cuando tengas el primero, te ofrecemos quitar los ejemplos de una vez.": ["What you see below are the template's examples. Add your own and, once you have the first one, we'll offer to remove the examples all at once.", "O que você vê abaixo são exemplos do modelo. Adicione o seu e, quando tiver o primeiro, oferecemos tirar os exemplos de uma vez.", "Quello che vedi sotto sono esempi del modello. Aggiungi i tuoi e, quando avrai il primo, ti proponiamo di togliere gli esempi tutti insieme."],
+    "Volvieron los ejemplos de la plantilla.": ["The template's examples are back.", "Os exemplos do modelo voltaram.", "Gli esempi del modello sono tornati."],
+    "Toca «Guardar» para que tu página quede solo con lo tuyo.": ["Tap «Save» so your page keeps only your own.", "Toque em «Salvar» para que sua página fique só com o seu.", "Tocca «Salva» perché la tua pagina resti solo con i tuoi."],
+  };
+
+  /* Las palabras de las listas de cada plantilla («producto», «relleno», «pasillo»…), en singular y en plural,
+     para la guía paso a paso: «Tus rellenos», «62 productos, 7 departamentos y 20 categorías». */
+  const LISTAS = {
+    producto: ["product", "produto", "prodotto"], productos: ["products", "produtos", "prodotti"],
+    categoría: ["category", "categoria", "categoria"], categorías: ["categories", "categorias", "categorie"],
+    relleno: ["filling", "recheio", "ripieno"], rellenos: ["fillings", "recheios", "ripieni"],
+    bebida: ["drink", "bebida", "bevanda"], bebidas: ["drinks", "bebidas", "bevande"],
+    ingrediente: ["ingredient", "ingrediente", "ingrediente"], ingredientes: ["ingredients", "ingredientes", "ingredienti"],
+    servicio: ["service", "serviço", "servizio"], servicios: ["services", "serviços", "servizi"],
+    pasillo: ["aisle", "corredor", "corsia"], pasillos: ["aisles", "corredores", "corsie"],
+    prenda: ["item", "peça", "capo"], prendas: ["items", "peças", "capi"],
+    tratamiento: ["treatment", "tratamento", "trattamento"], tratamientos: ["treatments", "tratamentos", "trattamenti"],
+    cosa: ["item", "item", "articolo"], cosas: ["items", "itens", "articoli"],
+    departamento: ["department", "departamento", "reparto"], departamentos: ["departments", "departamentos", "reparti"],
+    marca: ["brand", "marca", "marca"], marcas: ["brands", "marcas", "marche"],
+    repuesto: ["part", "peça", "ricambio"], repuestos: ["parts", "peças", "ricambi"],
+    sección: ["section", "seção", "sezione"], secciones: ["sections", "seções", "sezioni"],
+    pizza: ["pizza", "pizza", "pizza"], pizzas: ["pizzas", "pizzas", "pizze"],
+    plato: ["dish", "prato", "piatto"], platos: ["dishes", "pratos", "piatti"],
+    área: ["area", "área", "area"], áreas: ["areas", "áreas", "aree"],
+    repisa: ["shelf", "prateleira", "mensola"], repisas: ["shelves", "prateleiras", "mensole"],
+    paquete: ["package", "pacote", "pacchetto"], paquetes: ["packages", "pacotes", "pacchetti"],
+    opción: ["option", "opção", "opzione"], opciones: ["options", "opções", "opzioni"],
+    precio: ["price", "preço", "prezzo"], precios: ["prices", "preços", "prezzi"],
+    elemento: ["item", "item", "elemento"], elementos: ["items", "itens", "elementi"],
+  };
+  const nombreLista = (w) => (LISTAS[w] ? LISTAS[w][col] : tr(w));
+  const femLista = (n) => (col === 1 ? /^(categorias?|bebidas?|peças?|pizzas?|seç(ão|ões)|opç(ão|ões)|áreas?|prateleiras?|marcas?)$/ : col === 2 ? /^(categori[ae]|bevand[ae]|pizz[ae]|corsi[ae]|sezion[ei]|are[ae]|mensol[ae]|marc(a|he)|opzion[ei])$/ : /(?!)/).test(n);
+  const PALABRA = Object.keys(LISTAS).join("|");
+  const UNA = "\\d+ (?:" + PALABRA + ")";
+  const FRASE = UNA + "(?:, " + UNA + ")*(?: y " + UNA + ")?";
+  const RE_TUS = new RegExp("^Tus (" + PALABRA + ")$");
+  const RE_CUANTOS = new RegExp("^" + FRASE + "$");
+  // «62 productos, 7 departamentos y 20 categorías» → cada parte con su palabra y la «y» del idioma
+  const fraseLista = (x) => {
+    const partes = String(x).split(/, | y /).map((p) => { const m = /^(\d+) (.+)$/.exec(p); return m ? m[1] + " " + nombreLista(m[2]) : p; });
+    return partes.length > 1 ? partes.slice(0, -1).join(", ") + elegir([" and ", " e ", " e "]) + partes[partes.length - 1] : partes[0];
   };
 
   const L = (en, pt, it) => [en, pt, it];
@@ -2107,6 +2209,23 @@
     [/^Ya usaste las (\d+) fotos con IA de este mes\.$/, L("You've used your $1 AI photos for this month.", "Você já usou as $1 fotos com IA deste mês.", "Hai già usato le $1 foto con l'IA di questo mese.")],
     [/^Foto (\d+) para el asistente$/, L("Photo $1 for the assistant", "Foto $1 para o assistente", "Foto $1 per l'assistente")],
     [/^Foto (\d+) que mandaste$/, L("Photo $1 you sent", "Foto $1 que você mandou", "Foto $1 che hai inviato")],
+    /* Guía paso a paso: «Paso 2 de 5», «Te faltan 3 cosas» y lo que queda de ejemplo
+       («Tu página todavía muestra 20 rellenos y 12 bebidas de ejemplo»). Las palabras de las listas, aquí. */
+    [/^Paso (\d+) de (\d+)$/, L("Step $1 of $2", "Passo $1 de $2", "Passo $1 di $2")],
+    [/^Te faltan (\d+) cosas$/, L("$1 things left", "Faltam $1 coisas", "Ti mancano $1 cose")],
+    [/^Estás armando tu página: vas en el paso (\d+) de (\d+)\.$/, L("You're setting up your page: you're on step $1 of $2.", "Você está montando sua página: está no passo $1 de $2.", "Stai preparando la tua pagina: sei al passo $1 di $2.")],
+    [RE_TUS, (m) => { const n = nombreLista(m[1]); return elegir(["Your " + n, (femLista(n) ? "Suas " : "Seus ") + n, (femLista(n) ? "Le tue " : "I tuoi ") + n]); }],
+    [RE_CUANTOS, (m) => fraseLista(m[0])],
+    [new RegExp("^Quedan (" + FRASE + ") de ejemplo$"), (m) => elegir(["Still showing " + fraseLista(m[1]) + " as examples", "Ainda restam " + fraseLista(m[1]) + " de exemplo", "Restano ancora " + fraseLista(m[1]) + " di esempio"])],
+    [new RegExp("^Tu página todavía muestra (" + FRASE + ") de ejemplo\\.$"), (m) => elegir(["Your page still shows " + fraseLista(m[1]) + " from the template.", "Sua página ainda mostra " + fraseLista(m[1]) + " de exemplo.", "La tua pagina mostra ancora " + fraseLista(m[1]) + " di esempio."])],
+    [new RegExp("^Ya agregaste lo tuyo, pero tu página todavía muestra (" + FRASE + ") de ejemplo\\. Quitamos solo esos: lo que agregaste o cambiaste no se toca\\.$"), (m) => elegir([
+      "You've added your own, but your page still shows " + fraseLista(m[1]) + " from the template. We remove only those: what you added or changed stays as it is.",
+      "Você já adicionou o seu, mas sua página ainda mostra " + fraseLista(m[1]) + " de exemplo. Tiramos só esses: o que você adicionou ou mudou fica como está.",
+      "Hai già aggiunto i tuoi, ma la tua pagina mostra ancora " + fraseLista(m[1]) + " di esempio. Togliamo solo quelli: quello che hai aggiunto o cambiato resta com'è."])],
+    [new RegExp("^Quitamos (" + FRASE + ") de ejemplo\\.( Toca «Guardar» para que tu página quede solo con lo tuyo\\.)?$"), (m) => elegir([
+      "We removed " + fraseLista(m[1]) + " from the template." + (m[2] ? " Tap «Save» so your page keeps only your own." : ""),
+      "Tiramos " + fraseLista(m[1]) + " de exemplo." + (m[2] ? " Toque em «Salvar» para que sua página fique só com o seu." : ""),
+      "Abbiamo tolto " + fraseLista(m[1]) + " di esempio." + (m[2] ? " Tocca «Salva» perché la tua pagina resti solo con i tuoi." : "")])],
   ];
 
   EU.idiomaAgregar(D, P);
