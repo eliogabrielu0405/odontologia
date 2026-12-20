@@ -102,7 +102,7 @@ Arriba de **Hoy** sale una lista con barra de progreso («2 de 6 listos») con l
 Una página recién creada (de menos de 7 días, sin logo y todavía con los productos de ejemplo) abre el panel en la guía **«Arma tu página»**. También se abre al terminar el registro y con el botón **«Armar mi página paso a paso»** (o «Seguir armando mi página») de la lista de **Primeros pasos**. Mientras está en la guía se esconde el menú del panel, para que vaya en orden:
 
 1. **Negocio:** nombre, eslogan, logo y su WhatsApp.
-2. **Lo que vende** (el nombre cambia por plantilla: «Tus rellenos», «Tus servicios», «Tus prendas»…): la lista de productos con sus categorías, y un atajo al **Asistente IA** para pasar un menú o catálogo en foto.
+2. **Lo que vende** (el nombre cambia por plantilla: «Tus rellenos», «Tus servicios», «Tus prendas»…): la lista de productos con sus categorías. Si la plantilla tiene Asistente IA y todavía no cargó nada suyo, arriba le pregunta **«¿Cómo quieres cargar lo que vendes?»** con dos opciones: **«📸 Con una foto»** (marcada «Recomendado: más rápido», lo lleva al Asistente IA) o **«✍️ Lo agrego yo a mano»** (se queda en la lista). La IA es solo una recomendación, nunca obligatoria; si elige a mano no se lo vuelve a preguntar en ese teléfono y queda un atajo pequeño al Asistente.
 3. **Colores:** temas, colores, letras y fotos de portada, con enlace a toda la Apariencia.
 4. **Pagos:** cómo le piden (delivery, para llevar…) y sus formas de pago, con enlace a Entregas y pagos.
 5. **¡Lista!:** lo que le falta (con «Arreglar» en cada cosa; el WhatsApp en rojo), su enlace para compartir (WhatsApp, copiar, abrir) y, si no lo tiene, el código para recuperar la contraseña.

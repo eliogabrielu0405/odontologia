@@ -2083,9 +2083,14 @@
       cont.push(hojaCampos(null, camposDe("negocio", ["$nombre", "negocio.eslogan", "negocio.logo"])));
       cont.push(hojaCampos("Tu WhatsApp", camposDe("negocio", ["negocio.whatsapp"]), "Ahí te llegan " + ((S.P.textosPanel || {}).pedidos ? "las solicitudes" : "los pedidos") + " de tu página."));
     } else if (p.id === "productos") {
-      cont.push(cajaEjemplos(true));
       const la = EU.listasAsistente ? EU.listasAsistente(S.P) : [];
-      if (la.length && secciones().some((s) => s.id === "asistente")) {
+      const conIA = la.length && secciones().some((s) => s.id === "asistente");
+      const ej = ejemplos();
+      // Antes de su primer producto: dos caminos, con la foto recomendada (más rápido) y a mano siempre a la mano
+      const elegir = conIA && !(ej && ej.tuyos) && !leerPasos().cargaManual;
+      if (elegir) cont.push(eleccionCarga());
+      cont.push(cajaEjemplos(true));
+      if (conIA && !elegir) {
         cont.push(h("div", { class: "guia-ia" },
           h("p", {}, "¿Tienes tu menú, catálogo o lista de precios en foto? El Asistente IA lo lee y agrega todo por ti."),
           h("div", { class: "acciones" }, h("button", { class: "btn btn-sec btn-chico", type: "button", onclick: () => guiaHacia("asistente") }, "Usar el Asistente IA"))));
@@ -2127,6 +2132,27 @@
       seguir || h("button", { class: "btn", type: "button", onclick: () => salirGuia("hoy") }, "Ir a mi panel")));
     refs.editor.replaceChildren(...cont.filter(Boolean));
     ponerMini();
+  }
+  // Paso 2 de la guía: ¿con una foto (el Asistente IA lo lee) o a mano? La foto es solo una recomendación.
+  function eleccionCarga() {
+    const aMano = () => {
+      ponerPasos({ cargaManual: true });
+      pintarSeccion();
+      const lista = document.querySelector('.pnl-editor .campo[data-tipo="lista"]');
+      if (lista) lista.scrollIntoView({ block: "start", behavior: EU.reducido ? "auto" : "smooth" });
+    };
+    return h("section", { class: "hoja carga-elegir" },
+      h("div", { class: "hoja-cab" }, h("h2", {}, "¿Cómo quieres cargar lo que vendes?")),
+      h("div", { class: "carga-opciones" },
+        h("div", { class: "carga-op recomendada" },
+          h("span", { class: "carga-sello" }, "Recomendado: más rápido"),
+          h("b", {}, "📸 Con una foto"),
+          h("p", {}, "Toma una foto de tu menú, catálogo o lista de precios. El Asistente IA lo lee y lo agrega por ti. Tú lo revisas antes de que salga en tu página."),
+          h("button", { class: "btn", type: "button", onclick: () => guiaHacia("asistente") }, "Cargar con una foto")),
+        h("div", { class: "carga-op" },
+          h("b", {}, "✍️ Lo agrego yo a mano"),
+          h("p", {}, "Cambia los ejemplos de abajo por lo tuyo, uno por uno, con tus precios y tus fotos."),
+          h("button", { class: "btn btn-sec", type: "button", onclick: aMano }, "Agregar a mano"))));
   }
   function irAlCampoGuia(etiqueta) {
     const buscado = (EU.t ? EU.t(etiqueta) : etiqueta).toLowerCase();

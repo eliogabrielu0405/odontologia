@@ -90,6 +90,14 @@ body.en-guia .pnl-nav { display: none; }
 .guia-ia { padding: 12px 14px; border-radius: 12px; background: var(--papel); border: 1px solid var(--linea-2); line-height: 1.4; }
 .guia-ia.banda { border: 0; font-weight: 600; }
 .guia-nota { font-weight: 600; line-height: 1.45; }
+.carga-opciones { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
+.carga-op { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; min-width: 0; padding: 16px; border-radius: 14px; border: 1.5px solid var(--linea); background: var(--papel); }
+.carga-op b { font-size: 17px; }
+.carga-op p { margin: 0; color: var(--suave); line-height: 1.45; flex: 1; }
+.carga-op .btn { margin-top: 4px; }
+.carga-op.recomendada { border-color: transparent; box-shadow: 0 0 0 2px var(--sol); background: #FFFBEF; }
+.carga-sello { padding: 3px 10px; border-radius: 999px; background: var(--sol); color: #2B2100; font-size: 13px; font-weight: 800; }
+@media (max-width: 520px) { .carga-op .btn { width: 100%; } }
 .guia-ia, .guia-volver, .guia-guardar, .ejemplos-banda { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; justify-content: space-between; }
 .guia-ia p, .guia-volver p, .guia-guardar p, .ejemplos-banda p { flex: 1 1 260px; }
 .ejemplos-oferta { box-shadow: 0 0 0 2px var(--sol), var(--sombra); border-color: transparent; }

@@ -438,6 +438,11 @@ module.exports = [
       await p.getByRole("button", { name: "Seguir", exact: true }).click(); await p.waitForTimeout(300);
       igual((await p.locator(".guia-de").innerText()).trim(), "Paso 2 de 5", "pasa al paso 2");
       afirmar(/ejemplos de la plantilla/.test(await p.locator(".ejemplos").innerText()), "avisa que lo de abajo son ejemplos");
+      // Deja elegir: con una foto (recomendado) o a mano; la IA no es obligatoria
+      igual(await p.locator(".carga-elegir").count(), 1, "pregunta cómo quiere cargar lo que vende");
+      afirmar(/Recomendado/.test(await p.locator(".carga-op.recomendada").innerText()), "la foto va como recomendación");
+      await p.getByRole("button", { name: "Agregar a mano" }).click(); await p.waitForTimeout(400);
+      igual(await p.locator(".carga-elegir").count(), 0, "eligió a mano: ya no insiste con la foto");
       const filas = () => p.locator('.pnl-editor .campo[data-tipo="lista"]').last().locator(".fila").count();
       const antes = await filas();
       afirmar(antes > 3, "la plantilla trae prendas de ejemplo: " + antes);
