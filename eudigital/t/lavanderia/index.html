@@ -1,0 +1,550 @@
+<!doctype html>
+<html lang="es" data-plantilla="lavanderia">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0E3A3D">
+<title>Lavandería</title>
+<link rel="icon" href="/img/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bungee&family=Onest:wght@400..800&display=swap">
+<link rel="stylesheet" href="/core/sitio.css">
+<link rel="stylesheet" href="/core/mascotas.css">
+<style>:root{--eu-mascota-abajo:92px;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}img{max-width:100%}
+@media (min-width:900px){:root{--eu-mascota-abajo:24px}}</style>
+<style>
+/* VOICE everyday: la lavandería del barrio que se ve tan cuidada como para entrar de una vez
+   IDEA la página es la vidriera del local vista desde la acera: toldo a rayas, el logo pintado en el vidrio,
+        letras de vinil y calcomanías de precio; adentro, las máquinas en fila sobre la pared de azulejos
+   PICTURE la vidriera con la foto del local detrás del vidrio y burbujas que nacen bajo el dedo o el mouse;
+           abajo, cada máquina dibujada como el frente de una lavadora con su puerta redonda
+   COLOUR vidrio verde petróleo (#0E3A3D), vinil blanco, calcomanía amarillo yema (#FFD447), toldo rojo tomate (#CE3A24),
+          azulejo (#F3F6F5) con su junta (#D7E1DF), tinta (#0F201F)
+   TYPE Bungee (letra de rótulo) en el nombre, los títulos y los precios; Onest en el texto, con números tabulares
+   LAYOUT teléfono: toldo corto y la vidriera llena la pantalla (logo y calcomanía arriba, nombre, vinil y botones);
+          computadora: vidriera a lo ancho con la marca a la izquierda y las calcomanías a la derecha; máquinas en fila de cuatro */
+:root{
+  --eu-fondo:var(--azulejo);--eu-tarjeta:var(--papel);--eu-texto:var(--tinta);--eu-suave:var(--gris);--eu-linea:var(--regla);
+  --eu-principal:var(--accion);--eu-sobre-principal:var(--sobre-accion);--eu-acento:var(--calco);--eu-titulos:var(--f-titulos);--eu-cuerpo:var(--f-texto);
+  --vidrio:#0E3A3D;--vidrio-hondo:#072325;--vinil:#FFFFFF;--vinil-2:#D5E6E4;
+  --calco:#FFD447;--sobre-calco:#1A1400;--toldo:#CE3A24;--toldo-2:#FFFFFF;
+  --azulejo:#F3F6F5;--junta:#DCE5E3;--papel:#FFFFFF;--tinta:#0F201F;--gris:#465856;--regla:#C9D6D4;
+  --agua:#3E9AA6;--puerta:#DDEBED;--puerta-2:#B9D4D8;--metal:#E6ECEB;
+  --accion:var(--vidrio);--sobre-accion:#FFFFFF;--wa:#167C45;
+  --f-titulos:"Bungee","Arial Black",Impact,system-ui,sans-serif;
+  --f-texto:"Onest",system-ui,-apple-system,"Segoe UI",sans-serif;
+  color-scheme:light;
+}
+:root[data-theme="dark"]{color-scheme:dark;--metal:#1F3033;--vinil-2:#C9DCDA}
+
+[hidden]{display:none!important}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:16px;background:var(--azulejo)}
+body{margin:0;color:var(--tinta);font:17px/1.5 var(--f-texto);padding-bottom:96px;-webkit-text-size-adjust:100%;overflow-x:clip;
+  background-color:var(--azulejo);
+  background-image:linear-gradient(var(--junta) 1px,transparent 1px),linear-gradient(90deg,var(--junta) 1px,transparent 1px);
+  background-size:56px 56px;background-position:-1px -1px}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:30;background:var(--toldo)}
+::selection{background:var(--calco);color:var(--sobre-calco)}
+button,input,textarea,select{font:inherit;color:inherit}
+input,textarea{caret-color:var(--agua)}
+::placeholder{color:var(--gris);opacity:1}
+button{-webkit-tap-highlight-color:transparent;touch-action:manipulation;cursor:pointer}
+.gutter{padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.ancho{max-width:1180px;margin:0 auto}
+:focus-visible{outline:3px solid var(--agua);outline-offset:2px}
+.num{font-variant-numeric:tabular-nums}
+a{color:inherit;text-underline-offset:3px}
+.eu-tira-idioma{background:var(--vidrio-hondo);color:var(--vinil-2)}
+.eu-tira-idioma button[aria-current="true"]{background:var(--vidrio);color:var(--vinil);box-shadow:inset 0 0 0 1px var(--calco)}
+.eu-tira-idioma button:focus-visible{outline-color:var(--calco)}
+.ic{width:20px;height:20px;flex:none}
+
+/* ───────── La fachada: toldo y vidriera ───────── */
+.fachada{position:relative;background:var(--vidrio-hondo);color:var(--vinil);isolation:isolate}
+.toldo{position:relative;height:30px;background:repeating-linear-gradient(90deg,var(--toldo) 0 34px,var(--toldo-2) 34px 68px);z-index:3}
+.toldo::after{content:"";position:absolute;left:0;right:0;top:100%;height:12px;
+  background:radial-gradient(circle at 17px 0,var(--toldo) 12px,transparent 12.5px) 0 0/68px 12px repeat-x,
+             radial-gradient(circle at 51px 0,var(--toldo-2) 12px,transparent 12.5px) 0 0/68px 12px repeat-x;
+  filter:drop-shadow(0 3px 2px rgba(0,0,0,.25))}
+.vidrio{position:relative;overflow:hidden;min-height:calc(100svh - 30px);display:flex;flex-direction:column;padding-top:34px;padding-bottom:26px}
+.detras{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-3}
+.vidrio::before{content:"";position:absolute;inset:0;z-index:-2;
+  background:linear-gradient(180deg,color-mix(in srgb,var(--vidrio) 72%,transparent) 0%,color-mix(in srgb,var(--vidrio) 84%,transparent) 55%,color-mix(in srgb,var(--vidrio-hondo) 94%,transparent) 100%)}
+/* El reflejo de la calle en el vidrio: dos franjas en diagonal */
+.vidrio::after{content:"";position:absolute;inset:-20% -40%;z-index:-1;pointer-events:none;
+  background:linear-gradient(115deg,transparent 38%,rgba(255,255,255,.08) 38%,rgba(255,255,255,.08) 44%,transparent 44%,transparent 47%,rgba(255,255,255,.05) 47%,rgba(255,255,255,.05) 49%,transparent 49%)}
+.burbujas{position:absolute;inset:0;width:100%;height:100%;z-index:2;pointer-events:none}
+.vidrio-in{position:relative;z-index:1;flex:1;width:100%;display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"logo calcos" "marca marca" "vinil calco2" "txt txt" "acciones acciones";align-content:center;gap:0 12px}
+.marco{position:absolute;left:0;right:0;bottom:0;height:12px;background:linear-gradient(180deg,#9FB0B0,#D9E2E1 40%,#8FA1A1);z-index:3}
+/* El cartel colgado de «Abierto» */
+.cartel{position:absolute;top:-34px;right:0;z-index:4;display:flex;flex-direction:column;align-items:center;margin:0}
+.cartel::before{content:"";width:58px;height:22px;border:2px solid #C9D3D2;border-bottom:none;border-radius:50% 50% 0 0/100% 100% 0 0;clip-path:polygon(0 100%,50% 0,100% 100%);background:transparent}
+.cartel b{display:block;padding:6px 12px 5px;border-radius:7px;background:#FFFFFF;color:#0D6B3A;font:400 15px/1 var(--f-titulos);letter-spacing:.02em;box-shadow:0 6px 14px -6px rgba(0,0,0,.5);border:2px solid currentColor;transform-origin:50% -20px;transform:rotate(-3deg)}
+.cartel.cerrado b{color:#B3261E}
+.largo{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+/* El logo pintado en el vidrio */
+.logo-wrap{grid-area:logo;align-self:start}
+.logo,.logo-letra{display:grid;place-items:center;width:clamp(116px,34vw,140px);aspect-ratio:1;border-radius:50%;object-fit:cover;background:var(--vinil);color:var(--vidrio);border:4px solid var(--vinil);box-shadow:0 0 0 2px color-mix(in srgb,var(--vinil) 35%,transparent),0 14px 30px -12px rgba(0,0,0,.55)}
+.logo-letra{font:400 clamp(54px,16vw,68px)/1 var(--f-titulos)}
+.calcos{display:contents}
+.calcos .calco:first-child{grid-area:calcos;align-self:start;justify-self:end;margin-top:6px}
+.calcos .calco.dos{grid-area:calco2;align-self:end;justify-self:end;margin-bottom:4px}
+.calco{--giro:-7deg;position:relative;display:grid;place-items:center;text-align:center;width:112px;aspect-ratio:1;border-radius:50%;background:var(--calco);color:var(--sobre-calco);transform:rotate(var(--giro));box-shadow:0 0 0 3px var(--vinil),0 10px 20px -10px rgba(0,0,0,.6);padding:10px}
+.calco::before{content:"";position:absolute;inset:6px;border:1.5px dashed color-mix(in srgb,var(--sobre-calco) 45%,transparent);border-radius:50%}
+.calco small{display:block;font:700 13px/1.1 var(--f-texto)}
+.calco b{display:block;font:400 30px/1 var(--f-titulos);font-variant-numeric:tabular-nums;margin:2px 0}
+.calco.dos{--giro:6deg;width:92px;background:var(--vinil);color:var(--vidrio)}
+.calco.dos::before{border-color:color-mix(in srgb,var(--vidrio) 40%,transparent)}
+.calco.dos b{font-size:22px}
+.calco.dos small{font-size:12px}
+.marca{grid-area:marca;margin-top:18px}
+.nombre{margin:0;font:400 clamp(36px,11.2vw,46px)/1.02 var(--f-titulos);letter-spacing:0;overflow-wrap:anywhere;text-wrap:balance;color:var(--vinil);text-shadow:0 2px 0 rgba(0,0,0,.18)}
+.eslogan{margin:8px 0 0;font:600 17px/1.3 var(--f-texto);color:var(--vinil-2)}
+.vinil{grid-area:vinil;list-style:none;margin:18px 0 0;padding:14px 0 0;display:flex;flex-direction:column;gap:6px;border-top:2px solid color-mix(in srgb,var(--vinil) 55%,transparent)}
+.vinil li{display:flex;align-items:center;gap:10px;font:700 19px/1.2 var(--f-texto);letter-spacing:.01em}
+.vinil svg{width:22px;height:22px;flex:none;color:var(--calco)}
+.portada-txt{grid-area:txt;margin:14px 0 0;max-width:52ch;font-size:16px;line-height:1.45;color:var(--vinil-2)}
+.acciones{grid-area:acciones;display:flex;flex-wrap:wrap;gap:10px;margin-top:20px}
+.btn-wa,.btn-ver{display:inline-flex;align-items:center;justify-content:center;gap:9px;min-height:54px;padding:0 22px;border-radius:999px;font:700 17px/1 var(--f-texto);text-decoration:none;flex:1 1 auto}
+.btn-wa{background:var(--wa);color:#fff}
+.btn-wa svg{width:22px;height:22px}
+.btn-ver{background:transparent;color:var(--vinil);border:2px solid var(--vinil)}
+@media (hover:hover){.btn-wa:hover{filter:brightness(1.1)}.btn-ver:hover{background:color-mix(in srgb,var(--vinil) 12%,transparent)}}
+@media (min-width:600px){.btn-wa,.btn-ver{flex:0 0 auto}}
+@media (min-width:900px){
+  .toldo{height:40px;background:repeating-linear-gradient(90deg,var(--toldo) 0 46px,var(--toldo-2) 46px 92px)}
+  .toldo::after{height:16px;background:radial-gradient(circle at 23px 0,var(--toldo) 16px,transparent 16.5px) 0 0/92px 16px repeat-x,radial-gradient(circle at 69px 0,var(--toldo-2) 16px,transparent 16.5px) 0 0/92px 16px repeat-x}
+  .vidrio{min-height:0;height:min(720px,calc(100vh - 40px));padding-top:56px;padding-bottom:48px}
+  .vidrio-in{grid-template-columns:auto minmax(0,1fr) auto;grid-template-areas:"logo marca calcos" "logo vinil calcos" "logo txt calcos" "logo acciones calcos";gap:0 36px;align-content:center}
+  .logo,.logo-letra{width:200px;border-width:6px}
+  .logo-letra{font-size:96px}
+  .marca{margin-top:0}
+  .nombre{font-size:clamp(48px,5.2vw,72px)}
+  .eslogan{font-size:20px}
+  .vinil{flex-direction:row;flex-wrap:wrap;gap:8px 26px}
+  .vinil li{font-size:20px}
+  .portada-txt{font-size:18px}
+  .calcos{grid-area:calcos;display:flex;flex-direction:column;align-items:flex-end;gap:18px;align-self:center}
+  .calcos .calco:first-child,.calcos .calco.dos{margin:0}
+  .calco{width:150px}
+  .calco b{font-size:40px}
+  .calco small{font-size:15px}
+  .calco.dos{width:122px}
+  .calco.dos b{font-size:28px}
+  .cartel{top:-56px}
+  .cartel b{font-size:18px;padding:8px 16px 7px}
+}
+
+/* ───────── Secciones ───────── */
+.sec{padding-top:56px}
+.sec-h{margin-bottom:20px;max-width:720px}
+h2{margin:0;font:400 clamp(28px,8vw,40px)/1.05 var(--f-titulos);color:var(--vidrio);overflow-wrap:anywhere;text-wrap:balance}
+:root[data-theme="dark"] h2{color:var(--tinta)}
+h3{margin:0}
+.intro{margin:10px 0 0;font-size:17px;color:var(--gris);max-width:60ch}
+.boton{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 20px;border-radius:999px;border:none;background:var(--accion);color:var(--sobre-accion);font:700 16px/1 var(--f-texto)}
+.boton.claro{background:var(--papel);color:var(--tinta);border:1.5px solid var(--regla)}
+
+/* Las máquinas: frentes de lavadora */
+.maquinas{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+@media (min-width:900px){.maquinas{grid-template-columns:repeat(4,minmax(0,1fr));gap:22px}}
+.maq{position:relative;display:flex;flex-direction:column;background:var(--papel);border:1.5px solid var(--regla);border-radius:18px 18px 12px 12px;padding:0 12px 14px;box-shadow:0 2px 0 var(--regla)}
+.maq-panel{display:flex;align-items:center;gap:8px;margin:0 -12px;padding:9px 12px;border-bottom:1.5px solid var(--regla);background:var(--metal);border-radius:16px 16px 0 0}
+.maq-num{font:400 14px/1 var(--f-titulos);color:var(--tinta)}
+.maq-luz{margin-left:auto;width:9px;height:9px;border-radius:50%;background:#26A65B;box-shadow:0 0 0 3px color-mix(in srgb,#26A65B 22%,transparent)}
+.maq.fuera .maq-luz{background:#C62D22;box-shadow:0 0 0 3px color-mix(in srgb,#C62D22 22%,transparent)}
+.maq-perilla{width:20px;height:20px;border-radius:50%;border:2px solid var(--gris);background:var(--papel);position:relative}
+.maq-perilla::after{content:"";position:absolute;left:50%;top:2px;width:2px;height:6px;margin-left:-1px;background:var(--gris);border-radius:2px;transform-origin:50% 6px;transform:rotate(35deg)}
+.maq-puerta{position:relative;width:calc(var(--d,.7) * 100%);aspect-ratio:1;margin:16px auto 12px;border-radius:50%;background:var(--metal);border:3px solid var(--regla);display:grid;place-items:center;box-shadow:inset 0 0 0 6px var(--papel)}
+.maq-puerta svg{width:84%;height:84%;border-radius:50%;display:block}
+.maq-puerta::after{content:"";position:absolute;inset:14%;border-radius:50%;background:linear-gradient(135deg,rgba(255,255,255,.55) 0 18%,transparent 18% 100%);pointer-events:none}
+.precio-calco{position:absolute;top:44px;right:-6px;display:grid;place-items:center;min-width:62px;height:62px;padding:0 8px;border-radius:50%;background:var(--calco);color:var(--sobre-calco);font:400 19px/1 var(--f-titulos);font-variant-numeric:tabular-nums;transform:rotate(8deg);box-shadow:0 0 0 2.5px var(--papel),0 6px 12px -6px rgba(0,0,0,.45)}
+.precio-calco>span{display:flex;flex-direction:column;align-items:center;gap:3px}
+.precio-calco small{display:block;font:700 10px/1 var(--f-texto)}
+.pedida{position:absolute;top:-11px;left:12px;padding:4px 10px;border-radius:999px;background:var(--toldo);color:#fff;font:700 12.5px/1.2 var(--f-texto);box-shadow:0 0 0 2px var(--papel)}
+.maq h3{font:700 17px/1.2 var(--f-texto)}
+.cap{margin:6px 0 0;display:grid;grid-template-columns:18px minmax(0,1fr);align-items:start;gap:6px;font:600 14.5px/1.3 var(--f-texto);color:var(--tinta)}
+.cap svg{width:18px;height:18px;color:var(--agua);margin-top:1px}
+.maq-min{margin:4px 0 0;font-size:14px;color:var(--gris)}
+.maq-nota{margin:2px 0 0;font-size:13.5px;color:var(--gris)}
+.maq-pie{margin-top:auto;padding-top:12px}
+.agregar{width:100%;min-height:46px;border:none;border-radius:999px;background:var(--accion);color:var(--sobre-accion);font:700 16px/1 var(--f-texto)}
+.agregar[disabled]{background:var(--metal);color:var(--gris);cursor:default}
+.paso{display:grid;grid-template-columns:44px minmax(28px,1fr) 44px;align-items:center;min-height:46px;border-radius:999px;background:var(--azulejo);border:1.5px solid var(--regla)}
+.paso button{height:44px;border:none;background:none;font-size:22px;font-weight:700;border-radius:999px;color:inherit}
+.paso button.mas{background:var(--accion);color:var(--sobre-accion);height:40px;width:40px;margin-left:auto;margin-right:2px}
+.paso button[disabled]{color:var(--regla);cursor:default}
+.paso span{text-align:center;font:700 18px/1 var(--f-texto);font-variant-numeric:tabular-nums}
+.tambien{margin:18px 0 0;display:flex;flex-wrap:wrap;gap:8px 18px;font-size:15px;color:var(--gris)}
+.tambien b{color:var(--tinta);font-weight:700}
+@media (max-width:380px){.maq{padding:0 10px 12px}.maq-panel{margin:0 -10px;padding:8px 10px}.maq h3{font-size:16px}.precio-calco{min-width:56px;height:56px;font-size:17px}}
+
+/* ¿Cuántas máquinas necesito? */
+.calc{display:grid;grid-template-columns:minmax(0,1fr);border-radius:22px;overflow:hidden;border:1.5px solid var(--regla);background:var(--papel)}
+@media (min-width:900px){.calc{grid-template-columns:minmax(0,7fr) minmax(0,5fr)}}
+.calc-in{padding:20px 16px}
+@media (min-width:900px){.calc-in{padding:30px 32px}}
+.calc-h{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.reiniciar{flex:none;min-height:44px;padding:0 16px;border-radius:999px;border:1.5px solid var(--regla);background:var(--azulejo);font:700 15px/1 var(--f-texto)}
+.cabe{margin:18px 0 6px;display:grid;grid-template-columns:repeat(auto-fit,minmax(92px,1fr));gap:8px}
+.cabe div{display:flex;flex-direction:column;align-items:center;text-align:center;gap:4px;padding:12px 6px;border-radius:14px;background:var(--azulejo);border:1px solid var(--regla)}
+.cabe svg{width:34px;height:34px;color:var(--agua)}
+.cabe b{font:400 24px/1 var(--f-titulos);font-variant-numeric:tabular-nums;color:var(--tinta)}
+.cabe span{font:600 13.5px/1.2 var(--f-texto);color:var(--gris)}
+.cabe-t{margin:18px 0 0;font:700 15px/1.3 var(--f-texto)}
+.prendas{display:flex;flex-direction:column;gap:10px;margin-top:16px}
+.prenda{display:grid;grid-template-columns:minmax(0,1fr) 150px;align-items:center;gap:12px;padding:12px 12px 12px 14px;border:1.5px solid var(--regla);border-radius:16px}
+.prenda b{display:block;font:700 17px/1.25 var(--f-texto)}
+.prenda small{font:500 14px/1.3 var(--f-texto);color:var(--gris)}
+.secar{display:flex;align-items:center;gap:12px;margin-top:14px;padding:12px 14px;border-radius:14px;background:var(--azulejo);cursor:pointer;font:600 16px/1.3 var(--f-texto)}
+.secar input{width:22px;height:22px;accent-color:var(--accion);flex:none}
+.resultado{background:var(--vidrio);color:var(--vinil);padding:22px 16px 24px}
+.res-in{display:flex;flex-direction:column;gap:14px}
+@media (min-width:900px){.resultado{padding:30px 28px}.res-in{position:sticky;top:24px}}
+.resultado h3{font:400 22px/1.1 var(--f-titulos)}
+.res-vacio{margin:0;color:var(--vinil-2);font-size:16px}
+.res-maqs{display:flex;flex-wrap:wrap;gap:10px}
+.res-maq{display:flex;align-items:center;gap:10px;padding:8px 14px 8px 8px;border-radius:14px;background:color-mix(in srgb,var(--vinil) 10%,transparent);font:600 15px/1.25 var(--f-texto)}
+.res-maq svg{width:40px;height:40px;flex:none}
+.res-maq b{font:400 22px/1 var(--f-titulos);margin-right:2px}
+.res-total{display:flex;align-items:baseline;justify-content:space-between;gap:12px;padding-top:12px;border-top:1.5px solid color-mix(in srgb,var(--vinil) 30%,transparent)}
+.res-total span{font:600 16px/1.3 var(--f-texto);color:var(--vinil-2)}
+.res-total strong{font:400 36px/1 var(--f-titulos);font-variant-numeric:tabular-nums;color:var(--calco)}
+.res-total small{display:block;text-align:right;font:500 14px/1.3 var(--f-texto);color:var(--vinil-2)}
+.res-kilo{margin:0;padding:12px 14px;border-radius:14px;background:color-mix(in srgb,var(--vinil) 10%,transparent);font-size:15px;color:var(--vinil)}
+.res-kilo b{color:var(--calco)}
+.calc-agregar{min-height:54px;border:none;border-radius:999px;background:var(--calco);color:var(--sobre-calco);font:700 17px/1 var(--f-texto)}
+.calc-kilo{min-height:48px;border:2px solid var(--vinil);border-radius:999px;background:transparent;color:var(--vinil);font:700 16px/1 var(--f-texto)}
+
+/* Lavado con servicio */
+.servicio{display:grid;grid-template-columns:minmax(0,1fr);gap:18px}
+@media (min-width:900px){.servicio{grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:28px;align-items:start}}
+.kilo{position:relative;padding:22px 18px;border-radius:22px;background:var(--papel);border:1.5px solid var(--regla);overflow:hidden}
+.kilo-precio{display:flex;align-items:center;gap:16px}
+.kilo-precio .calco{--giro:-6deg;margin:0;width:104px;flex:none;box-shadow:0 0 0 3px var(--papel),0 0 0 4.5px var(--regla)}
+.kilo-precio .calco b{font-size:28px}
+.kilo-precio p:not(.calco){margin:0;font:700 18px/1.3 var(--f-texto)}
+.kilo-precio p:not(.calco) small{display:block;font-weight:500;font-size:15px;color:var(--gris);margin-top:2px}
+.incluye{list-style:none;margin:16px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:8px}
+.incluye li{display:flex;align-items:center;gap:6px;padding:6px 12px 6px 8px;border-radius:999px;background:var(--azulejo);font:600 14.5px/1.2 var(--f-texto)}
+.incluye svg{width:18px;height:18px;color:var(--agua)}
+.kilo-txt{margin:14px 0 0;font-size:15.5px;color:var(--gris)}
+.kilo-arma{margin-top:16px;padding-top:16px;border-top:1.5px dashed var(--regla);display:flex;flex-direction:column;gap:12px}
+.kilo-fila{display:grid;grid-template-columns:minmax(0,1fr) 150px;align-items:center;gap:12px}
+.kilo-fila b{font:700 16px/1.25 var(--f-texto)}
+.kilo-fila small{display:block;font-size:14px;color:var(--gris)}
+.kilo-agregar{min-height:52px;border:none;border-radius:999px;background:var(--accion);color:var(--sobre-accion);font:700 17px/1 var(--f-texto)}
+.piezas-caja h3{font:400 22px/1.1 var(--f-titulos);color:var(--vidrio);margin-bottom:12px}
+:root[data-theme="dark"] .piezas-caja h3{color:var(--tinta)}
+.piezas{display:flex;flex-direction:column;border-top:1.5px solid var(--regla)}
+.pieza{display:grid;grid-template-columns:minmax(0,1fr) auto 132px;align-items:center;gap:12px;padding:12px 0;border-bottom:1.5px solid var(--regla)}
+.pieza b{display:block;font:700 16px/1.25 var(--f-texto)}
+.pieza small{font-size:14px;color:var(--gris)}
+.pieza .pz-precio{font:400 19px/1 var(--f-titulos);font-variant-numeric:tabular-nums}
+.pieza .agregar{min-height:44px}
+.pieza.fuera{opacity:.6}
+.domicilio{display:flex;gap:12px;align-items:flex-start;margin-top:16px;padding:14px;border-radius:16px;background:var(--papel);border:1.5px solid var(--regla)}
+.domicilio svg{width:30px;height:30px;flex:none;color:var(--toldo)}
+.domicilio b{display:block;font:700 16px/1.3 var(--f-texto)}
+.domicilio span{font-size:15px;color:var(--gris)}
+@media (max-width:420px){.pieza{grid-template-columns:minmax(0,1fr) 124px}.pieza .pz-precio{grid-column:1;grid-row:2;font-size:17px}.pieza>div:first-child{grid-row:1}.pieza .pz-ctrl{grid-row:1/3;grid-column:2}}
+
+/* Cómo funciona */
+.pasos{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:minmax(0,1fr);gap:12px;counter-reset:p}
+@media (min-width:760px){.pasos{grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}}
+.pasos li{position:relative;display:grid;grid-template-columns:56px minmax(0,1fr);gap:14px;align-items:start;padding:16px;border-radius:18px;background:var(--papel);border:1.5px solid var(--regla)}
+.pasos .n{display:grid;place-items:center;width:56px;height:56px;border-radius:50%;background:var(--calco);color:var(--sobre-calco);font:400 24px/1 var(--f-titulos)}
+.pasos b{display:block;font:700 17px/1.25 var(--f-texto)}
+.pasos p{margin:4px 0 0;font-size:15.5px;color:var(--gris)}
+
+/* Fotos del local */
+.galeria{position:relative}
+.fotos{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;padding-bottom:4px;margin:0 calc(-1 * max(16px,env(safe-area-inset-left,0px)));padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));scroll-padding-left:max(16px,env(safe-area-inset-left,0px))}
+.fotos::-webkit-scrollbar{display:none}
+.fotos button{flex:0 0 82%;max-width:520px;aspect-ratio:4/3;border:none;padding:0;border-radius:18px;overflow:hidden;scroll-snap-align:start;background:var(--metal)}
+@media (min-width:900px){.fotos{margin:0;padding-left:0;padding-right:0;scroll-padding-left:0}.fotos button{flex-basis:calc((100% - 24px) / 3)}}
+.fotos img{width:100%;height:100%;object-fit:cover;display:block}
+.flechas{display:flex;gap:8px;margin-top:12px;justify-content:flex-end}
+.flecha{width:46px;height:46px;border-radius:50%;border:1.5px solid var(--regla);background:var(--papel);display:grid;place-items:center}
+.flecha svg{width:20px;height:20px}
+
+/* Preguntas e información */
+.preguntas{display:flex;flex-direction:column;border-top:1.5px solid var(--regla)}
+.preguntas details{border-bottom:1.5px solid var(--regla)}
+.preguntas summary{list-style:none;display:flex;align-items:center;justify-content:space-between;gap:16px;padding:18px 2px;font:700 17px/1.35 var(--f-texto);cursor:pointer}
+.preguntas summary::-webkit-details-marker{display:none}
+.preguntas summary::after{content:"+";flex:none;width:34px;height:34px;border-radius:50%;background:var(--calco);color:var(--sobre-calco);display:grid;place-items:center;font:700 22px/1 var(--f-texto);transition:transform .2s}
+.preguntas details[open] summary::after{transform:rotate(45deg)}
+.preguntas p{margin:0 0 18px;max-width:62ch;color:var(--gris);font-size:16px}
+.preg-wrap{display:grid;grid-template-columns:minmax(0,1fr);gap:18px}
+@media (min-width:900px){.preg-wrap{grid-template-columns:minmax(0,4fr) minmax(0,8fr);gap:48px}}
+.info-caja{display:grid;grid-template-columns:minmax(0,1fr);gap:18px;padding:20px 18px;border-radius:22px;background:var(--papel);border:1.5px solid var(--regla)}
+@media (min-width:900px){.info-caja{grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:36px;padding:30px 32px}}
+.info-caja h2{margin-bottom:10px}
+.pin{position:relative;border-radius:18px;overflow:hidden;background:var(--vidrio);min-height:200px;display:grid;place-items:center}
+.pin svg{width:100%;height:100%;position:absolute;inset:0}
+.pin b{position:relative;margin-top:120px;padding:6px 14px;border-radius:999px;background:var(--papel);color:var(--tinta);font:700 15px/1.2 var(--f-texto);max-width:90%;text-align:center}
+.info-caja .eu-redes{margin-top:12px}
+.wa{display:inline-flex;align-items:center;justify-content:center;gap:9px;min-height:50px;padding:0 20px;border-radius:999px;background:var(--papel);color:var(--tinta);border:1.5px solid var(--regla);font:700 16px/1 var(--f-texto);text-decoration:none}
+.wa svg{width:21px;height:21px;flex:none;color:var(--wa)}
+:root[data-theme="dark"] .wa svg{color:#5DD39E}
+.mas-pregunta{margin-top:16px}
+
+/* El pie: la acera */
+.pie{margin-top:56px;padding-block:22px 28px;background:var(--vidrio-hondo);color:var(--vinil-2);border-top:6px solid var(--toldo)}
+.pie p{margin:0;font-size:14.5px;text-align:center}
+.pie .pie-nombre{font:400 18px/1.2 var(--f-titulos);color:var(--vinil);margin-bottom:6px}
+
+@media (min-width:900px){
+  body{padding-bottom:40px}
+  .sec{padding-top:80px}
+  .sec-h{margin-bottom:28px}
+}
+
+/* ───────── Barra fija ───────── */
+.barra{position:fixed;left:0;right:0;bottom:0;z-index:25;background:var(--papel);border-top:1.5px solid var(--regla);padding-top:10px;padding-bottom:calc(10px + env(safe-area-inset-bottom,0px));transform:translateY(0);transition:transform .25s ease}
+.barra.fuera{transform:translateY(110%)}
+.barra-in{max-width:720px;margin:0 auto;display:flex;align-items:center;gap:12px}
+.barra-txt{flex:1;display:flex;flex-direction:column;line-height:1.2}
+.barra-txt b{font:400 22px/1.1 var(--f-titulos);font-variant-numeric:tabular-nums}
+.barra-txt small{font:500 14px/1.25 var(--f-texto);color:var(--gris);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ver{flex:none;min-height:52px;display:flex;align-items:center;gap:10px;border:none;border-radius:999px;background:var(--accion);color:var(--sobre-accion);padding:0 20px 0 14px;font:700 16px/1 var(--f-texto);text-decoration:none}
+.ver.sin-badge{padding:0 22px;background:var(--wa);color:#fff}
+.ver svg{width:22px;height:22px}
+.badge{min-width:30px;height:30px;padding:0 8px;border-radius:99px;background:var(--calco);color:var(--sobre-calco);display:grid;place-items:center;font:700 15px/1 var(--f-texto);font-variant-numeric:tabular-nums}
+.salta{animation:salta .35s}
+@keyframes salta{40%{transform:scale(1.25)}}
+@media (min-width:900px){
+  .barra{left:auto;right:max(24px,env(safe-area-inset-right,0px));bottom:calc(20px + env(safe-area-inset-bottom,0px));width:420px;padding:12px;border:1.5px solid var(--regla);border-radius:22px;box-shadow:0 18px 40px -14px rgba(0,0,0,.35)}
+  .barra.fuera{transform:translateY(calc(100% + 80px))}
+}
+
+/* ───────── La hoja del pedido ───────── */
+.velo{position:fixed;inset:0;background:rgba(4,20,22,.6);z-index:40}
+.hoja{position:fixed;left:0;right:0;bottom:0;z-index:41;max-height:calc(100% - env(safe-area-inset-top,0px) - 36px);display:flex;flex-direction:column;background:var(--papel);color:var(--tinta);border-radius:22px 22px 0 0;max-width:760px;margin:0 auto;box-shadow:0 -10px 40px rgba(0,0,0,.35)}
+@media (min-width:900px){.hoja{left:auto;top:0;width:480px;max-height:none;border-radius:0;margin:0}}
+.hoja-h{display:flex;align-items:center;gap:10px;padding:14px max(16px,env(safe-area-inset-right,0px)) 12px max(16px,env(safe-area-inset-left,0px));border-bottom:1.5px solid var(--regla)}
+.hoja-h h2{margin:0;font-size:24px}
+.cerrar{margin-left:auto;flex:none;height:44px;padding:0 16px;border-radius:999px;border:1.5px solid var(--regla);background:var(--papel);font:600 15px/1 var(--f-texto)}
+.hoja-b{overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:16px max(16px,env(safe-area-inset-right,0px)) calc(20px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));display:flex;flex-direction:column;gap:18px}
+.lineas{display:flex;flex-direction:column;gap:10px}
+.linea{display:grid;grid-template-columns:40px minmax(0,1fr);gap:4px 12px;align-items:start;padding:12px;border:1.5px solid var(--regla);border-radius:14px}
+.linea .l-ic{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:var(--azulejo);color:var(--agua)}
+.linea .l-ic svg{width:26px;height:26px}
+.linea h4{margin:0;font:700 16px/1.3 var(--f-texto)}
+.linea p{margin:2px 0 0;font:500 14px/1.35 var(--f-texto);color:var(--gris);font-variant-numeric:tabular-nums}
+.linea .l-ctrl{grid-column:2;display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:6px}
+.linea .l-ctrl b{font:700 16px/1 var(--f-texto);font-variant-numeric:tabular-nums}
+.linea .paso{width:140px}
+.otro{display:inline-flex;align-self:flex-start;align-items:center;gap:8px;min-height:40px;padding:0 14px;border-radius:999px;border:1.5px dashed var(--gris);background:transparent;font:600 15px/1 var(--f-texto)}
+fieldset{border:none;margin:0;padding:0;min-width:0}
+legend{padding:0;margin-bottom:8px;font:700 15px/1.2 var(--f-texto)}
+legend span{font-weight:500;color:var(--gris)}
+.opciones{display:flex;flex-direction:column;gap:8px}
+.opcion{position:relative;display:grid;grid-template-columns:26px minmax(0,1fr) auto;align-items:center;gap:12px;padding:11px 12px;border:1.5px solid var(--regla);border-radius:14px;cursor:pointer}
+.opcion input{position:absolute;opacity:0;pointer-events:none}
+.opcion i{width:24px;height:24px;border-radius:7px;border:2px solid var(--gris);display:grid;place-items:center}
+.opcion input[type=radio]~i{border-radius:50%}
+.opcion input:checked~i{background:var(--accion);border-color:var(--accion)}
+.opcion input[type=checkbox]:checked~i::after{content:"";width:6px;height:11px;border:solid var(--sobre-accion);border-width:0 2.5px 2.5px 0;transform:rotate(45deg) translate(-1px,-1px)}
+.opcion input[type=radio]:checked~i::after{content:"";width:9px;height:9px;border-radius:50%;background:var(--sobre-accion)}
+.opcion input:focus-visible~i{outline:3px solid var(--agua);outline-offset:2px}
+.opcion:has(input:checked){border-color:var(--accion);background:color-mix(in srgb,var(--accion) 5%,var(--papel))}
+.opcion span{font:600 15px/1.3 var(--f-texto)}
+.opcion span small{display:block;font-weight:500;color:var(--gris);font-size:13.5px}
+.opcion b{font:700 15px/1 var(--f-texto);font-variant-numeric:tabular-nums}
+.dias{display:flex;flex-wrap:wrap;gap:8px}
+.dia{min-height:46px;padding:0 16px;border-radius:999px;border:1.5px solid var(--regla);background:var(--papel);font:700 15px/1 var(--f-texto)}
+.dia[aria-pressed="true"]{border-color:var(--accion);background:var(--accion);color:var(--sobre-accion)}
+.form{display:flex;flex-direction:column;gap:16px}
+.campo{display:flex;flex-direction:column;gap:6px}
+.campo label{font:700 15px/1.2 var(--f-texto)}
+input[type=text],input[type=tel],input[type=date],textarea{width:100%;min-height:48px;font-size:16px;padding:11px 13px;border-radius:12px;border:1.5px solid var(--regla);background:var(--papel)}
+input[type=date]{appearance:none;-webkit-appearance:none}
+textarea{resize:vertical;min-height:64px}
+.ayuda{font-size:14px;color:var(--gris);margin:0}
+.cuentas{border-radius:16px;padding:12px 14px;display:flex;flex-direction:column;gap:6px;background:var(--azulejo);font:600 16px/1.3 var(--f-texto);font-variant-numeric:tabular-nums}
+.cuentas div{display:flex;justify-content:space-between;gap:12px}
+.cuentas div span:first-child{overflow:hidden;text-overflow:ellipsis}
+.cuentas .total{border-top:1.5px solid var(--regla);padding-top:8px;margin-top:4px;align-items:baseline}
+.cuentas .total span{font-weight:700}
+.cuentas .total strong{font:400 28px/1 var(--f-titulos)}
+.cuentas .suave{justify-content:flex-end;color:var(--gris);font-size:15px;font-weight:500}
+.error{margin:0;color:#B42318;font-weight:700;font-size:15px}
+:root[data-theme="dark"] .error{color:#FF9C8A}
+.cerrado-nota{margin:0;background:var(--azulejo);border-radius:12px;padding:10px 12px;font-size:15px;font-weight:600}
+.enviar{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:58px;border:none;border-radius:999px;background:var(--wa);color:#fff;font:700 18px/1 var(--f-texto);text-decoration:none}
+.enviar svg{width:22px;height:22px;flex:none}
+.seguir{width:100%;min-height:50px;border:1.5px solid var(--regla);background:var(--papel);border-radius:999px;font:600 16px/1 var(--f-texto)}
+.vacio{padding:28px 16px;text-align:center;color:var(--gris);background:var(--azulejo);border-radius:18px}
+.vacio b{display:block;color:var(--tinta);font:400 21px/1.25 var(--f-titulos);margin-bottom:6px}
+.listo-caja{text-align:center;padding:10px 0}
+.listo-caja h3{margin:10px 0 6px;font:400 30px/1.05 var(--f-titulos)}
+.listo-caja p{margin:0 0 4px;color:var(--gris)}
+.listo-caja .codigo{color:var(--tinta);font-weight:700}
+.visor{position:fixed;inset:0;z-index:45;background:rgba(4,12,14,.94);display:grid;place-items:center;padding:56px 12px 24px}
+.visor img{max-width:100%;max-height:100%;object-fit:contain;border-radius:12px}
+.visor .cerrar{position:absolute;top:calc(12px + env(safe-area-inset-top,0px));right:12px;background:#fff;color:#111;border:none}
+.toast{position:fixed;left:50%;bottom:calc(100px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--tinta);color:var(--azulejo);padding:10px 16px;border-radius:999px;font:600 15px/1.2 var(--f-texto);z-index:50;white-space:nowrap;pointer-events:none;max-width:calc(100vw - 32px);overflow:hidden;text-overflow:ellipsis}
+@media (prefers-reduced-motion: reduce){.barra,.preguntas summary::after{transition:none}.salta{animation:none}.fotos{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<div data-eu-avisos></div>
+<header class="fachada" data-eu-portada>
+  <div class="toldo" aria-hidden="true"></div>
+  <div class="vidrio gutter" id="vidrio">
+    <img class="detras" id="detras" alt="" decoding="async" fetchpriority="high">
+    <canvas class="burbujas" id="burbujas" aria-hidden="true"></canvas>
+    <div class="vidrio-in ancho">
+      <p class="cartel" id="estado"><b class="corto"></b><span class="largo"></span></p>
+      <div class="logo-wrap"><span class="logo-letra" id="logo" aria-hidden="true" data-eu-logo></span></div>
+      <div class="calcos" id="calcos" hidden></div>
+      <div class="marca"><h1 class="nombre" id="nombre"></h1><p class="eslogan" id="eslogan" hidden></p></div>
+      <ul class="vinil" id="letreros" hidden></ul>
+      <p class="portada-txt" id="portada-txt" hidden></p>
+      <div class="acciones">
+        <a class="btn-wa" id="hero-wa" href="https://wa.me/" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2Zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.2-.4.7-1.4.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.7 11.8 11.8 0 0 0 4.5 4c1.7.7 2.3.8 3.2.6a2.7 2.7 0 0 0 1.8-1.3 2.2 2.2 0 0 0 .1-1.3c0-.1-.2-.2-.4-.3Z"/></svg><span>Pide por WhatsApp</span></a>
+        <a class="btn-ver" href="#maquinas">Ver precios</a>
+      </div>
+    </div>
+    <div class="marco" aria-hidden="true"></div>
+  </div>
+</header>
+
+<main id="tienda">
+  <section class="sec ancho gutter" id="maquinas" aria-labelledby="maquinas-t">
+    <div class="sec-h"><h2 id="maquinas-t">Lava tú mismo</h2><p class="intro">Elige la máquina según cuánta ropa traes. Pagas por cada ciclo.</p></div>
+    <div class="maquinas" id="maquinas-l"></div>
+    <p class="tambien" id="tambien" hidden></p>
+  </section>
+
+  <section class="sec ancho gutter" id="calculadora" aria-labelledby="calc-t">
+    <div class="calc">
+      <div class="calc-in">
+        <div class="calc-h"><div><h2 id="calc-t">¿Cuántas máquinas necesito?</h2><p class="intro">Cuenta tu ropa y te decimos qué máquinas usar y cuánto pagas. No hace falta pesarla.</p></div>
+          <button class="reiniciar" type="button" id="reiniciar">Reiniciar</button></div>
+        <p class="cabe-t" id="cabe-t">En una carga caben:</p>
+        <div class="cabe" id="cabe"></div>
+        <div class="prendas" id="prendas"></div>
+        <label class="secar" id="secar-caja"><input type="checkbox" id="secar" checked><span>También voy a secar</span></label>
+      </div>
+      <div class="resultado" id="resultado" aria-live="polite"></div>
+    </div>
+  </section>
+
+  <section class="sec ancho gutter" id="servicio" aria-labelledby="servicio-t">
+    <div class="sec-h"><h2 id="servicio-t">Te la lavamos nosotros</h2><p class="intro">Déjala aquí y te la entregamos lavada, seca y doblada.</p></div>
+    <div class="servicio">
+      <div class="kilo" id="kilo"></div>
+      <div class="piezas-caja" id="piezas-caja"><h3>Por pieza</h3><div class="piezas" id="piezas"></div><div class="domicilio" id="domicilio" hidden></div></div>
+    </div>
+  </section>
+
+  <section class="sec ancho gutter" id="como" aria-labelledby="como-t">
+    <div class="sec-h"><h2 id="como-t">Cómo funciona</h2></div>
+    <ol class="pasos">
+      <li><span class="n">1</span><div><b>Elige tu máquina o el lavado por kilo</b><p>Usa la calculadora si no sabes cuántas máquinas necesitas.</p></div></li>
+      <li><span class="n">2</span><div><b>Manda tu pedido por WhatsApp</b><p>Se abre el chat con todo escrito. Solo tocas enviar.</p></div></li>
+      <li><span class="n">3</span><div><b id="paso3-t">Ven a lavar o déjanos la ropa</b><p id="paso3">Te avisamos por WhatsApp cuando esté lista.</p></div></li>
+    </ol>
+  </section>
+
+  <section class="sec ancho gutter" id="fotos" aria-labelledby="fotos-t" hidden>
+    <div class="sec-h"><h2 id="fotos-t">El local</h2></div>
+    <div class="galeria">
+      <div class="fotos" id="fotos-l" tabindex="0" aria-label="Fotos del local"></div>
+      <div class="flechas"><button class="flecha" type="button" data-mover="-1" aria-label="Foto anterior"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 5 8 12l6.5 7"/></svg></button><button class="flecha" type="button" data-mover="1" aria-label="Foto siguiente"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.5 5 16 12l-6.5 7"/></svg></button></div>
+    </div>
+  </section>
+
+  <section class="sec ancho gutter" id="preguntas" aria-labelledby="preguntas-t" hidden>
+    <div class="preg-wrap">
+      <div><h2 id="preguntas-t">Preguntas frecuentes</h2>
+        <a class="wa mas-pregunta" id="otra-pregunta" href="https://wa.me/" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2Zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.2-.4.7-1.4.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.7 11.8 11.8 0 0 0 4.5 4c1.7.7 2.3.8 3.2.6a2.7 2.7 0 0 0 1.8-1.3 2.2 2.2 0 0 0 .1-1.3c0-.1-.2-.2-.4-.3Z"/></svg>¿Otra pregunta? Escríbenos</a></div>
+      <div class="preguntas" id="preguntas-l"></div>
+    </div>
+  </section>
+
+  <section class="sec ancho gutter" id="info" aria-labelledby="info-t">
+    <div class="info-caja">
+      <div>
+        <h2 id="info-t">Dónde estamos</h2>
+        <div id="info-l"></div>
+        <div class="eu-redes" data-eu-redes="Síguenos"></div>
+      </div>
+      <div class="pin" aria-hidden="true">
+        <svg viewBox="0 0 400 240" preserveAspectRatio="xMidYMid slice" fill="none">
+          <g stroke="currentColor" stroke-opacity=".16" stroke-width="14" stroke-linecap="round" style="color:#fff"><path d="M-20 70h440M-20 180h440M90-20v280M300-20v280"/></g>
+          <g stroke="#FFFFFF" stroke-opacity=".35" stroke-width="2" stroke-dasharray="8 10"><path d="M-20 70h440M-20 180h440M90-20v280M300-20v280"/></g>
+          <path d="M200 40c-26 0-46 20-46 46 0 34 46 82 46 82s46-48 46-82c0-26-20-46-46-46z" style="fill:var(--calco)" stroke="#fff" stroke-width="4"/>
+          <circle cx="200" cy="86" r="20" fill="#fff"/>
+          <circle cx="200" cy="86" r="11" style="fill:none;stroke:var(--vidrio)" stroke-width="4"/>
+        </svg>
+        <b id="pin-txt"></b>
+      </div>
+    </div>
+  </section>
+</main>
+<footer class="pie gutter">
+  <div class="ancho"><p class="pie-nombre" id="pie-nombre"></p><p id="pie"></p></div>
+</footer>
+
+<div class="barra gutter fuera" id="barra">
+  <div class="barra-in">
+    <div class="barra-txt"><b id="barra-precio"></b><small id="barra-sub"></small></div>
+    <button class="ver" type="button" id="ver-pedido"><span class="badge num" id="cuenta">0</span><span id="ver-txt">Ver mi pedido</span></button>
+  </div>
+</div>
+
+<div class="visor" id="visor" role="dialog" aria-modal="true" aria-label="Foto en grande" hidden><button class="cerrar" type="button" id="visor-cerrar">Cerrar</button><img id="visor-img" alt=""></div>
+
+<div class="velo" id="velo" hidden></div>
+<div class="hoja" id="hoja" role="dialog" aria-modal="true" aria-labelledby="hoja-t" hidden>
+  <div class="hoja-h"><h2 id="hoja-t">Tu pedido</h2><button class="cerrar" type="button" data-cerrar>Cerrar</button></div>
+  <div class="hoja-b">
+    <div id="pedido-lleno">
+      <div class="form">
+        <div class="lineas" id="lineas"></div>
+        <button class="otro" type="button" id="otro">+ Agregar algo más</button>
+        <form id="form" class="form" novalidate>
+          <p class="cerrado-nota" id="cerrado" hidden></p>
+          <fieldset id="extras-caja" hidden><legend>Agrega <span>(opcional)</span></legend><div class="opciones" id="extras"></div></fieldset>
+          <fieldset id="entrega-caja" hidden><legend>¿Cómo nos das la ropa?</legend><div class="opciones" id="entrega"></div></fieldset>
+          <div class="campo" id="campo-dir" hidden><label for="direccion">Dirección para buscar la ropa</label><textarea id="direccion" maxlength="200" autocomplete="street-address" placeholder="Calle, casa o edificio y un punto de referencia"></textarea></div>
+          <fieldset><legend id="cuando-t">¿Cuándo vienes?</legend><div class="dias" id="dias"></div></fieldset>
+          <div class="campo"><label for="hora">Hora aproximada (opcional)</label><input type="text" id="hora" maxlength="20" placeholder="Ej: 4 de la tarde"></div>
+          <div class="campo"><label for="cliente">Tu nombre</label><input type="text" id="cliente" autocomplete="name" maxlength="60" placeholder="Para saber de quién es la ropa"></div>
+          <div id="pago"></div>
+          <div id="pago-detalle"></div>
+          <div class="campo"><label for="notas">Notas (opcional)</label><textarea id="notas" maxlength="200" placeholder="Ej: ropa blanca aparte, sin suavizante"></textarea></div>
+          <div class="cuentas" id="cuentas"></div>
+          <p class="error" id="error" role="alert" hidden></p>
+          <a class="enviar" id="enviar" href="https://wa.me/" target="_blank" rel="noopener">
+            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2Zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.2-.4.7-1.4.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.7 11.8 11.8 0 0 0 4.5 4c1.7.7 2.3.8 3.2.6a2.7 2.7 0 0 0 1.8-1.3 2.2 2.2 0 0 0 .1-1.3c0-.1-.2-.2-.4-.3Z"/></svg>
+            <span>Enviar pedido por WhatsApp</span>
+          </a>
+          <button class="seguir" type="button" data-cerrar>Seguir mirando</button>
+        </form>
+      </div>
+    </div>
+    <div class="vacio" id="pedido-vacio" hidden><b>Tu pedido está vacío</b>Agrega una máquina o el lavado por kilo.</div>
+    <div class="listo-caja" id="pedido-listo" hidden></div>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" hidden></div>
+
+<script src="/core/config.js"></script>
+<script src="/core/fallas.js"></script>
+<script src="/core/catalogos.js"></script>
+<script src="/t/lavanderia/datos.js"></script>
+<script src="/core/mascotas.js"></script>
+<script src="/core/idiomas.js"></script>
+<script src="/core/mapa.js"></script>
+<script src="/core/sitio.js"></script>
+<script src="/t/lavanderia/app.js"></script>
+</body>
+</html>
