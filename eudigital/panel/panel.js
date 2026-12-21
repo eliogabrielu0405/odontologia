@@ -1019,7 +1019,7 @@
           h("button", { class: "btn btn-sec btn-chico", type: "button", onclick: () => irA("compartir") }, "Compartir mi enlace")),
         total ? h("p", { class: "visitas-total" }, h("b", {}, fmt(total)), h("span", {}, total === 1 ? "visita desde que abriste tu página" : "visitas desde que abriste tu página"))
           : h("p", {}, "Todavía nadie ha abierto tu enlace. Compártelo en tus estados, grupos y redes para que te lleguen pedidos."),
-        total ? h("div", { class: "cifras tres" }, cifra("Hoy", v.hoy), cifra("Últimos 7 días", v.semana), cifra("Este mes", v.mes)) : null,
+        ...(total ? [h("div", { class: "cifras tres" }, cifra("Hoy", v.hoy), cifra("Últimos 7 días", v.semana), cifra("Este mes", v.mes))] : []),
         h("p", { class: "ayuda" }, "Cuenta una visita por teléfono y por día. Tus propias visitas desde el teléfono donde abres este panel no cuentan."));
       caja.hidden = false;
     }).catch(() => { /* la tarjeta es un extra */ });

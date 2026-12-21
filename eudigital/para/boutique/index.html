@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#F2C3D3">
+<title>Plantilla Boutique | Tiendo</title>
+<meta name="description" content="Página de pedidos para tiendas de ropa: cada prenda gira en un probador 360, con sus colores y sus tallas, carrito y envíos. Los pedidos te llegan por WhatsApp. Pruébala 15 días gratis.">
+<link rel="canonical" href="https://www.tiendo.store/para/boutique/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Tiendo">
+<meta property="og:title" content="Plantilla Boutique: pedidos directo a tu WhatsApp">
+<meta property="og:description" content="Página de pedidos para tiendas de ropa: cada prenda gira en un probador 360, con sus colores y sus tallas, carrito y envíos. Los pedidos te llegan por WhatsApp. Pruébala 15 días gratis.">
+<meta property="og:url" content="https://www.tiendo.store/para/boutique/">
+<meta property="og:image" content="https://www.tiendo.store/t/boutique/compartir.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/img/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/img/icono-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&display=swap">
+<link rel="stylesheet" href="/core/panel.css">
+<link rel="stylesheet" href="/para/para.css">
+<style>:root { --rubro: #F2C3D3; --rubro-tinta: #1C1418; --rubro-suave: #FBE3EB; --rubro-boton: #111111; --rubro-boton-tinta: #FFFFFF; --rubro-ver: #111111; --rubro-ver-tinta: #FFFFFF; }</style>
+</head>
+<!-- Hecho con tools/para.js: los cambios van allá, no aquí -->
+<body class="pnl" data-plantilla="boutique">
+<div class="pa-franja">
+  <div class="pa">
+    <header class="pa-cab">
+      <a class="marca-eu" href="/"><img src="/img/favicon.svg" alt="" width="34" height="34">Tiendo</a>
+      <a class="btn" href="/panel/">Entrar a mi panel</a>
+    </header>
+    <section class="pa-hero">
+      <div>
+        <h1>Tu tienda de ropa con probador 360, y los pedidos directo a tu WhatsApp</h1>
+        <p class="sub">Tu clienta gira cada prenda para verla por todos lados, elige el color y la talla, llena su carrito y te escribe con el pedido listo. Tú cambias todo desde tu teléfono.</p>
+        <div class="pa-acciones">
+          <a class="btn btn-rubro btn-grande" href="/registro/?plantilla=boutique" data-crear>Crear mi página gratis</a>
+          <a class="btn btn-claro btn-grande" href="#video">Ver cómo funciona</a>
+        </div>
+        <p class="pa-nota"><span data-dias>15</span> días gratis, sin tarjeta.</p>
+        <form class="pa-nombre" id="pa-nombre">
+          <label for="pa-nombre-campo">Mírala con el nombre de tu negocio</label>
+          <div class="pa-nombre-fila">
+            <input id="pa-nombre-campo" name="nombre" maxlength="40" autocomplete="organization" placeholder="Ej: Lazo Boutique" enterkeyhint="go">
+            <button class="btn" type="submit">Ver</button>
+          </div>
+        </form>
+      </div>
+      <div class="pa-tel">
+        <div class="pa-marco">
+          <div class="pa-pantalla">
+            <img id="pa-demo-foto" src="/t/boutique/vista.webp" alt="La plantilla Boutique en un teléfono" width="390" height="600">
+            <iframe id="pa-demo" class="cargando" title="Demo de la plantilla Boutique" hidden></iframe>
+          </div>
+        </div>
+        <p class="pa-tel-pie">Es la página de verdad: tócala y haz un pedido de prueba. <a id="pa-abrir" href="/t/boutique/" target="_blank" rel="noopener">Abrirla completa</a></p>
+      </div>
+    </section>
+  </div>
+</div>
+
+<main class="pa">
+  <section class="pa-bloque pa-mesa-inicio" id="video">
+    <h2>Mírala funcionando, de principio a fin</h2>
+    <p class="pa-intro">Lo que ve tu cliente cuando pide y lo que haces tú desde el panel. Toca un momento para ir directo a él.</p>
+    <div class="pa-video">
+      <div class="pa-video-marco">
+        <video id="pa-video" controls playsinline preload="none" poster="/para/boutique/portada.jpg" width="1080" height="1920">
+          <source src="/para/boutique/tutorial.mp4" type="video/mp4">
+        </video>
+      </div>
+      <ol class="pa-capitulos">
+          <li><button type="button" data-t="3.2"><time>0:03</time><span class="pa-cap-txt"><b>Tu clienta gira la prenda</b><span>Elige el color, la talla y la agrega</span></span></button></li>
+          <li><button type="button" data-t="27.9"><time>0:27</time><span class="pa-cap-txt"><b>Te llega por WhatsApp</b><span>Con la talla, el color y el total</span></span></button></li>
+          <li><button type="button" data-t="33.1"><time>0:33</time><span class="pa-cap-txt"><b>Cambias un precio</b><span>O marcas una prenda agotada</span></span></button></li>
+          <li><button type="button" data-t="49.3"><time>0:49</time><span class="pa-cap-txt"><b>Le pones tus colores</b><span>Siete temas y lo ves en vivo</span></span></button></li>
+          <li><button type="button" data-t="68.6"><time>1:08</time><span class="pa-cap-txt"><b>Compartes tu enlace y tu QR</b><span>Para tus estados, Instagram y el mostrador</span></span></button></li>
+          <li><button type="button" data-t="76.5"><time>1:16</time><span class="pa-cap-txt"><b>Ves tus ventas</b><span>Del día, la semana y el mes</span></span></button></li>
+      </ol>
+    </div>
+  </section>
+
+  <section class="pa-bloque">
+    <h2>Lo que trae tu plantilla</h2>
+    <div class="pa-hoja">
+      <ul class="pa-trae">
+          <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.6"/><path d="M20 4v4h-4"/><path d="M9 9h6l-1 6h-4z"/></svg><div><b>Probador 360</b><p>Cada prenda gira con el dedo. Si subes tus fotos se ven tus fotos; si no, la prenda se arma en 3D con la forma y los colores que elijas.</p></div></li>
+          <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18c1.2 0 2-.8 2-1.8 0-1.3-1-1.6-1-2.7 0-1 .8-1.5 1.8-1.5H17a4 4 0 0 0 4-4C21 6.5 17 3 12 3z"/><circle cx="7.5" cy="11" r="1"/><circle cx="10" cy="7" r="1"/><circle cx="15" cy="7" r="1"/></svg><div><b>Colores por prenda</b><p>Tu clienta toca un color y la prenda cambia. Si un color se ve distinto, le subes sus propias fotos.</p></div></li>
+          <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 5a2 2 0 1 1 2 2v2L3 16.5c-.6.5-.3 1.5.5 1.5h17c.8 0 1.1-1 .5-1.5L12 9"/></svg><div><b>Tallas, con las agotadas tachadas</b><p>Pones las tallas de cada prenda y marcas las que se acabaron. Si se acabaron todas, la prenda sale agotada.</p></div></li>
+          <li><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="8" width="20" height="8" rx="1"/><path d="M6 8v3M10 8v4M14 8v3M18 8v4"/></svg><div><b>Guía de tallas</b><p>Una tabla en centímetros que tú llenas, para que tu clienta sepa cuál le queda.</p></div></li>
+          <li><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M21 21l-5-5"/></svg><div><b>Categorías y buscador</b><p>Vestidos, blusas, faldas o las que quieras, y un buscador por nombre o por las palabras que tú agregues.</p></div></li>
+          <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8h14l-1 12H6z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg><div><b>Carrito y pedido por WhatsApp</b><p>Tu clienta llena su carrito y te llega el pedido con cada prenda, su talla, su color, el total y cómo va a pagar.</p></div></li>
+          <li><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="17" r="3"/><circle cx="18" cy="17" r="3"/><path d="M9 17h6l-3-7H8M15 10h3l2 4M12 6h3"/></svg><div><b>Retiro, delivery o envío nacional</b><p>Tu clienta elige cómo lo recibe. Con delivery o envío, te escribe la dirección.</p></div></li>
+          <li><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M7 9v.01M17 15v.01"/></svg><div><b>Dólares y bolívares con la tasa del día</b><p>Pones tus precios en dólares y los bolívares salen solos con la tasa del BCV.</p></div></li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="pa-bloque">
+    <h2>La pones a andar hoy mismo</h2>
+    <ol class="pa-pasos">
+      <li><div><b>Te registras</b><p>Con el nombre de tu negocio y tu WhatsApp. Tu página queda en línea al momento, con productos de ejemplo.</p></div></li>
+      <li><div><b>Pones lo tuyo</b><p>Cambias los productos, las fotos y los precios desde tu panel, en el teléfono.</p></div></li>
+      <li><div><b>Compartes tu enlace</b><p>En tus estados, en Instagram y en tus grupos. Los pedidos te empiezan a llegar por WhatsApp.</p></div></li>
+    </ol>
+  </section>
+
+  <section class="pa-bloque">
+    <div class="pa-precio">
+      <div>
+        <h3><span class="pa-gratis"><span data-dias>15</span> días gratis.</span> Después, un pago al mes.</h3>
+        <p style="margin-top:12px">Sin tarjeta para empezar y sin comisión por pedido. Pagas por Pago Móvil, Zelle, Binance o tarjeta.</p>
+      </div>
+      <div class="pa-precio-planes">
+        <div class="pa-plan tuyo"><div><b>Básico</b><small>Incluye esta plantilla</small></div><strong><span data-precio="basico">$10</span> <span class="pa-unidad">al mes</span></strong></div>
+        <div class="pa-plan"><div><b>Pro</b><small>Todas las plantillas, más páginas y sin «Hecho con Tiendo»</small></div><strong><span data-precio="premium">$15</span> <span class="pa-unidad">al mes</span></strong></div>
+        <a class="btn btn-rubro btn-grande" href="/registro/?plantilla=boutique" data-crear style="margin-top:8px">Empezar mi prueba gratis</a>
+      </div>
+    </div>
+  </section>
+
+  <section class="pa-bloque">
+    <h2>Lo que más nos preguntan</h2>
+    <div class="pa-dudas">
+        <details><summary>¿Tengo que tomar fotos de cada prenda?</summary><p>No hace falta para empezar. Sin fotos, la prenda se ve en 3D con la forma, la tela y los colores que elijas. Cuando tengas tus fotos, las subes y se ven las tuyas.</p></details>
+        <details><summary>¿Necesito saber de computación?</summary><p>No. Todo se cambia desde tu teléfono, como llenar un formulario: el nombre, el precio, los colores y las tallas de cada prenda. El video de arriba te lo muestra.</p></details>
+        <details><summary>¿Mis clientas tienen que instalar algo?</summary><p>No. Abren tu enlace desde WhatsApp o Instagram y piden ahí mismo. El pedido les abre su WhatsApp con el mensaje listo para mandártelo.</p></details>
+        <details><summary>¿Cobran comisión por pedido?</summary><p>No. Pagas tu plan al mes y ya. Los pedidos y el dinero son tuyos: tu clienta te paga directo a ti.</p></details>
+        <details><summary>¿Qué pasa cuando termina la prueba?</summary><p>Eliges tu plan en el panel y reportas tu pago. Si no sigues, tu página se pausa; no te cobramos nada solo.</p></details>
+    </div>
+  </section>
+</main>
+
+<section class="pa-cierre">
+  <div class="pa">
+    <h2>Tu página de boutique puede estar lista hoy</h2>
+    <p>Te registras en un par de minutos y la pruebas <span data-dias>15</span> días sin pagar nada.</p>
+    <div class="pa-acciones">
+      <a class="btn btn-rubro btn-grande" href="/registro/?plantilla=boutique" data-crear>Crear mi página gratis</a>
+      <a class="btn btn-claro btn-grande" href="/#plantillas">Ver otras plantillas</a>
+    </div>
+  </div>
+</section>
+<footer class="pa pa-pie">
+  <span>Tiendo, páginas de pedidos y citas por WhatsApp.</span>
+  <nav><a href="/">Inicio</a><a href="/terminos/">Términos</a><a href="/privacidad/">Privacidad</a></nav>
+</footer>
+<script src="/core/config.js"></script>
+<script src="/core/planes.js"></script>
+<script src="/para/para.js"></script>
+</body>
+</html>

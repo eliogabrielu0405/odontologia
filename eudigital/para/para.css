@@ -1,0 +1,130 @@
+/* Páginas de presentación de cada plantilla (/para/<plantilla>/). Se arman con tools/para.js.
+   La idea: la mesa del panel de Tiendo (gris azulado, papel y carbón) con una franja del color del
+   rubro arriba, y en ella el teléfono con la demo de verdad, que el dueño ve con el nombre de su
+   negocio. Lo demás va callado: el video con sus capítulos, lo que trae, cuánto cuesta y las dudas.
+   Cada plantilla trae su color en --rubro (fondo de la franja) y --rubro-boton (el botón principal). */
+:root { --rubro: #C40F0E; --rubro-tinta: #fff; --rubro-suave: #FFE7E2; --rubro-boton: #FDD103; --rubro-boton-tinta: #1C252E; }
+html { scroll-behavior: smooth; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+::selection { background: var(--sol); color: var(--carbon); }
+body.pnl { background: var(--mesa); }
+.pa { max-width: 1120px; margin: 0 auto; padding: 0 max(16px, env(safe-area-inset-left)); }
+
+/* Franja del rubro: encabezado y portada */
+.pa-franja { background: var(--rubro); color: var(--rubro-tinta); padding-bottom: 56px; }
+.pa-cab { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 0; }
+.pa-cab .marca-eu { color: var(--rubro-tinta); text-decoration: none; }
+.pa-cab .marca-eu img { background: #fff; border-radius: 9px; padding: 3px; }
+.pa-cab .btn { background: transparent; border-color: currentColor; color: var(--rubro-tinta); min-height: 42px; }
+.pa-cab .btn:hover { background: rgba(255, 255, 255, .14); }
+.pa-hero { display: grid; gap: 34px; padding-top: 22px; align-items: center; }
+.pa-hero h1 { font-size: clamp(36px, 7.2vw, 62px); line-height: 1.02; letter-spacing: -.028em; max-width: 16ch; }
+.pa-hero .sub { margin-top: 16px; font-size: 19px; line-height: 1.45; max-width: 44ch; opacity: .94; }
+.pa-acciones { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 26px; }
+.btn-rubro { background: var(--rubro-boton); border-color: var(--rubro-boton); color: var(--rubro-boton-tinta); }
+.btn-rubro:hover { background: #fff; border-color: #fff; }
+.btn-grande { min-height: 54px; padding: 8px 24px; font-size: 17px; white-space: normal; text-align: center; line-height: 1.2; }
+.btn-claro { background: transparent; border-color: currentColor; color: inherit; }
+.btn-claro:hover { background: rgba(255, 255, 255, .14); border-color: currentColor; }
+.pa-nota { margin-top: 12px; font-size: 15px; opacity: .9; }
+.pa-hero :focus-visible { outline-color: #fff; }
+
+/* Ponle tu nombre: la demo se recarga con ?prueba= */
+.pa-nombre { margin-top: 28px; max-width: 440px; }
+.pa-nombre label { display: block; font-weight: 700; margin-bottom: 8px; }
+.pa-nombre-fila { display: flex; gap: 8px; }
+.pa-nombre input { flex: 1; min-width: 0; min-height: 50px; padding: 0 14px; border-radius: 10px; border: 2px solid transparent; background: #fff; color: var(--tinta); font-size: 16px; }
+.pa-nombre input::placeholder { color: #6B7484; }
+.pa-nombre input:focus-visible { outline: 3px solid var(--rubro-boton); outline-offset: 2px; }
+.pa-nombre .btn { min-height: 50px; background: var(--rubro-ver, var(--carbon)); border-color: var(--rubro-ver, var(--carbon)); color: var(--rubro-ver-tinta, #fff); }
+
+/* El teléfono con la demo de verdad, dibujada a 390 px y achicada */
+.pa-tel { justify-self: center; display: grid; justify-items: center; gap: 12px; }
+.pa-marco { position: relative; width: 300px; height: 610px; border-radius: 44px; border: 11px solid #141821; background: #141821; overflow: hidden;
+  box-shadow: 0 40px 70px -30px rgba(10, 12, 18, .62), 0 12px 24px -12px rgba(10, 12, 18, .4); }
+.pa-pantalla { position: relative; width: 100%; height: 100%; overflow: hidden; border-radius: 33px; background: #fff; }
+.pa-pantalla img, .pa-pantalla iframe { position: absolute; left: 0; top: 0; width: 390px; border: 0; transform: scale(.71282); transform-origin: 0 0; }
+.pa-pantalla img { height: auto; }
+.pa-pantalla iframe { height: 827px; background: #fff; transition: opacity .3s; }
+.pa-pantalla iframe.cargando { opacity: 0; }
+.pa-tel-pie { font-size: 14px; font-weight: 700; text-align: center; opacity: .92; }
+.pa-tel-pie a { color: inherit; }
+@media (max-width: 359px) { .pa-marco { width: 272px; height: 553px; } .pa-pantalla img, .pa-pantalla iframe { transform: scale(.6359); } .pa-pantalla iframe { height: 829px; } }
+@media (min-width: 900px) {
+  .pa-hero { grid-template-columns: minmax(0, 1.15fr) minmax(0, .85fr); padding-top: 30px; }
+}
+
+/* Bloques de la mesa */
+.pa-bloque { padding: 72px 0 0; }
+.pa-bloque > h2, .pa-bloque .pa-tit { font-size: clamp(28px, 4.6vw, 42px); line-height: 1.06; letter-spacing: -.022em; max-width: 20ch; }
+.pa-bloque .pa-intro { margin-top: 12px; font-size: 18px; color: var(--suave); max-width: 56ch; }
+
+/* El video y sus capítulos */
+.pa-video { display: grid; gap: 30px; margin-top: 30px; align-items: start; }
+.pa-video-marco { justify-self: center; width: min(320px, 100%); aspect-ratio: 9 / 16; border-radius: 26px; overflow: hidden; background: var(--carbon); box-shadow: var(--sombra); }
+.pa-video-marco video { display: block; width: 100%; height: 100%; object-fit: cover; }
+.pa-capitulos { list-style: none; margin: 0; padding: 0; display: grid; gap: 0; border-top: 1px solid var(--linea); }
+.pa-capitulos li { border-bottom: 1px solid var(--linea); }
+.pa-capitulos button { display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: 14px; align-items: baseline; width: 100%; padding: 16px 6px; border: 0; background: none; text-align: left; border-radius: 8px; }
+.pa-capitulos button:hover { background: var(--papel); }
+.pa-capitulos time { font: 700 16px/1 var(--titulos); font-variant-numeric: tabular-nums; color: var(--suave); }
+.pa-capitulos b { display: block; font: 800 19px/1.2 var(--titulos); }
+.pa-capitulos span { display: block; margin-top: 4px; color: var(--suave); }
+.pa-capitulos [aria-current="true"] time { color: var(--carbon); }
+.pa-capitulos [aria-current="true"] { background: var(--papel); box-shadow: inset 0 0 0 2px var(--carbon); }
+@media (min-width: 820px) { .pa-video { grid-template-columns: 340px minmax(0, 1fr); gap: 48px; } .pa-video-marco { width: 340px; } }
+
+/* Lo que trae: una hoja con renglones, dos columnas en pantalla ancha */
+.pa-hoja { margin-top: 30px; padding: 8px 26px; background: var(--papel); border-radius: var(--radio); box-shadow: var(--sombra); }
+.pa-trae { list-style: none; margin: 0; padding: 0; display: grid; }
+.pa-trae li { display: grid; grid-template-columns: 40px minmax(0, 1fr); gap: 14px; padding: 20px 0; border-bottom: 1px solid var(--linea-2); }
+.pa-trae li:last-child { border-bottom: 0; }
+.pa-trae svg { width: 40px; height: 40px; padding: 8px; border-radius: 10px; background: var(--rubro-suave); color: var(--rubro); fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.pa-trae b { display: block; font: 800 18px/1.25 var(--titulos); }
+.pa-trae p { margin-top: 4px; color: var(--suave); }
+@media (min-width: 820px) {
+  .pa-trae { grid-template-columns: 1fr 1fr; column-gap: 44px; }
+  .pa-trae li:nth-last-child(2):nth-child(odd) { border-bottom: 0; }
+}
+
+/* Cómo la pones a andar: tres pasos de verdad, en orden */
+.pa-pasos { list-style: none; margin: 30px 0 0; padding: 0; display: grid; gap: 18px; counter-reset: paso; }
+.pa-pasos li { counter-increment: paso; display: grid; grid-template-columns: 52px minmax(0, 1fr); gap: 16px; align-items: start; }
+.pa-pasos li::before { content: counter(paso); display: grid; place-items: center; width: 52px; height: 52px; border-radius: 50%; background: var(--carbon); color: var(--sol); font: 800 24px/1 var(--titulos); }
+.pa-pasos b { display: block; font: 800 20px/1.2 var(--titulos); padding-top: 4px; }
+.pa-pasos p { margin-top: 4px; color: var(--suave); max-width: 52ch; }
+@media (min-width: 820px) { .pa-pasos { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 30px; } .pa-pasos li { grid-template-columns: 1fr; } }
+
+/* Precio: un recibo, no una tabla de planes */
+.pa-precio { display: grid; gap: 26px; margin-top: 30px; padding: 30px 26px; background: var(--carbon); color: #fff; border-radius: var(--radio); }
+.pa-precio h3 { font-size: clamp(30px, 5vw, 46px); line-height: 1.02; letter-spacing: -.025em; }
+.pa-precio .pa-gratis { color: var(--sol); }
+.pa-precio p { color: #C9D1DC; max-width: 48ch; }
+.pa-precio-planes { display: grid; gap: 10px; }
+.pa-plan { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 16px 0; border-bottom: 1px dashed #3A4555; }
+.pa-plan:last-child { border-bottom: 0; }
+.pa-plan b { font: 800 20px/1.2 var(--titulos); }
+.pa-plan small { display: block; margin-top: 3px; color: #AEB8C6; font-size: 14px; }
+.pa-plan strong { font: 800 34px/1 var(--titulos); letter-spacing: -.02em; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.pa-plan strong .pa-unidad { font: 700 15px/1 var(--cuerpo); color: #AEB8C6; letter-spacing: 0; }
+.pa-plan.tuyo small { color: var(--sol); font-weight: 700; }
+.pa-precio .btn { justify-self: start; }
+@media (min-width: 820px) { .pa-precio { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); padding: 40px 44px; align-items: center; column-gap: 56px; } }
+
+/* Preguntas */
+.pa-dudas { margin-top: 26px; display: grid; gap: 10px; max-width: 820px; }
+.pa-dudas details { background: var(--papel); border-radius: 12px; box-shadow: var(--sombra); }
+.pa-dudas summary { cursor: pointer; padding: 18px 20px; font: 800 18px/1.3 var(--titulos); list-style: none; display: flex; justify-content: space-between; gap: 12px; }
+.pa-dudas summary::-webkit-details-marker { display: none; }
+.pa-dudas summary::after { content: ""; flex: none; width: 12px; height: 12px; margin-top: 5px; border-right: 2.5px solid var(--suave); border-bottom: 2.5px solid var(--suave); transform: rotate(45deg); transition: transform .2s; }
+.pa-dudas details[open] summary::after { transform: rotate(-135deg); margin-top: 10px; }
+.pa-dudas details p { padding: 0 20px 18px; color: var(--suave); max-width: 64ch; }
+
+/* Cierre con el color del rubro */
+.pa-cierre { margin-top: 80px; background: var(--rubro); color: var(--rubro-tinta); padding: 56px 0; }
+.pa-cierre h2 { font-size: clamp(30px, 5.4vw, 50px); line-height: 1.04; letter-spacing: -.025em; max-width: 18ch; }
+.pa-cierre p { margin-top: 12px; font-size: 18px; max-width: 46ch; opacity: .94; }
+.pa-cierre :focus-visible { outline-color: #fff; }
+.pa-pie { padding: 26px 0 calc(26px + env(safe-area-inset-bottom)); color: var(--suave); font-size: 15px; display: flex; flex-wrap: wrap; gap: 8px 22px; justify-content: space-between; }
+.pa-pie a { color: var(--tinta); font-weight: 700; }
+.pa-pie nav { display: flex; flex-wrap: wrap; gap: 8px 18px; }

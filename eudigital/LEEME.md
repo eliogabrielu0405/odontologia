@@ -541,6 +541,14 @@ Para tiendas de **gorras, zapatos deportivos, ropa urbana y accesorios**. Marca 
 - Las fotos son **fotos libres de Pexels** recortadas sin fondo y sin logos de marcas (cada una con su ficha `.json` en `t/neon/img`). Los precios son ejemplos.
 - Ver `sql/2026-12-17_plantilla_neon.sql` (plantilla permitida) y las pruebas `pruebas/neon.test.js`.
 
+## Páginas de presentación por plantilla (`/para/<plantilla>/`)
+
+Una página por plantilla para mandar en anuncios, estados y TikTok: www.tiendo.store/para/burgers/. Trae la demo de verdad dentro de un teléfono (el dueño escribe el nombre de su negocio y la ve con su nombre), el video de cómo se usa con capítulos que se tocan, lo que trae, los tres pasos, el precio (sale de la base, igual que la portada) y las preguntas. Todos los botones llevan al registro con la plantilla ya elegida y el nombre que escribió.
+
+- **Cómo se arma:** los textos, el color y los capítulos de cada una están en `tools/para.js`. Después de cambiarlos, correr `node tools/para.js` (o `node tools/para.js burgers`): escribe `para/<plantilla>/index.html`. No editar ese archivo a mano; la prueba `pruebas/para.test.js` avisa si no está al día.
+- **Lo que necesita cada carpeta:** `tutorial.mp4` (el video vertical, menos de 9 MB) y `portada.jpg` (el cuadro que se ve antes de darle play). La imagen para compartir es la de la plantilla (`/t/<plantilla>/compartir.jpg`).
+- **Los videos:** sin voz, con música original (hecha por computadora, sin derechos de nadie) y subtítulos grandes. Se graban solos con Playwright sobre la app real (cliente pidiendo hasta el WhatsApp, cambiar un precio, colores, compartir y ventas) y se arman a 1080x1920. Hechas las cinco: Burgers y perros, Vitrina Neón, Detodito, Boutique y Uñas (esta con citas: `citas: true` en tools/para.js cambia «pedido» por «cita» en los textos comunes).
+
 ## Plantilla Lavandería (lavanderías de autoservicio y por kilo, plan Básico)
 
 Para **lavanderías de autoservicio, lavado por kilo, tintorerías y lavado de edredones**. Marca de muestra: **Lavandería Burbujas**. Diseño propio, «Vidriera del local»: la página es la fachada vista desde la acera, con un **toldo a rayas**, el **vidrio verde petróleo** que deja ver una foto del local, el **logo en grande** pintado en el vidrio, letras de vinil blancas y **calcomanías redondas** con los precios («Lavado desde $3», «Por kilo $1.50»); títulos en Bungee y texto en Onest. Al pasar el mouse o el dedo por la vidriera **salen burbujas** (y al abrir sube una tanda); se apagan con «reducir movimiento». Se revisó en teléfonos de 360 y 390 px, en computadora y en modo noche.

@@ -9,7 +9,7 @@ const RAIZ = path.resolve(__dirname, "..", "..");
 const TIPOS = {
   ".html": "text/html; charset=utf-8", ".js": "application/javascript; charset=utf-8", ".mjs": "application/javascript; charset=utf-8",
   ".css": "text/css; charset=utf-8", ".json": "application/json", ".svg": "image/svg+xml", ".png": "image/png", ".jpg": "image/jpeg",
-  ".jpeg": "image/jpeg", ".webp": "image/webp", ".webmanifest": "application/manifest+json", ".ico": "image/x-icon",
+  ".jpeg": "image/jpeg", ".webp": "image/webp", ".webmanifest": "application/manifest+json", ".ico": "image/x-icon", ".mp4": "video/mp4",
   ".woff2": "font/woff2", ".txt": "text/plain; charset=utf-8", ".xml": "application/xml",
 };
 
@@ -23,7 +23,16 @@ function servidor() {
       try { if (fs.statSync(archivo).isDirectory()) archivo = path.join(archivo, "index.html"); } catch (_) { /* no existe */ }
       fs.readFile(archivo, (err, datos) => {
         if (err) { res.writeHead(404, { "content-type": "text/plain" }); return res.end("no existe"); }
-        res.writeHead(200, { "content-type": TIPOS[path.extname(archivo).toLowerCase()] || "application/octet-stream", "cache-control": "no-store" });
+        const tipo = TIPOS[path.extname(archivo).toLowerCase()] || "application/octet-stream";
+        // Pedazos (Range), como Vercel: sin esto el navegador no puede adelantar un video
+        const r = /^bytes=(\d*)-(\d*)$/.exec(req.headers.range || "");
+        if (r && (r[1] || r[2])) {
+          const ini = r[1] ? Number(r[1]) : Math.max(0, datos.length - Number(r[2])), fin = r[1] && r[2] ? Math.min(Number(r[2]), datos.length - 1) : datos.length - 1;
+          if (ini > fin || ini >= datos.length) { res.writeHead(416, { "content-range": "bytes */" + datos.length }); return res.end(); }
+          res.writeHead(206, { "content-type": tipo, "cache-control": "no-store", "accept-ranges": "bytes", "content-range": "bytes " + ini + "-" + fin + "/" + datos.length, "content-length": fin - ini + 1 });
+          return res.end(datos.subarray(ini, fin + 1));
+        }
+        res.writeHead(200, { "content-type": tipo, "cache-control": "no-store", "accept-ranges": "bytes" });
         res.end(datos);
       });
     });

@@ -87,7 +87,7 @@
         cuerpo.replaceChildren(intro,
           el("div", {}, el("p", { style: "font-weight:700;margin-bottom:6px" }, ios ? "En iPhone o iPad se instala así:" : "Se instala así:"),
             el("ol", { class: "pasos-app" }, app.pasos().map((p) => el("li", {}, p)))),
-          location.pathname.indexOf("/panel") !== 0 ? el("p", { class: "suave chico" }, "Si ya tienes cuenta, también puedes instalarla desde tu panel.") : null);
+          ...(location.pathname.indexOf("/panel") !== 0 ? [el("p", { class: "suave chico" }, "Si ya tienes cuenta, también puedes instalarla desde tu panel.")] : []));
         pie.replaceChildren(
           location.pathname.indexOf("/panel") !== 0 ? el("a", { class: "btn btn-sec", href: "/panel/" }, "Ir a mi panel") : el("span", {}),
           el("button", { class: "btn", type: "button", onclick: () => d.close() }, "Entendido"));

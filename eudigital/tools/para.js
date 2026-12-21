@@ -1,0 +1,377 @@
+/* Arma las páginas de presentación /para/<plantilla>/index.html desde los datos de abajo.
+   Uso: node tools/para.js            (todas)
+        node tools/para.js burgers     (una)
+   Cada página necesita en para/<plantilla>/: tutorial.mp4 (el video vertical) y portada.jpg (el
+   cuadro que se ve antes de darle play). La imagen para compartir es la de la plantilla
+   (/t/<plantilla>/compartir.jpg). Los estilos y el comportamiento son comunes: para/para.css y para/para.js. */
+const fs = require("fs"), path = require("path");
+const RAIZ = path.join(__dirname, "..");
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const mmss = (t) => Math.floor(t / 60) + ":" + String(Math.floor(t % 60)).padStart(2, "0");
+
+// Íconos de trazo (24x24, mismo grosor): se dibujan, no son emojis
+const ICONOS = {
+  menu: '<path d="M4 6h16M4 12h16M4 18h10"/>',
+  moto: '<circle cx="6" cy="17" r="3"/><circle cx="18" cy="17" r="3"/><path d="M9 17h6l-3-7H8M15 10h3l2 4M12 6h3"/>',
+  dinero: '<rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M7 9v.01M17 15v.01"/>',
+  chat: '<path d="M20 12a8 8 0 0 1-11.6 7.1L4 20l1-4.2A8 8 0 1 1 20 12z"/><path d="M9 11h6M9 14h4"/>',
+  paleta: '<path d="M12 3a9 9 0 1 0 0 18c1.2 0 2-.8 2-1.8 0-1.3-1-1.6-1-2.7 0-1 .8-1.5 1.8-1.5H17a4 4 0 0 0 4-4C21 6.5 17 3 12 3z"/><circle cx="7.5" cy="11" r="1"/><circle cx="10" cy="7" r="1"/><circle cx="15" cy="7" r="1"/>',
+  agotado: '<circle cx="12" cy="12" r="9"/><path d="M5.6 5.6l12.8 12.8"/>',
+  estrella: '<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/>',
+  grafica: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
+  chispa: '<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8z"/>',
+  qr: '<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3M21 14v.01M17 21h4v-4M14 18v3"/>',
+  capas: '<path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/>',
+  percha: '<path d="M10 5a2 2 0 1 1 2 2v2L3 16.5c-.6.5-.3 1.5.5 1.5h17c.8 0 1.1-1 .5-1.5L12 9"/>',
+  etiqueta: '<path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="8.5" r="1.5"/>',
+  fotos: '<rect x="3" y="5" width="14" height="12" rx="2"/><path d="M7 21h12a2 2 0 0 0 2-2V9"/><path d="M3 14l4-4 4 4 2-2 4 4"/>',
+  caja: '<path d="M3 7l9-4 9 4v10l-9 4-9-4z"/><path d="M3 7l9 4 9-4M12 11v10"/>',
+  giro: '<path d="M20 12a8 8 0 1 1-2.3-5.6"/><path d="M20 4v4h-4"/><path d="M9 9h6l-1 6h-4z"/>',
+  regla: '<rect x="2" y="8" width="20" height="8" rx="1"/><path d="M6 8v3M10 8v4M14 8v3M18 8v4"/>',
+  bolsa: '<path d="M5 8h14l-1 12H6z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/>',
+  calendario: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M8 14h3"/>',
+  frasco: '<path d="M9 3h6v4H9z"/><rect x="6" y="7" width="12" height="14" rx="3"/><path d="M9 13h6"/>',
+  camara: '<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>',
+  persona: '<circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4.5-6 8-6s7 2 8 6"/>',
+  lupa: '<circle cx="11" cy="11" r="7"/><path d="M21 21l-5-5"/>',
+  repisa: '<path d="M3 14h18M5 14v4M19 14v4"/><path d="M6 14c0-3 1.5-5 4-5s3 2 3 5M14 14l1-4h4l1 4"/>',
+};
+const icono = (n) => `<svg viewBox="0 0 24 24" aria-hidden="true">${ICONOS[n]}</svg>`;
+
+// Capítulos comunes del video (los tiempos salen del armado de cada video)
+const PAGINAS = {
+  burgers: {
+    nombre: "Burgers y perros",
+    plan: "basico",
+    color: { rubro: "#C40F0E", tinta: "#FFFFFF", suave: "#FFE6E1", boton: "#FDD103", botonTinta: "#1C252E" },
+    titulo: "Tu menú de perros y hamburguesas, con los pedidos directo a tu WhatsApp",
+    descripcion: "Página de pedidos para perros calientes, hamburguesas y comida rápida: menú con fotos, precios en dólares y bolívares, delivery y pago móvil. Los pedidos te llegan por WhatsApp. Pruébala 15 días gratis.",
+    sub: "Tu cliente ve tus perros, hamburguesas y extras con fotos y precios, arma su pedido y te llega por WhatsApp con la dirección y la forma de pago. Tú cambias todo desde tu teléfono.",
+    ejemplo: "Burger El Gocho",
+    capitulos: [
+      [3.2, "Tu cliente arma su pedido", "Elige, pone su dirección y su forma de pago"],
+      [21.5, "Te llega por WhatsApp", "Con el total en dólares y en bolívares"],
+      [27.6, "Cambias un precio", "O lo marcas agotado por hoy"],
+      [41.4, "Le pones tus colores", "Seis temas y lo ves en vivo"],
+      [54.3, "Compartes tu enlace y tu QR", "Para tus estados, Instagram y el mostrador"],
+      [63.5, "Ves tus ventas", "Del día, la semana y el mes"],
+    ],
+    trae: [
+      ["menu", "Tu menú por categorías", "Perros, hamburguesas, extras o las que tú quieras, con foto, lo que trae cada uno y su precio."],
+      ["capas", "Una hamburguesa que se abre", "Al bajar, la hamburguesa de la portada se arma capa por capa. Si prefieres tu foto, la apagas."],
+      ["moto", "Delivery, para llevar o comer aquí", "Tu cliente elige cómo lo quiere. Con delivery, te escribe la dirección y puede mandar su ubicación."],
+      ["dinero", "Dólares y bolívares con la tasa del día", "Pones tus precios en dólares y los bolívares salen solos con la tasa del BCV."],
+      ["chat", "El pedido llega ordenado a tu WhatsApp", "Nombre, lo que pidió, el total, la dirección y cómo va a pagar: Pago Móvil, efectivo, Zelle o Binance."],
+      ["agotado", "Agotado por hoy en un toque", "¿Se acabó el pan de perro? Lo apagas y tu cliente lo ve agotado hasta que lo prendas."],
+      ["paleta", "Seis temas de colores", "Cartel, Parrilla, Menta, Diner, Mostaza y Humo. O los colores de tu marca."],
+      ["grafica", "Tus ventas anotadas", "Cuánto vendiste hoy, en la semana y en el mes, y qué es lo que más piden."],
+    ],
+    dudas: [
+      ["¿Necesito saber de computación?", "No. Todo se cambia desde tu teléfono, como llenar un formulario: el nombre, la foto y el precio de cada producto. El video de arriba te lo muestra."],
+      ["¿Mis clientes tienen que instalar algo?", "No. Abren tu enlace desde WhatsApp o Instagram y piden ahí mismo. El pedido les abre su WhatsApp con el mensaje listo para mandártelo."],
+      ["¿Puedo poner mis propias fotos?", "Sí. Cambias cada foto desde el panel con la cámara de tu teléfono. Mientras tanto la plantilla trae fotos de ejemplo."],
+      ["¿Cobran comisión por pedido?", "No. Pagas tu plan al mes y ya. Los pedidos y el dinero son tuyos: tu cliente te paga directo a ti."],
+      ["¿Qué pasa cuando termina la prueba?", "Eliges tu plan en el panel y reportas tu pago. Si no sigues, tu página se pausa; no te cobramos nada solo."],
+    ],
+  },
+  neon: {
+    nombre: "Vitrina Neón",
+    plan: "basico",
+    color: { rubro: "#16161A", tinta: "#F2F2F5", suave: "#FFE7CF", boton: "#FF9F43", botonTinta: "#16161A", ver: "#F2F2F5", verTinta: "#16161A" },
+    titulo: "Tu ropa, gorras y zapatos en una vitrina de neón, con los pedidos a tu WhatsApp",
+    descripcion: "Página de pedidos para tiendas de ropa, gorras y zapatos: pared con luz de neón, cada pieza en grande con su precio y sus tallas, envíos y pago móvil. Los pedidos te llegan por WhatsApp. Pruébala 15 días gratis.",
+    sub: "Tu cliente ve tus piezas en repisas con luz de neón, toca una, elige su talla y te la pide por WhatsApp con su dirección y su forma de pago. Tú cambias todo desde tu teléfono.",
+    ejemplo: "Urbano Store",
+    capitulos: [
+      [3.2, "Tu cliente elige su talla", "Toca una pieza, la ve en grande y la agrega"],
+      [20.6, "Te llega por WhatsApp", "Con la talla, el total y la dirección"],
+      [27.0, "Cambias un precio", "O marcas una pieza agotada"],
+      [41.0, "Cambias la luz de neón", "Siete colores y lo ves en vivo"],
+      [55.4, "Compartes tu enlace y tu QR", "Para tus estados, Instagram y el mostrador"],
+      [63.2, "Ves tus ventas", "Del día, la semana y el mes"],
+    ],
+    trae: [
+      ["repisa", "Una pared con tres repisas iluminadas", "Gorras, zapatos y ropa colgada de un tubo, como la vitrina de tu local. Tú eliges qué va en cada repisa."],
+      ["percha", "Cada pieza en grande con sus tallas", "Tu cliente toca una pieza y la ve de cerca, con sus fotos, su precio y las tallas que tienes."],
+      ["agotado", "La talla que se acaba sale tachada", "Si se te acabó la 40, la marcas y tu cliente ve esa talla tachada. Las demás siguen a la venta."],
+      ["lupa", "Todo tu catálogo con buscador", "Debajo de la pared va todo lo que vendes, por categorías, y tu cliente busca por nombre."],
+      ["dinero", "Dólares y bolívares con la tasa del día", "Pones tus precios en dólares y los bolívares salen solos con la tasa del BCV."],
+      ["chat", "El pedido llega ordenado a tu WhatsApp", "Nombre, cada pieza con su talla, el total, la dirección y cómo va a pagar: Pago Móvil, efectivo, Zelle o Binance."],
+      ["moto", "Envíos o retiro en tienda", "Tu cliente elige si se lo mandas o si pasa a buscarlo. Con envío, te escribe la dirección."],
+      ["paleta", "Siete colores de luz", "Ámbar, cian, rosado, violeta, menta, rojo o luz blanca. Cambia el neón y el tono de la pared."],
+    ],
+    dudas: [
+      ["¿Necesito saber de computación?", "No. Todo se cambia desde tu teléfono, como llenar un formulario: el nombre, las fotos, el precio y las tallas de cada pieza. El video de arriba te lo muestra."],
+      ["¿Mis fotos tienen que tener el fondo quitado?", "No hace falta. Las fotos sin fondo (PNG) flotan sobre la repisa con la luz; las que tienen fondo salen en una cajita y se ven bien igual."],
+      ["¿Mis clientes tienen que instalar algo?", "No. Abren tu enlace desde WhatsApp o Instagram y piden ahí mismo. El pedido les abre su WhatsApp con el mensaje listo para mandártelo."],
+      ["¿Cobran comisión por pedido?", "No. Pagas tu plan al mes y ya. Los pedidos y el dinero son tuyos: tu cliente te paga directo a ti."],
+      ["¿Qué pasa cuando termina la prueba?", "Eliges tu plan en el panel y reportas tu pago. Si no sigues, tu página se pausa; no te cobramos nada solo."],
+    ],
+  },
+  detodito: {
+    nombre: "Detodito",
+    plan: "basico",
+    color: { rubro: "#D5AE7B", tinta: "#1E1A16", suave: "#F3E6D3", boton: "#1E1A16", botonTinta: "#F7F1E8", ver: "#1E1A16", verTinta: "#F7F1E8" },
+    titulo: "Vende de todo un poco, con su etiqueta y su precio, y recibe los pedidos por WhatsApp",
+    descripcion: "Página de pedidos para ventas de garaje, muebles, segunda mano, plantas y cosas de la casa: cada cosa con sus fotos, su etiqueta y su precio, lo vendido con su sello. Los pedidos te llegan por WhatsApp. Pruébala 15 días gratis.",
+    sub: "Muebles, cosas de la casa, plantas o lo que tengas: cada cosa cuelga con su etiqueta, sus fotos y su precio. Tu cliente arma su pedido y te llega por WhatsApp. Tú cambias todo desde tu teléfono.",
+    ejemplo: "La Venta de Mariela",
+    capitulos: [
+      [3.2, "Tu cliente busca y mira", "Por categoría, con todas las fotos"],
+      [24.5, "Te llega por WhatsApp", "Con el total, la dirección y el pago"],
+      [30.8, "Cambias un precio", "O marcas algo como vendido"],
+      [45.2, "Le pones tus colores", "Siete temas y lo ves en vivo"],
+      [59.4, "Compartes tu enlace y tu QR", "Para tus estados, Instagram y grupos"],
+      [67.2, "Ves tus ventas", "Del día, la semana y el mes"],
+    ],
+    trae: [
+      ["etiqueta", "Cada cosa con su etiqueta colgada", "El nombre, el precio y la rebaja, como en una venta de verdad. Lo que destacas cuelga grande en la portada."],
+      ["fotos", "Varias fotos por cosa", "Hasta ocho. Tu cliente las pasa con el dedo y ve el estado, las medidas y los detalles que tú escribas."],
+      ["agotado", "Lo vendido sigue a la vista con su sello", "Marcas «Vendido» y la cosa queda con su sello, sin poderse pedir. Si tienes varias, dice «Agotado»."],
+      ["lupa", "Categorías y buscador", "Tú pones las categorías que quieras. Tu cliente busca por nombre o por las palabras que tú le agregues, como «poltrona»."],
+      ["caja", "Ventas al mayor si las haces", "Prendes «Ventas al mayor», pones la compra mínima y de a cuántas unidades se vende cada cosa."],
+      ["dinero", "Dólares y bolívares con la tasa del día", "Pones tus precios en dólares y los bolívares salen solos con la tasa del BCV."],
+      ["chat", "El pedido llega ordenado a tu WhatsApp", "Nombre, lo que pidió, el total, la dirección y cómo va a pagar: Pago Móvil, efectivo, Zelle o Binance."],
+      ["moto", "Delivery, retiro o encomienda", "Tu cliente elige si se lo llevas, si pasa a buscarlo o si se lo mandas por encomienda."],
+    ],
+    dudas: [
+      ["¿Sirve para cualquier cosa que venda?", "Sí. Muebles, una venta de garaje, plantas, ropa usada, cosas de la casa. Tú pones las categorías y el título de tu página."],
+      ["¿Necesito saber de computación?", "No. Todo se cambia desde tu teléfono, como llenar un formulario: el nombre, las fotos y el precio de cada cosa. El video de arriba te lo muestra."],
+      ["¿Mis clientes tienen que instalar algo?", "No. Abren tu enlace desde WhatsApp o Instagram y piden ahí mismo. El pedido les abre su WhatsApp con el mensaje listo para mandártelo."],
+      ["¿Cobran comisión por pedido?", "No. Pagas tu plan al mes y ya. Los pedidos y el dinero son tuyos: tu cliente te paga directo a ti."],
+      ["¿Qué pasa cuando termina la prueba?", "Eliges tu plan en el panel y reportas tu pago. Si no sigues, tu página se pausa; no te cobramos nada solo."],
+    ],
+  },
+  boutique: {
+    nombre: "Boutique",
+    plan: "basico",
+    color: { rubro: "#F2C3D3", tinta: "#1C1418", suave: "#FBE3EB", boton: "#111111", botonTinta: "#FFFFFF", ver: "#111111", verTinta: "#FFFFFF" },
+    titulo: "Tu tienda de ropa con probador 360, y los pedidos directo a tu WhatsApp",
+    descripcion: "Página de pedidos para tiendas de ropa: cada prenda gira en un probador 360, con sus colores y sus tallas, carrito y envíos. Los pedidos te llegan por WhatsApp. Pruébala 15 días gratis.",
+    sub: "Tu clienta gira cada prenda para verla por todos lados, elige el color y la talla, llena su carrito y te escribe con el pedido listo. Tú cambias todo desde tu teléfono.",
+    ejemplo: "Lazo Boutique",
+    capitulos: [
+      [3.2, "Tu clienta gira la prenda", "Elige el color, la talla y la agrega"],
+      [27.9, "Te llega por WhatsApp", "Con la talla, el color y el total"],
+      [33.1, "Cambias un precio", "O marcas una prenda agotada"],
+      [49.3, "Le pones tus colores", "Siete temas y lo ves en vivo"],
+      [68.6, "Compartes tu enlace y tu QR", "Para tus estados, Instagram y el mostrador"],
+      [76.5, "Ves tus ventas", "Del día, la semana y el mes"],
+    ],
+    trae: [
+      ["giro", "Probador 360", "Cada prenda gira con el dedo. Si subes tus fotos se ven tus fotos; si no, la prenda se arma en 3D con la forma y los colores que elijas."],
+      ["paleta", "Colores por prenda", "Tu clienta toca un color y la prenda cambia. Si un color se ve distinto, le subes sus propias fotos."],
+      ["percha", "Tallas, con las agotadas tachadas", "Pones las tallas de cada prenda y marcas las que se acabaron. Si se acabaron todas, la prenda sale agotada."],
+      ["regla", "Guía de tallas", "Una tabla en centímetros que tú llenas, para que tu clienta sepa cuál le queda."],
+      ["lupa", "Categorías y buscador", "Vestidos, blusas, faldas o las que quieras, y un buscador por nombre o por las palabras que tú agregues."],
+      ["bolsa", "Carrito y pedido por WhatsApp", "Tu clienta llena su carrito y te llega el pedido con cada prenda, su talla, su color, el total y cómo va a pagar."],
+      ["moto", "Retiro, delivery o envío nacional", "Tu clienta elige cómo lo recibe. Con delivery o envío, te escribe la dirección."],
+      ["dinero", "Dólares y bolívares con la tasa del día", "Pones tus precios en dólares y los bolívares salen solos con la tasa del BCV."],
+    ],
+    dudas: [
+      ["¿Tengo que tomar fotos de cada prenda?", "No hace falta para empezar. Sin fotos, la prenda se ve en 3D con la forma, la tela y los colores que elijas. Cuando tengas tus fotos, las subes y se ven las tuyas."],
+      ["¿Necesito saber de computación?", "No. Todo se cambia desde tu teléfono, como llenar un formulario: el nombre, el precio, los colores y las tallas de cada prenda. El video de arriba te lo muestra."],
+      ["¿Mis clientas tienen que instalar algo?", "No. Abren tu enlace desde WhatsApp o Instagram y piden ahí mismo. El pedido les abre su WhatsApp con el mensaje listo para mandártelo."],
+      ["¿Cobran comisión por pedido?", "No. Pagas tu plan al mes y ya. Los pedidos y el dinero son tuyos: tu clienta te paga directo a ti."],
+      ["¿Qué pasa cuando termina la prueba?", "Eliges tu plan en el panel y reportas tu pago. Si no sigues, tu página se pausa; no te cobramos nada solo."],
+    ],
+  },
+  unas: {
+    nombre: "Uñas",
+    plan: "basico",
+    citas: true,
+    color: { rubro: "#0F4A45", tinta: "#FFF6F1", suave: "#FBE3D9", boton: "#F4C9B8", botonTinta: "#0F4A45", ver: "#F4C9B8", verTinta: "#0F4A45" },
+    titulo: "Tu salón de uñas con citas por internet, y el aviso directo a tu WhatsApp",
+    descripcion: "Página de citas para manicuristas y salones de uñas: servicios con precio y duración, horas libres, foto de inspiración y abono para apartar. Las citas te llegan a tu agenda y a tu WhatsApp. Pruébala 15 días gratis.",
+    sub: "Tu clienta elige sus servicios, ve solo las horas libres, aparta su cita y te avisa por WhatsApp. Tú ves todo en tu agenda y cambias tus servicios desde tu teléfono.",
+    ejemplo: "Yelitza Nails",
+    capitulos: [
+      [3.2, "Tu clienta elige sus servicios", "Se suman el precio y el tiempo"],
+      [12.6, "Escoge el día y la hora", "Solo ve las horas libres"],
+      [19.6, "Aparta y te avisa por WhatsApp", "Con el abono, si tú lo pides"],
+      [25.0, "Cambias un servicio", "El precio, el tiempo o el color"],
+      [39.0, "Le pones tus colores", "Siete temas y lo ves en vivo"],
+      [53.4, "Compartes tu enlace y tu QR", "Para tus estados, Instagram y el salón"],
+      [61.2, "Ves tus citas en tu agenda", "Confirmas o le escribes con un toque"],
+    ],
+    trae: [
+      ["frasco", "Tus servicios como frascos de esmalte", "Cada servicio es un frasco en la pared, con su color, su precio y cuánto dura. El más pedido lleva su etiqueta."],
+      ["calendario", "Solo las horas libres", "Pones tu horario y al reservar se suman las duraciones: tu clienta solo ve las horas donde cabe todo."],
+      ["persona", "Con quién se atiende", "Si trabajan varias, tu clienta elige con quién o «quien esté libre», y la cita te llega con su nombre."],
+      ["camara", "Foto de inspiración", "Tu clienta sube la foto del diseño que quiere y te llega con su cita."],
+      ["dinero", "Abono para apartar, si lo pides", "Al reservar ve cuánto abonar y tus datos de Pago Móvil. Te manda la captura por WhatsApp."],
+      ["chat", "El aviso llega a tu WhatsApp", "Nombre, teléfono, servicios, total, día y hora. Y en tu panel la confirmas o le recuerdas con un toque."],
+      ["fotos", "Galería de diseños", "Subes tus trabajos y tu clienta marca «Quiero este» para pedirlo en su cita."],
+      ["paleta", "Siete temas de colores", "Laca verde, nude, rojo cereza, lila cromo, coral, glitter y pastel. O los colores de tu marca."],
+    ],
+    dudas: [
+      ["¿Se me pueden cruzar dos citas?", "No. Cuando una clienta aparta una hora, esa hora deja de salirle a las demás. Y tú puedes bloquear horas desde tu agenda."],
+      ["¿Necesito saber de computación?", "No. Todo se cambia desde tu teléfono, como llenar un formulario: tus servicios, sus precios y tu horario. El video de arriba te lo muestra."],
+      ["¿Mis clientas tienen que instalar algo?", "No. Abren tu enlace desde WhatsApp o Instagram y apartan ahí mismo. Al final les abre su WhatsApp con el aviso listo para mandártelo."],
+      ["¿Cobran comisión por cita?", "No. Pagas tu plan al mes y ya. El dinero es tuyo: tu clienta te paga directo a ti."],
+      ["¿Qué pasa cuando termina la prueba?", "Eliges tu plan en el panel y reportas tu pago. Si no sigues, tu página se pausa; no te cobramos nada solo."],
+    ],
+  },
+};
+
+function pagina(id, d) {
+  const url = "https://www.tiendo.store/para/" + id + "/";
+  const reg = "/registro/?plantilla=" + id;
+  const caps = d.capitulos.map(([t, b, s]) =>
+    `<li><button type="button" data-t="${t}"><time>${mmss(t)}</time><span class="pa-cap-txt"><b>${esc(b)}</b><span>${esc(s)}</span></span></button></li>`).join("\n          ");
+  const trae = d.trae.map(([ic, b, p]) => `<li>${icono(ic)}<div><b>${esc(b)}</b><p>${esc(p)}</p></div></li>`).join("\n          ");
+  const dudas = d.dudas.map(([q, a]) => `<details><summary>${esc(q)}</summary><p>${esc(a)}</p></details>`).join("\n        ");
+  const c = d.color, cit = !!d.citas;
+  return `<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="${c.rubro}">
+<title>Plantilla ${esc(d.nombre)} | Tiendo</title>
+<meta name="description" content="${esc(d.descripcion)}">
+<link rel="canonical" href="${url}">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Tiendo">
+<meta property="og:title" content="Plantilla ${esc(d.nombre)}: ${cit ? "citas por WhatsApp" : "pedidos directo a tu WhatsApp"}">
+<meta property="og:description" content="${esc(d.descripcion)}">
+<meta property="og:url" content="${url}">
+<meta property="og:image" content="https://www.tiendo.store/t/${id}/compartir.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/img/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/img/icono-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&display=swap">
+<link rel="stylesheet" href="/core/panel.css">
+<link rel="stylesheet" href="/para/para.css">
+<style>:root { --rubro: ${c.rubro}; --rubro-tinta: ${c.tinta}; --rubro-suave: ${c.suave}; --rubro-boton: ${c.boton}; --rubro-boton-tinta: ${c.botonTinta};${c.ver ? ` --rubro-ver: ${c.ver}; --rubro-ver-tinta: ${c.verTinta};` : ""} }</style>
+</head>
+<!-- Hecho con tools/para.js: los cambios van allá, no aquí -->
+<body class="pnl" data-plantilla="${id}">
+<div class="pa-franja">
+  <div class="pa">
+    <header class="pa-cab">
+      <a class="marca-eu" href="/"><img src="/img/favicon.svg" alt="" width="34" height="34">Tiendo</a>
+      <a class="btn" href="/panel/">Entrar a mi panel</a>
+    </header>
+    <section class="pa-hero">
+      <div>
+        <h1>${esc(d.titulo)}</h1>
+        <p class="sub">${esc(d.sub)}</p>
+        <div class="pa-acciones">
+          <a class="btn btn-rubro btn-grande" href="${reg}" data-crear>Crear mi página gratis</a>
+          <a class="btn btn-claro btn-grande" href="#video">Ver cómo funciona</a>
+        </div>
+        <p class="pa-nota"><span data-dias>15</span> días gratis, sin tarjeta.</p>
+        <form class="pa-nombre" id="pa-nombre">
+          <label for="pa-nombre-campo">Mírala con el nombre de tu negocio</label>
+          <div class="pa-nombre-fila">
+            <input id="pa-nombre-campo" name="nombre" maxlength="40" autocomplete="organization" placeholder="Ej: ${esc(d.ejemplo)}" enterkeyhint="go">
+            <button class="btn" type="submit">Ver</button>
+          </div>
+        </form>
+      </div>
+      <div class="pa-tel">
+        <div class="pa-marco">
+          <div class="pa-pantalla">
+            <img id="pa-demo-foto" src="/t/${id}/vista.webp" alt="La plantilla ${esc(d.nombre)} en un teléfono" width="390" height="600">
+            <iframe id="pa-demo" class="cargando" title="Demo de la plantilla ${esc(d.nombre)}" hidden></iframe>
+          </div>
+        </div>
+        <p class="pa-tel-pie">Es la página de verdad: tócala y ${cit ? "aparta una cita" : "haz un pedido"} de prueba. <a id="pa-abrir" href="/t/${id}/" target="_blank" rel="noopener">Abrirla completa</a></p>
+      </div>
+    </section>
+  </div>
+</div>
+
+<main class="pa">
+  <section class="pa-bloque pa-mesa-inicio" id="video">
+    <h2>Mírala funcionando, de principio a fin</h2>
+    <p class="pa-intro">Lo que ve tu cliente cuando pide y lo que haces tú desde el panel. Toca un momento para ir directo a él.</p>
+    <div class="pa-video">
+      <div class="pa-video-marco">
+        <video id="pa-video" controls playsinline preload="none" poster="/para/${id}/portada.jpg" width="1080" height="1920">
+          <source src="/para/${id}/tutorial.mp4" type="video/mp4">
+        </video>
+      </div>
+      <ol class="pa-capitulos">
+          ${caps}
+      </ol>
+    </div>
+  </section>
+
+  <section class="pa-bloque">
+    <h2>Lo que trae tu plantilla</h2>
+    <div class="pa-hoja">
+      <ul class="pa-trae">
+          ${trae}
+      </ul>
+    </div>
+  </section>
+
+  <section class="pa-bloque">
+    <h2>La pones a andar hoy mismo</h2>
+    <ol class="pa-pasos">
+      <li><div><b>Te registras</b><p>Con el nombre de tu negocio y tu WhatsApp. Tu página queda en línea al momento, con ${cit ? "servicios" : "productos"} de ejemplo.</p></div></li>
+      <li><div><b>Pones lo tuyo</b><p>${cit ? "Cambias tus servicios, tus precios y tu horario" : "Cambias los productos, las fotos y los precios"} desde tu panel, en el teléfono.</p></div></li>
+      <li><div><b>Compartes tu enlace</b><p>En tus estados, en Instagram y en tus grupos. ${cit ? "Las citas te empiezan a llegar a tu agenda y a tu WhatsApp." : "Los pedidos te empiezan a llegar por WhatsApp."}</p></div></li>
+    </ol>
+  </section>
+
+  <section class="pa-bloque">
+    <div class="pa-precio">
+      <div>
+        <h3><span class="pa-gratis"><span data-dias>15</span> días gratis.</span> Después, un pago al mes.</h3>
+        <p style="margin-top:12px">Sin tarjeta para empezar y sin comisión por ${cit ? "cita" : "pedido"}. Pagas por Pago Móvil, Zelle, Binance o tarjeta.</p>
+      </div>
+      <div class="pa-precio-planes">
+        <div class="pa-plan${d.plan === "basico" ? " tuyo" : ""}"><div><b>Básico</b><small>${d.plan === "basico" ? "Incluye esta plantilla" : "Una página con su enlace"}</small></div><strong><span data-precio="basico">$10</span> <span class="pa-unidad">al mes</span></strong></div>
+        <div class="pa-plan${d.plan === "premium" ? " tuyo" : ""}"><div><b>Pro</b><small>Todas las plantillas, más páginas y sin «Hecho con Tiendo»</small></div><strong><span data-precio="premium">$15</span> <span class="pa-unidad">al mes</span></strong></div>
+        <a class="btn btn-rubro btn-grande" href="${reg}" data-crear style="margin-top:8px">Empezar mi prueba gratis</a>
+      </div>
+    </div>
+  </section>
+
+  <section class="pa-bloque">
+    <h2>Lo que más nos preguntan</h2>
+    <div class="pa-dudas">
+        ${dudas}
+    </div>
+  </section>
+</main>
+
+<section class="pa-cierre">
+  <div class="pa">
+    <h2>Tu página de ${esc(d.nombre.toLowerCase())} puede estar lista hoy</h2>
+    <p>Te registras en un par de minutos y la pruebas <span data-dias>15</span> días sin pagar nada.</p>
+    <div class="pa-acciones">
+      <a class="btn btn-rubro btn-grande" href="${reg}" data-crear>Crear mi página gratis</a>
+      <a class="btn btn-claro btn-grande" href="/#plantillas">Ver otras plantillas</a>
+    </div>
+  </div>
+</section>
+<footer class="pa pa-pie">
+  <span>Tiendo, páginas de pedidos y citas por WhatsApp.</span>
+  <nav><a href="/">Inicio</a><a href="/terminos/">Términos</a><a href="/privacidad/">Privacidad</a></nav>
+</footer>
+<script src="/core/config.js"></script>
+<script src="/core/planes.js"></script>
+<script src="/para/para.js"></script>
+</body>
+</html>
+`;
+}
+
+const pedidas = process.argv.slice(2);
+if (require.main === module) for (const [id, d] of Object.entries(PAGINAS)) {
+  if (pedidas.length && !pedidas.includes(id)) continue;
+  const dir = path.join(RAIZ, "para", id);
+  fs.mkdirSync(dir, { recursive: true });
+  fs.writeFileSync(path.join(dir, "index.html"), pagina(id, d));
+  const faltan = ["tutorial.mp4", "portada.jpg"].filter((f) => !fs.existsSync(path.join(dir, f)));
+  console.log("para/" + id + "/index.html" + (faltan.length ? "  (falta: " + faltan.join(", ") + ")" : ""));
+}
+module.exports = { PAGINAS };
