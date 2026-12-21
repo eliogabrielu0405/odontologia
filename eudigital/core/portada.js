@@ -7,6 +7,11 @@
   const EU = window.EU;
   const K = window.EU_CATALOGOS;
   const P = window.EU_PLANTILLAS || {};
+  // Plantillas que ya tienen su página de presentación con video (/para/<plantilla>/, hechas con tools/para.js)
+  const GUIAS = ["burgers", "neon", "detodito", "boutique", "unas"];
+  const guia = (k) => GUIAS.indexOf(k) >= 0 ? "/para/" + k + "/" : "";
+  const iconoPlay = () => { const sv = document.createElementNS("http://www.w3.org/2000/svg", "svg"); sv.setAttribute("viewBox", "0 0 24 24"); sv.setAttribute("aria-hidden", "true");
+    const c = document.createElementNS("http://www.w3.org/2000/svg", "path"); c.setAttribute("d", "M8 5.5v13l11-6.5z"); sv.appendChild(c); return sv; };
   const ORDEN = ["pizzeria", "arepera", "burgers", "delicias", "helados", "restaurante", "sushi", "panaderia", "boutique", "neon", "licoreria", "bodegon", "farmacia", "repuestos", "motos", "tecnologia", "detodito", "producto", "agropecuaria", "consultorio", "barberia", "maquillaje", "unas", "salon", "lavadoras", "lavanderia", "viajes"];
   const METODOS_BASE = ["Pago Móvil", "Zelle", "Binance", "Efectivo"];
   let pl = EU.planes.leer();
@@ -86,6 +91,7 @@
           t.premium ? el("p", { class: "ld-pl-ideal" }, "Incluida en el plan Pro. Puedes probarla gratis.") : null,
           t.ideal ? el("p", { class: "ld-pl-ideal" }, "Ideal para " + t.ideal.charAt(0).toLowerCase() + t.ideal.slice(1) + ".") : null,
           Array.isArray(t.puntos) && t.puntos.length ? el("ul", { class: "plan-puntos" }, t.puntos.map((x) => el("li", {}, x))) : null,
+          guia(k) ? el("a", { class: "ld-pl-guia", href: guia(k) }, iconoPlay(), "Mira cómo se usa en video") : null,
           el("div", { class: "acciones" },
             el("a", { class: "btn btn-sec btn-chico", href: demo(k) }, nombreMira ? "Ver con mi nombre" : "Ver demo"),
             el("a", { class: "btn btn-chico", href: d.href, target: d.target, rel: d.target ? "noopener" : null },
@@ -111,7 +117,9 @@
       el("label", { class: "mira-chip" },
         el("input", { type: "radio", name: "mira-pl", value: k, checked: k === elegida, onchange: () => { elegida = k; viva ? ver(false) : foto(); } }),
         el("span", {}, P[k].nombre + (P[k].premium ? " ★" : "")))));
-    function foto() { img.src = P[elegida].vistaPrevia; img.alt = "Vista de la plantilla " + P[elegida].nombre; titulo.textContent = "Plantilla " + P[elegida].nombre; }
+    const enlaceGuia = document.getElementById("mira-guia");
+    function ponerGuia() { if (!enlaceGuia) return; const g = guia(elegida); enlaceGuia.hidden = !g; if (g) { enlaceGuia.href = g; enlaceGuia.lastChild.textContent = "Mira cómo se usa " + P[elegida].nombre + " en video"; } }
+    function foto() { img.src = P[elegida].vistaPrevia; img.alt = "Vista de la plantilla " + P[elegida].nombre; titulo.textContent = "Plantilla " + P[elegida].nombre; ponerGuia(); }
     function ver(desplazar) {
       nombreMira = entrada.value.replace(/\s+/g, " ").trim().slice(0, 40);
       viva = true;
@@ -125,6 +133,7 @@
       if (d.target) { crear.target = d.target; crear.rel = "noopener"; } else { crear.removeAttribute("target"); crear.removeAttribute("rel"); }
       crear.textContent = pl.registroAbierto ? (nombreMira ? "Crear " + nombreMira + " gratis" : "Crear mi página gratis") : "Pedir mi página";
       acciones.hidden = false;
+      ponerGuia();
       pintarPlantillas();
       if (desplazar && tel.getBoundingClientRect().top > innerHeight * 0.5) tel.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "center" });
     }

@@ -113,6 +113,11 @@ html { scroll-behavior: smooth; }
 /* En el teléfono basta la descripción; la lista completa se ve desde la tableta */
 @media (max-width: 679px) { .ld-pl .plan-puntos { display: none; } }
 .ld-pl .acciones { margin-top: auto; padding-top: 4px; }
+/* «Mira cómo se usa en video»: lleva a la página de presentación de la plantilla */
+.ld-pl-guia, .mira-guia { display: inline-flex; align-items: center; gap: 8px; font-weight: 700; font-size: 15px; color: var(--tinta); text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; min-height: 44px; }
+.ld-pl-guia svg, .mira-guia svg { flex: none; width: 26px; height: 26px; padding: 6px; border-radius: 50%; background: var(--tinta); fill: var(--papel); }
+.ld-pl-guia:hover, .mira-guia:hover { text-decoration-thickness: 2px; }
+.mira-guia[hidden] { display: none; }
 /* Si un botón no cabe al lado de la foto (en portugués «Experimentar este grátis», o con la letra más
    ancha del teléfono), su texto baja a una segunda línea en vez de salirse de la pantalla */
 .ld-pl .acciones .btn { white-space: normal; text-align: center; line-height: 1.2; padding-block: 6px; }
@@ -311,6 +316,7 @@ html { scroll-behavior: smooth; }
             <iframe id="mira-frame" title="Vista de tu página" hidden></iframe>
           </div>
         </div>
+        <a class="mira-guia" id="mira-guia" href="/para/burgers/" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg><span>Mira cómo se usa en video</span></a>
         <div class="mira-acciones" id="mira-acciones" hidden>
           <a class="btn btn-wa btn-grande" id="mira-crear" href="/registro/">Crear mi página gratis</a>
           <a class="btn btn-sec btn-grande" id="mira-abrir" href="/t/burgers/" target="_blank" rel="noopener">Abrirla completa</a>

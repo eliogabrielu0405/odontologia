@@ -11,6 +11,10 @@ module.exports = [
   {
     nombre: "Páginas de presentación: al día, con video, demo con tu nombre, capítulos y precios",
     async fn(base) {
+      // La portada enlaza «Mira cómo se usa en video» a cada página: la lista GUIAS de core/portada.js tiene que estar al día
+      const guias = /const GUIAS = \[([^\]]*)\]/.exec(fs.readFileSync(path.join(RAIZ, "core", "portada.js"), "utf8"));
+      afirmar(guias, "core/portada.js: falta la lista GUIAS");
+      igual(guias[1].replace(/["\s]/g, "").split(",").sort().join(","), Object.keys(PAGINAS).sort().join(","), "GUIAS de core/portada.js = las páginas de tools/para.js");
       for (const id of Object.keys(PAGINAS)) {
         const dir = path.join(RAIZ, "para", id);
         for (const f of ["index.html", "tutorial.mp4", "portada.jpg"]) afirmar(fs.existsSync(path.join(dir, f)), id + ": falta para/" + id + "/" + f);
