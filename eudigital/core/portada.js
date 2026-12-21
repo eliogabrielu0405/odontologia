@@ -8,7 +8,7 @@
   const K = window.EU_CATALOGOS;
   const P = window.EU_PLANTILLAS || {};
   // Plantillas que ya tienen su página de presentación con video (/para/<plantilla>/, hechas con tools/para.js)
-  const GUIAS = ["burgers", "neon", "detodito", "boutique", "unas", "pizzeria", "arepera", "licoreria", "bodegon", "delicias", "helados", "restaurante", "sushi", "panaderia"];
+  const GUIAS = ["burgers", "neon", "detodito", "boutique", "unas", "pizzeria", "arepera", "licoreria", "bodegon", "delicias", "helados", "restaurante", "sushi", "panaderia", "agropecuaria", "tecnologia"];
   const guia = (k) => GUIAS.indexOf(k) >= 0 ? "/para/" + k + "/" : "";
   const iconoPlay = () => { const sv = document.createElementNS("http://www.w3.org/2000/svg", "svg"); sv.setAttribute("viewBox", "0 0 24 24"); sv.setAttribute("aria-hidden", "true");
     const c = document.createElementNS("http://www.w3.org/2000/svg", "path"); c.setAttribute("d", "M8 5.5v13l11-6.5z"); sv.appendChild(c); return sv; };
