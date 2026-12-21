@@ -302,6 +302,34 @@ module.exports = [
     },
   },
   {
+    nombre: "Página de un negocio: si no baja una parte del código común o quedó una copia vieja, se recarga sola una vez y abre",
+    async fn(base) {
+      for (const [archivo, como] of [["sitio.js", "corte"], ["catalogos.js", "corte"], ["catalogos.js", "viejo"]]) {
+        const ctx = await contexto();
+        const fallas = [];
+        await supabase(ctx, ({ url, cuerpo }) => {
+          if (url.includes("/rpc/eu_reportar_falla")) { fallas.push(cuerpo); return { body: null }; }
+          return { body: url.includes("/rpc/") ? null : [] };
+        });
+        let vez = 0;
+        await ctx.route("**/core/" + archivo + "*", async (r) => {
+          if (vez++ > 0) return r.continue();
+          if (como === "corte") return r.abort("connectionreset");
+          const res = await r.fetch();
+          return r.fulfill({ response: res, body: (await res.text()) + "\nwindow.EU_CATALOGOS.texturas = undefined;" });
+        });
+        const p = await ctx.newPage();
+        let cargas = 0;
+        p.on("framenavigated", (f) => { if (f === p.mainFrame()) cargas++; });
+        await p.goto(base + "/t/burgers/", { waitUntil: "networkidle" }); await p.waitForTimeout(2500);
+        igual(cargas, 2, "se recargó una vez (" + archivo + " " + como + ")");
+        afirmar(await p.evaluate(() => !!(window.EU && EU._listo)), "la página arrancó (" + archivo + " " + como + ")");
+        igual(fallas.length, 0, "nada en Fallas (" + archivo + " " + como + ")");
+        await ctx.close();
+      }
+    },
+  },
+  {
     nombre: "Registro: una falla técnica de la base sale en palabras claras y se anota en Fallas; los avisos normales se muestran tal cual",
     async fn(base) {
       const ctx = await contexto();

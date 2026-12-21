@@ -6,6 +6,13 @@
   const C = window.EU_CONFIG;
   const K = window.EU_CATALOGOS;
   const EU = (window.EU = window.EU || {});
+  // Si falta una parte del código común o quedó una copia vieja (sin las texturas, lo último que se le sumó),
+  // la página se recarga sola una vez (core/fallas.js) en vez de quedarse en blanco.
+  if (!C || !K || !K.texturas) {
+    if (!(EU.recargarUnaVez && EU.recargarUnaVez()) && EU.reportarFalla) EU.reportarFalla("Código común incompleto", (!C ? "sin config " : "") + (!K ? "sin catalogos" : !K.texturas ? "catalogos viejo" : ""));
+    EU.alListo = () => {}; // la plantilla no arranca a medias ni anota otra falla
+    return;
+  }
   const BASE = C.supabaseUrl.replace(/\/+$/, "");
   const PLANTILLA = document.documentElement.dataset.plantilla;
   const P = (window.EU_PLANTILLAS || {})[PLANTILLA] || { defaults: K.contenidoBase };
@@ -982,7 +989,7 @@
     if (vista === "tarjetas") fotosGrandes();
     else if (EU._obsFotos) { EU._obsFotos.disconnect(); EU._obsFotos = null; }
     // Textura de fondo: una capa fija detrás de todo el contenido (las fotos y tarjetas la tapan)
-    textura(K.texturas.find((x) => x.id === tema.textura && (x.img || x.plano)));
+    textura((K.texturas || []).find((x) => x.id === tema.textura && (x.img || x.plano)));
     const meta = document.querySelector('meta[name="theme-color"]');
     if (meta && limpios.principal) meta.content = limpios.principal;
   };

@@ -36,6 +36,7 @@
     return nav + (v ? " " + v : "") + " · " + so;
   }
   function enviar(mensaje, detalle) {
+    if (recargando) return;
     try {
       mensaje = String(mensaje == null ? "" : mensaje).trim();
       detalle = String(detalle == null ? "" : detalle);
@@ -58,7 +59,27 @@
       }).catch(() => { /* sin conexión: no pasa nada */ });
     } catch (_) { /* el registro de fallas nunca debe causar otra */ }
   }
+  /* Si el teléfono no alcanzó a bajar el código común (señal mala) o se quedó con una copia vieja de una parte,
+     la página no arranca. En vez de dejarla en blanco, se recarga sola una vez por visita; si vuelve a fallar, se anota. */
+  let recargando = false;
+  const recargarUnaVez = () => {
+    try {
+      if (sessionStorage.getItem("eu:recargada")) return false;
+      sessionStorage.setItem("eu:recargada", "1");
+    } catch (_) { return false; }
+    recargando = true;
+    location.reload();
+    return true;
+  };
+  const INCOMPLETA = /EU\.alListo is not a function|EU is not defined|EU_(CONFIG|CATALOGOS)/;
+  // Un archivo de código de la página de un negocio que no bajó (la señal se cortó): se recarga una vez antes de que
+  // falle lo demás. Solo en las páginas de los negocios: la portada y el panel tienen sus propios reintentos.
   addEventListener("error", (e) => {
+    const t = e && e.target;
+    if (t && t.tagName === "SCRIPT" && document.documentElement.dataset.plantilla && t.src && t.src.startsWith(location.origin)) recargarUnaVez();
+  }, true);
+  addEventListener("error", (e) => {
+    if (recargando || (e && e.message && INCOMPLETA.test(e.message) && recargarUnaVez())) return;
     if (!e || !e.message) return; // una imagen o un archivo que no cargó: no es una falla del código
     if (e.filename && !e.filename.startsWith(location.origin)) return; // código de otros sitios (extensiones, anuncios)
     if (e.error && ajeno(e.error.stack)) return; // código que metió otra app
@@ -71,4 +92,5 @@
     enviar(r && r.message ? r.message : String(r), r && r.stack);
   });
   (window.EU = window.EU || {}).reportarFalla = enviar;
+  window.EU.recargarUnaVez = recargarUnaVez;
 })();
