@@ -30,7 +30,7 @@
   const pendingReports = () => data.reports.filter((r) => r.status === 'pendiente');
   const personName = (p) => (p ? `${p.first_name} ${p.last_name}`.trim() : '—');
   const ROLE_LABEL = { titular: 'Titular', odontologo: 'Odontólogo/a', recepcion: 'Recepción' };
-  const appUrl = () => `${location.origin}${location.pathname}`;
+  const appUrl = () => `${Moved.origin}${location.pathname}`;
 
   const pageHead = (title, subtitle, actions = '') =>
     `<div class="page-head"><div><h1>${esc(title)}</h1>${subtitle ? `<p>${subtitle}</p>` : ''}</div><div class="page-actions">${actions}</div></div>`;

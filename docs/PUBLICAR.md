@@ -87,7 +87,7 @@ conectado al repositorio de GitHub: cada cambio que llega a la rama principal (`
 |-----|-------|
 | Nombre del Worker y carpeta a publicar | `wrangler.jsonc` (el `name` tiene que ser igual al del panel: `sonrisas`) |
 | Encabezados de seguridad y caché | `web/_headers` |
-| Dirección | **https://sonrisas.eliogabrielu04.workers.dev** (en el panel: Workers & Pages → `sonrisas`) |
+| Dirección | **https://sonrisas.tiendo.store** en Vercel (proyecto `sonrisas`, carpeta `web`, encabezados en `web/vercel.json`). La anterior, https://sonrisas.eliogabrielu04.workers.dev (Workers & Pages → `sonrisas`), se publica igual: `web/js/mudanza.js` lleva a la nueva a quien no tiene la sesión abierta y avisa a los demás. No apagarla mientras haya clínicas usándola |
 | Estado de cada publicación | Panel → `sonrisas` → **Deployments**, o el check de Cloudflare en cada commit de GitHub |
 
 Para crearlo desde cero: **https://dash.cloudflare.com** → **Workers & Pages** → **Create application** → importar el repositorio `odontologia` →
@@ -139,7 +139,7 @@ En el inicio de sesión, **¿Olvidaste tu contraseña?** pide el correo y la fun
 5. En Supabase → Edge Functions → **Secrets**:
    - `BREVO_API_KEY` = la clave de API.
    - `BREVO_SENDER` = el correo remitente confirmado en el paso 2.
-   - Opcionales: `BREVO_SENDER_NAME` (por defecto `Sonrisas`) y `APP_URL` (por defecto `https://sonrisas.eliogabrielu04.workers.dev`).
+   - Opcionales: `BREVO_SENDER_NAME` (por defecto `Sonrisas`) y `APP_URL` (por defecto `https://sonrisas.tiendo.store`).
 6. Probar: cerrar sesión, tocar **¿Olvidaste tu contraseña?** con un correo que tenga cuenta y abrir el enlace que llega.
 
 Cómo funciona por dentro: la función le pide a Supabase Auth un enlace de recuperación (`generateLink`, que no envía nada), toma su token de un solo uso y lo manda en `…/#recuperar=<token>`; la app lo canjea con `verifyOtp` y pide la contraseña nueva. El enlace vence en 1 hora (*Email OTP Expiration* de Supabase Auth) y solo sirve el último que se pidió. La función responde lo mismo exista o no la cuenta, y limita los envíos a 12 intentos por hora por conexión y 3 por hora / 6 al día por correo (se anotan como hash en `signup_attempts`). Si Brevo rechaza un envío, el motivo queda en los registros de la función.
@@ -149,7 +149,7 @@ Cómo funciona por dentro: la función le pide a Supabase Auth un enlace de recu
 Sonrisas se publica en Play Store como *Trusted Web Activity*: el paquete abre esta misma página a pantalla completa, así que cada cambio publicado en Cloudflare llega solo a la app. **En la app de Play se paga con Google Play; en la web, con los métodos de Ajustes de cobro.** Dentro de la app de Play no aparecen los otros métodos de pago (Google no lo permite).
 
 1. **Cuenta de Play Console** (personal o de empresa con D-U-N-S) y una **cuenta de comerciante** de Google Payments para recibir los cobros. Confirmar que acepten tu país y tu banco.
-2. **Crear el paquete** en [PWABuilder](https://www.pwabuilder.com) con la dirección `https://sonrisas.eliogabrielu04.workers.dev/`:
+2. **Crear el paquete** en [PWABuilder](https://www.pwabuilder.com) con la dirección `https://sonrisas.tiendo.store/`:
    - *Start URL*: `/?origen=play`. Así la app sabe que se abrió desde Play.
    - Activar **Google Play Billing** (Digital Goods API).
    - Guardar bien la **clave de firma** que genera; sin ella no se pueden subir actualizaciones.

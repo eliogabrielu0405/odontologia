@@ -34,8 +34,8 @@
     } catch { return null; }
   };
 
-  const shareLink = (code) => `${location.origin}/descargar/?ref=${encodeURIComponent(code)}`;
-  const privateLink = (token) => `${location.origin}/referidos/?t=${encodeURIComponent(token)}`;
+  const shareLink = (code) => `${Moved.origin}/descargar/?ref=${encodeURIComponent(code)}`;
+  const privateLink = (token) => `${Moved.origin}/referidos/?t=${encodeURIComponent(token)}`;
   const shareMessage = (code) => `¡Hola! Uso Sonrisas para organizar mi consultorio: agenda con recordatorios por WhatsApp, odontograma con precios, presupuestos y cobros. Pruébala gratis con mi código ${code}: ${shareLink(code)}`;
 
   const pageHead = (title, subtitle, actions = '') =>

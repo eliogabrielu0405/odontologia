@@ -60,6 +60,7 @@
       <p class="muted" style="font-size:13px">Por privacidad no mostramos los nombres de los consultorios. Esta página es solo para ti: no compartas este enlace.</p>
     </section>
   </main>
+  <script src="/js/mudanza.js"></script>
   <script src="/js/config.js"></script>
   <script>
     (function () {
@@ -75,7 +76,7 @@
         method: 'POST', headers: { apikey: cfg.supabaseKey, 'Content-Type': 'application/json' }, body: JSON.stringify({ p_token: token }),
       }).then((r) => (r.ok ? r.json() : null)).then((d) => {
         if (!d) { fail('No encontramos este enlace. Pídele a Sonrisas tu enlace privado.'); return; }
-        const link = `${location.origin}/descargar/?ref=${encodeURIComponent(d.code)}`;
+        const link = `${Moved.origin}/descargar/?ref=${encodeURIComponent(d.code)}`;
         $('[data-name]').textContent = String(d.name || '').split(' ')[0];
         $('[data-per]').textContent = money(d.amount_per_month);
         $('[data-code]').textContent = d.code;
