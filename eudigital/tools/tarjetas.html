@@ -50,6 +50,7 @@ p { font: 400 29px/1.38 "Inter", sans-serif; margin-top: 22px; max-width: 30ch; 
 <script src="/t/neon/datos.js"></script>
 <script src="/t/viajes/datos.js"></script>
 <script src="/t/lavanderia/datos.js"></script>
+<script src="/t/personalizados/datos.js"></script>
 <script src="/t/motos/datos.js"></script>
 <script>
 (function () {
@@ -72,6 +73,7 @@ p { font: 400 29px/1.38 "Inter", sans-serif; margin-top: 22px; max-width: 30ch; 
     agropecuaria: ["Plantilla Agropecuaria", "Para agropecuarias y alimento animal: la hora de cierre a la vista, lo más vendido y cada producto con su presentación y precio. Pedidos por WhatsApp."],
     producto: ["Plantilla Producto estrella", "Para vender un solo producto: foto grande, colores, precios por cantidad, beneficios y envíos a todo el país. Pedidos por WhatsApp."],
     lavanderia: ["Plantilla Lavandería", "Tus máquinas con cuánta ropa cabe y su precio, lavado por kilo y una calculadora de cuántas máquinas necesita tu cliente. Pedidos por WhatsApp."],
+    personalizados: ["Plantilla Personalizados", "Tu cliente elige un diseño y su color, o sube su logo y ve cómo queda. Franelas, tazas, medallas y placas, por WhatsApp."],
     viajes: ["Plantilla Viajes y turismo", "Cada salida es un sello con su ruta, fecha, hora y puestos. Paquetes y full days con lo que incluyen. Reservas por WhatsApp."],
     neon: ["Plantilla Vitrina Neón", "Gorras, zapatos y ropa en repisas iluminadas. Tu cliente toca una pieza, ve su talla y precio, y te pide por WhatsApp."],
     helados: ["Plantilla Heladería", "Para heladerías: venta al detal con sabores y toppings, y al mayor por caja con pedido mínimo. Pedidos por WhatsApp."],
@@ -100,7 +102,8 @@ p { font: 400 29px/1.38 "Inter", sans-serif; margin-top: 22px; max-width: 30ch; 
   }
   const pl = P[cual];
   const m = (pl.temas && pl.temas[0] && pl.temas[0].muestra) || ["#19202B", "#F5C451"];
-  const fondo = m[0], tinta = K.color.sobre(fondo);
+  // Sobre negro no se distingue el teléfono: esa tarjeta va sobre el color del marcador
+  const fondo = cual === "personalizados" ? m[2] : m[0], tinta = K.color.sobre(fondo);
   t.style.background = fondo; t.style.color = tinta;
   const [titulo, texto] = TEXTOS[cual];
   t.innerHTML = `<div class="izq">

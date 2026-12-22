@@ -12,7 +12,7 @@
   const guia = (k) => GUIAS.indexOf(k) >= 0 ? "/para/" + k + "/" : "";
   const iconoPlay = () => { const sv = document.createElementNS("http://www.w3.org/2000/svg", "svg"); sv.setAttribute("viewBox", "0 0 24 24"); sv.setAttribute("aria-hidden", "true");
     const c = document.createElementNS("http://www.w3.org/2000/svg", "path"); c.setAttribute("d", "M8 5.5v13l11-6.5z"); sv.appendChild(c); return sv; };
-  const ORDEN = ["pizzeria", "arepera", "burgers", "delicias", "helados", "restaurante", "sushi", "panaderia", "boutique", "neon", "licoreria", "bodegon", "farmacia", "repuestos", "motos", "tecnologia", "detodito", "producto", "agropecuaria", "consultorio", "barberia", "maquillaje", "unas", "salon", "lavadoras", "lavanderia", "viajes"];
+  const ORDEN = ["pizzeria", "arepera", "burgers", "delicias", "helados", "restaurante", "sushi", "panaderia", "boutique", "personalizados", "neon", "licoreria", "bodegon", "farmacia", "repuestos", "motos", "tecnologia", "detodito", "producto", "agropecuaria", "consultorio", "barberia", "maquillaje", "unas", "salon", "lavadoras", "lavanderia", "viajes"];
   const METODOS_BASE = ["Pago Móvil", "Zelle", "Binance", "Efectivo"];
   let pl = EU.planes.leer();
   let ciclo = "mensual";

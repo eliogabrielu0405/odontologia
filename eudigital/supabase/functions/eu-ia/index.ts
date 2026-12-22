@@ -50,6 +50,7 @@ const RUBROS = {
   helados: "una heladería que vende al detal y al mayor", motos: "una tienda de repuestos y accesorios para motos",
   neon: "una tienda de gorras, zapatos y ropa urbana", producto: "un negocio que vende un producto estrella",
   viajes: "una agencia de viajes y turismo", lavanderia: "una lavandería de autoservicio y lavado por kilo",
+  personalizados: "un taller de sublimación, estampados y reconocimientos (franelas, tazas, gorras, medallas, trofeos y placas personalizadas)",
 };
 const PAISES = { VE: "Venezuela", AR: "Argentina", CL: "Chile", CO: "Colombia", EC: "Ecuador", SV: "El Salvador", ES: "España", US: "Estados Unidos", PA: "Panamá" };
 const BELLEZA = "No prometas resultados de salud (caída del cabello, piel, uñas) ni uses palabras médicas.";
@@ -64,6 +65,7 @@ const CUIDADOS = {
   agropecuaria: "Vende insumos para el campo y los animales: no indiques dosis de medicinas veterinarias ni de venenos o abonos, ni prometas resultados; para eso, sugiere preguntarle al encargado.",
   neon: "Vende gorras, zapatos y ropa: no inventes tallas, materiales ni marcas que no vengan en los datos.",
   lavanderia: "Es una lavandería: no inventes precios, cuánta ropa le cabe a cada máquina, tiempos de entrega ni servicios que no vengan en los datos.",
+  personalizados: "Es un taller de personalizados: no inventes materiales, gramajes, medidas, técnicas de estampado ni tiempos de entrega que no vengan en los datos, y no propongas usar logos, personajes ni marcas de otros.",
   barberia: BELLEZA, maquillaje: BELLEZA, salon: BELLEZA, unas: BELLEZA,
 };
 
