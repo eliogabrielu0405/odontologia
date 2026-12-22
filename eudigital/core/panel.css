@@ -443,7 +443,7 @@ dialog.modal::backdrop { background: rgba(25, 32, 43, .5); }
 .confirmar p { font-weight: 700; color: #7E1F19; }
 
 /* ---------- Avisos ---------- */
-.aviso-flota { position: fixed; left: 50%; bottom: calc(124px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); z-index: 90; max-width: calc(100% - 32px); padding: 11px 18px; border-radius: 12px; background: var(--tinta); color: #fff; font-weight: 700; box-shadow: 0 10px 30px rgba(0, 0, 0, .25); animation: aparece .2s ease; text-align: center; }
+.aviso-flota { position: fixed; left: 50%; width: max-content; bottom: calc(124px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); z-index: 90; max-width: calc(100% - 32px); padding: 11px 18px; border-radius: 12px; background: var(--tinta); color: #fff; font-weight: 700; box-shadow: 0 10px 30px rgba(0, 0, 0, .25); animation: aparece .2s ease; text-align: center; }
 .aviso-flota.mal { background: var(--rojo); }
 @keyframes aparece { from { opacity: 0; transform: translate(-50%, 8px); } }
 .banda { padding: 12px 14px; border-radius: 12px; font-weight: 700; }
@@ -575,10 +575,10 @@ dialog.modal::backdrop { background: rgba(25, 32, 43, .5); }
 /* En el teléfono, en la cabecera de la portada y la del registro, el idioma queda en 🌐 + código; al tocarlo
    sale la lista del teléfono (el select va encima, invisible) */
 @media (max-width: 479px) {
-  :is(.ld-cab, .rg-cab) .eu-idioma-sel { position: relative; gap: 4px; padding: 0 9px 0 8px; }
-  :is(.ld-cab, .rg-cab) .eu-idioma-sel select { position: absolute; inset: 0; width: 100%; min-height: 0; opacity: 0; }
-  :is(.ld-cab, .rg-cab) .eu-idioma-cod { display: inline; }
-  :is(.ld-cab, .rg-cab) .eu-idioma-sel::after { content: ""; width: 5px; height: 5px; margin: -3px 0 0 1px; border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(45deg); }
+  :is(.ld-cab, .rg-cab, .vd-cab) .eu-idioma-sel { position: relative; gap: 4px; padding: 0 9px 0 8px; }
+  :is(.ld-cab, .rg-cab, .vd-cab) .eu-idioma-sel select { position: absolute; inset: 0; width: 100%; min-height: 0; opacity: 0; }
+  :is(.ld-cab, .rg-cab, .vd-cab) .eu-idioma-cod { display: inline; }
+  :is(.ld-cab, .rg-cab, .vd-cab) .eu-idioma-sel::after { content: ""; width: 5px; height: 5px; margin: -3px 0 0 1px; border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(45deg); }
 }
 .campo > .eu-idioma-sel { align-self: flex-start; }
 /* Stock */
@@ -705,6 +705,52 @@ dialog.modal::backdrop { background: rgba(25, 32, 43, .5); }
 .rep-pedido .acciones { margin-top: 4px; }
 .rep-pedido.estado-cancelado .rep-pedido-items, .rep-pedido.estado-cancelado .rep-pedido-total { color: var(--suave); text-decoration: line-through; }
 .rep-nota { margin: 2px 4px 0; }
+/* ---------- Vendedores (panel/vendedores.js y /vendedores/) ---------- */
+.ven { display: flex; flex-direction: column; gap: 16px; }
+.ven-como { display: flex; flex-direction: column; gap: 10px; padding-top: 14px; border-top: 1px solid var(--linea-2); }
+.ven-como h2 { font-size: 18px; }
+.ven-pasos { display: flex; flex-direction: column; gap: 8px; margin: 0; padding-left: 22px; max-width: 65ch; }
+.ven-pasos li::marker { font-weight: 700; }
+.ven .hoja h2, .vd-main .hoja h2 { font-size: 20px; }
+.ven .rep-pedido:first-child { border-top: 0; padding-top: 0; }
+.ven .rep-pedido:last-child { padding-bottom: 0; }
+.ven-gana-linea { overflow-wrap: anywhere; }
+.ven-hacer { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 4px 14px; margin-top: 4px; }
+.ven-corregir > summary { display: inline-flex; align-items: center; min-height: 36px; font-size: 14px; font-weight: 700; color: var(--suave); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; list-style: none; }
+.ven-corregir > summary::-webkit-details-marker { display: none; }
+.ven-corregir > summary:hover { color: var(--tinta); }
+.ven-corregir[open] { flex: 1 1 100%; }
+.ven-corregir .acciones { padding: 4px 0 2px; }
+.ven-sel { min-width: 0; max-width: 100%; }
+.stock-mini.ven-sel select.entrada { max-width: 230px; text-overflow: ellipsis; }
+.ven .rep-total { align-items: flex-start; }
+.ven .rep-total > span { flex: none; max-width: 60%; text-align: right; }
+.ven .rep-total small { font-size: 14px; }
+.ven-mes .rep-nav { max-width: 420px; }
+.ven-mes-tit { font: 800 19px/1.25 var(--titulos); }
+.ven-lista { display: flex; flex-direction: column; }
+.ven-fila { display: flex; flex-direction: column; gap: 10px; padding: 16px 0; border-top: 1px solid var(--linea-2); }
+.ven-fila:first-child { border-top: 0; }
+.ven-fila.nuevo { animation: ven-nuevo 2.6s ease; border-radius: 12px; }
+@keyframes ven-nuevo { 0%, 60% { background: var(--carbon-suave); box-shadow: 0 0 0 8px var(--carbon-suave); } }
+.ven-cab { display: flex; align-items: flex-start; justify-content: space-between; gap: 14px; }
+.ven-quien { display: flex; flex-direction: column; min-width: 0; }
+.ven-nombre { font-size: 18px; line-height: 1.25; overflow-wrap: anywhere; }
+.ven-gana { display: flex; flex-direction: column; align-items: flex-end; flex: none; }
+.ven-gana b { font: 800 22px/1.15 var(--titulos); font-variant-numeric: tabular-nums; }
+.ven-cuentas { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+.ven-codigo { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
+.ven-codigo code { font: 700 17px/1.2 ui-monospace, "SF Mono", Menlo, Consolas, monospace; letter-spacing: .05em; user-select: all; }
+.ven-agregar { display: flex; flex-direction: column; gap: 14px; margin-top: 4px; padding-top: 18px; border-top: 1px solid var(--linea); }
+.ven-agregar h3 { font-size: 17px; }
+.ven-campos { display: grid; grid-template-columns: minmax(0, 1fr) 132px; gap: 12px; align-items: start; }
+.ven-campos .error-campo { grid-column: 1 / -1; }
+.ven-aparte { display: flex; flex-direction: column; gap: 8px; padding-top: 14px; border-top: 1px solid var(--linea-2); }
+.ven-enlaces { display: flex; flex-direction: column; }
+.ven-enlace { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 0; border-top: 1px solid var(--linea-2); }
+.ven-enlace > div { display: flex; flex-direction: column; min-width: 0; }
+.ven-enlace .btn { flex: none; min-width: 92px; min-height: 44px; }
+.ven-url { font-size: 14px; overflow-wrap: anywhere; }
 /* Admin: fallas */
 .fallas { display: flex; flex-direction: column; }
 .falla { display: flex; flex-direction: column; gap: 6px; padding: 14px 0; border-top: 1px solid var(--linea-2); }

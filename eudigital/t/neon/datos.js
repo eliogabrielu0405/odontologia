@@ -87,6 +87,7 @@
     },
     agotados: [{ ruta: "catalogo.productos", titulo: "Productos", ayuda: "Agotado = sin ninguna talla. Las tallas sueltas se marcan dentro de cada producto." }],
     // Stock por talla (las del producto; sin tallas, un solo número)
+    vendedores: true, // panel → Vendedores (core/vendedores.js, panel/vendedores.js)
     stock: [{ ruta: "catalogo.productos", titulo: "Productos", variantes: (p) => tallasDe(p) }],
     secciones: [
       {

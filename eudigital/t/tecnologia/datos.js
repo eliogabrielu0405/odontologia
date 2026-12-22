@@ -117,6 +117,7 @@
     },
     agotados: [{ ruta: "catalogo.productos", titulo: "Productos" }],
     // Con varias versiones (128 GB, 256 GB), el stock va por versión (los colores comparten el stock)
+    vendedores: true, // panel → Vendedores (core/vendedores.js, panel/vendedores.js)
     stock: [{ ruta: "catalogo.productos", titulo: "Productos", variantes: (p) => (Array.isArray(p.versiones) ? p.versiones : []).filter((x) => Array.isArray(x) && String(x[0] || "").trim() && Number(String(x[1] || "").replace(/[^0-9.,]/g, "").replace(",", ".")) > 0).map((x) => x[0]) }],
     secciones: [
       {

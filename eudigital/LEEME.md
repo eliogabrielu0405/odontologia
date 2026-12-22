@@ -139,7 +139,7 @@ En el panel de cada negocio hay una sección **Fallas y sugerencias** (la últim
 
 ## Pedidos y estadísticas
 
-Cuando un cliente final toca **Enviar por WhatsApp** en una página, el pedido queda guardado: productos, total, tipo de entrega y forma de pago. No se guardan nombres, teléfonos ni direcciones.
+Cuando un cliente final toca **Enviar por WhatsApp** en una página, el pedido queda guardado: productos, total, tipo de entrega y forma de pago. No se guardan nombres, teléfonos ni direcciones (con los vendedores activados queda una huella del teléfono, ver «Vendedores»).
 
 - El dueño ve en su panel, en **Mis pedidos**, los pedidos de hoy, de la semana y del mes, un gráfico de los últimos 14 días, lo que más le piden y sus últimos pedidos. En **Hoy** le sale el resumen.
 - Tú lo ves en la ficha de cada cliente. Sirve para mostrarle lo que le trae la página cuando le toca renovar.
@@ -769,6 +769,22 @@ La pestaña **Ventas** (antes «Mis pedidos»; en las plantillas de citas, «Est
 - **Descargar:** **PDF** (reporte listo para imprimir o mandar por WhatsApp, con gráfica, cierre, lo más vendido y todos los pedidos) y **Excel** (.xlsx con las hojas Resumen, Pedidos y Productos). En el teléfono se abre «Compartir». Los arma el propio teléfono, sin servicios externos (`core/descargas.js`).
 - Los pedidos se guardan 13 meses. Ver `sql/2026-12-03_reportes.sql` y `panel/reportes.js`.
 
+## Vendedores (panel → Vendedores)
+
+Para los negocios que venden con un equipo. Está solo en **Vitrina Neón, Boutique y Tecnología** (lo dice `vendedores: true` en su `datos.js`), y solo con el **plan Pro o la prueba gratis**; con el Básico la sección explica que viene con Pro. Viene **apagado**: mientras no se active, la página y los pedidos quedan igual que siempre.
+
+- **Activar:** el dueño toca el interruptor en **Vendedores** y agrega a cada uno con su nombre y su comisión (hasta **10**). Con **Mandar datos** se le envía por WhatsApp todo lo suyo.
+- **Enlaces (públicos, para vender):** uno general y uno para Instagram, Facebook, TikTok y sus clientes de WhatsApp (`?v=ana`, `?v=ana-ig`…). El pedido llega con «Vendedor: Ana Pérez (Instagram)».
+- **Código (privado, para mirar):** 8 letras y números (`K7QM-3XHP`). El vendedor lo escribe en `tiendo.store/vendedores/` y ve **solo lo suyo**: ventas cobradas y por cobrar, su comisión del mes y sus enlaces. No puede cambiar nada ni ve a otros vendedores, los totales del negocio o los datos de los clientes. Si alguien más lo supo, **Editar → Cambiar su código**. Diez códigos malos seguidos bloquean por una hora.
+- **El cliente se queda con quien lo trajo primero.** Con los vendedores activados la página pide el WhatsApp del cliente: así se le reconoce aunque vuelva por el enlace normal o el de otro vendedor. El teléfono no se guarda, solo una huella distinta en cada negocio. Si vuelve desde otro teléfono, el mensaje de WhatsApp puede llegar sin el nombre del vendedor, pero en el panel la venta sí queda a su nombre.
+- **La comisión cuenta cuando se cobra.** El dueño toca **Ya la cobré** (en **Hoy** se lo recuerda). Es sobre los productos, sin el envío, y con el porcentaje que tenía el vendedor ese día: cambiarlo después no toca las ventas viejas.
+- **Corregir:** pasar la venta (y ese cliente) a otro vendedor o dejarla sin vendedor, deshacer lo cobrado o marcar que no se concretó. **Anotar una venta a mano** sirve para lo vendido por fuera, y también suma en Ventas.
+- **Quitar vendedor:** su código y su enlace dejan de contar (la página se sigue abriendo), sus ventas quedan guardadas y sus clientes pasan a otro o a nadie.
+- **Descargar Excel:** el mes con el resumen por vendedor y cada venta.
+- Tiendo solo calcula: el pago de la comisión lo hace el dueño. Si apaga los vendedores o baja a Básico, todo queda guardado y vuelve al activar.
+
+Ver `sql/2026-12-22b_vendedores.sql` (reglas, topes y permisos), `core/vendedores.js` (la página), `panel/vendedores.js`, `vendedores/` y `pruebas/vendedores.test.js`. Para agregarlo a otra plantilla: cargar `/core/vendedores.js` en su `index.html`, usar `EU.vendedores` en su `app.js` como en Vitrina Neón y poner `vendedores: true` en su `datos.js`; en la base hay que sumarla en `eu_priv.vendedores_permitido`.
+
 ## Registro automático de fallas (admin → Fallas)
 
 Si algo se rompe en una página de un negocio, el panel, la portada, el registro o el admin, `core/fallas.js` lo anota solo: qué falló, dónde, en qué plantilla y negocio, y en qué navegador (sin datos personales). Las fallas iguales se agrupan con cuántas veces pasaron. Ignora el ruido (cortes de red, extensiones del navegador y el código que mete el navegador de otras apps, como `WebViewJavascriptBridge`, que en la pila solo dice `<anonymous>` sin ningún archivo de la página) y manda como mucho 5 por visita. En la portada, `catalogos.js` se pide antes que los datos de las plantillas: si la red del teléfono lo corta se pide dos veces más y, si nunca llega, sale «No pudimos cargar la página» con **Intentar de nuevo** (antes rompía las 25 plantillas). En la página de un negocio, si no baja una parte del código (`core/sitio.js`, `core/catalogos.js`…) o el teléfono se quedó con una copia vieja de `catalogos.js`, la página se **recarga sola una vez** por visita y abre bien; solo si vuelve a fallar se anota en Fallas (prueba en `paginas`); la base acepta hasta 20 por hora desde una misma conexión y guarda las de los últimos 30 días.
@@ -828,6 +844,7 @@ El plan gratis pausa el proyecto si pasa una semana sin visitas y no guarda copi
 - `t/<plantilla>/`: cada plantilla con sus fotos, y su `datos.js`, que dice qué puede cambiar el cliente y trae su descripción.
 - `panel/`, `admin/`: los dos paneles, cada uno con lo necesario para instalarse como app.
 - `registro/`: la página de registro con prueba gratis.
+- `vendedores/`: donde cada vendedor mira sus ventas con su código.
 - `middleware.js`: arma la vista previa cuando se comparte un enlace.
 - `img/`: el ícono de Tiendo y la tarjeta de la portada.
 - `sql/`: los cambios de la base de datos (ya están aplicados).

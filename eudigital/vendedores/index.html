@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#E9EDF3">
+<meta name="robots" content="noindex">
+<title>Mis ventas · Tiendo</title>
+<link rel="icon" href="/img/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/img/icono-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&display=swap">
+<link rel="stylesheet" href="/core/panel.css">
+<style>
+/* La página del vendedor: entra con su código y mira sus ventas. Solo mirar.
+   La misma mesa y las mismas hojas del panel; la cuenta del mes se lee como un recibo, de arriba al total. */
+.vd { max-width: 620px; margin: 0 auto; padding: 0 16px calc(48px + env(safe-area-inset-bottom, 0px)); }
+.vd-main { display: flex; flex-direction: column; gap: 16px; }
+.vd-cab { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: calc(12px + env(safe-area-inset-top, 0px)) 0 14px; }
+.vd-cab .marca-eu { min-width: 0; color: inherit; text-decoration: none; }
+.vd-entrar { margin-top: min(9vh, 72px); }
+.vd-entrar h1 { font-size: 30px; }
+.vd-entrar .codigo-entrada { min-height: 58px; font-size: 24px; text-align: center; font-weight: 700; }
+.vd-quien { display: flex; flex-direction: column; gap: 2px; padding: 6px 2px 0; }
+.vd-quien h1 { font-size: 28px; overflow-wrap: anywhere; }
+.vd-quien p { color: var(--suave); overflow-wrap: anywhere; }
+.vd-cuenta { margin: 0; display: flex; flex-direction: column; }
+.vd-cuenta > div { display: flex; align-items: baseline; justify-content: space-between; gap: 14px; padding: 11px 0; border-top: 1px solid var(--linea-2); }
+.vd-cuenta > div:first-child { border-top: 0; }
+.vd-cuenta dt { min-width: 0; }
+.vd-cuenta dd { margin: 0; flex: none; font-weight: 700; font-variant-numeric: tabular-nums; }
+.vd-cuenta .vd-total { align-items: center; border-top: 2px solid var(--tinta); padding: 14px 0 4px; }
+.vd-total dt { font: 800 18px/1.2 var(--titulos); }
+.vd-total dd { font: 800 34px/1.1 var(--titulos); letter-spacing: -.02em; }
+.vd-falta { display: flex; justify-content: space-between; align-items: baseline; gap: 14px; }
+.vd-falta b { flex: none; font-variant-numeric: tabular-nums; }
+.vd-venta { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 14px; padding: 13px 0; border-top: 1px solid var(--linea-2); }
+.vd-venta:first-child { border-top: 0; padding-top: 0; }
+.vd-venta:last-child { padding-bottom: 0; }
+.vd-venta > div { min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.vd-venta .vd-que { overflow-wrap: anywhere; }
+.vd-venta .vd-num { align-items: flex-end; text-align: right; font-variant-numeric: tabular-nums; }
+.vd-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; color: var(--suave); font-size: 14px; }
+.vd-pie { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; padding: 4px 2px; }
+</style>
+</head>
+<body class="pnl">
+<div id="app"><div class="cargando-pantalla"><p><span class="punto-carga"></span>Cargando</p></div></div>
+<noscript><p style="padding:24px">Esta página necesita JavaScript.</p></noscript>
+<script src="/core/idiomas.js"></script>
+<script>if (window.EU && EU.idioma && EU.idioma !== "es") document.write('<script src="/core/idiomas-plataforma.js"><\/script>');</script>
+<script src="/core/config.js"></script>
+<script src="/core/fallas.js"></script>
+<script src="/core/catalogos.js"></script>
+<script src="/core/util.js"></script>
+<script src="/core/api.js"></script>
+<script src="/vendedores/vendedores.js"></script>
+</body>
+</html>

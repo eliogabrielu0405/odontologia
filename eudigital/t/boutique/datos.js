@@ -73,6 +73,7 @@
     tipoNegocio: "ClothingStore", // para Google (schema.org)
     agotados: [{ ruta: "catalogo.productos", titulo: "Prendas", ayuda: "Agotada = sin ninguna talla. Las tallas sueltas se marcan dentro de cada prenda." }],
     // Stock por talla (las tallas de cada prenda, o las de la tienda si la prenda no tiene propias)
+    vendedores: true, // panel → Vendedores (core/vendedores.js, panel/vendedores.js)
     stock: [{ ruta: "catalogo.productos", titulo: "Prendas", variantes: (p, c) => {
       const T = [...new Set((Array.isArray(c && c.tallas) ? c.tallas : []).map((t) => String(t == null ? "" : t).trim()).filter(Boolean))].slice(0, 10);
       const tienda = T.length ? T : ["Única"];

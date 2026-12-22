@@ -3,5 +3,6 @@ Allow: /
 Disallow: /panel/
 Disallow: /admin/
 Disallow: /tools/
+Disallow: /vendedores/
 
 Sitemap: https://www.tiendo.store/sitemap.xml

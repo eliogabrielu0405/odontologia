@@ -1044,10 +1044,10 @@
         h("button", { class: "btn btn-sec btn-chico", type: "button", onclick: () => irA("fallas") }, "Ver las fallas")));
   }
   function seccionFallas() {
-    const DONDE = { pagina: "Página de un negocio", "vista previa": "Vista previa del panel", panel: "Panel del cliente", admin: "Admin", registro: "Registro", portada: "Portada" };
+    const DONDE = { pagina: "Página de un negocio", "vista previa": "Vista previa del panel", panel: "Panel del cliente", admin: "Admin", registro: "Registro", portada: "Portada", vendedores: "Página de vendedores" };
     const FILTROS = [["todas", "Todas"], ["pagina", "Páginas"], ["panel", "Panel"], ["otras", "Registro, portada y admin"]];
     D.filtroFallas = D.filtroFallas || "todas";
-    const pasa = (f, id) => (id === "todas" ? true : id === "otras" ? ["registro", "portada", "admin"].includes(f.donde) : id === "pagina" ? ["pagina", "vista previa"].includes(f.donde) : f.donde === id);
+    const pasa = (f, id) => (id === "todas" ? true : id === "otras" ? ["registro", "portada", "admin", "vendedores"].includes(f.donde) : id === "pagina" ? ["pagina", "vista previa"].includes(f.donde) : f.donde === id);
     const lista = (D.fallas || []).filter((f) => pasa(f, D.filtroFallas));
     const negocioDe = (id) => D.sitios.find((s) => s.id === id);
     const resolver = async (f, boton) => {

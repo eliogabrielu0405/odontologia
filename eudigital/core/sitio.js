@@ -439,6 +439,7 @@
       };
       if (stock.length) datos.p_stock = stock.slice(0, 60);
       if (EU.tasa() > 0) datos.p_tasa = EU.tasa(); // para el cierre del día en bolívares
+      if (EU.vendedores) Object.assign(datos, EU.vendedores.datos()); // quién trajo al cliente (core/vendedores.js)
       // Si el cliente toca "enviar" dos veces con el mismo pedido, cuenta una sola vez
       const huella = JSON.stringify([lista, datos.p_total, datos.p_tipo]);
       try {

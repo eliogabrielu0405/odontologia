@@ -262,7 +262,7 @@
     S.borrador = null; S.seccion = "hoy";
     S.citas = undefined; S.citasT = 0; S.citasPasadas = null; S.citasError = "";
     S.stock = undefined; S.stockFila = undefined; S.stockT = 0; S.stockError = "";
-    S.rep = null; S.repCache = null;
+    S.rep = null; S.repCache = null; S.ven = null; S.venHoy = null;
     cargar(slug);
   }
 
@@ -560,6 +560,7 @@
       ...(P.agenda ? [ir({ id: "agenda", titulo: "Agenda", intro: "Las citas que te apartan desde tu página y las que agregas tú.", especial: "agenda" }, "dia")] : []),
       ir({ id: "pedidos-recibidos", titulo: TX.pedidos || "Ventas", intro: TX.pedidosIntro || "Tus ventas del día, la semana y el mes, el cierre por forma de pago y tus pedidos.", especial: "pedidos" }, "dia"),
       ...((P.stock || []).length ? [ir({ id: "stock", titulo: "Stock", intro: "Cuántas unidades tienes de cada producto. Cada pedido que te envían desde tu página las descuenta solo.", especial: "stock" }, "dia")] : []),
+      ...(P.vendedores ? [ir({ id: "vendedores", titulo: "Vendedores", intro: "Quién vendió, cuánto le toca y qué falta por cobrar.", especial: "vendedores" }, "dia")] : []),
       ...propias.filter((s) => s.grupo === "vendo"),
       ...asistente.map((s) => ir(s, "vendo")),
       ...(P.sinPromos ? [] : [ir(promos, "vendo")]),
@@ -802,7 +803,7 @@
           h("button", { class: "btn btn-plano btn-chico", type: "button", onclick: () => irA("suscripcion") }, "Ver los planes")));
       }
     }
-    if (s.id === "hoy") cont.push(...primerosPasos(), resumenAgendaHoy(), resumenVencimientosHoy(), resumenStockHoy(), invitarApp(), resumenHoy(), visitasHoy());
+    if (s.id === "hoy") cont.push(...primerosPasos(), resumenAgendaHoy(), resumenVencimientosHoy(), resumenStockHoy(), EU.panelVendedores.tarjetaHoy({ S, api, irA }), invitarApp(), resumenHoy(), visitasHoy());
     // Al entrar a la agenda (o a Hoy) se traen las citas nuevas si lo cargado tiene más de 30 segundos
     if (S.P.agenda && (s.id === "hoy" || s.especial === "agenda")) setTimeout(() => cargarCitas(false), 0);
     if ((S.P.stock || []).length && (s.id === "hoy" || s.especial === "stock")) setTimeout(() => cargarStock(false), 0);
@@ -813,6 +814,7 @@
     else if (s.especial === "ayuda") cont.push(...pintarAyuda());
     else if (s.especial === "agenda") cont.push(...pintarAgenda());
     else if (s.especial === "stock") cont.push(...pintarStock());
+    else if (s.especial === "vendedores") cont.push(...EU.panelVendedores.pintar({ S, api, irA }));
     else if (s.especial === "asistente") cont.push(h("section", { class: "hoja asis-hoja" }, S.editor.campos([{ tipo: "iaAsistente" }])));
     else {
       if (s.id === seccionProductos()) cont.push(cajaEjemplos(false));

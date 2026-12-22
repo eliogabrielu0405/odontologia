@@ -759,9 +759,12 @@ EU.alListo(function (sitio) {
   $("#pago").before(cupon);
   if (!EU.estado().abierto) { $("#cerrado").textContent = EU.estado().texto + ". " + tr("Puedes enviar tu pedido y te respondemos apenas abramos."); $("#cerrado").hidden = false; }
 
+  const vendedores = EU.vendedores || null; // core/vendedores.js: solo si el dueño los prendió
+  if (vendedores) vendedores.montar($("#cliente").closest(".campo"));
   function falta() {
     if (!cuenta()) return ["Agrega al menos un producto.", null];
     if (!limpiar($("#cliente").value, 60)) return ["Escribe tu nombre para el pedido.", $("#cliente")];
+    if (vendedores) { const fv = vendedores.falta(); if (fv) return fv; }
     if (esDelivery() && !limpiar($("#direccion").value, 200)) return ["Escribe la dirección de entrega.", $("#direccion")];
     if (tipo === "encomienda") { const fe = EU.encomienda.falta(); if (fe) return fe; }
     if (EU.pagos.disponibles(tipo).length && !pago) return ["Elige cómo vas a pagar.", $("#pago input")];
@@ -786,7 +789,7 @@ EU.alListo(function (sitio) {
       "*Código:* " + cod,
       LINEA,
       "*Cliente:* " + limpiar($("#cliente").value, 60),
-    ].concat(tel ? ["*Para mi teléfono:* " + tel] : [],
+    ].concat(vendedores ? vendedores.lineas() : [], tel ? ["*Para mi teléfono:* " + tel] : [],
       ["*Entrega:* " + (t ? t.nombre : "")],
       esDelivery() ? ["*Dirección:* " + limpiar($("#direccion").value, 200)].concat(envio ? envio.lineas() : []) : tipo === "encomienda" ? EU.encomienda.lineas() : [],
       [LINEA, "*Pedido:*"],

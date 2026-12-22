@@ -1478,6 +1478,13 @@ $('#f-direccion').addEventListener('input', (e) => { estado.datos.direccion = e.
 $('#f-nota').addEventListener('input', (e) => { estado.datos.nota = e.target.value; guardarDatos(); });
 $('#datos').addEventListener('submit', (e) => e.preventDefault());
 
+// Vendedores (core/vendedores.js): el campo «Tu WhatsApp» sale solo si el dueño los prendió
+const vendedores = (window.EU && window.EU.vendedores) || null;
+if (vendedores) {
+  document.addEventListener('eu:tel', () => setTimeout(actualizarEnlace)); // al final de cargar la tienda
+  vendedores.montar($('#f-nombre').closest('.campo'), { error: true });
+}
+
 function mensajePedido() {
   const d = estado.datos;
   const entrega = CONFIG.entregas.find((o) => o.id === d.entrega) || CONFIG.entregas[0];
@@ -1493,6 +1500,7 @@ function mensajePedido() {
   if (AJUSTES.tasa > 0) lineas.push(`En bolívares: ${bolivares(totalFinal())} (tasa BCV ${formatoBs.format(AJUSTES.tasa)}${AJUSTES.tasaFecha ? ` del ${fechaLarga(AJUSTES.tasaFecha)}` : ''})`);
   lineas.push('');
   lineas.push(`Nombre: ${d.nombre.trim()}`);
+  if (vendedores) lineas.push(...vendedores.lineas(false));
   lineas.push(`Entrega: ${entrega.nombre}`);
   if (entrega.campo && d.direccion.trim()) lineas.push(`${entrega.etiqueta}: ${d.direccion.trim()}`);
   lineas.push(`Pago: ${d.pago}`);
@@ -1519,6 +1527,12 @@ $('#enviar').addEventListener('click', (e) => {
     $('#e-nombre').textContent = 'Escribe tu nombre para enviar el pedido.';
     $('#e-nombre').hidden = false;
     primerError ||= $('#f-nombre');
+  }
+  const faltaTel = vendedores && vendedores.falta();
+  if (faltaTel) {
+    $('#e-ven-tel').textContent = window.EU.t ? window.EU.t(faltaTel[0]) : faltaTel[0];
+    $('#e-ven-tel').hidden = false;
+    primerError ||= faltaTel[1];
   }
   if (entrega.campo && !d.direccion.trim()) {
     $('#e-direccion').textContent = entrega.id === 'nacional' ? 'Escribe la ciudad y la agencia de envío.' : 'Escribe la dirección de entrega.';
