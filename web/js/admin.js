@@ -22,7 +22,10 @@
   const membersOf = (clinicId) => data.profiles.filter((p) => p.clinic_id === clinicId);
   const ownerOf = (clinic) => data.profiles.find((p) => p.id === clinic.owner_id) || membersOf(clinic.id).find((p) => p.role === 'titular') || null;
   const subOf = (clinic) => Session.subscriptionOf(clinic, data.settings, today());
-  const annualOn = () => Number(data.settings.annual_price) > 0;
+  const annualOn = (plan) => Number(data.settings[plan === 'pro' ? 'pro_annual_price' : 'annual_price']) > 0;
+  // El plan se ve si el Pro ya tiene precio o si alguna clínica lo tiene.
+  const plansOn = () => Number(data.settings.pro_monthly_price) > 0 || data.clinics.some((c) => c.plan === 'pro');
+  const proBadge = (clinic) => (clinic && clinic.plan === 'pro' ? '<span class="badge b-violet">Pro</span>' : '');
   const lastApproved = (clinicId) => data.reports.find((r) => r.clinic_id === clinicId && r.status === 'aprobado') || null;
   const pendingReports = () => data.reports.filter((r) => r.status === 'pendiente');
   const personName = (p) => (p ? `${p.first_name} ${p.last_name}`.trim() : '—');
@@ -58,7 +61,7 @@
     const methods = Session.methodSummary(s);
     return [
       `Hola${name ? ` ${name}` : ''}, te escribimos de EU Digital Solutions: ${when}.`,
-      s.monthly_price ? `Monto: ${money(s.monthly_price, s.currency)} al mes${Number(s.annual_price) > 0 ? ` o ${money(s.annual_price, s.currency)} el plan anual (12 meses)` : ''}.` : '',
+      sub.price ? `Monto${sub.plan === 'pro' ? ' del plan Pro' : ''}: ${money(sub.price, sub.currency)} al mes${sub.annualPrice ? ` o ${money(sub.annualPrice, sub.currency)} el plan anual (12 meses)` : ''}.` : '',
       methods.length ? `Puedes pagar por:\n${methods.map((m) => `• ${m}`).join('\n')}` : '',
       `Cuando pagues, sube la foto del comprobante en Sonrisas, sección Mi suscripción: ${appUrl()}`,
       '¡Gracias!',
@@ -71,9 +74,18 @@
   const failCard = (el, title, err) => { el.innerHTML = `${pageHead(title)}<div class="card empty">${esc(err.message)} <button class="link-btn" data-retry>Reintentar</button></div>`; el.querySelector('[data-retry]').addEventListener('click', () => App.render()); };
 
   /* ---------- Acciones ---------- */
+  /** Avisa a Tiendo para que la página web de la clínica se pause o vuelva. Si falla, Tiendo lo revisa cada día. */
+  const syncPage = (clinicId) => { Session.api('pagina_sincronizar', { clinicId }).catch(() => { /* se revisa a diario */ }); };
+  const setPlan = async (clinic, plan) => {
+    const { error } = await Session.client.from('clinics').update({ plan }).eq('id', clinic.id);
+    if (error) throw new Error(Session.friendly(error));
+    syncPage(clinic.id);
+    toast(`${clinic.name} pasó al plan ${Session.PLAN_NAMES[plan]}`);
+  };
   const setStatus = async (clinic, status, label) => {
     const { error } = await Session.client.from('clinics').update({ status }).eq('id', clinic.id);
     if (error) throw new Error(Session.friendly(error));
+    syncPage(clinic.id);
     toast(label);
   };
   const extend = async (clinic, { months, until }) => {
@@ -86,6 +98,7 @@
     }
     const { error } = await Session.client.from('clinics').update({ paid_until: paidUntil, trial: false }).eq('id', clinic.id);
     if (error) throw new Error(Session.friendly(error));
+    syncPage(clinic.id);
     toast(`Suscripción extendida hasta el ${fmtDate(paidUntil)}`);
   };
 
@@ -99,7 +112,8 @@
             <dl class="kv compact">
               <dt>Método</dt><dd>${esc(report.method || 'Pago Móvil')}</dd>
               <dt>Monto</dt><dd><strong>${money(report.amount, report.currency)}</strong></dd>
-              <dt>Meses</dt><dd>${report.months === 12 && annualOn() ? '12 (plan anual)' : report.months}</dd>
+              ${plansOn() ? `<dt>Plan</dt><dd>${Session.PLAN_NAMES[report.plan] || 'Básico'}${clinic && clinic.plan !== report.plan && report.status === 'pendiente' ? ` <small class="muted">(hoy tiene el ${Session.PLAN_NAMES[clinic.plan] || 'Básico'})</small>` : ''}</dd>` : ''}
+              <dt>Meses</dt><dd>${report.months === 12 && annualOn(report.plan) ? '12 (plan anual)' : report.months}</dd>
               <dt>Referencia</dt><dd>${esc(report.reference) || '—'}</dd>
               <dt>${esc(Session.methodType(report.method).from)}</dt><dd>${esc(report.bank) || '—'}</dd>
               <dt>Teléfono</dt><dd>${esc(report.payer_phone) || '—'}</dd>
@@ -108,7 +122,8 @@
               <dt>Estado</dt><dd>${{ pendiente: 'En revisión', aprobado: 'Aprobado', rechazado: 'Rechazado' }[report.status]}${report.admin_note ? ` · ${esc(report.admin_note)}` : ''}</dd>
             </dl>
             ${report.status === 'pendiente' ? `
-            <label class="field">Meses a activar<select data-months>${[1, 2, 3, 6, 12].map((m) => `<option value="${m}" ${m === report.months ? 'selected' : ''}>${m} ${m === 1 ? 'mes' : 'meses'}${m === 12 && annualOn() ? ' (plan anual)' : ''}</option>`).join('')}</select></label>
+            ${plansOn() ? `<label class="field">Plan a activar<select data-plan>${['basico', 'pro'].map((p) => `<option value="${p}" ${p === report.plan ? 'selected' : ''}>${Session.PLAN_NAMES[p]}</option>`).join('')}</select></label>` : ''}
+            <label class="field">Meses a activar<select data-months>${[1, 2, 3, 6, 12].map((m) => `<option value="${m}" ${m === report.months ? 'selected' : ''}>${m} ${m === 1 ? 'mes' : 'meses'}${m === 12 && annualOn(report.plan) ? ' (plan anual)' : ''}</option>`).join('')}</select></label>
             <div class="doc-actions left"><button type="button" class="btn btn-primary" data-approve>${icon('check')}Aprobar pago</button><button type="button" class="btn btn-danger" data-reject>${icon('x')}Rechazar</button></div>` : ''}
           </div></div>`,
       onMount: async (form) => {
@@ -122,7 +137,8 @@
         if (approveBtn) approveBtn.addEventListener('click', async () => {
           approveBtn.disabled = true;
           try {
-            const res = await Session.rpc('approve_payment', { p_report: report.id, p_months: Number(form.querySelector('[data-months]').value) });
+            const res = await Session.rpc('approve_payment', { p_report: report.id, p_months: Number(form.querySelector('[data-months]').value), ...(form.querySelector('[data-plan]') ? { p_plan: form.querySelector('[data-plan]').value } : {}) });
+            syncPage(report.clinic_id);
             toast(`Pago aprobado. Activo hasta el ${fmtDate(res.paid_until)}`);
             U.closeModal();
             after();
@@ -149,13 +165,14 @@
       title: clinic.name, size: 'lg', hideFooter: true,
       body: `<div class="stack">
         <div class="clinic-summary">
-          <div>${subBadge(sub)}<p class="no-margin"><strong>${esc(personName(owner))}</strong> · ${esc(owner ? owner.email : '')}</p>
+          <div>${subBadge(sub)} ${proBadge(clinic)}<p class="no-margin"><strong>${esc(personName(owner))}</strong> · ${esc(owner ? owner.email : '')}</p>
             <p class="muted no-margin">${esc(clinic.phone || (owner && owner.phone) || 'Sin teléfono')} · Registrada el ${fmtDate(String(clinic.created_at).slice(0, 10))}</p></div>
           <div class="align-end"><small class="muted">Pagado hasta</small><div class="big-date">${fmtDate(clinic.paid_until)}</div></div>
         </div>
         <div class="action-row">
           ${reminderButtons(clinic)}
           <button type="button" class="btn btn-sm" data-extend>${icon('calendar')}Extender</button>
+          ${plansOn() ? `<button type="button" class="btn btn-sm" data-plan-to="${clinic.plan === 'pro' ? 'basico' : 'pro'}">${icon('globe')}${clinic.plan === 'pro' ? 'Pasar a Básico' : 'Pasar a Pro'}</button>` : ''}
           ${clinic.status === 'activa' ? `<button type="button" class="btn btn-sm" data-status="suspendida">${icon('pause')}Suspender</button>` : `<button type="button" class="btn btn-sm" data-status="activa">${icon('check')}Reactivar</button>`}
           ${clinic.status !== 'bloqueada' ? `<button type="button" class="btn btn-sm" data-status="bloqueada">${icon('ban')}Bloquear</button>` : ''}
           <button type="button" class="btn btn-sm btn-danger" data-delete>${icon('trash')}Eliminar</button>
@@ -180,6 +197,13 @@
           const text = { suspendida: `¿Suspender a ${clinic.name}? No podrá usar Sonrisas hasta que reporte su pago y lo apruebes.`, bloqueada: `¿Bloquear a ${clinic.name}? Nadie de esa clínica podrá entrar ni reportar pagos.`, activa: `¿Reactivar a ${clinic.name}?` }[status];
           confirmDialog(text, async () => { await setStatus(clinic, status, { suspendida: 'Clínica suspendida', bloqueada: 'Clínica bloqueada', activa: 'Clínica reactivada' }[status]); after(); return undefined; }, { suspendida: 'Suspender', bloqueada: 'Bloquear', activa: 'Reactivar' }[status]);
         }));
+        const planBtn = form.querySelector('[data-plan-to]');
+        if (planBtn) planBtn.addEventListener('click', () => {
+          const plan = planBtn.dataset.planTo;
+          confirmDialog(plan === 'pro' ? `¿Pasar a ${clinic.name} al plan Pro? Podrá crear su página web. La fecha de vencimiento no cambia.`
+            : `¿Pasar a ${clinic.name} al plan Básico? Si tiene página web, queda en pausa. La fecha de vencimiento no cambia.`,
+          async () => { await setPlan(clinic, plan); after(); return undefined; }, plan === 'pro' ? 'Pasar a Pro' : 'Pasar a Básico');
+        });
         form.querySelector('[data-extend]').addEventListener('click', () => openModal({
           title: `Extender a ${clinic.name}`,
           body: `<div class="stack"><p class="no-margin muted">Úsalo si cobraste por fuera de Sonrisas. Hoy está pagado hasta el ${fmtDate(clinic.paid_until)}.</p>
@@ -285,7 +309,7 @@
           <td><button class="link-row" data-open="${c.id}"><strong>${esc(c.name)}</strong><small>${U.plural(membersOf(c.id).length, 'usuario', 'usuarios')} · desde ${fmtDate(String(c.created_at).slice(0, 10))}</small></button></td>
           <td>${esc(personName(owner))}<br><small class="muted">${esc(owner ? owner.email : '')}</small></td>
           <td>${owner && owner.phone ? `<a href="${esc(waLink(owner.phone))}" target="_blank" rel="noopener">${esc(owner.phone)}</a>` : '<span class="muted">—</span>'}</td>
-          <td>${subBadge(sub)}</td>
+          <td>${subBadge(sub)} ${proBadge(c)}</td>
           <td>${dueText(sub)}</td>
           <td>${paid ? `${money(paid.amount, paid.currency)}<br><small class="muted">${fmtDate(String(paid.reviewed_at || paid.created_at).slice(0, 10))}</small>` : '<span class="muted">Sin pagos</span>'}</td>
           <td><div class="act">
@@ -463,6 +487,8 @@
         <div class="card-body form-grid">
           <label class="field">Precio mensual<input type="number" name="monthly_price" min="0" step="0.01" inputmode="decimal" value="${esc(s.monthly_price)}"></label>
           <label class="field">Precio del plan anual (12 meses)<input type="number" name="annual_price" min="0" step="0.01" inputmode="decimal" value="${esc(s.annual_price || 0)}"><small class="hint">En 0 no se ofrece el plan anual.</small></label>
+          <label class="field">Precio mensual del plan Pro<input type="number" name="pro_monthly_price" min="0" step="0.01" inputmode="decimal" value="${esc(s.pro_monthly_price || 0)}"><small class="hint">El Pro incluye la página web del consultorio. En 0 no se ofrece.</small></label>
+          <label class="field">Precio anual del plan Pro (12 meses)<input type="number" name="pro_annual_price" min="0" step="0.01" inputmode="decimal" value="${esc(s.pro_annual_price || 0)}"><small class="hint">En 0 no se ofrece el Pro anual.</small></label>
           <label class="field">Moneda<select name="currency"><option value="USD" ${s.currency === 'USD' ? 'selected' : ''}>Dólares ($)</option><option value="VES" ${s.currency === 'VES' ? 'selected' : ''}>Bolívares (Bs.)</option></select></label>
           <label class="field">Días de prueba gratis para clínicas nuevas<input type="number" name="trial_days" min="0" max="90" value="${esc(s.trial_days)}"></label>
           <label class="field">Días de gracia después del vencimiento<input type="number" name="grace_days" min="0" max="60" value="${esc(s.grace_days)}"></label>
@@ -508,7 +534,11 @@
       const d = Object.fromEntries(new FormData(e.target).entries());
       const sku = (v) => String(v || '').trim().toLowerCase();
       if (![d.play_monthly_sku, d.play_annual_sku].every((v) => /^[a-z0-9._]{0,60}$/.test(sku(v)))) { toast('Los ID de Play solo llevan minúsculas, números, punto y guion bajo.', 'err'); return; }
+      const [basic, pro] = [U.cents(d.monthly_price), U.cents(d.pro_monthly_price)];
+      if (pro > 0 && pro <= basic) { toast('El plan Pro tiene que costar más que el Básico.', 'err'); return; }
+      if (!pro && U.cents(d.pro_annual_price) > 0) { toast('Pon también el precio mensual del plan Pro.', 'err'); return; }
       const patch = {
+        pro_monthly_price: pro, pro_annual_price: U.cents(d.pro_annual_price),
         monthly_price: U.cents(d.monthly_price), annual_price: U.cents(d.annual_price), currency: d.currency,
         trial_days: Math.max(0, Math.min(90, Number(d.trial_days) || 0)), grace_days: Math.max(0, Math.min(60, Number(d.grace_days) || 0)),
         reminder_days: Math.max(0, Math.min(30, Number(d.reminder_days) || 0)),

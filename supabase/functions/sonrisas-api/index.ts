@@ -266,6 +266,78 @@ const PLAY_VALID = ['SUBSCRIPTION_STATE_ACTIVE', 'SUBSCRIPTION_STATE_IN_GRACE_PE
 /** Fecha en Venezuela (UTC-4) de un instante. */
 const dateVE = (iso: string) => new Date(new Date(iso).getTime() - 4 * 3600 * 1000).toISOString().slice(0, 10);
 
+// ---------- Página web del plan Pro (editor de Tiendo) ----------
+// El titular entra al editor con un pase de un solo uso: la app lo pide aquí (pagina_abrir), el navegador lo lleva al
+// panel de Tiendo y la función eu-sonrisas de Tiendo lo canjea de servidor a servidor (pagina_canje). Con los datos de la
+// clínica recibe una clave propia de esa clínica, que después usa para preguntar si el plan sigue activo (pagina_estado).
+// No hay que configurar secretos: esa clave sale de la SERVICE_KEY y nunca pasa por el navegador.
+const TIENDO_PANEL = (Deno.env.get('TIENDO_PANEL') ?? 'https://www.tiendo.store/panel/').trim();
+const TIENDO_API = 'https://rbssbogagijomskbzezv.supabase.co';
+// Clave pública (anon) de Tiendo: es la misma que baja cualquiera que abra una de sus páginas.
+const TIENDO_ANON = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InJic3Nib2dhZ2lqb21za2J6ZXp2Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTQzNzEwMDQsImV4cCI6MjEwOTk0NzAwNH0.RXKETjReiRIfCdTiwPDEBgWCfXW-X7S8vXIA4Thq6w4';
+const SLUG = /^[a-z0-9]([a-z0-9-]{1,38}[a-z0-9])$/;
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+const tiendo = (path: string, body: unknown) => fetch(`${TIENDO_API}/${path}`, {
+  method: 'POST',
+  headers: { apikey: TIENDO_ANON, Authorization: `Bearer ${TIENDO_ANON}`, 'Content-Type': 'application/json' },
+  body: JSON.stringify(body),
+  signal: AbortSignal.timeout(10000),
+});
+/** Clave con la que Tiendo pregunta por una clínica (HMAC de su id). */
+const pageKey = async (clinicId: string) => {
+  const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(SERVICE_KEY), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  return b64url(await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(`pagina|${clinicId.toLowerCase()}`)));
+};
+const requirePageKey = async (body: Body) => {
+  const clinicId = clean(body.clinica, 60).toLowerCase();
+  if (!UUID.test(clinicId)) throw new Fail(400, 'Clínica no válida.');
+  // Se comparan las huellas para no dar pistas con el tiempo de respuesta.
+  if ((await sha256Hex(String(body.clave ?? ''))) !== (await sha256Hex(await pageKey(clinicId)))) throw new Fail(403, 'Clave no válida.');
+  return clinicId;
+};
+/** Si la clínica tiene derecho a su página hoy, y hasta cuándo (con los días de gracia). */
+const proStatus = async (clinicId: string) => {
+  const [{ data: clinic, error }, { data: settings }] = await Promise.all([
+    db.from('clinics').select('id, name, phone, address, status, plan, paid_until').eq('id', clinicId).maybeSingle(),
+    db.from('platform_settings').select('grace_days').eq('id', 1).single(),
+  ]);
+  if (error || !settings) throw new Fail(503, 'No se pudo revisar el plan. Intenta de nuevo.');
+  if (!clinic) return { clinic: null, active: false, until: null }; // se eliminó la clínica
+  const until = addDays(clinic.paid_until as string, Number(settings.grace_days ?? 0));
+  return { clinic, active: clinic.plan === 'pro' && clinic.status === 'activa' && todayVE() <= until, until };
+};
+/** Le avisa a Tiendo que vuelva a preguntar por esta clínica (plan nuevo, vencido, suspendido o eliminado). */
+const nudgePage = async (clinicId: string) => {
+  try {
+    const res = await tiendo('functions/v1/eu-sonrisas', { accion: 'estado', clinica: clinicId });
+    if (!res.ok) console.error('nudgePage', res.status, (await res.text()).slice(0, 200));
+  } catch (err) { console.error('nudgePage', err instanceof Error ? err.message : err); }
+};
+/** Lo que se copia de la clínica a su página cuando se crea (nada de pacientes). */
+const pageSeed = async (clinicId: string) => {
+  const [treatments, config, team] = await Promise.all([
+    db.from('records').select('id, data').eq('clinic_id', clinicId).eq('collection', 'treatments').limit(300),
+    db.from('records').select('data').eq('clinic_id', clinicId).eq('collection', 'config').eq('id', 'clinic').maybeSingle(),
+    db.from('profiles').select('first_name, last_name, specialty, role, created_at').eq('clinic_id', clinicId).eq('active', true).in('role', ['titular', 'odontologo']).order('created_at').limit(12),
+  ]);
+  if (treatments.error || config.error || team.error) throw new Fail(503, 'No se pudieron leer los datos de la clínica. Intenta de nuevo.');
+  const c = (config.data?.data ?? {}) as Record<string, unknown>;
+  let rate = 1;
+  if (c.currency === 'VES') { // las páginas de Tiendo van en dólares
+    const { data } = await db.rpc('bcv_rate');
+    rate = Number(c.bcvAuto === false ? c.bcvManualRate : data?.rate) || 0;
+  }
+  return {
+    tratamientos: (treatments.data ?? []).map(({ id, data: t }) => ({
+      id, nombre: clean(t?.name, 60), categoria: clean(t?.category, 30), duracion: Number(t?.duration) || 30, descripcion: clean(t?.description, 240),
+      precio: rate > 0 ? Math.round((Number(t?.price) || 0) / rate * 100) / 100 : 0,
+    })).filter((t) => t.nombre),
+    doctores: (team.data ?? []).map((p) => ({ nombre: clean(`${p.first_name} ${p.last_name}`, 50), especialidad: clean(p.specialty, 50) })).filter((p) => p.nombre),
+    horario: { abre: clean(c.openTime, 5), cierra: clean(c.closeTime, 5), dias: clean(c.workDays, 80), cita: Number(c.slotMinutes) || 30 },
+  };
+};
+
 const actions: Record<string, (body: Body, req: Request) => Promise<unknown>> = {
   /** Un odontólogo crea su cuenta y su clínica (con días de prueba). */
   async registrar(body, req) {
@@ -459,9 +531,11 @@ const actions: Record<string, (body: Body, req: Request) => Promise<unknown>> = 
       const { data: photos } = await db.storage.from('pacientes').list(prefix, { limit: 10000 });
       if (photos && photos.length) await db.storage.from('pacientes').remove(photos.map((f) => `${prefix}/${f.name}`));
     }
+    const { data: page } = await db.from('web_pages').select('clinic_id').eq('clinic_id', clinicId).maybeSingle();
     const { data: members } = await db.from('profiles').select('id').eq('clinic_id', clinicId);
     const { error } = await db.from('clinics').delete().eq('id', clinicId);
     if (error) throw new Fail(500, 'No se pudo eliminar la clínica.');
+    if (page) await nudgePage(clinicId); // ya no existe: Tiendo oculta su página
     for (const m of members ?? []) await db.auth.admin.deleteUser(m.id as string);
     return { ok: true, removedUsers: members?.length ?? 0 };
   },
@@ -525,7 +599,7 @@ const actions: Record<string, (body: Body, req: Request) => Promise<unknown>> = 
     }).eq('purchase_token', token);
     if (!valid) return { ok: true, active: false, changed: false };
 
-    const { data: clinic } = await db.from('clinics').select('paid_until, status, trial').eq('id', clinicId).single();
+    const { data: clinic } = await db.from('clinics').select('paid_until, status, trial, plan').eq('id', clinicId).single();
     if (!clinic) throw new Fail(404, 'No encontramos tu clínica.');
     if (clinic.status === 'bloqueada') throw new Fail(403, 'Tu cuenta está bloqueada. Escríbenos por WhatsApp para resolverlo.');
     const until = dateVE(expiresAt);
@@ -533,9 +607,11 @@ const actions: Record<string, (body: Body, req: Request) => Promise<unknown>> = 
     const changed = paidUntil !== clinic.paid_until || clinic.trial || clinic.status === 'suspendida';
     if (changed) {
       const { error } = await db.from('clinics')
-        .update({ paid_until: paidUntil, trial: false, status: clinic.status === 'suspendida' ? 'activa' : clinic.status })
+        // En Play solo se vende el plan Básico: los días que suma Google son de ese plan.
+        .update({ paid_until: paidUntil, trial: false, ...(paidUntil !== clinic.paid_until ? { plan: 'basico' } : {}), status: clinic.status === 'suspendida' ? 'activa' : clinic.status })
         .eq('id', clinicId);
       if (error) throw new Fail(500, 'No se pudo activar tu plan. Intenta de nuevo.');
+      if (clinic.plan === 'pro') await nudgePage(clinicId);
     }
 
     // Una fila en el historial de pagos por cada cobro de Google (compra o renovación), ya aprobada.
@@ -553,6 +629,87 @@ const actions: Record<string, (body: Body, req: Request) => Promise<unknown>> = 
     return { ok: true, active: true, changed, paid_until: paidUntil };
   },
 
+  /** El titular abre el editor de su página web (y la crea la primera vez, con la dirección que eligió). */
+  async pagina_abrir(body, req) {
+    const me = await caller(req);
+    const { clinic_id: clinicId } = await requireTitular(me.id);
+    const { active } = await proStatus(clinicId);
+    if (!active) throw new Fail(403, 'La página web es parte del plan Pro. Actívalo en Mi suscripción.');
+    const hourAgo = new Date(Date.now() - 3600 * 1000).toISOString();
+    const { count } = await db.from('web_tickets').select('token_hash', { count: 'exact', head: true }).eq('clinic_id', clinicId).gte('created_at', hourAgo);
+    if ((count ?? 0) >= 30) throw new Fail(429, 'Abriste el editor muchas veces seguidas. Espera unos minutos.');
+
+    const { data: page } = await db.from('web_pages').select('slug, ready').eq('clinic_id', clinicId).maybeSingle();
+    if (!page?.ready) {
+      const slug = clean(body.slug, 60).toLowerCase();
+      if (!SLUG.test(slug)) throw new Fail(400, 'La dirección lleva de 3 a 40 letras minúsculas, números o guiones, sin espacios ni acentos.');
+      let free: unknown;
+      try {
+        const res = await tiendo('rest/v1/rpc/eu_usuario_libre', { p_usuario: slug });
+        if (!res.ok) throw new Error(`eu_usuario_libre ${res.status}`);
+        free = await res.json();
+      } catch (err) {
+        console.error('pagina_abrir', err instanceof Error ? err.message : err);
+        throw new Fail(502, 'No pudimos revisar si esa dirección está libre. Intenta de nuevo.');
+      }
+      // Si es la misma que ya había elegido, pudo quedar creada en un intento anterior: Tiendo lo decide al canjear el pase.
+      if (free !== true && page?.slug !== slug) throw new Fail(409, 'Esa dirección ya está en uso. Prueba con otra.');
+      const { error } = await db.from('web_pages').upsert({ clinic_id: clinicId, slug, ready: false, updated_at: new Date().toISOString() });
+      if (error) throw new Fail(500, 'No se pudo preparar tu página. Intenta de nuevo.');
+    }
+    const ticket = b64url(crypto.getRandomValues(new Uint8Array(32)).buffer);
+    const { error } = await db.from('web_tickets').insert({ token_hash: await sha256Hex(ticket), clinic_id: clinicId, user_id: me.id });
+    if (error) throw new Fail(500, 'No se pudo abrir el editor. Intenta de nuevo.');
+    await db.from('web_tickets').delete().lt('created_at', new Date(Date.now() - 24 * 3600 * 1000).toISOString());
+    // Va después de # para que no quede en los registros de ningún servidor.
+    return { url: `${TIENDO_PANEL}#sonrisas=${ticket}` };
+  },
+
+  /** Tiendo canjea el pase (de servidor a servidor) y recibe los datos de la clínica. */
+  async pagina_canje(body) {
+    const ticket = String(body.pase ?? '');
+    if (!/^[A-Za-z0-9_-]{43}$/.test(ticket)) throw new Fail(400, 'El pase no es válido.');
+    const { data: used } = await db.from('web_tickets').delete().eq('token_hash', await sha256Hex(ticket)).select('clinic_id, user_id, expires_at').maybeSingle();
+    if (!used || new Date(used.expires_at) < new Date()) throw new Fail(410, 'El pase venció. Vuelve a abrir tu página desde Sonrisas.');
+    const clinicId = used.clinic_id as string;
+    const { clinic_id: current } = await requireTitular(used.user_id as string);
+    const { clinic, active, until } = await proStatus(clinicId);
+    if (!clinic || !active || current !== clinicId) throw new Fail(403, 'La página web es parte del plan Pro de Sonrisas.');
+    const { data: page } = await db.from('web_pages').select('slug').eq('clinic_id', clinicId).maybeSingle();
+    if (!page) throw new Fail(404, 'Vuelve a crear tu página desde Sonrisas.');
+    return {
+      clinica: clinicId, clave: await pageKey(clinicId), slug: page.slug, hasta: until,
+      nombre: clean(clinic.name, 80), telefono: clean(clinic.phone, 30), direccion: clean(clinic.address, 200),
+      ...(await pageSeed(clinicId)),
+    };
+  },
+
+  /** Tiendo avisa que la página ya existe y con qué dirección quedó. */
+  async pagina_lista(body) {
+    const clinicId = await requirePageKey(body);
+    const slug = clean(body.slug, 60);
+    if (!SLUG.test(slug)) throw new Fail(400, 'Dirección no válida.');
+    const { error } = await db.from('web_pages').update({ slug, ready: true, updated_at: new Date().toISOString() }).eq('clinic_id', clinicId);
+    if (error) throw new Fail(500, 'No se pudo guardar.');
+    return { ok: true };
+  },
+
+  /** Tiendo pregunta si el plan de la clínica sigue activo. */
+  async pagina_estado(body) {
+    const clinicId = await requirePageKey(body);
+    const { active, until } = await proStatus(clinicId);
+    return { activa: active, hasta: until };
+  },
+
+  /** El administrador cambió el plan, la fecha o el estado de una clínica: Tiendo pone al día su página. */
+  async pagina_sincronizar(body, req) {
+    const me = await caller(req);
+    await requirePlatformAdmin(me.id);
+    const clinicId = clean(body.clinicId, 60);
+    const { data: page } = await db.from('web_pages').select('clinic_id').eq('clinic_id', clinicId).eq('ready', true).maybeSingle();
+    if (page) await nudgePage(clinicId);
+    return { ok: true };
+  },
 };
 
 Deno.serve(async (req) => {

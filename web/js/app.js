@@ -22,6 +22,7 @@
     { route: 'reportes', label: 'Reportes', icon: 'chart', perm: 'reports' },
     { section: 'Mi clínica' },
     { route: 'suscripcion', label: 'Mi suscripción', icon: 'wallet', perm: 'billing', alert: true },
+    { route: 'pagina-web', label: 'Mi página web', icon: 'globe', perm: 'settings', when: () => Website.available() },
     { route: 'equipo', label: 'Mi equipo', icon: 'shield', perm: 'team' },
     { route: 'referidos', label: 'Recomienda y gana', icon: 'gift', perm: 'settings' },
     { route: 'configuracion', label: 'Configuración', icon: 'settings', perm: 'settings' },
@@ -56,7 +57,8 @@
     { re: /^presupuestos$/, view: () => Views.budgets, nav: 'presupuestos' },
     { re: /^pagos$/, view: () => Views.payments, nav: 'pagos' },
     { re: /^reportes$/, view: () => Views.reports, nav: 'reportes', perm: 'reports' },
-    { re: /^suscripcion$/, view: () => Session.views.subscription, nav: 'suscripcion', perm: 'billing' },
+    { re: /^suscripcion(?:-(pro))?$/, view: () => Session.views.subscription, nav: 'suscripcion', perm: 'billing', params: (m) => ({ plan: m[1] || '' }) },
+    { re: /^pagina-web$/, view: () => Website.view, nav: 'pagina-web', perm: 'settings' },
     { re: /^equipo$/, view: () => Session.views.team, nav: 'equipo', perm: 'team' },
     { re: /^configuracion$/, view: () => Views.settings, nav: 'configuracion', perm: 'settings' },
     { re: /^referidos$/, view: () => Referrals.clinicView, nav: 'referidos', perm: 'settings' },
@@ -376,7 +378,7 @@
   const inPlay = () => !!(window.Play && Play.inPlayApp);
   const subscriptionBanner = () => {
     const sub = Session.subscription();
-    if (!sub || currentRoute() === 'suscripcion') return '';
+    if (!sub || /^suscripcion/.test(currentRoute())) return '';
     const pending = Session.pendingReport();
     const payBtn = Session.canPay() ? '<a class="btn btn-sm" href="#suscripcion">Pagar ahora</a>' : '';
     if (pending && ['por_vencer', 'vencida', 'prueba'].includes(sub.state)) {
@@ -427,7 +429,7 @@
         <aside class="sidebar" data-sidebar aria-label="Menú principal">
           <div class="sidebar-brand">${brandTile()}<div><strong>Sonrisas</strong><small>${esc(brandSub)}</small></div></div>
           <nav class="nav">
-            ${navItems.filter((n) => !n.perm || can(n.perm) || mode === 'admin').map((n) => (n.section
+            ${navItems.filter((n) => (!n.perm || can(n.perm) || mode === 'admin') && (!n.when || n.when())).map((n) => (n.section
               ? `<div class="nav-section">${esc(n.section)}</div>`
               : `<a href="#${n.route}" class="${activeNav === n.route ? 'active' : ''}" ${activeNav === n.route ? 'aria-current="page"' : ''}>${icon(n.icon)}<span>${n.label}</span>${n.alert && alertDot ? '<i class="nav-dot" aria-label="Requiere atención"></i>' : ''}${n.count ? navCount(n.route) : ''}</a>`)).join('')}
           </nav>
