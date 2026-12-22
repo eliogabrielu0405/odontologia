@@ -22,6 +22,7 @@
     { id: "promo", nombre: "Promoción (año y colegio)" }, { id: "equipo", nombre: "Equipo (nombre y número atrás)" }, { id: "cumple", nombre: "Feliz cumple (nombre y edad)" },
     { id: "lugar", nombre: "1er lugar (puesto y evento)" }, { id: "reconocimiento", nombre: "Reconocimiento (nombre y motivo)" },
   ];
+  const LADOS = [{ id: "", nombre: "Como viene el diseño" }, { id: "frente", nombre: "Adelante" }, { id: "espalda", nombre: "En la espalda" }];
   const SELLOS = [{ id: "", nombre: "Sin etiqueta" }, { id: "nuevo", nombre: "Nuevo" }, { id: "vendido", nombre: "Más vendido" }, { id: "limitada", nombre: "Edición limitada" }];
   const ESCALAS = { tipo: "pares", clave: "escalas", etiqueta: "Precio por cantidad (opcional)", max: 4, dinero: true, boton: "Agregar precio por cantidad", placeholderA: "Desde. Ej: 12", placeholderB: "Precio de cada una. Ej: 9",
     ayuda: "Desde cuántas piezas y cuánto cuesta cada una. Ej: 12 y 9 = desde 12 piezas, $9 cada una. El precio baja solo." };
@@ -105,6 +106,7 @@
               { tipo: "selector", clave: "producto", etiqueta: "¿Dónde va estampado?", opciones: PRODUCTOS },
               { tipo: "foto", clave: "diseno", etiqueta: "Tu diseño (PNG sin fondo)", max: 1000, galeria: false, ayuda: "Se estampa solo sobre el dibujo del producto y se ve en todos los colores. Si lo dejas vacío, sale el de abajo." },
               { tipo: "selector", clave: "arte", etiqueta: "O usa uno de los diseños de muestra", opciones: ARTES },
+              { tipo: "selector", clave: "lado", etiqueta: "¿En qué lado va?", opciones: LADOS, ayuda: "Solo para franelas y suéteres. Una franela con el diseño en la espalda se ve puesta en un modelo al abrirla." },
               { tipo: "foto", clave: "foto", etiqueta: "Foto del producto terminado (opcional)", max: 1200, galeria: true, ayuda: "Si la subes, sale tu foto en vez del dibujo. En esa foto el color no cambia." },
               { tipo: "area", clave: "desc", etiqueta: "Descripción", max: 240, placeholder: "Ej: Algodón de 180 g, corte recto. Estampado que no se cuartea." },
               { tipo: "dinero", clave: "precio", etiqueta: "Precio de una pieza" },
@@ -172,6 +174,7 @@
       { tipo: "etiquetas", ruta: "portada.titulo", etiqueta: "Titular gigante", max: 3, largo: 14, placeholder: "Ej: Diseña.", ayuda: "Hasta 3 renglones cortos, de una o dos palabras. El segundo sale con el color del marcador." },
       { tipo: "texto", ruta: "portada.texto", etiqueta: "Texto debajo del titular", max: 140, placeholder: "Franelas, tazas y reconocimientos con tu logo…" },
       { tipo: "selector", ruta: "portada.estrella", etiqueta: "Diseño de la portada", opciones: { desde: "catalogo.productos" }, ayuda: "Sale en grande arriba y el cliente lo pinta de otro color." },
+      { tipo: "interruptor", ruta: "portada.modelo", etiqueta: "Mostrarlo puesto en el modelo", ayuda: "Si el diseño de la portada es una franela estampada en la espalda, sale puesta en una persona. Apágalo y sale el dibujo de la franela." },
       { tipo: "foto", ruta: "portada.foto", etiqueta: "Foto grande de la portada (opcional)", max: 1400, galeria: true, ayuda: "Si la subes, sale en vez del dibujo. Una foto sin fondo (PNG) queda mejor sobre el negro." },
       { tipo: "etiquetas", ruta: "portada.stickers", etiqueta: "Stickers de la portada", max: 3, largo: 28, placeholder: "Ej: Desde 1 pieza", ayuda: "Hasta 3 frases cortas pegadas alrededor del producto." },
       { tipo: "etiquetas", ruta: "portada.letreros", etiqueta: "Ventajas (con su ícono)", max: 4, largo: 28, placeholder: "Ej: Envíos a todo el país" },
@@ -190,7 +193,7 @@
     animaciones: { productos: "ninguna", boton: "ninguna", mascota: false, personaje: "ninguna" },
     portada: {
       titulo: ["Diseña.", "Estampa.", "Lúcelo."], texto: "Franelas, tazas, gorras, medallas y placas con tu logo, tu nombre o tu idea. Desde una sola pieza.",
-      estrella: "p1", foto: "", stickers: ["Estampado a tu pedido", "Sin mínimo de piezas", "Tu logo. Tu nombre. Tu idea."],
+      estrella: "p1", modelo: true, foto: "", stickers: ["Estampado a tu pedido", "Sin mínimo de piezas", "Tu logo. Tu nombre. Tu idea."],
       letreros: ["Desde 1 pieza", "Más piezas, mejor precio", "Listo en 48 horas", "Envíos a todo el país"],
     },
     colores: [
@@ -202,7 +205,7 @@
     ],
     catalogo: {
       productos: [
-        { id: "p1", nombre: "Modo Bestia", producto: "oversize", arte: "modo", diseno: "", foto: "", desc: "Oversize de algodón grueso, hombro caído. Estampado al frente que aguanta el gimnasio y la lavadora.", precio: 18, escalas: [["6", "16"], ["12", "14"]], colores: ["negro", "blanco", "militar", "rojo"], colores2: [], tallas: ["S", "M", "L", "XL"], pide: "", sello: "vendido", agotado: false },
+        { id: "p1", nombre: "Modo Bestia", producto: "oversize", arte: "modo", diseno: "", foto: "", lado: "espalda", desc: "Oversize de algodón grueso, hombro caído. Estampado grande en la espalda que aguanta el gimnasio y la lavadora.", precio: 18, escalas: [["6", "16"], ["12", "14"]], colores: ["negro", "blanco", "militar", "rojo"], colores2: [], tallas: ["S", "M", "L", "XL"], pide: "", sello: "vendido", agotado: false },
         { id: "p2", nombre: "Sin Filtro", producto: "sueter", arte: "sinfiltro", diseno: "", foto: "", desc: "Suéter con capucha, perchado por dentro. Letra a mano, como recién pintada.", precio: 28, escalas: [["6", "25"]], colores: ["negro", "gris", "marino", "vinotinto"], colores2: [], tallas: ["S", "M", "L", "XL"], pide: "", sello: "nuevo", agotado: false },
         { id: "p3", nombre: "Taza Buenos Días", producto: "taza", arte: "cafe", diseno: "", foto: "", desc: "Taza de cerámica de 11 oz. Se puede lavar en lavaplatos y meter al microondas.", precio: 8, escalas: [["12", "6.5"]], colores: ["blanco", "celeste", "rosado"], colores2: [], tallas: [], pide: "", sello: "", agotado: false },
         { id: "p4", nombre: "Medalla de torneo", producto: "medalla", arte: "lugar", diseno: "", foto: "", desc: "Medalla de metal de 5 cm con cinta. Pones el puesto y el nombre de tu evento.", precio: 4, escalas: [["20", "3"], ["50", "2.4"]], colores: ["dorado", "plateado", "bronce"], colores2: ["rojo", "rey", "negro", "amarillo"], tallas: [], pide: "", sello: "vendido", agotado: false },

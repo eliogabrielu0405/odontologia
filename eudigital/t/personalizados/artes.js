@@ -484,5 +484,14 @@
     return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 560" class="${o.clase || "dibujo"}"${o.etiqueta ? ` role="img" aria-label="${esc(o.etiqueta)}"` : ' aria-hidden="true"'}>${recorte ? `<defs>${recorte}</defs>` : ""}${p.base}${estampa}${p.sombra}</svg>`;
   }
 
-  window.EU_PERS = { DIBUJOS, ARTES, FUENTES, GRUPOS, grupoDe, svg, oscuro, luz, mezclar, valoresDe, ancho };
+  // Solo el estampado, sin la prenda: para ponerlo encima de una foto (el modelo de espaldas de la portada)
+  function estampa(o) {
+    const uid = "e" + (o.uid || Math.random().toString(36).slice(2, 8)), arte = o.propia ? null : ARTES[o.arte] || null, z = [0, 0, 220, 264];
+    if (!arte && !o.propia) return "";
+    const dentro = o.propia ? `<image href="${esc(o.propia)}" x="0" y="0" width="220" height="264" preserveAspectRatio="xMidYMin meet"/>`
+      : encajar(arte.dibujar(tintas(o, { zonas: {} }, arte), valoresDe(arte, o.valores), uid), arte.caja, z, true);
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 264" class="estampa-sola" aria-hidden="true"><g class="estampa">${dentro}</g></svg>`;
+  }
+
+  window.EU_PERS = { DIBUJOS, ARTES, FUENTES, GRUPOS, grupoDe, svg, estampa, oscuro, luz, mezclar, valoresDe, ancho };
 })();

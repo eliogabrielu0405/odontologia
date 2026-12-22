@@ -21,6 +21,7 @@ async function abrir(base, contenido, op) {
     if (url.includes("eu_sitios")) return { body: [{ id: "s-1", slug: "prueba", nombre: "Medallas Prueba", plantilla: "personalizados", contenido, actualizado: "2026-12-14", con_marca: false, eu_stock: [] }] };
     return { body: [] };
   });
+  if (op.antes) await op.antes(ctx);
   const p = await ctx.newPage(), errs = errores(p);
   await p.clock.setFixedTime(new Date("2026-12-14T10:00:00-04:00")); // lunes 10 am: abierto
   await p.goto(base + "/t/personalizados/?n=prueba", { waitUntil: "networkidle" }); await p.waitForTimeout(700);
@@ -135,6 +136,32 @@ module.exports = [
       afirmar(/\$100\.00/.test(await texto(p, "#c-total")), "5 placas a $20 = $100: " + (await texto(p, "#c-total")));
       sinErrores(errs, "personalizados");
       await ctx.close();
+    },
+  },
+  {
+    nombre: "Personalizados: la franela con el diseño en la espalda sale puesta en el modelo, con el color y el nombre que se eligen; se puede apagar y, si la foto falla, vuelve el dibujo",
+    async fn(base) {
+      const { ctx, p, errs } = await abrir(base, CONTENIDO);
+      const portada = () => p.evaluate(() => { const e = document.querySelector("#estrella"), t = e.querySelector(".puesto-tela"); return { modelo: !!e.querySelector(".puesto"), dibujo: !!e.querySelector(".dibujo"), tela: t ? getComputedStyle(t).backgroundColor : "", foto: (e.querySelector("[data-modelo]") || {}).naturalWidth || 0 }; });
+      const a = await portada();
+      afirmar(a.modelo && !a.dibujo && a.foto > 0, "la portada muestra la franela puesta en el modelo: " + JSON.stringify(a));
+      await tocar(p, '#estrella-colores [data-color="rey"]'); await p.waitForTimeout(500);
+      const [r, , b] = (await portada()).tela.match(/\d+/g).map(Number); // un poco más clara que el color puro: la luz de los pliegues la oscurece
+      afirmar(b > 140 && r < 70, "la tela del modelo se pinta de azul rey: " + (await portada()).tela);
+      await tocar(p, '[data-agregar="d1"]');
+      await escribir(p, "#f-c-nombre", "Castillo");
+      afirmar(/CASTILLO/i.test(await p.evaluate(() => document.querySelector("#ficha-ver .puesto .estampa-sola").textContent)), "en la ficha se lee el nombre escrito en la espalda del modelo");
+      sinErrores(errs, "personalizados");
+      await ctx.close();
+      // apagado en el panel, y un diseño que va adelante: sale el dibujo
+      for (const [caso, c] of [["apagado", Object.assign({}, CONTENIDO, { portada: { estrella: "d1", modelo: false } })], ["adelante", Object.assign({}, CONTENIDO, { catalogo: { productos: [dis("d1", "Franela", "franela", "equipo", 14, { lado: "frente" })] } })]]) {
+        const q = await abrir(base, c);
+        igual(await q.p.evaluate(() => !!document.querySelector("#estrella .dibujo") && !document.querySelector("#estrella .puesto")), true, caso + ": sale el dibujo de la franela");
+        await q.ctx.close();
+      }
+      const f = await abrir(base, CONTENIDO, { antes: (x) => x.route(/img\/modelo\.webp/, (r) => r.abort()) });
+      igual(await f.p.evaluate(() => !!document.querySelector("#estrella .dibujo")), true, "si la foto del modelo no carga, vuelve el dibujo");
+      await f.ctx.close();
     },
   },
 ];

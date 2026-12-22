@@ -56,7 +56,8 @@ EU.alListo(function (sitio) {
   const tipoDe = (t) => (A.DIBUJOS[t] ? t : "franela");
   const DISENOS = lista((c.catalogo || {}).productos).filter((p) => p && p.id && limpiar(p.nombre, 60)).map((p) => {
     const arte = A.ARTES[p.arte] ? p.arte : "", propia = EU.url(p.diseno);
-    return Object.assign(base(p, tipoDe(p.producto)), { arte, propia, foto: EU.url(p.foto), desc: limpiar(p.desc, 300), pide: limpiar(p.pide, 40), sello: ["nuevo", "vendido", "limitada"].includes(p.sello) ? p.sello : "",
+    return Object.assign(base(p, tipoDe(p.producto)), { arte, propia, foto: EU.url(p.foto), desc: limpiar(p.desc, 300), pide: limpiar(p.pide, 40),
+      lado: !(A.DIBUJOS[tipoDe(p.producto)] || {}).caras ? "" : p.lado === "frente" || p.lado === "espalda" ? p.lado : (!propia && arte && A.ARTES[arte].cara) || "frente", sello: ["nuevo", "vendido", "limitada"].includes(p.sello) ? p.sello : "",
       campos: !propia && arte ? A.ARTES[arte].campos || [] : [] });
   });
   const TALLER = lista((c.taller || {}).productos).filter((p) => p && p.id && limpiar(p.nombre, 30)).map((p) => Object.assign(base(p, tipoDe(p.tipo)), { espalda: leerPrecio(p.espalda), nota: limpiar(p.nota, 80) }));
@@ -166,7 +167,24 @@ EU.alListo(function (sitio) {
       lugar: sinNada ? "centro" : k.lugar, tamano: sinNada ? 0.9 : k.tamano,
     }, op));
   }
-  const dibujoDiseno = (p, col, col2, op) => A.svg(Object.assign({ tipo: p.tipo, color: color(col).hex, color2: col2 ? color(col2).hex : "", arte: p.arte, propia: p.propia }, op));
+  const dibujoDiseno = (p, col, col2, op) => A.svg(Object.assign({ tipo: p.tipo, color: color(col).hex, color2: col2 ? color(col2).hex : "", arte: p.arte, propia: p.propia, cara: p.lado, libre: true }, op));
+  // Una franela con el diseño en la espalda se ve puesta en el modelo: la foto, la tela del color que se toque
+  // (recortada a la franela), el estampado y la luz de los pliegues. El estampado va dos veces, debajo y encima
+  // de la luz: así los pliegues lo oscurecen a medias, como la tinta de verdad
+  let conModelo = (c.portada || {}).modelo !== false;
+  const vaPuesto = (p) => conModelo && !!p && !p.foto && p.lado === "espalda" && (p.tipo === "franela" || p.tipo === "oversize") && !!(p.arte || p.propia);
+  const telaDe = (hex) => { const l = A.luz(hex); return l < 0.03 ? A.mezclar(hex, "#ffffff", 0.1) : l < 0.09 ? A.mezclar(hex, "#ffffff", 0.07) : hex; };
+  function puesto(p, col, op, caja) {
+    const hex = color(col).hex, t = telaDe(hex), arte = A.estampa({ color: hex, arte: p.arte, propia: p.propia, valores: op && op.valores, uid: (op && op.uid) + "a" }), arte2 = arte.replaceAll((op && op.uid) + "a", (op && op.uid) + "b"), ya = caja && caja.querySelector(".puesto");
+    if (ya) { // ya está en pantalla: solo cambian la tela y la tinta, sin volver a pedir la foto
+      ya.querySelector(".puesto-tela").style.setProperty("--t", t);
+      ya.querySelectorAll(".estampa-sola").forEach((x, i) => { x.outerHTML = i ? arte2 : arte; });
+      if (op && op.etiqueta) ya.setAttribute("aria-label", op.etiqueta);
+      return;
+    }
+    const html = `<span class="puesto"${op && op.etiqueta ? ` role="img" aria-label="${esc(op.etiqueta)}"` : ""}><span class="puesto-in"><img src="/t/personalizados/img/modelo.webp" alt="" width="900" height="1228" data-modelo fetchpriority="high"><i class="puesto-tela" style="--t:${t}"></i>${arte}<img class="puesto-luz" src="/t/personalizados/img/modelo-luz.webp" alt="">${arte2}</span></span>`;
+    if (caja) caja.innerHTML = html;
+  }
   const imagenDiseno = (p, col, op) => (p.foto ? `<img src="${esc((op && op.grande ? EU.url : chica)(p.foto))}" alt="${esc((op && op.etiqueta) || "")}"${op && op.lazy ? ' loading="lazy"' : ""}>` : dibujoDiseno(p, col, (p.colores2[0] || {}).id, op));
 
   /* ───────── El pedido (se guarda en este teléfono mientras compra) ───────── */
@@ -261,7 +279,10 @@ EU.alListo(function (sitio) {
   function pintarEstrella() {
     const caja = $("#estrella");
     if (!estrella && !fotoPortada) { $("#escena").hidden = true; return; }
-    caja.innerHTML = fotoPortada ? `<img src="${esc(fotoPortada)}" alt="" fetchpriority="high">` : estrella.foto ? `<img src="${esc(estrella.foto)}" alt="" fetchpriority="high">` : dibujoDiseno(estrella, colorDe.get(estrella.id), (estrella.colores2[0] || {}).id, { uid: "estrella" });
+    const enModelo = !fotoPortada && vaPuesto(estrella);
+    $("#escena").classList.toggle("con-modelo", enModelo);
+    if (enModelo) puesto(estrella, colorDe.get(estrella.id), { uid: "estrella" }, caja);
+    else caja.innerHTML = fotoPortada ? `<img src="${esc(fotoPortada)}" alt="" fetchpriority="high">` : estrella.foto ? `<img src="${esc(estrella.foto)}" alt="" fetchpriority="high">` : dibujoDiseno(estrella, colorDe.get(estrella.id), (estrella.colores2[0] || {}).id, { uid: "estrella" });
     if (!estrella) { caja.disabled = true; $("#escena-pie").hidden = true; $("#escena-precio").hidden = true; return; }
     caja.setAttribute("aria-label", tr("Ver") + ": " + estrella.nombre);
     const pinta = !fotoPortada && !estrella.foto && estrella.colores.length > 1;
@@ -269,6 +290,8 @@ EU.alListo(function (sitio) {
     $("#estrella-colores").innerHTML = pinta ? muestras(estrella.colores.slice(0, 6), colorDe.get(estrella.id), "estrella") : "";
     $("#escena-precio").innerHTML = `<b>${esc(estrella.nombre)}</b> <span class="num">${esc(estrella.precio ? usd(estrella.precio) : "")}</span><button type="button" data-ver="${esc(estrella.id)}">${tr(estrella.agotado ? "Verlo" : "Lo quiero")}</button>`;
   }
+  // Si la foto del modelo no carga, vuelve el dibujo
+  document.addEventListener("error", (e) => { if (conModelo && e.target.matches && e.target.matches("[data-modelo]")) { conModelo = false; pintarEstrella(); if (F && !$("#ficha").hidden) pintarFichaVista(); } }, true);
   const muestras = (cols, sel, dato) => cols.map((k) => `<button class="muestra" type="button" style="--c:${k.hex}" data-color="${esc(k.id)}" data-de="${esc(dato)}" aria-pressed="${k.id === sel}" aria-label="${esc(tr(k.nombre || "Color"))}" title="${esc(tr(k.nombre || "Color"))}"></button>`).join("");
 
   /* ───────── Los diseños ───────── */
@@ -321,7 +344,10 @@ EU.alListo(function (sitio) {
   const escalasHTML = (p, cant) => (p.escalas.length ? [[1, p.precio]].concat(p.escalas).map((e, i, t) => { const va = cant >= e[0] && (!t[i + 1] || cant < t[i + 1][0]); return `<li${va ? ' class="va"' : ""}><span>${esc(tr(i ? "Desde " + e[0] : "1 pieza"))}</span><b>${esc(usd(e[1]))}</b></li>`; }).join("") : "");
   function pintarFichaVista() {
     const { p } = F;
-    $("#ficha-ver").innerHTML = p.foto ? `<img src="${esc(p.foto)}" alt="${esc(p.nombre)}">` : dibujoDiseno(p, F.color, F.color2, { uid: "ficha", valores: F.valores, etiqueta: p.nombre + ", " + tr(color(F.color).nombre) });
+    const ver = $("#ficha-ver"), op = { uid: "ficha", valores: F.valores, etiqueta: p.nombre + ", " + tr(color(F.color).nombre) };
+    if (vaPuesto(p)) { if (ver.dataset.de !== p.id) ver.innerHTML = ""; puesto(p, F.color, op, ver); }
+    else ver.innerHTML = p.foto ? `<img src="${esc(p.foto)}" alt="${esc(p.nombre)}">` : dibujoDiseno(p, F.color, F.color2, op);
+    ver.dataset.de = p.id;
   }
   function pintarFichaPrecio() {
     const { p } = F, cant = F.cant + piezasDe("d", p.id), u = precioPara(p, cant), bs = EU.tasa() > 0 ? EU.bs(u * F.cant) : "";
@@ -1058,7 +1084,7 @@ EU.alListo(function (sitio) {
       "Sublimación, estampados y reconocimientos": ["Sublimation, printing and awards", "Sublimação, estampas e homenagens", "Sublimazione, stampe e riconoscimenti"],
       // Los diseños de muestra
       "Franela de equipo": ["Team T-shirt", "Camiseta de time", "Maglietta di squadra"], "Medalla de torneo": ["Tournament medal", "Medalha de torneio", "Medaglia da torneo"], "Taza Buenos Días": ["Buenos Días mug", "Caneca Buenos Días", "Tazza Buenos Días"], "Gorra No Pares": ["No Pares cap", "Boné No Pares", "Cappellino No Pares"], "Bolso Mar Caribe": ["Mar Caribe tote bag", "Sacola Mar Caribe", "Borsa Mar Caribe"], "Cojín Mar Caribe": ["Mar Caribe cushion", "Almofada Mar Caribe", "Cuscino Mar Caribe"],
-      "Oversize de algodón grueso, hombro caído. Estampado al frente que aguanta el gimnasio y la lavadora.": ["Heavy cotton oversized tee with dropped shoulders. A front print that survives the gym and the washer.", "Oversize de algodão grosso, ombro caído. Estampa na frente que aguenta a academia e a máquina.", "Oversize in cotone pesante, spalla scesa. Stampa davanti che regge palestra e lavatrice."],
+      "Oversize de algodón grueso, hombro caído. Estampado grande en la espalda que aguanta el gimnasio y la lavadora.": ["Heavy cotton oversized tee with dropped shoulders. A big back print that survives the gym and the washer.", "Oversize de algodão grosso, ombro caído. Estampa grande nas costas que aguenta a academia e a máquina.", "Oversize in cotone pesante, spalla scesa. Stampa grande sulla schiena che regge palestra e lavatrice."],
       "Suéter con capucha, perchado por dentro. Letra a mano, como recién pintada.": ["Hoodie, brushed inside. Hand lettering, like fresh paint.", "Moletom com capuz, flanelado por dentro. Letra à mão, como recém-pintada.", "Felpa con cappuccio, garzata dentro. Scritta a mano, come appena dipinta."],
       "Taza de cerámica de 11 oz. Se puede lavar en lavaplatos y meter al microondas.": ["11 oz ceramic mug. Dishwasher and microwave safe.", "Caneca de cerâmica de 325 ml. Pode ir ao lava-louças e ao micro-ondas.", "Tazza in ceramica da 325 ml. Va in lavastoviglie e in microonde."],
       "Medalla de metal de 5 cm con cinta. Pones el puesto y el nombre de tu evento.": ["5 cm metal medal with ribbon. You set the place and the name of your event.", "Medalha de metal de 5 cm com fita. Você põe a colocação e o nome do evento.", "Medaglia in metallo da 5 cm con nastro. Metti il posto e il nome dell'evento."],

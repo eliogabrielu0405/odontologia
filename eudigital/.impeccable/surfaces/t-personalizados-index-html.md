@@ -37,4 +37,6 @@ FINISH: unreviewed and undocumented is unfinished; this build ends with the fini
 - En el estudio, las prendas del selector van sobre concreto: las negras no se veían sobre la pared carbón. La barra del pedido se aparta cuando «Agregar a mi pedido» está a la vista.
 - 6 temas (lima, oro, naranja, celeste, rosa, noche) revisados en pantalla y con la prueba de contraste. 360 px sin salirse de lado en los 4 idiomas y con nombres largos.
 - detect: solo avisos (colores y tamaños fuera de DESIGN.md, que es de la ronda de belleza; el degradado repetido es la cuadrícula de «sin fondo» del logo subido).
-- Rasters: 4 fotos de Pexels, `vista.webp` y `compartir.jpg`, todos con su ficha `.json`. Los productos y diseños son SVG propios.
+- Rasters: el modelo de espaldas y 4 fotos creadas con IA por el dueño (2026-12-22), `vista.webp` y `compartir.jpg`, todos con su ficha `.json`. Los productos y diseños son SVG propios.
+- (2026-12-22) Portada con persona, como la referencia: foto recortada + tela teñida (máscara) + estampado + luz de los pliegues en «multiply». El estampado va dos veces (debajo y encima de la luz) para que los pliegues lo oscurezcan a medias. La foto se corta a la altura de los codos y se funde con el negro; el rodillo termina antes de que empiece el fundido. El sticker de arriba pasa a la derecha: a la izquierda está la cara.
+- «Hecho para ti»: en computadora el titular va arriba y las 4 fotos ocupan todo el ancho; antes el marco las estiraba y cortaba.
