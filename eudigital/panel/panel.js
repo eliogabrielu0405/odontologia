@@ -33,7 +33,22 @@
   const nombresPremium = () => premiumEnUso().map((P) => P.nombre).join(", ");
   const pildoraPremium = (P) => (P && P.premium ? h("span", { class: "premium-pill" }, "★ Pro") : null);
   const ciclo = () => (S.cuenta && S.cuenta.ciclo) || "mensual";
-  const estadoCuenta = () => EU.estadoCuenta(S.principal || S.sitio, S.cuenta, S.ajustes.diasGracia);
+  // Páginas del plan Pro de Sonrisas: el doctor entra desde esa app y allá paga, así que aquí no hay planes ni contraseña
+  const esSonrisas = () => !!S.cuenta && S.cuenta.origen === "sonrisas";
+  const enlaceSonrisas = (ruta) => String(C.sonrisas || "") + (ruta || "#pagina-web");
+  const LLAVE_SONRISAS = "eu:panel:sonrisas"; // este navegador entra desde Sonrisas: al vencer la sesión se le manda allá
+  const deSonrisas = () => { try { return localStorage.getItem(LLAVE_SONRISAS) === "1"; } catch (_) { return false; } };
+  function recordarSonrisas(si) { try { if (si) localStorage.setItem(LLAVE_SONRISAS, "1"); else localStorage.removeItem(LLAVE_SONRISAS); } catch (_) { /* sin almacenamiento */ } }
+  function estadoCuenta() {
+    const e = EU.estadoCuenta(S.principal || S.sitio, S.cuenta, S.ajustes.diasGracia);
+    if (!esSonrisas()) return e;
+    const texto = {
+      suspendida: "Tu página no se ve: tu plan Pro de Sonrisas no está activo. Al renovarlo vuelve sola, con todo lo que cargaste.",
+      vencida: "Tu plan Pro de Sonrisas venció. Renuévalo para que tu página siga en línea.",
+      activa: "Tu página es parte de tu plan Pro de Sonrisas.",
+    }[e.id];
+    return Object.assign({}, e, { texto: texto || e.texto.replace(/^Vence/, "Tu plan Pro de Sonrisas vence") });
+  }
   // Una página adicional queda en pausa cuando la cuenta baja a un plan de una sola página
   const enPausa = () => !!(S.sitio && S.sitio.principal && S.sitio.estado === "suspendido" && S.principal && S.principal.estado === "activo");
   const marca = () => S.ajustes.marca || C.marca || "Tiendo";
@@ -106,7 +121,30 @@
     (usuario.value ? codigo : usuario).focus();
   }
 
+  // Un doctor de Sonrisas no tiene usuario ni contraseña de Tiendo: vuelve a abrir su página desde la app
+  function pantallaSonrisas(mensaje) {
+    document.title = "Abre tu página desde Sonrisas";
+    app.replaceChildren(h("main", { class: "entrada-pantalla" }, h("div", { class: "hoja entrada-hoja" },
+      h("div", { class: "marca-eu" }, h("img", { src: "/img/favicon.svg", alt: "" }), C.marca || "Tiendo"),
+      h("div", { class: "hoja-cab" }, h("h1", {}, "Abre tu página desde Sonrisas"),
+        h("p", {}, "En Sonrisas, entra a «Mi página web» y toca «Editar mi página». No necesitas otra contraseña.")),
+      mensaje ? h("p", { class: "banda ambar", role: "alert" }, mensaje) : null,
+      h("a", { class: "btn btn-ancho", href: enlaceSonrisas() }, "Ir a Sonrisas"),
+      h("hr", { class: "separa" }),
+      h("button", { class: "btn btn-plano btn-chico", type: "button", onclick: () => { recordarSonrisas(false); pantallaEntrada(); } }, "Tengo una página de " + (C.marca || "Tiendo") + " con usuario y contraseña"),
+      enlacesLegales())));
+  }
+  async function entrarDesdeSonrisas(pase) {
+    cargando("Abriendo tu página");
+    try {
+      const r = await api.entrarSonrisas(pase);
+      recordarSonrisas(true);
+      await cargar(r.usuario);
+    } catch (err) { pantallaSonrisas(err.message); }
+  }
+
   function pantallaEntrada(mensaje, usuarioPrevio) {
+    if (deSonrisas()) return pantallaSonrisas(mensaje && mensaje.replace("Vuelve a entrar", "Ábrela de nuevo desde Sonrisas"));
     document.title = "Entra a tu página";
     const usuario = h("input", { class: "entrada", id: "usuario", type: "text", autocomplete: "username", autocapitalize: "none", spellcheck: false, value: usuarioPrevio || params.get("u") || "", required: true, "aria-describedby": "usuario-ayuda" });
     const clave = h("input", { class: "entrada", id: "clave", type: "password", autocomplete: "current-password", required: true });
@@ -169,6 +207,7 @@
       S.sitio = Object.assign({}, elegido, { contenido: (contenido && contenido[0] && contenido[0].contenido) || {} });
       try { localStorage.setItem(LLAVE_PAGINA, S.sitio.slug); } catch (_) { /* sin almacenamiento */ }
       S.cuenta = (cuentas && cuentas[0]) || null;
+      recordarSonrisas(esSonrisas());
       S.pagos = pagos || [];
       S.ajustes = (ajustes && ajustes[0] && ajustes[0].datos) || {};
       S.planes = EU.planes.leer(S.ajustes);
@@ -528,10 +567,10 @@
       ...propias.filter((s) => s.grupo !== "vendo"),
       ir(apariencia, "pagina"),
       ir({ id: "compartir", titulo: "Compartir", intro: "Tu enlace, cómo se ve en WhatsApp y tu código QR.", especial: "compartir" }, "pagina"),
-      ir({ id: "paginas", titulo: "Mis páginas", intro: plan() === "premium" ? "Las páginas de tu cuenta, cada una con su enlace y su plantilla." : "Tu página y tu plantilla.", especial: "paginas" }, "cuenta"),
-      ir({ id: "suscripcion", titulo: "Mi suscripción", intro: "Tu plan, cómo pagar y tu contraseña.", especial: "suscripcion" }, "cuenta"),
+      esSonrisas() ? null : ir({ id: "paginas", titulo: "Mis páginas", intro: plan() === "premium" ? "Las páginas de tu cuenta, cada una con su enlace y su plantilla." : "Tu página y tu plantilla.", especial: "paginas" }, "cuenta"),
+      ir({ id: "suscripcion", titulo: "Mi suscripción", intro: esSonrisas() ? "Tu página es parte de Sonrisas." : "Tu plan, cómo pagar y tu contraseña.", especial: "suscripcion" }, "cuenta"),
       ir({ id: "ayuda", titulo: "Fallas y sugerencias", intro: "Avísanos si algo no funciona o cuéntanos cómo mejorar la app.", especial: "ayuda" }, "cuenta"),
-    ];
+    ].filter(Boolean);
   }
   /* Lo guardado encima de los valores de fábrica de la plantilla, ya llevados al país del negocio
      (precios de muestra en su moneda, sus formas de pago). Las páginas de antes no tienen país: Venezuela. */
@@ -751,6 +790,9 @@
       if (est.prueba && est.tono !== "rojo") {
         cont.push(h("p", { class: "banda " + (est.tono === "ambar" ? "ambar" : "azul") }, est.texto + " ",
           h("button", { class: "btn btn-plano btn-chico", type: "button", onclick: () => irA("suscripcion") }, "Ver los planes")));
+      } else if (est.id !== "activa" && esSonrisas()) {
+        cont.push(h("p", { class: "banda " + (est.tono === "rojo" ? "rojo" : "ambar") }, est.texto + " ",
+          h("a", { class: "btn btn-plano btn-chico", href: enlaceSonrisas("#suscripcion") }, "Renovar en Sonrisas")));
       } else if (est.id !== "activa") {
         cont.push(h("p", { class: "banda " + (est.tono === "rojo" ? "rojo" : "ambar") }, est.texto + " ",
           h("button", { class: "btn btn-plano btn-chico", type: "button", onclick: () => irA("suscripcion") }, est.prueba ? "Elegir un plan" : "Ver cómo pagar")));
@@ -1792,7 +1834,7 @@
         texto: "Si algún día olvidas tu contraseña, con este código la cambias tú mismo.", boton: "Crear mi código", ir: crearCodigo },
       { id: "compartir", hecho: !!v.compartido, titulo: "Comparte tu enlace",
         texto: "Ponlo en la biografía de tu Instagram y en tus estados de WhatsApp. Ahí empiezan a llegar los pedidos.", boton: "Compartirlo", ir: () => irA("compartir") },
-    ];
+    ].filter((x) => x.id !== "codigo" || !esSonrisas());
   }
   function primerosPasos() {
     const pasos = pasosPagina(), v = leerPasos();
@@ -2367,7 +2409,7 @@
       h("div", { class: "hoja-cab" }, h("h2", {}, "Código QR"), h("p", {}, "Imprímelo y ponlo en tus mesas, el mostrador, tus bolsas o tus volantes. Al escanearlo con la cámara, abren tu página.")),
       h("div", { class: "qr-fila" }, qr, h("div", { class: "qr-botones" }, cartel, soloQR,
         h("p", { class: "suave chico" }, "El cartel trae tu nombre, tu logo y el código listo para imprimir en media hoja.")))));
-    out.push(tarjetaReferidos());
+    if (!esSonrisas()) out.push(tarjetaReferidos());
     return out;
   }
 
@@ -2451,6 +2493,22 @@
 
   function pintarSuscripcion() {
     const est = estadoCuenta();
+    if (esSonrisas()) {
+      const corte = S.cuenta.vence;
+      return [
+        h("section", { class: "hoja talon" },
+          h("div", { class: "talon-fila" },
+            h("div", {}, h("p", { class: "suave" }, "Tu plan"), h("p", { class: "talon-monto" }, "Pro de Sonrisas")),
+            h("span", { class: "sello grande " + est.tono }, est.sello)),
+          h("p", {}, est.texto),
+          corte && est.id !== "suspendida" ? h("p", { class: "suave" }, "En línea hasta el " + EU.fecha(corte, true) + ".") : null,
+          h("p", { class: "suave" }, "Se paga y se renueva en Sonrisas, junto con tu consultorio. Aquí no tienes que pagar nada."),
+          h("div", { class: "acciones" },
+            h("a", { class: "btn", href: enlaceSonrisas("#suscripcion") }, "Ver mi plan en Sonrisas"),
+            h("a", { class: "btn btn-sec", href: enlacePagina(S.principal), target: "_blank", rel: "noopener" }, "Ver mi página"))),
+        hojaIdioma(), enlacesLegales(),
+      ];
+    }
     const pl = S.planes, actual = plan(), cicloActual = ciclo();
     const pendientes = S.pagos.filter((p) => p.estado === "pendiente");
     const out = [];
@@ -2913,6 +2971,7 @@
   /* ---------- Código de recuperación ---------- */
   // S.codigoCreado: fecha si tiene código, null si no tiene, undefined mientras no se sabe
   function revisarCodigo() {
+    if (esSonrisas()) return;
     api.rpc("eu_tengo_codigo").then((v) => {
       const antes = S.codigoCreado;
       S.codigoCreado = v || null;
@@ -2985,7 +3044,12 @@
   // Los accesos directos de la app instalada abren una sección: /panel/#suscripcion
   const inicio = location.hash.slice(1);
   if (["pedidos-recibidos", "suscripcion", "paginas", "compartir"].includes(inicio)) S.seccion = inicio;
-  if (api.conectado) cargar(); else pantallaEntrada();
+  // Desde Sonrisas: /panel/#sonrisas=PASE. El pase sirve una vez y se quita de la dirección enseguida
+  const pase = /^sonrisas=([\w-]+)$/.exec(inicio);
+  if (pase) {
+    history.replaceState(null, "", location.pathname + location.search);
+    entrarDesdeSonrisas(pase[1]);
+  } else if (api.conectado) cargar(); else pantallaEntrada();
   // Desde la portada: /panel/?instalar=1 abre de una vez la ventana para instalar la app
   if (params.get("instalar") && EU.app) { quitarParametro("instalar"); setTimeout(() => EU.app.abrir(), 600); }
 })();

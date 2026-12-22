@@ -180,6 +180,22 @@
         guardar(aSesion(await res.json()));
         return sesion;
       },
+      // Doctores del plan Pro de Sonrisas: entran con un pase de un solo uso, sin contraseña (función eu-sonrisas)
+      async entrarSonrisas(pase) {
+        let res;
+        try {
+          res = await fetch(BASE + "/functions/v1/eu-sonrisas", {
+            method: "POST",
+            headers: Object.assign({ apikey: C.supabaseKey, Authorization: "Bearer " + C.supabaseKey }, JSONH),
+            body: JSON.stringify({ accion: "entrar", pase }),
+          });
+        } catch (_) { throw new ErrorApi("No hay conexión. Revisa tu internet e intenta de nuevo.", 0, "red"); }
+        if (!res.ok) throw await leerError(res);
+        const r = await res.json();
+        fallo = null;
+        guardar(aSesion(r.sesion));
+        return { usuario: r.usuario, nueva: !!r.nueva };
+      },
       async salir() {
         const s = sesion;
         guardar(null);

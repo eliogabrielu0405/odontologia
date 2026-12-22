@@ -24,10 +24,12 @@
   const PL = () => EU.planes.leer(D.ajustes);
   const planDe = (s) => cuentaDe(s).plan || "basico";
   const cicloDe = (s) => cuentaDe(s).ciclo || "mensual";
+  // Las páginas del plan Pro de Sonrisas se cobran en Sonrisas: aquí no suman ni se les cobra
+  const deSonrisas = (s) => cuentaDe(s).origen === "sonrisas";
   // Lo que paga la cuenta en cada periodo (una prueba todavía no paga: se muestra el Básico mensual)
-  const precioDe = (s) => (planDe(s) === "prueba" ? EU.planes.precio(PL(), "basico", "mensual") : EU.planes.precio(PL(), planDe(s), cicloDe(s)));
-  const planTxt = (s) => (planDe(s) === "prueba" ? "Prueba gratis" : EU.planes.nombres[planDe(s)] + (cicloDe(s) === "anual" ? " anual" : " mensual"));
-  const selloPlan = (s) => h("span", { class: "chip-plan chip-" + planDe(s) }, planDe(s) === "prueba" ? "Prueba" : EU.planes.nombres[planDe(s)]);
+  const precioDe = (s) => deSonrisas(s) ? 0 : (planDe(s) === "prueba" ? EU.planes.precio(PL(), "basico", "mensual") : EU.planes.precio(PL(), planDe(s), cicloDe(s)));
+  const planTxt = (s) => deSonrisas(s) ? "Sonrisas Pro" : (planDe(s) === "prueba" ? "Prueba gratis" : EU.planes.nombres[planDe(s)] + (cicloDe(s) === "anual" ? " anual" : " mensual"));
+  const selloPlan = (s) => deSonrisas(s) ? h("span", { class: "chip-plan chip-basico" }, "Sonrisas Pro") : h("span", { class: "chip-plan chip-" + planDe(s) }, planDe(s) === "prueba" ? "Prueba" : EU.planes.nombres[planDe(s)]);
   const tiempoPago = (p) => { const n = Number(p.meses) || 1; return p.ciclo === "anual" || n === 12 ? "1 año" : n + (n === 1 ? " mes" : " meses"); };
   const extrasTxt = (n) => (Number(n) > 0 ? " + " + n + (Number(n) === 1 ? " página adicional" : " páginas adicionales") : "");
   // pais: el del negocio (contenido.negocio.pais); las páginas de antes de los países no lo tienen: Venezuela
@@ -225,7 +227,7 @@
     // Lo que entra al mes con los planes pagos activos (un plan anual cuenta como su doceava parte)
     const mensual = cuentas.filter((s) => s.estado === "activo" && planDe(s) !== "prueba").reduce((a, s) => a + precioDe(s) / (cicloDe(s) === "anual" ? 12 : 1), 0);
     const cifra = (n, t, tono, accion) => h(accion ? "button" : "div", { class: "cifra " + (tono || ""), type: accion ? "button" : null, onclick: accion || null }, h("b", {}, String(n)), h("span", {}, t));
-    const proximas = cuentas.filter((s) => { const d = EU.diasHasta(cuentaDe(s).vence); return s.estado === "activo" && d != null && d <= 7; })
+    const proximas = cuentas.filter((s) => { const d = EU.diasHasta(cuentaDe(s).vence); return s.estado === "activo" && d != null && d <= 7 && !deSonrisas(s); })
       .sort((a, b) => String(cuentaDe(a).vence).localeCompare(String(cuentaDe(b).vence)));
     return [
       titulo("Resumen", "Hoy es " + EU.fecha(EU.hoyISO(), true) + "."),
@@ -357,7 +359,7 @@
       h("span", { class: "suave", style: "grid-column:1/-1;display:flex;gap:8px;align-items:center;flex-wrap:wrap" }, selloPlan(s),
         selloEd,
         c.idioma && c.idioma !== "es" ? h("span", { class: "sello azul", title: "Idioma que eligió al registrarse" }, "🌐 " + ({ en: "Inglés", pt: "Portugués", it: "Italiano" }[c.idioma] || c.idioma)) : null,
-        (c.vence ? (prueba ? "Prueba hasta el " : "Fecha de corte: ") + EU.fecha(c.vence, true) : "Sin fecha de corte") + (prueba ? "." : ". " + EU.usd(precioDe(s)) + (cicloDe(s) === "anual" ? " al año." : " al mes.")) + (actividadDe(s).hay ? "" : " Último cambio: " + haceDias(ed.dias) + ".")),
+        (c.vence ? (prueba ? "Prueba hasta el " : "Fecha de corte: ") + EU.fecha(c.vence, true) : "Sin fecha de corte") + (prueba ? "." : deSonrisas(s) ? ". Se paga en Sonrisas." : ". " + EU.usd(precioDe(s)) + (cicloDe(s) === "anual" ? " al año." : " al mes.")) + (actividadDe(s).hay ? "" : " Último cambio: " + haceDias(ed.dias) + ".")),
       lineaActividad(s));
   }
   function lineaActividad(s) {
@@ -545,23 +547,24 @@
     const c = cuentaDe(s), est = estadoDe(s), extra = paginasDe(s);
     const copiarBtn = (txt, etiqueta) => { const b = h("button", { class: "btn btn-sec btn-chico", type: "button" }, etiqueta); b.addEventListener("click", () => EU.copiar(txt, b)); return b; };
     const pagosCliente = D.pagos.filter((p) => p.sitio_id === s.id);
-    const origen = (c.origen === "registro" ? " Se registró solo el " + EU.fecha(String(c.creado || s.creado).slice(0, 10)) + "." : "") + (c.campana ? " Llegó por: " + c.campana + "." : "");
+    const origen = (c.origen === "registro" ? " Se registró solo el " + EU.fecha(String(c.creado || s.creado).slice(0, 10)) + "." : c.origen === "sonrisas" ? " Llegó desde Sonrisas." : "") + (c.campana ? " Llegó por: " + c.campana + "." : "");
     m.cuerpo.replaceChildren(...[
       h("div", { class: "hoja-fila" },
         h("div", {}, h("p", { class: "suave" }, "Usuario " + s.slug + ". Plantilla " + nombrePlantilla(s.plantilla) + ". País: " + paisDe(s).bandera + " " + paisDe(s).nombre + "." + origen
             + " Idioma: " + ({ es: "español", en: "inglés", pt: "portugués", it: "italiano" }[c.idioma || "es"] || c.idioma) + "."),
-          h("p", { class: "linea-plan" }, selloPlan(s), planDe(s) === "prueba" ? "Todavía no ha pagado."
+          h("p", { class: "linea-plan" }, selloPlan(s), deSonrisas(s) ? "Es parte de su plan Pro de Sonrisas: se cobra, se renueva y se pausa desde allá."
+            : planDe(s) === "prueba" ? "Todavía no ha pagado."
             : (cicloDe(s) === "anual" ? "Paga por año: " + EU.usd(precioDe(s)) + "." : "Paga por mes: " + EU.usd(precioDe(s)) + ".")),
           h("p", {}, est.texto)),
         h("span", { class: "sello grande " + est.tono }, est.sello)),
       h("div", { class: "acciones" },
         h("a", { class: "btn btn-sec btn-chico", href: enlaceSitio(s), target: "_blank", rel: "noopener" }, "Ver página"),
         copiarBtn(enlaceSitio(s), "Copiar enlace"),
-        copiarBtn(enlacePanel(s), "Copiar enlace del panel"),
-        c.telefono ? h("a", { class: "btn btn-sec btn-chico", href: wa(c.telefono, recordatorio(s)), target: "_blank", rel: "noopener" }, planDe(s) === "prueba" ? "Escribirle por su prueba" : "Recordarle el pago") : null),
+        deSonrisas(s) ? null : copiarBtn(enlacePanel(s), "Copiar enlace del panel"),
+        c.telefono && !deSonrisas(s) ? h("a", { class: "btn btn-sec btn-chico", href: wa(c.telefono, recordatorio(s)), target: "_blank", rel: "noopener" }, planDe(s) === "prueba" ? "Escribirle por su prueba" : "Recordarle el pago") : null),
       pedidosDelCliente(s),
       extra.length || planDe(s) === "premium" ? seccionPaginas(s, m) : null,
-      seccionRegistrarPago(s),
+      deSonrisas(s) ? null : seccionRegistrarPago(s),
       seccionCuenta(s),
       h("section", { class: "campos" },
         h("h3", { style: "font-size:17px" }, "Acciones"),
@@ -569,7 +572,7 @@
           s.estado === "activo"
             ? h("button", { class: "btn btn-peligro", type: "button", onclick: () => cambiarEstado(s, "suspendido", m) }, extra.length ? "Suspender cuenta" : "Suspender página")
             : h("button", { class: "btn btn-verde", type: "button", onclick: () => cambiarEstado(s, "activo", m) }, extra.length ? "Reactivar cuenta" : "Reactivar página"),
-          h("button", { class: "btn btn-sec", type: "button", onclick: () => nuevaClave(s) }, "Nueva contraseña"),
+          deSonrisas(s) ? null : h("button", { class: "btn btn-sec", type: "button", onclick: () => nuevaClave(s) }, "Nueva contraseña"),
           h("button", { class: "btn btn-sec", type: "button", onclick: () => cambiarPlantilla(s, m) }, "Cambiar plantilla"),
           h("button", { class: "btn btn-peligro", type: "button", onclick: () => eliminar(s, m) }, extra.length ? "Eliminar cuenta" : "Eliminar página"))),
       h("section", { class: "campos" },

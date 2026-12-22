@@ -683,6 +683,15 @@ En **Ajustes** pon también tus datos de cobro (Pago Móvil, Zelle, Binance): tu
 
 Mientras llegan los datos del negocio (nombre, colores, productos), la página no muestra la plantilla de muestra: se ve el fondo liso y, si tarda más de un tercio de segundo, una rueda pequeña. Apenas está armada con lo del negocio, aparece de una vez. La pestaña tampoco dice el nombre de la plantilla («Bodegón») mientras carga. Si algo fallara, la página se muestra igual a los 8 segundos (`core/sitio.css` «Mientras carga» y `.eu-listo` en `core/sitio.js`).
 
+## Páginas de Sonrisas (plan Pro de la app para consultorios)
+
+Los consultorios que pagan el plan Pro de Sonrisas tienen aquí su página con la plantilla Consultorio. Se cobra allá: en Tiendo no pagan, no suman en «Lo que suman los planes pagos activos» y en el administrador salen con el sello **Sonrisas Pro**.
+
+- **Cómo entra el doctor:** en Sonrisas toca «Editar mi página» y llega a `/panel/#sonrisas=PASE`. El pase dura 3 minutos y sirve una vez; la función `eu-sonrisas` lo canjea con Sonrisas de servidor a servidor y le abre la sesión. No tiene usuario ni contraseña de Tiendo.
+- **La primera vez** se crea la página con lo que ya está en Sonrisas (nombre, celular, dirección, horario, tratamientos con precio y odontólogos). Lo que la plantilla trae de muestra (opiniones, años de experiencia, descuentos) va vacío: no se publica nada inventado. Después, lo que cambie en Sonrisas no toca la página.
+- **Si el plan vence o cambia,** Sonrisas avisa y la página se pausa; al renovar vuelve sola con todo. Por si un aviso no llega, la copia diaria de GitHub pregunta por las que están por vencer y cada noche se pausan las vencidas. Una página que suspendiste tú desde el administrador no se reactiva sola.
+- **Piezas:** `sql/2026-12-22_sonrisas.sql`, `supabase/functions/eu-sonrisas/` (se instala sin verificar JWT, no lleva secretos), `sonrisas` en `core/config.js` y `pruebas/sonrisas.test.js`.
+
 ## Publicar sin romper las páginas abiertas
 
 Al publicar, nadie debe quedar con una mezcla de código nuevo y viejo (eso dejaba el menú vacío durante unos minutos):

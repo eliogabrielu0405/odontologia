@@ -24,6 +24,9 @@ window.EU_CONFIG = {
   ga4: "",        // «G-XXXXXXXXXX» de Google Analytics
   metaPixel: "",  // número del píxel de Meta (Facebook e Instagram)
 
+  // La app para consultorios: sus clientes del plan Pro editan aquí su página (ver LEEME, «Páginas de Sonrisas»)
+  sonrisas: "https://sonrisas.tiendo.store/",
+
   // Avisos al teléfono de Tiendo cuando un cliente reporta un pago o alguien se registra.
   // Usan la tabla eu_avisos y la función eu-avisos (ver sql/2026-11-13_avisos.sql y supabase/functions/).
   avisos: true
