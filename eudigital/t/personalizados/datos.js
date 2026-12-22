@@ -235,7 +235,7 @@
         { id: "t11", nombre: "Bolso", tipo: "bolso", precio: 9, espalda: 0, escalas: [["12", "7"]], colores: ["arena", "blanco", "negro"], colores2: [], tallas: [], nota: "Lona resistente", agotado: false },
       ],
     },
-    trabajos: { fotos: [f("taller"), f("medalla"), f("taza"), f("franela")], texto: "Uniformes, promociones, torneos, empresas y regalos. Cuéntanos qué necesitas y te pasamos el precio." },
+    trabajos: { fotos: [f("plancha"), f("reconocimientos"), f("regalos"), f("uniforme")], texto: "Uniformes, promociones, torneos, empresas y regalos. Cuéntanos qué necesitas y te pasamos el precio." },
     garantias: ["Ves el boceto antes", "Pagas como prefieras", "Hecho en nuestro taller"],
     preguntas: [
       { id: "q1", nombre: "¿Cuántas piezas tengo que pedir?", desc: "Desde una. Mientras más piezas pidas, menos cuesta cada una: el precio baja solo cuando pones la cantidad." },
