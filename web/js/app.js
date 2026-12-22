@@ -454,7 +454,7 @@
             ${search ? `<div class="search-box">${icon('search')}<input data-search type="search" placeholder="Buscar paciente o N.º de historia…" autocomplete="off" aria-label="Buscar paciente por nombre, cédula o número de historia"><div class="search-results" data-results hidden></div></div>` : '<div class="spacer-mobile"></div>'}
             <a class="avatar" href="${mode === 'admin' ? '#admin' : '#perfil'}" style="background:${esc(who.color || '#0d9488')}" title="Mi perfil" aria-label="Mi perfil">${esc(initials(who.firstName, who.lastName))}</a>
           </header>
-          <main class="content">${banners}<div data-content></div></main>
+          <main class="content">${Moved.banner()}${banners}<div data-content></div></main>
         </div>
       </div>`;
 

@@ -512,7 +512,7 @@
      VISTA: Mi equipo (solo titular)
      ===================================================================== */
   const COLORS = [['#0d9488', 'Verde azulado'], ['#0284c7', 'Azul'], ['#7c3aed', 'Violeta'], ['#d97706', 'Ámbar'], ['#db2777', 'Rosa'], ['#16a34a', 'Verde'], ['#475569', 'Gris']];
-  const appUrl = () => `${location.origin}${location.pathname}`;
+  const appUrl = () => `${Moved.origin}${location.pathname}`;
   const inviteMessage = (invite) => `Hola, te invito a usar Sonrisas en ${ctx.clinic.name}. Entra a ${appUrl()}#unirse-${invite.code} y crea tu cuenta con el código ${invite.code}. Vence el ${fmtDate(String(invite.expires_at).slice(0, 10))}.`;
 
   const showTempPassword = (person, password) => openModal({

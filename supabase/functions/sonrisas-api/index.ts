@@ -152,7 +152,7 @@ const noteSignup = async (guard: { ipHash: string; key: string }, ok: boolean) =
 const BREVO_KEY = (Deno.env.get('BREVO_API_KEY') ?? '').trim();
 const BREVO_SENDER = (Deno.env.get('BREVO_SENDER') ?? '').trim();
 const BREVO_NAME = (Deno.env.get('BREVO_SENDER_NAME') ?? '').trim() || 'Sonrisas';
-const APP_URL = (Deno.env.get('APP_URL') ?? 'https://sonrisas.eliogabrielu04.workers.dev').trim().replace(/\/+$/, '');
+const APP_URL = (Deno.env.get('APP_URL') ?? 'https://sonrisas.tiendo.store').trim().replace(/\/+$/, '');
 const RECOVERY_LIMITS = { perHour: 3, perDay: 6 };
 const escHtml = (text: string) => text.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c] as string);
 
