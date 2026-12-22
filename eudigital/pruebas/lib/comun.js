@@ -61,6 +61,7 @@ async function contexto(op) {
   const b = await navegador();
   const base = op.escritorio ? { viewport: { width: 1280, height: 900 } } : devices["Pixel 7"];
   const ctx = await b.newContext(Object.assign({}, base, { locale: op.idioma || "es-VE", timezoneId: "America/Caracas", acceptDownloads: true }, op.extra || {}));
+  await ctx.addInitScript(() => { window.__euFallasLocal = true; }); // las pruebas sí revisan lo que se anota (con el Supabase simulado)
   await ctx.route(/fonts\.(googleapis|gstatic)\.com|googletagmanager\.com|facebook\.net|connect\.facebook/, (r) => r.abort());
   await ctx.route(/wa\.me|api\.whatsapp\.com/, (r) => r.fulfill({ status: 200, contentType: "text/html", body: "<p>WhatsApp</p>" }));
   if (op.tasa !== false) {

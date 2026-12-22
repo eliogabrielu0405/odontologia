@@ -8,6 +8,8 @@
   const C = window.EU_CONFIG || {};
   if (!C.supabaseUrl || !C.supabaseKey || window.__euFallas) return;
   window.__euFallas = true;
+  // Una copia abierta en la computadora de quien programa no anota nada en la lista real (las pruebas lo prenden con __euFallasLocal)
+  const LOCAL = /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);
   const BASE = String(C.supabaseUrl).replace(/\/+$/, "");
   const RUIDO = /ResizeObserver loop|^Script error\.?$|Non-Error promise rejection|chrome-extension:|moz-extension:|safari-(web-)?extension:|webkit-masked-url|__gCrWeb|instantSearchSDKJSBridge|WebViewJavascriptBridge|ReactNativeWebView|_AutofillCallbackHandler|Load failed|Failed to fetch|NetworkError|network error|AbortError|The operation was aborted|Importing a module script failed|Sin conexión/i;
   /* Código que mete otra app (el navegador de dentro de una app, un lector, un traductor): su pila solo tiene
@@ -36,7 +38,7 @@
     return nav + (v ? " " + v : "") + " · " + so;
   }
   function enviar(mensaje, detalle) {
-    if (recargando) return;
+    if (recargando || (LOCAL && !window.__euFallasLocal)) return;
     try {
       mensaje = String(mensaje == null ? "" : mensaje).trim();
       detalle = String(detalle == null ? "" : detalle);

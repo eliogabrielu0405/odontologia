@@ -991,7 +991,7 @@ EU.alListo(function (sitio) {
   if (!TALLER.length) { $("#crea").hidden = true; document.querySelectorAll('a[href="#crea"]').forEach((a) => { a.hidden = true; }); }
   if (!DISENOS.length) document.querySelectorAll('a[href="#disenos"]').forEach((a) => { a.hidden = true; });
   document.querySelectorAll(".nav a").forEach((a) => { const s = document.querySelector(a.getAttribute("href")); if (!s || s.hidden) a.hidden = true; });
-  if (!EU.reducido && estrella && !fotoPortada && !estrella.foto) { $("#escena").classList.add("estampando"); setTimeout(() => $("#escena").classList.remove("estampando"), 1700); }
+  if (!EU.reducido && estrella && !fotoPortada && !estrella.foto) { const escena = $("#escena"); escena.classList.add("estampando"); setTimeout(() => escena.classList.remove("estampando"), 1700); }
   pintarEstrella();
   pintarFiltros();
   pintarDisenos();
