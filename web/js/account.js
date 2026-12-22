@@ -101,7 +101,20 @@
     else if (clinicRow.trial) state = 'prueba';
     else if (daysLeft <= reminder) state = 'por_vencer';
     else state = 'al_dia';
-    return { state, ...STATES[state], daysLeft, graceLeft: grace + daysLeft, paidUntil: clinicRow.paid_until, price: Number(s.monthly_price || 0), annualPrice: Number(s.annual_price || 0), currency: s.currency || 'USD' };
+    const basico = { price: Number(s.monthly_price || 0), annualPrice: Number(s.annual_price || 0) };
+    const pro = { price: Number(s.pro_monthly_price || 0), annualPrice: Number(s.pro_annual_price || 0) };
+    const plan = clinicRow.plan === 'pro' ? 'pro' : 'basico';
+    return { state, ...STATES[state], daysLeft, graceLeft: grace + daysLeft, paidUntil: clinicRow.paid_until, trial: !!clinicRow.trial, plan, basico, pro, ...(plan === 'pro' ? pro : basico), currency: s.currency || 'USD' };
+  };
+  const PLAN_NAMES = { basico: 'Básico', pro: 'Pro' };
+  /** Los mismos datos con los precios de otro plan. */
+  const forPlan = (sub, plan) => ({ ...sub, ...sub[plan] });
+  /** Días ya pagados que quedan al pasar a otro plan: se convierten según el precio mensual (igual que approve_payment). */
+  const convertedDays = (sub, plan) => {
+    const days = Math.max(0, sub.daysLeft);
+    const from = sub[sub.plan].price;
+    const to = sub[plan].price;
+    return plan === sub.plan || sub.trial || !(from > 0 && to > 0) ? days : Math.floor(days * from / to);
   };
   /** Lo que se paga por esos meses: 12 meses con plan anual cuestan el precio anual. */
   const planAmount = (sub, months) => (months === 12 && sub.annualPrice ? sub.annualPrice : U.cents(sub.price * months));
@@ -131,12 +144,12 @@
     return path;
   };
 
-  const reportPayment = async ({ file, method, amount, currency, months, reference, bank, payerPhone, paidOn }) => {
+  const reportPayment = async ({ file, method, amount, currency, months, plan, reference, bank, payerPhone, paidOn }) => {
     if (!ctx || !ctx.clinic) throw new Error('No hay una clínica asociada a tu cuenta.');
     const path = await uploadReceipt(ctx.clinic.id, file);
     const { error } = await client.from('payment_reports').insert({
       clinic_id: ctx.clinic.id, user_id: ctx.user_id, method: String(method || 'Pago Móvil').trim().slice(0, 40) || 'Pago Móvil',
-      amount: U.cents(amount), currency, months: Number(months) || 1,
+      amount: U.cents(amount), currency, months: Number(months) || 1, plan: plan === 'pro' ? 'pro' : 'basico',
       reference: String(reference || '').trim().slice(0, 60), bank: String(bank || '').trim().slice(0, 80),
       payer_phone: String(payerPhone || '').trim().slice(0, 30), paid_on: paidOn, receipt_path: path,
     });
@@ -230,6 +243,7 @@
     return `<div class="card sub-card sub-${sub.state}">
       <div class="sub-main">
         <span class="badge ${sub.badge}">${esc(sub.label)}</span>
+        ${sub.plan === 'pro' ? '<span class="badge b-violet">Plan Pro</span>' : ''}
         <h2>${sub.price && !inPlay ? money(sub.price, sub.currency) : 'Plan Sonrisas'}<small>${sub.price && !inPlay ? ' / mes' : ''}</small></h2>
         ${sub.annualPrice && !inPlay ? `<p class="sub-annual">${icon('check')}<span>Plan anual: <strong>${money(sub.annualPrice, sub.currency)}</strong> por 12 meses${annualSaving(sub) ? ` · ahorras ${money(annualSaving(sub), sub.currency)}` : ''}</span></p>` : ''}
         <p>${esc(detail)}</p>
@@ -248,7 +262,7 @@
     const link = /^https:\/\/[^\s]+$/i.test(String(m.link || '').trim()) ? `<a class="btn btn-primary" href="${esc(m.link.trim())}" target="_blank" rel="noopener">${icon('wallet')}Pagar con ${esc(m.name)}</a>` : '';
     return `<div class="pm-panel" data-pm-panel="${index}" ${index ? 'hidden' : ''}>
       <div class="pm-head"><div class="pm-logo">${icon(type.icon)}</div><div><h3>${esc(m.name)}</h3><p class="muted no-margin">Paga con estos datos y luego envía el comprobante.</p></div></div>
-      <div class="pm-rows">${rows}${amountRows(sub)}</div>
+      <div class="pm-rows">${rows}<div data-amounts>${amountRows(sub)}</div></div>
       ${link ? `<div class="doc-actions left">${link}</div>` : ''}
       ${m.note ? `<p class="pm-note">${esc(m.note)}</p>` : ''}
     </div>`;
@@ -290,6 +304,32 @@
     </div>`;
   };
 
+  /** Elegir entre Básico y Pro. Solo sale si el administrador puso precio al Pro. */
+  const planPicker = (sub, plan) => {
+    const option = (id, text) => `<label class="plan-option"><input type="radio" name="plan-choice" value="${id}" ${plan === id ? 'checked' : ''}>
+      <span class="plan-name"><strong>${PLAN_NAMES[id]}</strong>${sub.plan === id && !sub.trial ? '<span class="badge b-muted">Tu plan</span>' : ''}</span>
+      <b>${money(sub[id].price, sub.currency)}<small> / mes</small></b><small>${text}</small></label>`;
+    return `<fieldset class="card card-pad plan-picker"><legend class="sr-only">Elige tu plan</legend>
+      <h3 class="section-title" aria-hidden="true">Elige tu plan</h3>
+      <div class="plan-options">${option('basico', 'Agenda, pacientes, odontograma, presupuestos y cobros.')}${option('pro', 'Todo lo del Básico, más la página web de tu consultorio con citas en línea.')}</div>
+      <p class="plan-change" data-plan-change role="status" hidden></p></fieldset>`;
+  };
+  /** Qué pasa con los días ya pagados (y con la página) al cambiar de plan. */
+  const planChangeText = (sub, plan) => {
+    if (plan === sub.plan || sub.trial) return '';
+    const days = Math.max(0, sub.daysLeft);
+    const kept = convertedDays(sub, plan);
+    return [
+      days && kept !== days ? `Te quedan ${U.plural(days, 'día pagado', 'días pagados')} del plan ${PLAN_NAMES[sub.plan]}: al cambiar cuentan como ${U.plural(kept, 'día', 'días')} del ${PLAN_NAMES[plan]}, y a eso se suma lo que pagues.` : '',
+      plan === 'basico' ? 'Con el Básico tu página web queda en pausa. Si vuelves al Pro, regresa con todo lo que cargaste.' : '',
+    ].filter(Boolean).join(' ');
+  };
+  const monthOptions = (sub) => [1, 2, 3, 6, 12].map((m) => {
+    const name = m === 12 && sub.annualPrice ? 'Plan anual (12 meses)' : `${m} ${m === 1 ? 'mes' : 'meses'}`;
+    const amount = planAmount(sub, m);
+    return `<option value="${m}">${name}${amount ? ` · ${money(amount, sub.currency)}` : ''}</option>`;
+  }).join('');
+
   const reportForm = (s, sub) => `
     <form class="card" data-report novalidate>
       <div class="card-head"><h3>Reportar un pago</h3><span class="muted small">Lo revisamos y activamos tu plan</span></div>
@@ -301,11 +341,7 @@
           <span class="upload-box" data-drop>${icon('camera')}<span data-file-label>Toca para tomar o elegir la foto del comprobante</span></span>
           <img class="upload-preview" data-preview alt="Vista previa del comprobante" hidden>
         </label>
-        <label class="field">Qué pagas<select name="months">${[1, 2, 3, 6, 12].map((m) => {
-          const name = m === 12 && sub.annualPrice ? 'Plan anual (12 meses)' : `${m} ${m === 1 ? 'mes' : 'meses'}`;
-          const amount = planAmount(sub, m);
-          return `<option value="${m}">${name}${amount ? ` · ${money(amount, sub.currency)}` : ''}</option>`;
-        }).join('')}</select></label>
+        <label class="field">Qué pagas<select name="months">${monthOptions(sub)}</select></label>
         <label class="field">Moneda<select name="currency"><option value="USD" ${sub.currency === 'USD' ? 'selected' : ''}>Dólares ($)</option><option value="VES" ${sub.currency === 'VES' ? 'selected' : ''}>Bolívares (Bs.)</option></select></label>
         <label class="field"><span>Monto pagado <span class="req">*</span></span><input type="number" name="amount" min="0.01" step="0.01" inputmode="decimal" required value="${sub.price ? sub.price : ''}"></label>
         <label class="field"><span>Fecha del pago <span class="req">*</span></span><input type="date" name="paidOn" required value="${isoDate()}"></label>
@@ -322,14 +358,18 @@
   const historyCard = (reports) => `
     <div class="card"><div class="card-head"><h3>Pagos</h3></div>
       <div class="table-wrap"><table><thead><tr><th>Enviado</th><th>Método</th><th class="num">Monto</th><th>Meses</th><th>Referencia</th><th>Estado</th><th><span class="sr-only">Comprobante</span></th></tr></thead><tbody>
-      ${reports.map((r) => `<tr><td class="nowrap">${fmtDateTime(r.created_at)}</td><td>${esc(r.method || 'Pago Móvil')}</td><td class="num money">${money(r.amount, r.currency)}</td><td>${r.months === 12 && Number(platform().annual_price) > 0 ? '12 (anual)' : r.months}</td><td>${esc(r.reference) || '—'}</td>
+      ${reports.map((r) => `<tr><td class="nowrap">${fmtDateTime(r.created_at)}</td><td>${esc(r.method || 'Pago Móvil')}</td><td class="num money">${money(r.amount, r.currency)}</td><td>${r.plan === 'pro' ? 'Pro · ' : ''}${r.months === 12 && Number(platform()[r.plan === 'pro' ? 'pro_annual_price' : 'annual_price']) > 0 ? '12 (anual)' : r.months}</td><td>${esc(r.reference) || '—'}</td>
         <td><span class="badge ${REPORT_BADGE[r.status]}">${REPORT_LABEL[r.status]}</span>${r.admin_note ? `<br><small class="muted">${esc(r.admin_note)}</small>` : ''}</td>
         <td><div class="act"><button data-receipt="${r.id}" title="Ver comprobante" aria-label="Ver comprobante">${icon('eye')}</button></div></td></tr>`).join('') || '<tr><td colspan="7" class="empty">Todavía no hay pagos.</td></tr>'}
       </tbody></table></div></div>`;
 
-  const subscriptionView = async (el) => {
+  const subscriptionView = async (el, params = {}) => {
     const s = platform();
     const sub = subscription();
+    // Se puede elegir plan si el Pro tiene precio (en la app de Play solo se vende el Básico).
+    const choosePlan = sub.pro.price > 0 && canPay() && sub.state !== 'bloqueada' && !(window.Play && Play.inPlayApp);
+    let plan = choosePlan && params.plan ? params.plan : sub.plan;
+    let paying = forPlan(sub, plan);
     const inPlay = !!(window.Play && Play.inPlayApp);
     el.innerHTML = `${pageHead('Mi suscripción', 'Estado de tu plan Sonrisas y pagos')}<div class="card empty">Cargando pagos…</div>`;
     let reports = [];
@@ -349,13 +389,15 @@
       ${statusCard(sub, inPlay)}
       ${pending ? `<div class="banner banner-info">${icon('clock')}<div class="grow"><strong>Recibimos tu comprobante del ${fmtDate(pending.paid_on)}.</strong> Está en revisión; te avisamos al activarlo.</div></div>` : ''}
       ${inPlay ? `<div class="sub-grid">${playCard(s, sub, products, playReady)}</div>` : `
+      ${choosePlan ? planPicker(sub, plan) : ''}
       <div class="grid grid-2 sub-grid">
-        ${payCard(s, sub)}
-        ${allowed ? reportForm(s, sub) : `<div class="card card-pad"><h3 class="section-title">Reportar un pago</h3><p class="muted no-margin">${sub.state === 'bloqueada' ? 'Tu cuenta está bloqueada. Escríbenos por WhatsApp para resolverlo.' : 'Solo el titular de la clínica o la recepción pueden reportar pagos.'}</p></div>`}
+        ${payCard(s, paying)}
+        ${allowed ? reportForm(s, paying) : `<div class="card card-pad"><h3 class="section-title">Reportar un pago</h3><p class="muted no-margin">${sub.state === 'bloqueada' ? 'Tu cuenta está bloqueada. Escríbenos por WhatsApp para resolverlo.' : 'Solo el titular de la clínica o la recepción pueden reportar pagos.'}</p></div>`}
       </div>`}
       <div class="mt">${historyCard(reports)}</div>`;
 
-    el.querySelectorAll('[data-copy]').forEach((b) => b.addEventListener('click', () => copyText(b.dataset.copy)));
+    const bindCopy = (root) => root.querySelectorAll('[data-copy]').forEach((b) => b.addEventListener('click', () => copyText(b.dataset.copy)));
+    bindCopy(el);
     el.querySelectorAll('[data-receipt]').forEach((b) => b.addEventListener('click', () => showReceipt(reports.find((r) => r.id === b.dataset.receipt))));
 
     /* Google Play: comprar y "ya pagué" (vuelve a verificar las compras). */
@@ -395,6 +437,25 @@
     }));
 
     const form = el.querySelector('[data-report]');
+    /* Elegir plan: cambia los montos sin borrar lo que ya escribió en el comprobante. */
+    const showPlanChange = () => {
+      const box = el.querySelector('[data-plan-change]');
+      if (!box) return;
+      box.textContent = planChangeText(sub, plan);
+      box.hidden = !box.textContent;
+    };
+    showPlanChange();
+    el.querySelectorAll('[name="plan-choice"]').forEach((radio) => radio.addEventListener('change', () => {
+      plan = radio.value;
+      paying = forPlan(sub, plan);
+      el.querySelectorAll('[data-amounts]').forEach((box) => { box.innerHTML = amountRows(paying); bindCopy(box); });
+      showPlanChange();
+      if (!form) return;
+      const months = form.months.value;
+      form.months.innerHTML = monthOptions(paying);
+      form.months.value = months;
+      form.months.dispatchEvent(new Event('change'));
+    }));
     if (!form) return;
     const fileInput = form.querySelector('[data-file]');
     const preview = form.querySelector('[data-preview]');
@@ -421,7 +482,7 @@
     if (form.method.tagName === 'SELECT') form.method.addEventListener('change', adaptToMethod);
     adaptToMethod();
     form.months.addEventListener('change', () => {
-      const amount = planAmount(sub, Number(form.months.value));
+      const amount = planAmount(paying, Number(form.months.value));
       if (amount && form.currency.value === sub.currency) form.amount.value = amount;
     });
     form.addEventListener('submit', async (e) => {
@@ -436,7 +497,7 @@
       button.disabled = true;
       button.textContent = 'Enviando…';
       try {
-        await reportPayment({ ...data, file });
+        await reportPayment({ ...data, plan, file });
         toast('¡Listo! Recibimos tu comprobante. Te avisamos cuando esté aprobado.');
         subscriptionView(el);
       } catch (err) {
@@ -622,7 +683,7 @@
     signIn, signOut, hasSession, register, verifyCode, join, createAdmin, requestReset, verifyRecovery,
     loadContext, context: () => ctx, loadPublicSettings, platform,
     subscription, subscriptionOf, STATES, canPay, hasAccess, loadMyReports, pendingReport, receiptUrl, showReceipt,
-    METHOD_TYPES, PLAY_METHOD, methodType, activeMethods, methodSummary, payHint,
+    PLAN_NAMES, METHOD_TYPES, PLAY_METHOD, methodType, activeMethods, methodSummary, payHint,
     updateClinic, changePassword, showTempPassword,
     views: { subscription: subscriptionView, team: teamView, profile: profileView },
   };
