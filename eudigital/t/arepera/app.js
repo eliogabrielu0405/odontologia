@@ -557,6 +557,7 @@ EU.alListo(function (sitio) {
   renderTabs(); renderList(); renderArepa(); syncUI(); renderOrder();
   if (!TABS.length) $("add").disabled = true;
   memoria.rellenar({ nombre: $("cliente"), direccion: $("direccion") });
+  if (EU.sellos) EU.sellos.montar($("cliente")); // la casilla de la tarjeta de sellos, si el dueño la encendió
   if (!count()) {
     memoria.ofrecerRepetir((datos) => {
       if (count()) return 0;

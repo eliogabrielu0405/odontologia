@@ -129,6 +129,7 @@
   EU.wa = (texto) => {
     const i = EU.idiomaInfo;
     const nota = i && i.id !== "es" ? "\n\n🌐 El cliente vio la página en " + i.enEspanol + "." : "";
+    if (EU.sellos) texto = EU.sellos.enMensaje(texto); // el pedido lleva el número de su tarjeta (core/sellos.js)
     return "https://wa.me/" + EU.whatsapp() + "?text=" + encodeURIComponent(texto + nota);
   };
   EU.telefonoVisible = () => {
@@ -440,8 +441,9 @@
       if (stock.length) datos.p_stock = stock.slice(0, 60);
       if (EU.tasa() > 0) datos.p_tasa = EU.tasa(); // para el cierre del día en bolívares
       if (EU.vendedores) Object.assign(datos, EU.vendedores.datos()); // quién trajo al cliente (core/vendedores.js)
+      if (EU.sellos) Object.assign(datos, EU.sellos.datos()); // su sello por confirmar (core/sellos.js)
       // Si el cliente toca "enviar" dos veces con el mismo pedido, cuenta una sola vez
-      const huella = JSON.stringify([lista, datos.p_total, datos.p_tipo]);
+      const huella = JSON.stringify([lista, datos.p_total, datos.p_tipo].concat(datos.p_sellos ? [datos.p_sellos.tel] : []));
       try {
         const clave = "eu:pedido:" + s.id;
         const antes = JSON.parse(sessionStorage.getItem(clave) || "null");
@@ -453,6 +455,7 @@
         headers: { apikey: C.supabaseKey, Authorization: "Bearer " + C.supabaseKey, "Content-Type": "application/json" },
         body: JSON.stringify(datos),
       }).catch(() => { /* sin conexión: no pasa nada */ });
+      if (datos.p_sellos) EU.sellos.enviado();
       // Lo pedido ya no está disponible en esta página (si vuelve a pedir, no se pasa del stock)
       stock.forEach((x) => { if (STOCK.has(x.clave)) STOCK.set(x.clave, Math.max(0, STOCK.get(x.clave) - x.cantidad)); });
     } catch (_) { /* las estadísticas nunca deben estorbar un pedido */ }

@@ -657,5 +657,6 @@ EU.alListo(function (sitio) {
   });
   renderCart(); requestAnimationFrame(frame);
   memoria.rellenar({ nombre: $("#cName"), direccion: $("#cAddr") });
+  if (EU.sellos) EU.sellos.montar($("#cName")); // la casilla de la tarjeta de sellos, si el dueño la encendió
   if (!cart.length) memoria.ofrecerRepetir(repetirPedido);
 });

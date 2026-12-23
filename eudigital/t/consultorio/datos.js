@@ -33,6 +33,7 @@
     mascotas: ["muela", "estrella"], // las que salen primero en el panel
     mascota: "",
     sinPromos: true,
+    sellos: false, // sin tarjeta de sellos: en salud no se guarda quién viene ni cuántas veces
     sinTipos: true,
     agenda: true, // la página aparta las horas y el dueño las ve en «Agenda»
     tipoNegocio: "Dentist", // para Google (schema.org)

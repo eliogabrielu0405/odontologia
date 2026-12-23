@@ -139,7 +139,7 @@
     if (dias == null) return { id: "activa", sello: "Activa", tono: "verde", texto: "Sin fecha de vencimiento." };
     if (dias < 0) return { id: "vencida", sello: "Vencida", tono: "rojo", texto: `Venció hace ${-dias} día${dias === -1 ? "" : "s"}. ${diasGracia != null ? "Se suspende si no se paga pronto." : ""}`.trim() };
     if (dias <= 5) return { id: "porvencer", sello: "Por vencer", tono: "ambar", texto: dias === 0 ? "Vence hoy." : `Vence en ${dias} día${dias === 1 ? "" : "s"}.` };
-    return { id: "activa", sello: "Activa", tono: "verde", texto: `Pagada hasta el ${EU.fecha(vence)}.` };
+    return { id: "activa", sello: "Activa", tono: "verde", texto: `Pagada hasta el ${EU.fecha(vence, new Date(vence).getFullYear() !== new Date().getFullYear())}.` };
   };
 
   /* DOM */

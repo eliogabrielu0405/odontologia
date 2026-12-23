@@ -1001,6 +1001,7 @@ EU.alListo(function (sitio) {
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(ajustarTitular);
   let medida; addEventListener("resize", () => { clearTimeout(medida); medida = setTimeout(ajustarTitular, 120); });
   memoria.rellenar({ nombre: $("#cliente"), direccion: $("#direccion") });
+  if (EU.sellos) EU.sellos.montar($("#cliente")); // la casilla de la tarjeta de sellos, si el dueño la encendió
   memoria.ofrecerRepetir((datos) => {
     if (cuenta()) return 0;
     let cuantos = 0;

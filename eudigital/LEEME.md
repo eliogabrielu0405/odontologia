@@ -139,7 +139,7 @@ En el panel de cada negocio hay una sección **Fallas y sugerencias** (la últim
 
 ## Pedidos y estadísticas
 
-Cuando un cliente final toca **Enviar por WhatsApp** en una página, el pedido queda guardado: productos, total, tipo de entrega y forma de pago. No se guardan nombres, teléfonos ni direcciones (con los vendedores activados queda una huella del teléfono, ver «Vendedores»).
+Cuando un cliente final toca **Enviar por WhatsApp** en una página, el pedido queda guardado: productos, total, tipo de entrega y forma de pago. No se guardan nombres, teléfonos ni direcciones (con los vendedores activados queda una huella del teléfono, ver «Vendedores»; con la tarjeta de sellos, el nombre y el número de quien quiso sumar, ver «Tarjeta de sellos»).
 
 - El dueño ve en su panel, en **Mis pedidos**, los pedidos de hoy, de la semana y del mes, un gráfico de los últimos 14 días, lo que más le piden y sus últimos pedidos. En **Hoy** le sale el resumen.
 - Tú lo ves en la ficha de cada cliente. Sirve para mostrarle lo que le trae la página cuando le toca renovar.
@@ -666,7 +666,7 @@ En el panel de cada negocio aparece **Escribir con IA** debajo de la descripció
 - **La clave de Gemini:** se crea en aistudio.google.com, con la facturación activada, y se guarda en Supabase → Edge Functions → Secrets con el nombre `GEMINI_API_KEY`. Nunca va en el código ni en la base. Mientras falte, los botones no aparecen y el admin lo avisa.
 - **Qué se le envía a Google:** el nombre, el tipo y el país del negocio, su eslogan y su descripción, y el nombre, la categoría, los detalles y el texto actual del producto, servicio o pregunta. Nunca contactos ni datos de clientes (los precios, solo en el Asistente IA). Para el menú y los colores va la foto que el dueño elige (el menú, achicado en JPG; el logo, en PNG), el tipo de negocio y los nombres de sus categorías; la foto no se guarda. En el Asistente IA van los mensajes que el dueño escribe, las fotos que adjunta (achicadas, no se guardan; si habla del diseño, también su logo), las opciones de Apariencia de su plantilla, la guía de las secciones del panel y su lista de productos con nombre, precio, categoría y descripción corta, para que pueda cambiarlos; y para hacer una foto, el nombre, la categoría y la descripción del producto, lo que el dueño pide para la foto y el tipo y país del negocio. La IA sabe qué tipo de negocio es en las 26 plantillas (`RUBROS` en `supabase/functions/eu-ia/index.ts`). Farmacia, Consultorio, Licorería, Repuestos, Motos, Tecnología, Viajes, Agropecuaria, Neón y las de belleza llevan cuidados propios del rubro (`CUIDADOS`: por ejemplo, no indicar dosis, no prometer resultados, no inventar medidas, tallas, horarios de salida ni requisitos de viaje). Si agregas una plantilla, súmala a `RUBROS` (la prueba `ia-panel` lo revisa). Está explicado en la política de privacidad.
 - **Cómo está hecho:** la función `eu-ia` de Supabase (`supabase/functions/eu-ia/`) revisa la sesión, aparta el cupo en la base (`eu_ia_reservar`, que también revisa la cuenta, los topes y si la IA está encendida), llama a Gemini y anota los tokens y el costo (`eu_ia_terminar`, tabla `eu_ia_uso`, que se borra a los 13 meses). El contador del panel sale de `eu_ia_saldo` y el resumen del admin, de `eu_admin_ia_mes`. El Asistente IA es `core/asistente.js` (un tipo de campo del editor que trabaja sobre la lista principal de la plantilla, o sobre las que diga `asistente: [{ ruta, fotos }]` en su `datos.js`, como la Arepera) con las acciones `chat` y `foto` de la misma función. Ver `sql/2026-12-10_ia_textos.sql`, `sql/2026-12-12_ia_menu_colores.sql` y `sql/2026-12-12b_ia_asistente.sql`.
-- **Créditos de regalo:** para sumarle usos de IA a una cuenta (por ejemplo cuando Gemini falló varias veces), se agrega una fila en `eu_ia_regalos` con el id de la página principal (`sitio_id`), cuántos `texto`, `menu`, `colores` y `foto` suma, hasta cuándo vale (`hasta`) y el `mensaje` que el dueño ve arriba en su panel hasta que toca «Entendido». Mientras vale, se suma al cupo del mes de su plan. El mensaje habla de las fallas de Gemini (el servicio de Google), nunca de Tiendo. Ver `sql/2026-12-18_ia_regalos.sql`.
+- **Créditos de regalo:** para sumarle usos de IA a una cuenta (por ejemplo cuando Gemini falló varias veces), se agrega una fila en `eu_ia_regalos` con el id de la página principal (`sitio_id`), cuántos `texto`, `menu`, `colores` y `foto` suma, hasta cuándo vale (`hasta`) y el `mensaje` que el dueño ve arriba en su panel hasta que toca «Entendido». Mientras vale, se suma al cupo del mes de su plan. El mensaje habla de las fallas de Gemini (el servicio de Google), nunca de Tiendo. Ver `sql/2026-12-18_ia_regalos.sql`. Desde diciembre de 2026 es más fácil hacerlo en admin → **Novedades** (un premio con créditos de IA), que además le avisa en la campanita.
 
 ## Pagos y suspensiones
 
@@ -784,6 +784,49 @@ Para los negocios que venden con un equipo. Está solo en **Vitrina Neón, Bouti
 - Tiendo solo calcula: el pago de la comisión lo hace el dueño. Si apaga los vendedores o baja a Básico, todo queda guardado y vuelve al activar.
 
 Ver `sql/2026-12-22b_vendedores.sql` (reglas, topes y permisos), `core/vendedores.js` (la página), `panel/vendedores.js`, `vendedores/` y `pruebas/vendedores.test.js`. Para agregarlo a otra plantilla: cargar `/core/vendedores.js` en su `index.html`, usar `EU.vendedores` en su `app.js` como en Vitrina Neón y poner `vendedores: true` en su `datos.js`; en la base hay que sumarla en `eu_priv.vendedores_permitido`.
+
+## Tarjeta de sellos (panel → Sellos)
+
+La tarjeta de cartón de «compra 10 y llévate uno», pero en la página: cada pedido da un sello y al llenarla el cliente gana lo que diga el dueño. Está en **todas las plantillas menos Farmacia y Consultorio** (`sellos: false` en su `datos.js`: en salud no se guarda quién viene), con el **plan Pro o la prueba gratis**. Viene **apagada**: mientras no se active, la página y los pedidos quedan igual que siempre.
+
+**Para el dueño**
+
+- **Activar:** en **Sellos** escribe qué se gana su cliente, con cuántos sellos (3 a 20), el dibujo y, si quiere, una compra mínima (sin el envío) o que el primer pedido valga 2. La vista previa cambia mientras escribe.
+- **Todos los días:** cada pedido de alguien que quiso sumar aparece en **Sellos por confirmar** (y se lo recuerda **Hoy**). Con el pago, toca **Dar sello**. Si marca el pedido como **Entregado** en Ventas (o **Ya la cobré** en Vendedores), el sello se pone solo; con **No se concretó** se quita. En las plantillas con **Agenda**, cada cita apartada trae su sello y se pone con **Ya vino** (si se cancela, se quita). Todo se puede **deshacer**.
+- **Premios por entregar:** al llenarse una tarjeta el premio queda ahí hasta tocar **Ya lo entregué**, y empieza una tarjeta nueva con los sellos que sobraron.
+- **Avisarle por WhatsApp** abre el chat con el mensaje listo y el enlace a su tarjeta. **Dar un sello a mano** es para lo que se vende en el local. **Cuéntales a tus clientes** trae el mensaje para los estados.
+- Cambiar las reglas no perjudica a nadie: quien ya empezó conserva su meta (o la nueva si es menor) y lo ganado no cambia. Apagarla o bajar a Básico guarda todo; vuelve al activar.
+
+**Para quien compra**
+
+- Arriba de la página ve «Junta 10 sellos y gana: …» o cuánto lleva. Al agregar el primer producto le sale «¡Gana un sello con este pedido!» y en el pedido hay una casilla con su avance y su WhatsApp (en citas y lavadoras, donde el teléfono ya se pide, es un cuadrito para marcar). Debajo dice si el sello ya va con el pedido. El número va en el mensaje al dueño.
+- **Sin su WhatsApp no hay sello.** Si toca enviar y no lo escribió (o le faltan cifras), la casilla se lo avisa una vez y pone el cursor ahí. Si toca enviar otra vez, el pedido sale igual, sin sello, y en ese teléfono no se le vuelve a preguntar en 30 días. Ese sello lo puede dar el dueño en «Dar un sello a mano».
+- Al volver de WhatsApp ve su tarjeta con el sello por confirmar; cuando el dueño lo confirma, cae el sello con «¡Ganaste un sello!» y al llenarla «¡Llenaste tu tarjeta!», con el botón para pedir el premio. También puede marcar «Quiero mi premio en este pedido».
+- La tarjeta se ve en el teléfono con el que pidió (una llave al azar guardada ahí). Escribir el número de otra persona **no** deja ver su tarjeta. Si cambia de teléfono, el dueño le manda su enlace. **Borrar mi tarjeta** quita sus datos.
+
+Ver `sql/2026-12-22c_sellos.sql` (reglas, topes y permisos), `core/sellos.js` y `core/sellos.css` (la página y el dibujo), `panel/sellos.js`, `pruebas/sellos-base.test.js` (la base de verdad) y `pruebas/sellos.test.js`. **Una plantilla nueva:** cargar `/core/sellos.js` después de `sitio.js` y llamar a `EU.sellos.montar(campo del nombre)` al armar el formulario (con `{ tel, despues }` si ya pide el teléfono, `total` si no usa `EU.promos` y `cita: true` si reserva una hora; las que usan `core/agenda.js` avisan solas con `EU.sellos.cita`). El mensaje debe llevar una línea `*Cliente:* …`, `*Nombre:* …` o `*Titular:* …`, y salir por `EU.wa`.
+
+## Novedades: la campanita del panel (admin → Novedades)
+
+En la esquina del panel de cada cliente hay una campanita. Ahí le salen las funciones nuevas que vas sacando y los premios que le das, con un número rojo de lo que no ha leído.
+
+**Para escribir uno**, entra a tu admin → **Novedades**. Puedes empezar con una idea ya escrita (tarjeta de sellos, días gratis, créditos de IA) o con la tuya. A la derecha (abajo en el teléfono) ves cómo queda.
+
+- **Función nueva o premio.** Un premio puede ser **días gratis** o **créditos de IA**: al publicar se suman solos a las cuentas, y antes te pregunta a cuántas. **Otra cosa** (un descuento, un diseño) solo le avisa: se lo entregas tú.
+- **Para quién:** todos, los de un plan, los de una plantilla o un solo cliente. También desde la ficha de un cliente, con **Darle un premio**.
+- **Botón:** lo lleva a una parte de su panel (si su plantilla no la tiene, el botón no le sale) o a un enlace.
+- **Publicados:** cuántos lo leyeron, **Corregir** (los textos, el botón y hasta cuándo se ve), **Borrar** y **Copiar para WhatsApp**. La campanita solo la ve quien entra a su panel: para los demás está ese texto. Si es para un cliente, abre su chat con el mensaje listo.
+
+**Reglas**
+
+- Un premio se da **una sola vez**, aunque se toque «Publicar» dos veces o se corte la conexión. Corregir o borrar el aviso **no quita** lo que ya se dio.
+- Los días se suman a la fecha de corte (o a la prueba); si ya venció, cuentan desde hoy. No van a las cuentas sin fecha ni a las de Sonrisas, que se pagan allá.
+- Un premio para varios es para las cuentas activas. A una suspendida se le puede dar eligiéndola a ella, pero su página sigue suspendida hasta que la reactives.
+- Quien no recibió el premio no lo ve. Quien se registra después ve las funciones ya leídas y no los premios de antes.
+- Leído vale para toda la cuenta: si la abre en otro teléfono, ya no le sale. En **Hoy** hay además una franja hasta que abra la campanita.
+- Lo que escribes sale tal cual, sin traducir, aunque el panel esté en otro idioma.
+
+Ver `sql/2026-12-23_novedades.sql` (a quién le llega, lo que se da y los permisos), `core/novedades.js` (cómo se ve un aviso), `panel/novedades.js`, `admin/novedades.js`, `pruebas/novedades-base.test.js` (la base de verdad) y `pruebas/novedades.test.js`.
 
 ## Registro automático de fallas (admin → Fallas)
 

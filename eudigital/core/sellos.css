@@ -1,0 +1,97 @@
+/* Tarjeta de sellos (core/sellos.js en la página del negocio y panel/sellos.js en el panel del dueño).
+   Es una tarjeta de cartón: fondo claro y tinta oscura fijos, para que se lea igual sobre las plantillas claras y
+   las oscuras. Del negocio toma su color (--eu-principal, con --eu-sobre-principal encima) y su letra. */
+.eu-sel, .eu-sel * { box-sizing: border-box; }
+.eu-sel { color-scheme: light; --sel-papel: #fff; --sel-tinta: #1f242c; --sel-suave: #565e6a; --sel-linea: #d9dde3; --sel-color: var(--eu-principal, #1f7a4d); --sel-sobre: var(--eu-sobre-principal, #fff);
+  font-family: var(--eu-cuerpo, system-ui, sans-serif); letter-spacing: normal; text-transform: none; text-align: left; }
+.eu-sel [hidden], .eu-sel[hidden] { display: none !important; }
+.eu-sel p, .eu-sel h2, .eu-sel ol { margin: 0; }
+
+/* La tarjeta */
+.eu-sel-carton { position: relative; display: flex; flex-direction: column; overflow: hidden; border-radius: 16px; background: var(--sel-papel); color: var(--sel-tinta); border: 1px solid var(--sel-linea); box-shadow: 0 10px 30px rgba(20, 24, 32, .16); }
+.eu-sel-lomo { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; padding: 11px 16px; background: var(--sel-color); color: var(--sel-sobre); font-size: 14px; line-height: 1.3; }
+.eu-sel-lomo b { min-width: 0; font-weight: 800; font-size: 16px; overflow-wrap: anywhere; }
+.eu-sel-lomo span { flex: none; font-weight: 800; font-variant-numeric: tabular-nums; }
+.eu-sel-huecos { display: grid; grid-template-columns: repeat(var(--sel-fila, 5), minmax(0, 1fr)); gap: 9px; padding: 16px 16px 12px; list-style: none; }
+.eu-sel-hueco { position: relative; display: grid; place-items: center; aspect-ratio: 1; border-radius: 50%; border: 2px dashed #b9c0ca; color: #69717d; font-weight: 700; font-size: 15px; font-variant-numeric: tabular-nums; }
+.eu-sel-hueco.puesto { border: 0; }
+.eu-sel-hueco.puesto::before { content: ""; position: absolute; inset: 0; border-radius: 50%; border: 2.5px solid var(--sel-color); background: var(--sel-color); opacity: .16; }
+.eu-sel-hueco.puesto::after { content: ""; position: absolute; inset: 0; border-radius: 50%; border: 2.5px solid var(--sel-color); }
+.eu-sel-hueco i { position: relative; z-index: 1; font-style: normal; font-size: clamp(20px, 6.6vw, 30px); line-height: 1; transform: rotate(var(--giro, -8deg)); }
+.eu-sel-hueco.espera { border-color: var(--sel-color); border-style: solid; }
+.eu-sel-hueco.espera i { opacity: .42; filter: grayscale(.4); }
+.eu-sel-hueco.regalo { border-color: #c98a00; background: #fff6dc; }
+.eu-sel-hueco.regalo i { transform: none; }
+.eu-sel-gana { padding: 0 16px 15px; font-size: 15px; line-height: 1.4; }
+.eu-sel-gana b { font-weight: 800; overflow-wrap: anywhere; }
+
+/* La tira de arriba */
+.eu-tira.eu-sel-tira { display: flex; align-items: center; justify-content: center; gap: 12px; padding: 7px 14px; background: #fff; color: #1f242c; border-bottom: 1px solid #d9dde3; animation: eu-sel-baja .35s cubic-bezier(.2, .8, .3, 1) both; }
+.eu-sel-tira .eu-sel-dice { min-width: 0; overflow-wrap: anywhere; font-size: 14px; line-height: 1.3; }
+.eu-sel-tira button { flex: none; min-height: 36px; padding: 0 14px; border: 0; border-radius: 999px; background: var(--sel-color); color: var(--sel-sobre); font: 800 14px/1 var(--eu-cuerpo, system-ui, sans-serif); cursor: pointer; }
+.eu-sel-tira.premio { background: #fff3cf; border-color: #ecd08a; }
+@keyframes eu-sel-baja { from { opacity: 0; transform: translateY(-8px); } }
+
+/* La casilla en el formulario del pedido */
+.eu-sel-caja { display: flex; flex-direction: column; gap: 10px; width: 100%; min-width: 0; margin: 12px 0; padding: 13px 14px; border-radius: 14px; background: #fff; color: #1f242c; border: 1px solid #d9dde3; border-top: 4px solid var(--sel-color); font-size: 14px; line-height: 1.4; }
+.eu-sel-cab { display: flex; align-items: center; gap: 11px; }
+.eu-sel-sello { flex: none; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: #fff; box-shadow: inset 0 0 0 2.5px var(--sel-color); font-size: 22px; line-height: 1; transform: rotate(-8deg); }
+.eu-sel-cab > div { min-width: 0; overflow-wrap: anywhere; }
+.eu-sel-cab b { display: block; font-size: 16px; line-height: 1.25; font-weight: 800; color: #1f242c; }
+.eu-sel-cab span:not(.eu-sel-sello) { color: #565e6a; }
+.eu-sel-barra { height: 8px; border-radius: 99px; background: #e6e9ee; overflow: hidden; }
+.eu-sel-barra i { display: block; height: 100%; border-radius: 99px; background: var(--sel-color); transform-origin: left; transition: width .6s cubic-bezier(.2, .8, .3, 1); }
+.eu-sel-caja label.eu-sel-et { display: block; margin: 0 0 5px; padding: 0; font: 700 14px/1.35 var(--eu-cuerpo, system-ui, sans-serif); color: #1f242c; letter-spacing: normal; text-transform: none; }
+.eu-sel-caja input.eu-sel-tel { display: block; width: 100%; min-width: 0; min-height: 46px; margin: 0; padding: 0 12px; border: 1.5px solid #8d96a3; border-radius: 11px; background: #fff !important; color: #1f242c !important; font: 500 16px/1.2 var(--eu-cuerpo, system-ui, sans-serif); box-shadow: none; }
+.eu-sel-caja input.eu-sel-tel::placeholder { color: #6b7380; opacity: 1; }
+.eu-sel-caja input.eu-sel-tel[aria-invalid="true"] { border-color: #b3261e; }
+.eu-sel-caja label.eu-sel-si { display: flex; align-items: flex-start; gap: 10px; min-height: 44px; margin: 0; padding: 9px 0; font: 700 14px/1.4 var(--eu-cuerpo, system-ui, sans-serif); color: #1f242c; letter-spacing: normal; text-transform: none; cursor: pointer; }
+.eu-sel-caja label.eu-sel-si input { flex: none; appearance: auto; -webkit-appearance: checkbox; width: 22px; height: 22px; min-height: 0; margin: 0; padding: 0; accent-color: var(--sel-color); }
+.eu-sel-chico { font-size: 13px; line-height: 1.4; color: #565e6a; }
+.eu-sel-chico a { color: inherit; text-decoration: underline; }
+.eu-sel-mal { font-size: 13px; font-weight: 700; color: #b3261e; }
+.eu-sel-estado { font-size: 13px; line-height: 1.4; color: #4a5260; }
+.eu-sel-estado.va { font-weight: 700; color: #14663f; }
+.eu-sel-caja.falta { border-color: #b3261e; box-shadow: 0 0 0 3px rgba(179, 38, 30, .22); }
+
+/* La hoja con la tarjeta */
+dialog.eu-sel-hoja { width: min(100vw - 20px, 440px); max-width: none; max-height: calc(100dvh - 24px); margin: auto; padding: 0; border: 0; border-radius: 22px; background: #f3f4f6; color: #1f242c; overflow: auto; overscroll-behavior: contain; box-shadow: 0 24px 70px rgba(10, 12, 18, .45); }
+dialog.eu-sel-hoja::backdrop { background: rgba(12, 14, 20, .62); }
+.eu-sel-hoja[open] { animation: eu-sel-abre .32s cubic-bezier(.2, .9, .3, 1); }
+@keyframes eu-sel-abre { from { opacity: 0; transform: translateY(18px); } }
+.eu-sel-dentro { position: relative; display: flex; flex-direction: column; gap: 14px; padding: 20px 18px 18px; }
+.eu-sel-hoja h2 { padding-right: 44px; font: 800 24px/1.15 var(--eu-titulos, var(--eu-cuerpo, system-ui, sans-serif)); color: #1f242c; letter-spacing: normal; text-transform: none; text-wrap: balance; }
+.eu-sel-hoja h2:focus { outline: none; }
+.eu-sel-texto { font-size: 16px; line-height: 1.45; color: #1f242c; }
+.eu-sel-cerrar { position: absolute; top: 10px; right: 10px; z-index: 2; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: transparent; color: #1f242c; font: 400 28px/1 system-ui, sans-serif; cursor: pointer; }
+.eu-sel-pasos { display: flex; flex-direction: column; gap: 9px; padding: 0; list-style: none; counter-reset: paso; font-size: 15px; line-height: 1.4; }
+.eu-sel-pasos li { counter-increment: paso; display: grid; grid-template-columns: 28px 1fr; gap: 10px; align-items: start; }
+.eu-sel-pasos li::before { content: counter(paso); display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: #1f242c; color: #fff; font-weight: 800; font-size: 14px; }
+.eu-sel-pasos li span { padding-top: 3px; }
+.eu-sel-premio { display: flex; align-items: center; gap: 12px; padding: 14px; border-radius: 14px; background: #fff3cf; color: #3d2c00; font-size: 17px; line-height: 1.3; font-weight: 800; overflow-wrap: anywhere; }
+.eu-sel-premio i { flex: none; font-style: normal; font-size: 32px; line-height: 1; }
+.eu-sel-boton { display: flex; align-items: center; justify-content: center; min-height: 50px; padding: 10px 18px; border: 0; border-radius: 14px; background: var(--sel-color); color: var(--sel-sobre); font: 800 16px/1.2 var(--eu-cuerpo, system-ui, sans-serif); text-align: center; text-decoration: none; cursor: pointer; }
+.eu-sel-boton.wa { background: #0f7a40; color: #fff; }
+.eu-sel-borrar { align-self: center; min-height: 40px; padding: 4px 10px; border: 0; background: none; color: #565e6a; font: 600 14px/1.3 var(--eu-cuerpo, system-ui, sans-serif); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.eu-sel-hoja :is(button, a):focus-visible, .eu-sel-tira button:focus-visible, .eu-sel-caja :is(input, a):focus-visible, .eu-sel-toast:focus-visible { outline: 3px solid #2a44c8; outline-offset: 2px; }
+
+/* El aviso corto al agregar un producto */
+.eu-sel-toast { position: fixed; left: 50%; top: calc(12px + env(safe-area-inset-top, 0px)); z-index: 2147482000; display: flex; align-items: center; gap: 10px; width: max-content; max-width: min(94vw, 400px); padding: 9px 16px 9px 10px; border: 0; border-radius: 999px; background: #fff; color: #1f242c; box-shadow: 0 10px 32px rgba(10, 12, 18, .3), 0 0 0 1px #d9dde3; font: 700 15px/1.3 var(--eu-cuerpo, system-ui, sans-serif); text-align: left; transform: translateX(-50%); animation: eu-sel-toast .4s cubic-bezier(.2, .9, .3, 1) both; pointer-events: none; }
+.eu-sel-toast i { flex: none; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; box-shadow: inset 0 0 0 2.5px var(--sel-color); font-style: normal; font-size: 18px; transform: rotate(-8deg); }
+@keyframes eu-sel-toast { from { opacity: 0; transform: translate(-50%, -22px); } }
+
+/* El sello nuevo cae sobre la tarjeta; con el premio, papelitos */
+.eu-sel-hueco.nuevo i, .eu-sel-hueco.nuevo::before, .eu-sel-hueco.nuevo::after { animation: eu-sel-cae .5s cubic-bezier(.3, 0, .2, 1) .45s both; }
+@keyframes eu-sel-cae { from { opacity: 0; transform: scale(2.3) rotate(10deg); } 60% { opacity: 1; } }
+.eu-sel-hueco.nuevo::before { animation-name: eu-sel-mancha; }
+@keyframes eu-sel-mancha { from { opacity: 0; transform: scale(2.3); } 60% { opacity: .4; } to { opacity: .16; } }
+.eu-sel-hueco.espera.nuevo i { animation: eu-sel-late 1.5s ease-in-out .4s 3; }
+.eu-sel-hueco.espera.nuevo::before, .eu-sel-hueco.espera.nuevo::after { animation: none; }
+@keyframes eu-sel-late { 50% { opacity: .95; transform: rotate(var(--giro, -8deg)) scale(1.14); } }
+.eu-sel-papelitos { position: absolute; inset: 0; overflow: hidden; pointer-events: none; z-index: 1; }
+.eu-sel-papelitos i { position: absolute; top: -16px; width: 9px; height: 14px; border-radius: 2px; animation: eu-sel-papel var(--dura, 2.4s) cubic-bezier(.3, .2, .6, 1) var(--espera, 0s) both; }
+@keyframes eu-sel-papel { from { transform: translate(0, 0) rotate(0); } 80% { opacity: 1; } to { opacity: 0; transform: translate(var(--lado, 20px), 560px) rotate(var(--vueltas, 540deg)); } }
+@media (prefers-reduced-motion: reduce) {
+  .eu-sel, .eu-sel *, .eu-sel *::before, .eu-sel *::after { animation: none !important; transition: none !important; }
+  .eu-sel-papelitos { display: none; }
+}

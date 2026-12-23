@@ -153,7 +153,7 @@
         ],
       },
       {
-        id: "local", titulo: "El local", intro: "Las fotos de tu lavandería y las preguntas de siempre.",
+        id: "local", titulo: "El local", grupo: "pagina", intro: "Las fotos de tu lavandería y las preguntas de siempre.",
         campos: [
           { tipo: "fotos", ruta: "local.fotos", etiqueta: "Fotos del local", max: 1600, maximo: 8, ayuda: "Hasta 8: la entrada, las máquinas, la zona de doblado. Mejor horizontales." },
           { tipo: "lista", ruta: "preguntas", etiqueta: "Preguntas frecuentes", item: "pregunta", titulo: "nombre", prefijoId: "q", maximo: 12,

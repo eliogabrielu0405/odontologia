@@ -64,7 +64,7 @@
             EU.pais && !EU.pais.bcv ? "Panel para cambiar precios, fotos y horarios" : "Panel para cambiar precios, fotos y la tasa del día",
             "Código QR, tarjeta para compartir y tus pedidos en cifras", "Stock de tus productos o agenda de citas, según la plantilla"] },
         { id: "premium", nombre: "Pro", para: "Para varios negocios, sucursales o líneas de productos.",
-          puntos: ["Todo lo del plan Básico", pl.maxPaginas + (pl.maxPaginas === 1 ? " página incluida" : " páginas incluidas") + ", cada una con su enlace. Más páginas por " + EU.planes.dinero(EU.planes.precio(pl, "extra", "mensual")) + " al mes cada una", "Todas las plantillas, también las Pro como Delicias y Licorería", "Cambia de plantilla sin perder tu menú", "Sin el «Hecho con Tiendo» al pie de tu página"] },
+          puntos: ["Todo lo del plan Básico", pl.maxPaginas + (pl.maxPaginas === 1 ? " página incluida" : " páginas incluidas") + ", cada una con su enlace. Más páginas por " + EU.planes.dinero(EU.planes.precio(pl, "extra", "mensual")) + " al mes cada una", "Todas las plantillas, también las Pro como Delicias y Licorería", "Tarjeta de sellos para premiar a quien te compra seguido", "Cambia de plantilla sin perder tu menú", "Sin el «Hecho con Tiendo» al pie de tu página"] },
       ];
     },
   };

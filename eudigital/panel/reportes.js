@@ -210,7 +210,8 @@
       const p = periodo(R.vista, R.ref);
       cont.replaceChildren(cabecera(p), h("section", { class: "hoja" }, h("p", { class: "suave" }, h("span", { class: "punto-carga" }), tr("Cargando tus reportes"))));
       let d;
-      try { d = await cargar(ctx, p, forzar); }
+      // De paso se pregunta cuáles pedidos traen un sello (siempre fresco, aunque el reporte esté guardado)
+      try { [d] = await Promise.all([cargar(ctx, p, forzar), EU.panelSellos && EU.panelSellos.preparar(ctx)]); }
       catch (err) {
         if (S.seccion !== "pedidos-recibidos") return;
         cont.replaceChildren(cabecera(p), h("section", { class: "hoja" }, h("p", { class: "banda rojo" }, tr("No pudimos cargar tus reportes.") + " " + (err.message || "")),
@@ -258,9 +259,10 @@
       const total = Number(r.total) || 0, n = Number(r.pedidos) || 0, bs = Number(r.bs) || 0;
       const ant = r.anterior || {};
       if (!r.hay_pedidos && !Number(r.visitas)) {
+        const reservas = !!S.P.agenda || (S.P.textosPanel || {}).pedidos === "Mis reservas";
         out.push(h("section", { class: "hoja vacio-pedidos" },
-          h("h2", {}, tr("Todavía no te han llegado pedidos por tu página")),
-          h("p", { class: "suave" }, tr("Cuando un cliente mande su pedido a tu WhatsApp desde tu página, aquí ves tus ventas del día, la semana y el mes, cómo te pagaron y lo que más te piden.")),
+          h("h2", {}, tr(reservas ? "Todavía no te han llegado reservas por tu página" : "Todavía no te han llegado pedidos por tu página")),
+          h("p", { class: "suave" }, tr(reservas ? "Cuando un cliente reserve desde tu página, aquí ves cuántas reservas tienes, cuánto suman y lo que más te piden." : "Cuando un cliente mande su pedido a tu WhatsApp desde tu página, aquí ves tus ventas del día, la semana y el mes, cómo te pagaron y lo que más te piden.")),
           h("p", { class: "suave" }, tr("Para que empiecen a llegar, pon tu enlace en tu Instagram y en tus estados de WhatsApp.")),
           h("div", { class: "acciones" }, h("button", { class: "btn", type: "button", onclick: () => ctx.irA("compartir") }, tr("Compartir mi página")))));
         return out;
@@ -330,7 +332,7 @@
         sec.append(h("div", { class: "hoja-fila" }, h("h2", {}, tr(w.pedidos) + " (" + entero(total) + ")"),
           total ? h("button", { class: "btn btn-sec btn-chico", type: "button", onclick: async (e) => {
             e.currentTarget.disabled = true; e.currentTarget.textContent = tr("Cargando…");
-            try { d.pedidos = await traerPedidos(ctx, p); } catch (err) { EU.aviso(err.message, true); }
+            try { [d.pedidos] = await Promise.all([traerPedidos(ctx, p), EU.panelSellos && EU.panelSellos.preparar(ctx)]); } catch (err) { EU.aviso(err.message, true); }
             sec.replaceWith(seccionPedidos(p, d));
           } }, tr("Ver la lista")) : null));
         return sec;
@@ -351,11 +353,16 @@
       const fichaPedido = (x) => {
         const est = x.estado || "nuevo", [txt, tono] = ESTADOS[est] || ESTADOS.nuevo;
         const cuando = p.vista === "dia" ? horaDe(x.creado) : fecha(diaDe(x.creado), { weekday: "short", day: "numeric", month: "short" }) + ", " + horaDe(x.creado);
+        const sello = EU.panelSellos ? EU.panelSellos.delPedido(ctx.S, x.id) : null;
         const cambiar = async (nuevo, boton) => {
           boton.disabled = true;
           try {
             await ctx.api.rpc("eu_pedido_estado", { p_id: x.id, p_estado: nuevo });
             x.estado = nuevo;
+            if (EU.panelSellos && ctx.S.selVentas) { // entregado: el sello de ese pedido se puso solo
+              if (sello && nuevo === "listo") EU.panelSellos.avisoEntregado(sello);
+              await EU.panelSellos.preparar(ctx);
+            }
             const r2 = await cargar(ctx, p, true).catch(() => null); // las cuentas cambian
             if (r2) { r2.pedidos = ped; Object.assign(d, r2); }
             cont.replaceChildren(cabecera(p, d), ...cuerpo(p, d));
@@ -367,7 +374,7 @@
           : [h("button", { class: "btn btn-plano btn-chico", type: "button", onclick: (e) => cambiar("nuevo", e.currentTarget) }, tr("Deshacer"))];
         const items = (x.items || []).map((it) => it.cantidad + " " + it.nombre).join(", ");
         return h("article", { class: "rep-pedido estado-" + est },
-          h("div", { class: "rep-pedido-cab" }, h("span", { class: "rep-pedido-hora" }, cuando), h("span", { class: "chip-estado " + tono }, txt), h("b", { class: "rep-pedido-total" }, dolares(x.total))),
+          h("div", { class: "rep-pedido-cab" }, h("span", { class: "rep-pedido-hora" }, cuando), h("span", { class: "chip-estado " + tono }, txt), sello ? h("span", { class: "chip-estado" }, tr("Trae un sello")) : null, h("b", { class: "rep-pedido-total" }, dolares(x.total))),
           h("p", { class: "rep-pedido-items", "data-no-traducir": "" }, items),
           h("p", { class: "suave chico" }, [x.tipo, x.pago, x.tasa > 0 ? bolivares(Number(x.total) * Number(x.tasa)) : ""].filter(Boolean).join(" · ")),
           h("div", { class: "acciones" }, acciones));

@@ -101,6 +101,7 @@
 
   const P = {
     id: "farmacia",
+    sellos: false, // sin tarjeta de sellos: en salud no se guarda quién compra ni cuántas veces
     nombre: "Farmacia",
     rubro: "Farmacia",
     descripcion: "Tu farmacia en el teléfono, por departamentos: medicinas, cuidado personal, cabello, maquillaje, bebés, snacks, mascotas y más, cada uno con su página. Con la cruz verde encendida, los más vendidos, carteles de promoción con descuento automático, un buscador por nombre, componente o síntoma, genéricos más económicos, pedidos con récipe, servicios, farmacia de turno e inventario con fechas de vencimiento. El cliente arma su pedido y te lo envía por WhatsApp.",

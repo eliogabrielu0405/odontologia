@@ -70,6 +70,7 @@
       return rpc("eu_reservar_cita", datos).then((id) => {
         ocupadas.push({ ini: Date.parse(datos.p_inicio), fin: Date.parse(datos.p_fin), recurso: datos.p_recurso || "", bloqueo: false });
         avisarDueno(id);
+        if (EU.sellos) EU.sellos.cita(id); // el sello de esa cita queda por confirmar (core/sellos.js)
         return id;
       });
     },

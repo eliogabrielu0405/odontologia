@@ -460,6 +460,8 @@
       if (ABONO.activo === true) { refs.abono = h("div", null); pasos.push(paso("Abono para apartar", refs.abono)); }
       refs.resumen = h("div", null);
       reemplazar($("cita-cuerpo"), pasos, refs.resumen);
+      // Tarjeta de sellos, si el dueño la encendió: el teléfono es el de la cita
+      if (EU.sellos) EU.sellos.montar(refs.nombre, { tel: refs.telefono, despues: refs.telefono.closest(".campo"), total: totalPrecio, cita: true });
       refs.error = h("p", { class: "error-hoja", role: "alert", hidden: true });
       refs.enviar = h("a", { class: "boton wa ancho", href: "https://wa.me/" + EU.whatsapp(), target: "_blank", rel: "noopener", "data-eu-boton": "", onclick: enviar }, icono("calendario"), h("span", null, tr("Reservar por WhatsApp")));
       refs.apartar = h("button", { class: "boton ancho", type: "button", "data-eu-boton": "", onclick: apartar }, icono("calendario"), h("span", null, tr("Apartar mi hora")));

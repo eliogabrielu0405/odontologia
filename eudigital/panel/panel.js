@@ -224,6 +224,7 @@
       else if (EU.idiomaCambiar && !params.get("lang") && EU.idioma && idiomaCuenta !== EU.idioma) { EU.idiomaCambiar(idiomaCuenta); return; }
       pintarPanel();
       marcarPanel();
+      EU.panelNovedades.cargar(novedades());
       revisarCodigo();
       cargarCitas(true);
       cargarStock(true);
@@ -241,7 +242,7 @@
   // Anota que el dueño abrió su panel (también con la sesión ya abierta), para el administrador de Tiendo.
   // La base lo guarda como mucho una vez cada 10 minutos; si falla, no pasa nada.
   function marcarPanel() { api.rpc("eu_marcar_panel", {}).catch(() => { /* es solo un dato para Tiendo */ }); }
-  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && S.sitio) marcarPanel(); });
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && S.sitio) { marcarPanel(); EU.panelNovedades.cargar(novedades(), true); } });
   function quitarParametro(nombre) {
     params.delete(nombre);
     const q = params.toString();
@@ -355,7 +356,7 @@
         ...(PAIS.bcv ? [{ titulo: "Tasa del día", campos: [{ tipo: "tasa", ruta: "tasa", etiqueta: "Bolívares por dólar", ayuda: "Con la tasa, tus clientes ven los precios también en bolívares. Cada pedido guarda la tasa de ese momento para tus reportes." }] }] : []),
         { titulo: "Avisos", campos: [
           { tipo: "interruptor", ruta: "hoy.cerrado", etiqueta: TX.cerrado || "Hoy no abrimos", peligro: true, ayuda: "Mientras esté encendido, la página avisa que hoy no hay servicio. Apágalo cuando vuelvas a abrir." },
-          { tipo: "area", ruta: "hoy.aviso", etiqueta: "Aviso del día", max: 160, filas: 2, placeholder: "Ej: Hoy tenemos 2x1 en perros calientes", ayuda: "Sale en una franja amarilla arriba de tu página. Déjalo vacío para quitarlo." },
+          { tipo: "area", ruta: "hoy.aviso", etiqueta: "Aviso del día", max: 160, filas: 2, placeholder: "Ej: Hoy atendemos hasta las 4 de la tarde", ayuda: "Sale en una franja amarilla arriba de tu página. Déjalo vacío para quitarlo." },
         ] },
         // Lo de cada día propio de la plantilla (la farmacia de turno)
         ...(P.hoy || []),
@@ -561,6 +562,7 @@
       ir({ id: "pedidos-recibidos", titulo: TX.pedidos || "Ventas", intro: TX.pedidosIntro || "Tus ventas del día, la semana y el mes, el cierre por forma de pago y tus pedidos.", especial: "pedidos" }, "dia"),
       ...((P.stock || []).length ? [ir({ id: "stock", titulo: "Stock", intro: "Cuántas unidades tienes de cada producto. Cada pedido que te envían desde tu página las descuenta solo.", especial: "stock" }, "dia")] : []),
       ...(P.vendedores ? [ir({ id: "vendedores", titulo: "Vendedores", intro: "Quién vendió, cuánto le toca y qué falta por cobrar.", especial: "vendedores" }, "dia")] : []),
+      ...(P.sellos === false ? [] : [ir({ id: "sellos", titulo: "Sellos", intro: P.agenda ? "Tu tarjeta de cliente frecuente: cada cita da un sello y al llenarla hay premio." : "Tu tarjeta de cliente frecuente: cada pedido da un sello y al llenarla hay premio.", especial: "sellos" }, "dia")]),
       ...propias.filter((s) => s.grupo === "vendo"),
       ...asistente.map((s) => ir(s, "vendo")),
       ...(P.sinPromos ? [] : [ir(promos, "vendo")]),
@@ -667,6 +669,8 @@
   };
 
   /* ---------- Pantalla principal ---------- */
+  // Lo que necesita la campanita (panel/novedades.js); «hay» dice si esta página tiene esa sección
+  const novedades = () => ({ S, api, irA, hay: (id) => secciones().some((s) => s.id === id) });
   let refs = {};
   function pintarPanel() {
     const P = S.P;
@@ -704,8 +708,9 @@
                 h("div", {}, refs.nombre, h("span", {}, "Página " + (S.sitios.findIndex((x) => x.id === S.sitio.id) + 1) + " de " + S.sitios.length + ". Cambiar")))
             : h("div", { class: "pnl-marca" }, refs.logo, h("div", {}, refs.nombre, h("span", {}, "Plantilla " + P.nombre))),
           h("div", { class: "acciones" },
-            h("a", { class: "btn btn-sec btn-chico", href: enlacePagina(), target: "_blank", rel: "noopener" }, "Ver página"),
-            h("button", { class: "btn btn-plano btn-chico", type: "button", onclick: salir }, "Salir")))),
+            h("a", { class: "btn btn-sec btn-chico", href: enlacePagina(), target: "_blank", rel: "noopener", "aria-label": "Ver página" }, h("span", { class: "pnl-largo" }, "Ver página"), h("span", { class: "pnl-corto" }, "Ver")),
+            h("button", { class: "btn btn-plano btn-chico", type: "button", onclick: salir }, "Salir"),
+            EU.panelNovedades.boton(novedades())))),
         h("nav", { class: "pnl-nav" }, refs.grupos)),
       h("main", { class: "pnl-main" }, refs.editor, vista),
       refs.barra, refs.miniVolver);
@@ -803,7 +808,7 @@
           h("button", { class: "btn btn-plano btn-chico", type: "button", onclick: () => irA("suscripcion") }, "Ver los planes")));
       }
     }
-    if (s.id === "hoy") cont.push(...primerosPasos(), resumenAgendaHoy(), resumenVencimientosHoy(), resumenStockHoy(), EU.panelVendedores.tarjetaHoy({ S, api, irA }), invitarApp(), resumenHoy(), visitasHoy());
+    if (s.id === "hoy") cont.push(EU.panelNovedades.franja(novedades()), ...primerosPasos(), resumenAgendaHoy(), resumenVencimientosHoy(), resumenStockHoy(), EU.panelVendedores.tarjetaHoy({ S, api, irA }), EU.panelSellos.tarjetaHoy({ S, api, irA }), invitarApp(), resumenHoy(), visitasHoy());
     // Al entrar a la agenda (o a Hoy) se traen las citas nuevas si lo cargado tiene más de 30 segundos
     if (S.P.agenda && (s.id === "hoy" || s.especial === "agenda")) setTimeout(() => cargarCitas(false), 0);
     if ((S.P.stock || []).length && (s.id === "hoy" || s.especial === "stock")) setTimeout(() => cargarStock(false), 0);
@@ -815,6 +820,7 @@
     else if (s.especial === "agenda") cont.push(...pintarAgenda());
     else if (s.especial === "stock") cont.push(...pintarStock());
     else if (s.especial === "vendedores") cont.push(...EU.panelVendedores.pintar({ S, api, irA }));
+    else if (s.especial === "sellos") cont.push(...EU.panelSellos.pintar({ S, api, irA }));
     else if (s.especial === "asistente") cont.push(h("section", { class: "hoja asis-hoja" }, S.editor.campos([{ tipo: "iaAsistente" }])));
     else {
       if (s.id === seccionProductos()) cont.push(cajaEjemplos(false));
@@ -949,14 +955,16 @@
       if (S.seccion === "guia") { S.guia.paso = 0; pintarSeccion(); } else { S.seccion = "negocio"; pintarNav(); pintarSeccion(); }
       EU.aviso("Escribe el nombre de tu negocio.", true); return;
     }
-    const contenido = S.borrador;
-    const tam = JSON.stringify(contenido).length;
+    const tam = JSON.stringify(S.borrador).length;
     if (tam > 580000) { EU.aviso("Tu página tiene demasiada información para guardarla. Borra algunos productos o textos largos.", true); return; }
     S.guardando = true; refs.guardar.textContent = "Guardando"; pintarBarra();
     try {
       S.nombre = nombre;
+      if (S.tarjeta) await S.tarjeta; // la que se guarda sola al abrir: dos guardados a la vez se pisan
       await prepararTarjeta();
-      let filas = await api.actualizar("eu_sitios", soloSiNoCambio(), { nombre, contenido });
+      // Lo que se manda ahora: si el dueño sigue escribiendo mientras viaja, eso queda pendiente por guardar
+      let mandado = JSON.stringify({ n: nombre, c: S.borrador });
+      let filas = await api.actualizar("eu_sitios", soloSiNoCambio(), { nombre, contenido: S.borrador });
       if (filas && !filas.length && S.sitio.actualizado) {
         // Se guardó desde otro teléfono o computadora después de abrir el panel aquí (o cambió otro dato
         // de la página). Si su contenido cambió, guardar reemplaza esos cambios: el dueño decide.
@@ -971,17 +979,19 @@
           return;
         }
         S.sitio = Object.assign({}, S.sitio, { actualizado: ahora.actualizado });
-        filas = await api.actualizar("eu_sitios", soloSiNoCambio(), { nombre, contenido });
+        mandado = JSON.stringify({ n: nombre, c: S.borrador });
+        filas = await api.actualizar("eu_sitios", soloSiNoCambio(), { nombre, contenido: S.borrador });
       }
       if (!filas || !filas.length) throw new Error("No se pudo guardar. Sal y vuelve a entrar.");
       S.sitio = Object.assign({}, S.sitio, filas[0]);
       const enLista = S.sitios.find((x) => x.id === S.sitio.id);
       if (enLista) Object.assign(enLista, { nombre: S.sitio.nombre, actualizado: S.sitio.actualizado });
-      S.nombre = nombre;
-      S.guardado = firma();
-      try { localStorage.removeItem(llaveBorrador()); } catch (_) { /* nada */ }
+      S.guardado = mandado;
       EU.aviso("Cambios guardados. Ya se ven en tu página.");
-      limpiarFotos();
+      if (!sucio()) {
+        try { localStorage.removeItem(llaveBorrador()); } catch (_) { /* nada */ }
+        limpiarFotos();
+      }
       if (S.quitados) { S.quitados = null; if (S.cajaEjemplos && S.cajaEjemplos.el.isConnected) pintarEjemplos(); }
     } catch (err) {
       if (err.status === 401 && respaldar()) {
@@ -1028,7 +1038,11 @@
     } catch (_) { /* sin tarjeta nueva: WhatsApp muestra la anterior o solo el texto */ }
   }
   // Las páginas que todavía no tienen tarjeta la reciben la primera vez que el dueño abre el panel
-  async function tarjetaInicial() {
+  function tarjetaInicial() {
+    const t = ponerTarjeta().finally(() => { if (S.tarjeta === t) S.tarjeta = null; });
+    S.tarjeta = t;
+  }
+  async function ponerTarjeta() {
     if (!S.borrador || S.guardando || sucio() || S.respaldo || (S.borrador.compartir && S.borrador.compartir.imagen)) return;
     const previo = S.borrador.compartir;
     await prepararTarjeta();
@@ -1039,8 +1053,9 @@
     S.borrador.compartir = nueva;
     if (!limpio) { pintarBarra(); return; } // se guarda junto con los cambios que está haciendo
     try {
+      const mandado = firma();
       const filas = await api.actualizar("eu_sitios", soloSiNoCambio(), { contenido: S.borrador });
-      if (filas && filas[0]) { S.sitio = Object.assign({}, S.sitio, filas[0]); S.guardado = firma(); }
+      if (filas && filas[0]) { S.sitio = Object.assign({}, S.sitio, filas[0]); S.guardado = mandado; }
       else S.borrador.compartir = previo; // otro aparato guardó: no se pisa lo suyo
     } catch (_) { /* se intenta de nuevo al guardar */ }
     pintarBarra();
@@ -1062,7 +1077,7 @@
         h("div", { class: "hoja-fila" }, h("h2", {}, "Visitas a tu página"),
           h("button", { class: "btn btn-sec btn-chico", type: "button", onclick: () => irA("compartir") }, "Compartir mi enlace")),
         total ? h("p", { class: "visitas-total" }, h("b", {}, fmt(total)), h("span", {}, total === 1 ? "visita desde que abriste tu página" : "visitas desde que abriste tu página"))
-          : h("p", {}, "Todavía nadie ha abierto tu enlace. Compártelo en tus estados, grupos y redes para que te lleguen pedidos."),
+          : h("p", {}, deReservas(S.P) ? "Todavía nadie ha abierto tu enlace. Compártelo en tus estados, grupos y redes para que te lleguen reservas." : "Todavía nadie ha abierto tu enlace. Compártelo en tus estados, grupos y redes para que te lleguen pedidos."),
         ...(total ? [h("div", { class: "cifras tres" }, cifra("Hoy", v.hoy), cifra("Últimos 7 días", v.semana), cifra("Este mes", v.mes))] : []),
         h("p", { class: "ayuda" }, "Cuenta una visita por teléfono y por día. Tus propias visitas desde el teléfono donde abres este panel no cuentan."));
       caja.hidden = false;
@@ -1117,6 +1132,7 @@
     try {
       S.citas = (await api.select("eu_citas", "select=*&sitio_id=eq." + S.sitio.id + "&fin=gte." + encodeURIComponent(hoy.toISOString()) + "&order=inicio.asc&limit=600")) || [];
       S.citasT = Date.now(); S.citasError = "";
+      EU.panelSellos.preparar({ S, api }); // cuáles traen un sello, para avisar al marcar «Ya vino»
     } catch (err) { S.citasError = err.message; S.citasT = Date.now(); if (!S.citas) S.citas = []; }
     pintarNav();
     // No se vuelve a pintar mientras escribe en un campo
@@ -1144,8 +1160,10 @@
       cancelar: "Hola " + ci.cliente + ", te escribimos de " + S.nombre + ": lamentablemente tu cita del " + cuando + " no se podrá realizar. Escríbenos y te buscamos otra hora.",
     };
     const cambiar = async (estado) => {
-      try { await api.actualizar("eu_citas", "id=eq." + ci.id, { estado, actualizado: new Date().toISOString() }); ci.estado = estado; pintarNav(); pintarSeccion(); }
-      catch (err) { EU.aviso(err.message, true); }
+      try { await api.actualizar("eu_citas", "id=eq." + ci.id, { estado, actualizado: new Date().toISOString() }); ci.estado = estado; pintarNav(); pintarSeccion();
+        const sello = EU.panelSellos.delPedido(S, ci.id); // «Ya vino» puso su sello
+        if (sello) { if (estado === "atendida") EU.panelSellos.avisoEntregado(sello); EU.panelSellos.preparar({ S, api }); }
+      } catch (err) { EU.aviso(err.message, true); }
     };
     const boton = (texto, accion, clase) => h("button", { class: "btn btn-chico " + (clase || "btn-sec"), type: "button", onclick: accion }, texto);
     const enlace = (texto, href, clase, alTocar) => href ? h("a", { class: "btn btn-chico " + (clase || "btn-sec"), href, target: "_blank", rel: "noopener", onclick: alTocar }, texto) : null;
@@ -1835,16 +1853,18 @@
       { id: "codigo", hecho: S.codigoCreado !== null, titulo: "Guarda tu código para recuperar la contraseña",
         texto: "Si algún día olvidas tu contraseña, con este código la cambias tú mismo.", boton: "Crear mi código", ir: crearCodigo },
       { id: "compartir", hecho: !!v.compartido, titulo: "Comparte tu enlace",
-        texto: "Ponlo en la biografía de tu Instagram y en tus estados de WhatsApp. Ahí empiezan a llegar los pedidos.", boton: "Compartirlo", ir: () => irA("compartir") },
+        texto: deReservas(S.P) ? "Ponlo en la biografía de tu Instagram y en tus estados de WhatsApp. Ahí empiezan a llegar las reservas." : "Ponlo en la biografía de tu Instagram y en tus estados de WhatsApp. Ahí empiezan a llegar los pedidos.", boton: "Compartirlo", ir: () => irA("compartir") },
     ].filter((x) => x.id !== "codigo" || !esSonrisas());
   }
+  // Las plantillas de citas, viajes y alquiler reciben reservas, no pedidos
+  function deReservas(P) { return !!P.agenda || (P.textosPanel || {}).pedidos === "Mis reservas"; }
   function primerosPasos() {
     const pasos = pasosPagina(), v = leerPasos();
     const hechos = pasos.filter((p) => p.hecho).length, total = pasos.length;
     const out = [];
     const sinWa = pasos.find((p) => p.id === "whatsapp" && !p.hecho);
     // Sin WhatsApp no llega nada: este aviso sale aunque haya ocultado la lista
-    if (sinWa && v.oculto) out.push(h("p", { class: "banda rojo" }, "Tu página no tiene WhatsApp: los pedidos no te llegan. ",
+    if (sinWa && v.oculto) out.push(h("p", { class: "banda rojo" }, deReservas(S.P) ? "Tu página no tiene WhatsApp: las reservas no te llegan. " : "Tu página no tiene WhatsApp: los pedidos no te llegan. ",
       h("button", { class: "btn btn-plano btn-chico", type: "button", onclick: sinWa.ir }, "Ponerlo ahora")));
     if (v.oculto) return out;
     const ocultar = () => { ponerPasos({ oculto: true }); pintarSeccion(); };
@@ -2162,6 +2182,7 @@
       S.rotularSeguir = rotular;
       seguir.addEventListener("click", async () => {
         if (p.id === "negocio" && !String(S.nombre || "").trim()) { irAlCampoGuia("Nombre del negocio"); EU.aviso("Escribe el nombre de tu negocio.", true); return; }
+        if (sucio() && S.tarjeta) { seguir.disabled = true; await S.tarjeta; seguir.disabled = false; } // era solo la tarjeta que se guarda sola
         if (sucio()) {
           seguir.disabled = true; seguir.textContent = "Guardando";
           await guardar();

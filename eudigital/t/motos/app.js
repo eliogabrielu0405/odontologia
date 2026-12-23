@@ -624,6 +624,7 @@ EU.alListo(function (sitio) {
   pintarTienda();
   pintarBarra(false);
   memoria.rellenar({ nombre: $("#cliente"), direccion: $("#direccion") });
+  if (EU.sellos) EU.sellos.montar($("#cliente")); // la casilla de la tarjeta de sellos, si el dueño la encendió
   memoria.ofrecerRepetir((datos) => {
     if (cuenta()) return 0;
     let cuantos = 0;

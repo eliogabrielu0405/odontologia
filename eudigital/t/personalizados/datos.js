@@ -148,7 +148,7 @@
         ],
       },
       {
-        id: "trabajos", titulo: "Trabajos y preguntas", intro: "Las fotos de lo que has hecho y las preguntas de siempre.",
+        id: "trabajos", titulo: "Trabajos y preguntas", grupo: "pagina", intro: "Las fotos de lo que has hecho y las preguntas de siempre.",
         campos: [
           { tipo: "fotos", ruta: "trabajos.fotos", etiqueta: "Fotos de tus trabajos", max: 1200, maximo: 10, ayuda: "Hasta 10. Salen pegadas con cinta en la banda «Hecho para ti»: tus pedidos terminados, tu taller, tus clientes con su franela." },
           { tipo: "texto", ruta: "trabajos.texto", etiqueta: "Texto de esa banda", max: 180, placeholder: "Ej: Uniformes, promociones, eventos y regalos." },

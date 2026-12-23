@@ -945,6 +945,7 @@ EU.alListo(function (sitio) {
         h("p", { class: "ayuda", style: { textAlign: "right" }, "aria-hidden": "true" }, contador, "/" + NOTA_MAX)),
       avisoCerrado);
 
+    if (EU.sellos) EU.sellos.montar(campoNombre); // la casilla de la tarjeta de sellos, si el dueño la encendió
     const raiz = h("div", { class: "pedido" }, cabeza, cuerpo, pie);
 
     function irPaso(n) {

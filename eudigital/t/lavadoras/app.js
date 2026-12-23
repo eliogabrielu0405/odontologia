@@ -453,6 +453,7 @@ EU.alListo(function (sitio) {
   if (PERMITE_SOLO && /^#?productos$/.test(location.hash)) ponerModo("productos");
   pintarPago();
   memoria.rellenar({ nombre: $("#nom"), direccion: $("#dir") });
+  if (EU.sellos) EU.sellos.montar($("#nom"), { tel: $("#tel"), despues: $("#tel"), total: () => { const k = modo === "productos" ? null : calcular(); return redondo((k ? k.total : 0) + totalExtras()); } }); // la casilla de la tarjeta de sellos, si el dueño la encendió
   actualizar();
   document.querySelectorAll(".eu-mascota-flota").forEach((el) => el.remove());
 

@@ -1484,6 +1484,8 @@ if (vendedores) {
   document.addEventListener('eu:tel', () => setTimeout(actualizarEnlace)); // al final de cargar la tienda
   vendedores.montar($('#f-nombre').closest('.campo'), { error: true });
 }
+// Tarjeta de sellos (core/sellos.js): su casilla sale solo si el dueño la encendió
+if (window.EU && window.EU.sellos) window.EU.sellos.montar($('#f-nombre'), { despues: $('#f-nombre').closest('.campo') });
 
 function mensajePedido() {
   const d = estado.datos;
@@ -1508,7 +1510,8 @@ function mensajePedido() {
   if (window.EU_BOUTIQUE) lineas.push(...window.EU_BOUTIQUE.lineasPago(d.pago));
   const idioma = window.EU && window.EU.idiomaInfo;
   if (idioma && idioma.id !== 'es') lineas.push('', `🌐 El cliente vio la página en ${idioma.enEspanol}.`);
-  return lineas.join('\n');
+  const texto = lineas.join('\n');
+  return window.EU && window.EU.sellos ? window.EU.sellos.enMensaje(texto) : texto; // el número de su tarjeta de sellos
 }
 
 function actualizarEnlace() {

@@ -163,6 +163,7 @@
       try { D.actividad = Object.fromEntries(((await api.rpc("eu_admin_actividad", {})) || []).map((a) => [a.sitio_id, a])); } catch (_) { D.actividad = {}; }
       try { D.fallas = (await api.select("eu_fallas", "select=*&order=ultima.desc&limit=300")) || []; } catch (_) { D.fallas = []; }
       D.ajustes = (ajustes && ajustes[0] && ajustes[0].datos) || {};
+      if (D.nov) D.nov.t = 0; // «Actualizar» también vuelve a pedir quién leyó las novedades
       await revisarAvisos();
       if (location.hash === "#pagos") { D.seccion = "pagos"; history.replaceState(null, "", location.pathname + location.search); }
       if (location.hash === "#clientes") { D.seccion = "clientes"; D.filtro = "prueba"; history.replaceState(null, "", location.pathname + location.search); }
@@ -182,6 +183,7 @@
     { id: "pagos", titulo: "Pagos" },
     { id: "clientes", titulo: "Clientes" },
     { id: "nuevo", titulo: "Nuevo cliente" },
+    { id: "novedades", titulo: "Novedades" },
     { id: "creadores", titulo: "Creadores" },
     { id: "plantillas", titulo: "Plantillas" },
     { id: "fallas", titulo: "Fallas" },
@@ -208,8 +210,10 @@
       s.id === "creadores" && (comisionesPendientes().length + creadoresNuevos().length) ? h("span", { class: "cuenta", "aria-label": comisionesPendientes().length + " comisiones por pagar y " + creadoresNuevos().length + " afiliados nuevos" }, String(comisionesPendientes().length + creadoresNuevos().length)) : null,
       s.id === "fallas" && fallasRecientes().length ? h("span", { class: "cuenta", "aria-label": fallasRecientes().length + " fallas en las últimas 24 horas" }, String(fallasRecientes().length)) : null)));
   }
+  // Lo que usa la sección Novedades (admin/novedades.js)
+  const paraNovedades = () => ({ D, api, titulo, principales, paginasDe, cuentaDe, planDe, deSonrisas, plantillas, nombrePlantilla, enlacePanel, wa, sumarDias, recargarDatos, irA, repintar: pintarSeccion });
   function pintarSeccion() {
-    const f = { resumen, pagos: seccionPagos, clientes, nuevo: nuevoCliente, creadores: seccionCreadores, plantillas: seccionPlantillas, fallas: seccionFallas, ajustes }[D.seccion] || resumen;
+    const f = { resumen, pagos: seccionPagos, clientes, nuevo: nuevoCliente, novedades: () => EU.adminNovedades.pintar(paraNovedades()), creadores: seccionCreadores, plantillas: seccionPlantillas, fallas: seccionFallas, ajustes }[D.seccion] || resumen;
     refs.main.replaceChildren(...[].concat(f()));
   }
   const titulo = (t, sub, extra) => h("div", { class: "adm-titulo" }, h("div", {}, h("h1", {}, t), sub ? h("p", {}, sub) : null), extra || null);
@@ -573,6 +577,7 @@
             ? h("button", { class: "btn btn-peligro", type: "button", onclick: () => cambiarEstado(s, "suspendido", m) }, extra.length ? "Suspender cuenta" : "Suspender página")
             : h("button", { class: "btn btn-verde", type: "button", onclick: () => cambiarEstado(s, "activo", m) }, extra.length ? "Reactivar cuenta" : "Reactivar página"),
           deSonrisas(s) ? null : h("button", { class: "btn btn-sec", type: "button", onclick: () => nuevaClave(s) }, "Nueva contraseña"),
+          h("button", { class: "btn btn-sec", type: "button", onclick: () => { m.cerrar(); EU.adminNovedades.paraCliente(paraNovedades(), s); } }, "Darle un premio"),
           h("button", { class: "btn btn-sec", type: "button", onclick: () => cambiarPlantilla(s, m) }, "Cambiar plantilla"),
           h("button", { class: "btn btn-peligro", type: "button", onclick: () => eliminar(s, m) }, extra.length ? "Eliminar cuenta" : "Eliminar página"))),
       h("section", { class: "campos" },

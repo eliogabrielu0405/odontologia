@@ -743,6 +743,7 @@ EU.alListo(function (sitio) {
   pintarBarra(false);
   burbujas();
   memoria.rellenar({ nombre: $("#cliente"), direccion: $("#direccion") });
+  if (EU.sellos) EU.sellos.montar($("#cliente"), { total: () => redondear(total() - (domicilio() ? PDOMI : 0)) }); // la casilla de la tarjeta de sellos, si el dueño la encendió
   memoria.ofrecerRepetir((datos) => {
     if (hayAlgo()) return 0;
     const v = validar(datos && datos.ped);

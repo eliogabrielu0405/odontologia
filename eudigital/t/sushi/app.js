@@ -255,6 +255,7 @@ EU.alListo(function (sitio) {
   sincronizarTipo();
   cerrarCarrito();
   memoria.rellenar({ nombre: $("#cliente"), direccion: $("#direccion") });
+  if (EU.sellos) EU.sellos.montar($("#cliente")); // la casilla de la tarjeta de sellos, si el dueño la encendió
   memoria.ofrecerRepetir((datos) => {
     if (carrito.size) return 0;
     let n = 0;

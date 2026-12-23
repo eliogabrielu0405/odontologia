@@ -1,0 +1,47 @@
+/* Novedades de Tiendo: cómo se ve un aviso (una función nueva o un premio). Lo usan la campanita del panel del
+   dueño (panel/novedades.js) y la vista previa del administrador (admin/novedades.js), para que los dos muestren
+   lo mismo. Los estilos están en core/panel.css. */
+(function () {
+  "use strict";
+  const EU = window.EU, h = EU.h;
+  const tr = (x) => (EU.t ? EU.t(x) : x);
+  const f = (x, v) => tr(x).replace(/\{(\w+)\}/g, (_, k) => (v[k] == null ? "" : String(v[k])));
+  const locale = () => (EU.idioma && EU.idioma !== "es" && EU.idiomaInfo ? EU.idiomaInfo.locale : "es-VE");
+  // Una fecha sola («2027-01-12») o un momento, en el idioma del panel
+  function dia(x, conAnio) {
+    const solo = String(x).length === 10, d = new Date(solo ? x + "T12:00:00Z" : x);
+    if (Number.isNaN(d.getTime())) return "";
+    return d.toLocaleDateString(locale(), { day: "numeric", month: "long", year: conAnio ? "numeric" : undefined, timeZone: solo ? "UTC" : EU.zona });
+  }
+  const NOMBRES = { texto: ["1 texto", "{n} textos"], menu: ["1 lectura de menú", "{n} lecturas de menú"], colores: ["1 propuesta de colores", "{n} propuestas de colores"], foto: ["1 foto", "{n} fotos"] };
+  // Lo que de verdad se le sumó a la cuenta, en palabras
+  function regalos(premio) {
+    const p = premio || {}, r = [];
+    if (p.dias > 0) {
+      const n = Number(p.dias);
+      r.push(f(n === 1 ? "Te sumamos 1 día gratis." : "Te sumamos {n} días gratis.", { n }) + (p.vence ? " " + f("Tu fecha de corte pasó al {f}.", { f: dia(p.vence, true) }) : ""));
+    }
+    if (p.ia) {
+      const partes = Object.keys(NOMBRES).filter((k) => Number(p.ia[k]) > 0).map((k) => f(NOMBRES[k][Number(p.ia[k]) === 1 ? 0 : 1], { n: Number(p.ia[k]) }));
+      if (partes.length) r.push(f("Créditos de IA de más: {x}.", { x: partes.join(", ") }) + (p.ia.hasta ? " " + f("Valen hasta el {f}.", { f: dia(p.ia.hasta) }) : ""));
+    }
+    return r;
+  }
+  const emojiDe = (n) => n.emoji || (n.tipo === "premio" ? "🎁" : "✨");
+
+  // op.boton: el botón ya hecho (o null)
+  function tarjeta(n, op) {
+    const premio = n.tipo === "premio", dado = regalos(n.premio), nivel = (op && op.nivel) || "h3";
+    return h("article", { class: "nov" + (premio ? " nov-premio" : "") + (n.nueva ? " nov-nueva" : "") },
+      h("span", { class: "nov-emoji", "aria-hidden": "true", "data-no-traducir": "" }, emojiDe(n)),
+      h("div", { class: "nov-cuerpo" },
+        h("p", { class: "nov-arriba" }, h("span", {}, premio ? "Premio" : "Novedad"), n.publicado ? h("time", { datetime: n.publicado, "data-no-traducir": "" }, dia(n.publicado)) : null,
+          n.nueva ? h("span", { class: "nov-marca" }, "Nuevo") : null),
+        h(nivel, { "data-no-traducir": "" }, n.titulo || ""),
+        n.texto ? h("p", { class: "nov-texto", "data-no-traducir": "" }, n.texto) : null,
+        dado.length ? h("p", { class: "nov-dado" }, dado.map((x) => h("span", {}, x))) : null,
+        op && op.boton ? h("div", { class: "acciones" }, op.boton) : null));
+  }
+
+  EU.novedades = { tarjeta, regalos, emojiDe, dia };
+})();

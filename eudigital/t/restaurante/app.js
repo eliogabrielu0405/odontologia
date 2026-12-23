@@ -403,6 +403,7 @@ EU.alListo(function (sitio) {
   renderLista();
   renderPedido();
   memoria.rellenar({ nombre: $("cliente"), direccion: $("direccion") });
+  if (EU.sellos) EU.sellos.montar($("cliente")); // la casilla de la tarjeta de sellos, si el dueño la encendió
   if (!cuenta()) {
     memoria.ofrecerRepetir((datos) => {
       let k = 0;

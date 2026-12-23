@@ -17,6 +17,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&display=swap">
 <link rel="stylesheet" href="/core/panel.css">
 <link rel="stylesheet" href="/core/mascotas.css">
+<link rel="stylesheet" href="/core/sellos.css">
 <style>
 /* Panel del cliente: arriba el nombre y las secciones; en el centro las hojas para editar;
    a la derecha (en computadora) un teléfono con la vista previa. Abajo, la barra para guardar. */
@@ -28,7 +29,7 @@
 .pnl-marca .logo { width: 38px; height: 38px; border-radius: 50%; object-fit: cover; flex: none; background: var(--papel-2); border: 1px solid var(--linea-2); }
 .pnl-marca div { min-width: 0; display: flex; flex-direction: column; line-height: 1.2; }
 .pnl-marca b { font-family: var(--titulos); font-weight: 800; font-size: 18px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.pnl-marca span { color: var(--suave); font-size: 14px; }
+.pnl-marca span { color: var(--suave); font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 /* Menú en dos niveles. Arriba, 4 grupos grandes con dibujo; el elegido se une, en blanco, con su página.
    Encima de cada sección, sus partes en botones que se ven todos (sin deslizar). */
 .pnl-nav { border-bottom: 1px solid var(--linea-2); }
@@ -175,7 +176,10 @@ body.en-guia .pnl-nav { display: none; }
   .pnl-guardar .btn { flex: 1 1 0; padding: 0 8px; min-width: 0; font-size: 15px; white-space: normal; line-height: 1.15; }
   .pnl-main { padding-bottom: calc(140px + env(safe-area-inset-bottom, 0px)); }
 }
-.pnl-cab .acciones { flex-wrap: nowrap; flex: none; }
+.pnl-cab .acciones { flex-wrap: nowrap; flex: none; gap: 6px; }
+/* En el teléfono «Ver página» se acorta: así caben la campanita y el nombre del negocio */
+.pnl-corto { display: none; }
+@media (max-width: 520px) { .pnl-largo { display: none; } .pnl-corto { display: inline; } }
 
 /* Mis pedidos */
 .cifras { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 12px; }
@@ -304,6 +308,10 @@ button.pnl-marca-btn span { color: var(--carbon); font-weight: 700; }
 <script src="/core/descargas.js"></script>
 <script src="/panel/reportes.js"></script>
 <script src="/panel/vendedores.js"></script>
+<script src="/core/sellos.js"></script>
+<script src="/panel/sellos.js"></script>
+<script src="/core/novedades.js"></script>
+<script src="/panel/novedades.js"></script>
 <script src="/panel/panel.js"></script>
 </body>
 </html>
