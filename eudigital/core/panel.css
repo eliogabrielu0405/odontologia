@@ -842,10 +842,9 @@ dialog.modal::backdrop { background: rgba(25, 32, 43, .5); }
 .carga-nota { font-weight: 500; line-height: 1.45; }
 .carga-nota > span:first-child { font-weight: 700; }
 .carga-nota .btn-enlace { color: inherit; min-height: 32px; }
-.carga-op { display: flex; flex-direction: column; gap: 10px; }
-.carga-op + .carga-op { border-top: 1px solid var(--linea-2); padding-top: 18px; }
-.carga-op h3, .carga-grupo h3 { font-size: 17px; }
-.carga-op .btn-enlace { color: var(--carbon); }
+/* .carga-op (la tarjeta) está en panel/index.html: también la usa la guía */
+.modal .carga-op h3, .carga-grupo h3 { font-size: 17px; }
+.modal .carga-op .btn-enlace { color: var(--carbon); }
 .carga-zona { display: flex; flex-direction: column; gap: 16px; }
 .carga-grupo { display: flex; flex-direction: column; }
 .carga-fila { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--linea-2); }
