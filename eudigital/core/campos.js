@@ -1340,11 +1340,14 @@
       const f = TIPOS[def.tipo];
       if (!f) return h("p", { class: "ayuda" }, "Campo desconocido: " + def.tipo);
       const el = f(def, obj);
-      if (def.si) {
-        const visible = () => {
-          const v = EU.obtener(obj || raiz(), def.si.ruta);
-          return def.si.igual !== undefined ? v === def.si.igual : def.si.distinto !== undefined ? v !== def.si.distinto : !!v;
+      // «si» mira el mismo objeto del campo (en una lista, el producto); «siPagina», un ajuste de toda la página
+      if (def.si || def.siPagina) {
+        const cumple = (s, desde) => {
+          if (!s) return true;
+          const v = EU.obtener(desde, s.ruta);
+          return s.igual !== undefined ? v === s.igual : s.distinto !== undefined ? v !== s.distinto : !!v;
         };
+        const visible = () => cumple(def.si, obj || raiz()) && cumple(def.siPagina, raiz());
         el.hidden = !visible();
         condicionales.push({ el, visible });
       }

@@ -19,6 +19,8 @@
   const OPCIONES_DIBUJO = DIBUJOS.map((d) => ({ id: d[0], nombre: d[1] }));
 
   // Los carros del dueño, para marcar a cuáles les sirve cada repuesto: «Toyota Corolla 1.8»
+  // Con «Buscar por carro» apagado, el panel no pide nada de los carros
+  const CON_CARROS = { ruta: "menu.carros", distinto: false };
   const opcionesCarros = (c) => ((c && c.catalogo && c.catalogo.vehiculos) || []).filter((v) => v && v.id)
     .map((v) => ({ id: v.id, nombre: [v.marca, v.modelo, v.motor].filter(Boolean).join(" ") || "Carro sin nombre" }));
 
@@ -107,7 +109,9 @@
       {
         id: "carros", titulo: "Carros", intro: "Los carros que atiendes. El cliente busca el suyo por marca y ve lo que le sirve y el aceite que lleva.",
         campos: [
-          { tipo: "lista", ruta: "catalogo.vehiculos", etiqueta: "Carros", item: "carro", titulo: "modelo", prefijoId: "v", maximo: 80,
+          { tipo: "interruptor", ruta: "menu.carros", etiqueta: "Buscar por carro",
+            ayuda: "Prendido: sale «¿Qué carro tienes?» con tu lista de carros. Apagado: tu página muestra todos los repuestos sin lista de carros, y el cliente escribe el suyo en el pedido si quiere." },
+          { tipo: "lista", ruta: "catalogo.vehiculos", si: CON_CARROS, etiqueta: "Carros", item: "carro", titulo: "modelo", prefijoId: "v", maximo: 80,
             agrupar: { clave: "marca" },
             ayuda: "Cada marca sale como una pestaña. Si dos versiones llevan repuestos distintos, ponlas por separado (ej: Corolla 1.6 y Corolla 1.8).",
             nuevo: { marca: "", modelo: "Modelo nuevo", motor: "", anos: "", aceite: "", litros: 0 },
@@ -140,15 +144,15 @@
               { tipo: "texto", clave: "nombre", etiqueta: "Nombre", max: 60, requerido: true, placeholder: "Ej: Pastillas de freno delanteras" },
               { tipo: "selector", clave: "cat", etiqueta: "Sección", opciones: { desde: "catalogo.categorias" } },
               { tipo: "texto", clave: "codigo", etiqueta: "Código (opcional)", max: 24, placeholder: "Ej: PD-1801", ayuda: "Sale en la tabla. El cliente también lo puede buscar." },
-              { tipo: "interruptor", clave: "universal", etiqueta: "Le sirve a cualquier carro", ayuda: "Para aceites, líquidos, plumillas, accesorios y servicios." },
-              { tipo: "multi", clave: "vehiculos", etiqueta: "A qué carros les sirve", opciones: opcionesCarros, si: { ruta: "universal", distinto: true }, ayuda: "Toca los carros. Los agregas en la sección Carros." },
+              { tipo: "interruptor", clave: "universal", etiqueta: "Le sirve a cualquier carro", siPagina: CON_CARROS, ayuda: "Para aceites, líquidos, plumillas, accesorios y servicios." },
+              { tipo: "multi", clave: "vehiculos", etiqueta: "A qué carros les sirve", opciones: opcionesCarros, si: { ruta: "universal", distinto: true }, siPagina: CON_CARROS, ayuda: "Toca los carros. Los agregas en la sección Carros." },
               { tipo: "pares", clave: "presentaciones", dinero: true, etiqueta: "Presentaciones y precios", max: 6, boton: "Agregar presentación", placeholderA: "Ej: Galón 4 L", placeholderB: "Precio en $, ej: 25",
                 ayuda: "Para los aceites: «1 L» y «Galón 4 L» (pon los litros en el nombre y la página calcula el cambio de aceite). Si no pones ninguna, se usa el precio de abajo." },
               { tipo: "dinero", clave: "precio", etiqueta: "Precio (si no tiene presentaciones)" },
               { tipo: "dinero", clave: "antes", etiqueta: "Precio de antes (opcional)", ayuda: "Para las ofertas: sale tachado. Solo en repuestos con un precio. Déjalo en 0 si no está en oferta." },
-              { tipo: "selector", clave: "rol", etiqueta: "Para el cambio de aceite", opciones: [{ id: "", nombre: "No" }, { id: "aceite", nombre: "Es aceite de motor" }, { id: "filtro", nombre: "Es filtro de aceite" }],
+              { tipo: "selector", clave: "rol", siPagina: CON_CARROS, etiqueta: "Para el cambio de aceite", opciones: [{ id: "", nombre: "No" }, { id: "aceite", nombre: "Es aceite de motor" }, { id: "filtro", nombre: "Es filtro de aceite" }],
                 ayuda: "La página arma el cambio completo del carro del cliente: el aceite con su viscosidad y el filtro que le sirve." },
-              { tipo: "texto", clave: "viscosidad", etiqueta: "Viscosidad", max: 12, placeholder: "Ej: 5W-30", si: { ruta: "rol", igual: "aceite" } },
+              { tipo: "texto", clave: "viscosidad", etiqueta: "Viscosidad", max: 12, placeholder: "Ej: 5W-30", si: { ruta: "rol", igual: "aceite" }, siPagina: CON_CARROS },
               { tipo: "selector", clave: "dibujo", etiqueta: "Dibujo", opciones: OPCIONES_DIBUJO, lista: true, ayuda: "Sale si no le pones foto." },
               { tipo: "foto", clave: "foto", etiqueta: "Foto (opcional)", max: 800, galeria: false, ayuda: "Mejor cuadrada y con fondo claro." },
               { tipo: "area", clave: "desc", etiqueta: "Descripción", max: 160, placeholder: "Ej: Cerámicas, no hacen ruido" },
@@ -183,7 +187,7 @@
     pedidos: { tipos: ["delivery", "llevar"], delivery: 2, gratisDesde: 0, notaDelivery: "El delivery tiene un costo según la zona." },
     animaciones: { productos: "ninguna", boton: "ninguna", mascota: false, personaje: "ninguna" },
     portada: { nota: "Cambio de aceite mientras esperas" },
-    menu: { buscador: true, tituloOfertas: "Lo más pedido" },
+    menu: { buscador: true, carros: true, tituloOfertas: "Lo más pedido" },
     catalogo: {
       vehiculos: [
         { id: "v-corolla", marca: "Toyota", modelo: "Corolla", motor: "1.8", anos: "2009-2014", aceite: "5W-30", litros: 4.2 },

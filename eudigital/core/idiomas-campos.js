@@ -934,6 +934,8 @@
     "Buscador de repuestos": ["Parts search", "Busca de peças", "Ricerca ricambi"],
     "Cables de bujía": ["Spark plug wires", "Cabos de vela", "Cavi delle candele"],
     "Cada marca sale como una pestaña. Si dos versiones llevan repuestos distintos, ponlas por separado (ej: Corolla 1.6 y Corolla 1.8).": ["Each make shows as a tab. If two versions take different parts, add them separately (e.g. Corolla 1.6 and Corolla 1.8).", "Cada marca aparece como uma aba. Se duas versões usam peças diferentes, ponha separadas (ex.: Corolla 1.6 e Corolla 1.8).", "Ogni marca compare come una linguetta. Se due versioni usano ricambi diversi, mettile separate (es.: Corolla 1.6 e Corolla 1.8)."],
+    "Buscar por carro": ["Search by car", "Buscar por carro", "Cerca per auto"],
+    "Prendido: sale «¿Qué carro tienes?» con tu lista de carros. Apagado: tu página muestra todos los repuestos sin lista de carros, y el cliente escribe el suyo en el pedido si quiere.": ["On: shows «What car do you drive?» with your list of cars. Off: your page shows all parts with no car list, and customers can type theirs in the order if they want.", "Ligado: aparece «Qual é o seu carro?» com a sua lista de carros. Desligado: sua página mostra todas as peças sem lista de carros, e o cliente escreve o dele no pedido se quiser.", "Attivo: compare «Che auto hai?» con il tuo elenco di auto. Disattivato: la pagina mostra tutti i ricambi senza elenco di auto, e il cliente scrive la sua nell'ordine se vuole."],
     "Caja de repuesto": ["Parts box", "Caixa de peça", "Scatola del ricambio"],
     "Carros": ["Cars", "Carros", "Auto"],
     "Correa": ["Belt", "Correia", "Cinghia"],

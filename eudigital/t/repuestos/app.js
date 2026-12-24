@@ -113,7 +113,9 @@ EU.alListo(function (sitio) {
 
   /* ───────── Carros, secciones y repuestos ───────── */
   const leerPrecio = (v) => { const n = typeof v === "number" ? v : EU.leerDinero(v); return isFinite(n) && n > 0 ? redondear(n) : 0; };
-  const VEHICULOS = ((c.catalogo || {}).vehiculos || []).filter((v) => v && v.id && limpiar(v.modelo, 30)).map((v) => ({
+  // El dueño puede apagar «Buscar por carro» (panel → Carros): la página queda sin lista de carros ni «le sirve a…»
+  const CON_CARROS = (c.menu || {}).carros !== false;
+  const VEHICULOS = (CON_CARROS ? (c.catalogo || {}).vehiculos || [] : []).filter((v) => v && v.id && limpiar(v.modelo, 30)).map((v) => ({
     id: String(v.id), marca: limpiar(v.marca, 24) || "Otras", modelo: limpiar(v.modelo, 30), motor: limpiar(v.motor, 16), anos: limpiar(v.anos, 20),
     aceite: limpiar(v.aceite, 12), litros: Math.max(0, Math.min(20, Number(v.litros) || 0)),
   }));
@@ -263,6 +265,8 @@ EU.alListo(function (sitio) {
   }
   $("#busca").hidden = !VEHICULOS.length;
   document.querySelector(".cuerpo").classList.toggle("sin-carros", !VEHICULOS.length);
+  $("#tienda").classList.toggle("sin-aplica", !CON_CARROS);
+  if (!VEHICULOS.length) $("#portada-p").textContent = tr("Busca lo que necesitas, mira el precio y pide por WhatsApp.");
   document.querySelectorAll(".banner [data-cambiar-carro]").forEach((b) => { b.hidden = !VEHICULOS.length; });
   $("#pestanas").hidden = MARCAS.length < 2;
   const conPromo = VEHICULOS.length > 0 && PRODUCTOS.some((p) => p.rol === "aceite" && !p.agotado);
@@ -353,7 +357,7 @@ EU.alListo(function (sitio) {
         <p class="pag-cuenta"><span><b>${nSirven}</b> ${esc(nSirven === 1 ? tr("repuesto le sirve a tu") : tr("repuestos le sirven a tu"))} ${esc(cortoCarro(v))}</span>
         <button class="enlace" type="button" id="ver-todo">${verTodo ? tr("Ver solo lo de mi carro") : tr("Ver todo el catálogo")}</button>
         <button class="enlace" type="button" data-cambiar-carro>${tr("Cambiar de carro")}</button></p>`;
-    } else if (carro && carro.otro) {
+    } else if (VEHICULOS.length && carro && carro.otro) {
       html = `<div class="pag-cab"><div><h2 class="pag-modelo">${esc(carro.otro)}</h2></div></div>
         <p class="pag-cuenta"><span>${tr("No lo tenemos en la lista: te mostramos todo el catálogo. Si no ves tu repuesto, pregúntanos abajo.")}</span>
         <button class="enlace" type="button" data-cambiar-carro>${tr("Cambiar de carro")}</button></p>`;
@@ -368,6 +372,7 @@ EU.alListo(function (sitio) {
 
   /* ───────── Índice de secciones y tablas ───────── */
   function aplicaHTML(p) {
+    if (!CON_CARROS) return "";
     const v = elegido();
     // Un aceite «sirve» por su viscosidad, no por el modelo: el que pide el motor del carro elegido va marcado
     if (p.rol === "aceite" && p.viscosidad) {
@@ -435,7 +440,7 @@ EU.alListo(function (sitio) {
     const v = elegido(), lista = visibles();
     CON_PRODUCTOS = CATS.filter((cat) => lista.some((p) => p.cat === cat.id));
     $("#chips").innerHTML = CON_PRODUCTOS.map((cat, i) => `<button class="chip" type="button" data-cat="${esc(cat.id)}" aria-pressed="${i === 0}">${svgDibujo(cat.dibujo)}<span>${esc(cat.nombre)}</span></button>`).join("");
-    const destacados = !v && !(carro && carro.otro) ? PRODUCTOS.filter((p) => p.destacado && !p.agotado).slice(0, 8) : [];
+    const destacados = !v && !(VEHICULOS.length && carro && carro.otro) ? PRODUCTOS.filter((p) => p.destacado && !p.agotado).slice(0, 8) : [];
     const titulo = limpiar((c.menu || {}).tituloOfertas, 30) || tr("Lo más pedido");
     pintarTiles(lista);
     $("#secciones").innerHTML = (destacados.length ? `<section class="bloque" id="destacados" aria-label="${esc(titulo)}"><div class="bloque-h"><div><h2>${esc(titulo)}</h2></div></div><ul class="tarjetas">${destacados.map(tarjeta).join("")}</ul></section>` : "")
@@ -569,6 +574,19 @@ EU.alListo(function (sitio) {
     return `<p class="ojo">${esc(tr("Ojo: tu") + " " + cortoCarro(v) + " " + tr("lleva") + " " + v.aceite + " " + tr("y en el pedido hay") + " " + otros.join(", ") + ".")}</p>`;
   }
   function pintarMiCarro() {
+    if (!VEHICULOS.length) { // sin lista de carros: lo escribe, si quiere
+      if (!$("#carro-txt")) {
+        $("#mi-carro").innerHTML = `<div class="campo"><label for="carro-txt">${tr("¿Para qué carro es? (opcional)")}</label><input type="text" id="carro-txt" maxlength="60" placeholder="Ej: Toyota Terios 1.3 2005" autocomplete="off"></div>`;
+        $("#carro-txt").value = textoCarro();
+        $("#carro-txt").addEventListener("input", (e) => {
+          const t = limpiar(e.target.value, 60);
+          carro = t ? { otro: t } : null;
+          ls.poner(CLAVE_CARRO, carro);
+          pintarPregunta();
+        });
+      }
+      return;
+    }
     const t = textoCarro();
     $("#mi-carro").innerHTML = t ? `<div class="mi-carro"><div><span>${tr("Para tu carro")}</span><br>${esc(t)}</div><button class="enlace" type="button" data-cambiar-carro>${tr("Cambiar")}</button></div>${avisoAceite()}`
       : VEHICULOS.length ? `<div class="mi-carro"><div><span>${tr("¿Para qué carro es?")}</span><br>${tr("Elígelo y lo ponemos en el pedido.")}</div><button class="enlace" type="button" data-cambiar-carro>${tr("Elegir")}</button></div>` : "";
@@ -933,6 +951,8 @@ EU.alListo(function (sitio) {
       "Buscar por mi carro": ["Search by my car", "Buscar pelo meu carro", "Cerca per la mia auto"], "¿No lo encuentras?": ["Can't find it?", "Não encontra?", "Non lo trovi?"],
       "Cambio de aceite completo": ["Full oil change", "Troca de óleo completa", "Cambio olio completo"],
       "Elige tu carro: te armamos el aceite con sus litros y el filtro que le sirve.": ["Pick your car: we'll put together the oil, how many liters, and the filter that fits.", "Escolha seu carro: montamos o óleo com os litros e o filtro que serve.", "Scegli la tua auto: ti prepariamo l'olio con i litri e il filtro giusto."],
+      "Busca lo que necesitas, mira el precio y pide por WhatsApp.": ["Find what you need, check the price and order on WhatsApp.", "Busque o que precisa, veja o preço e peça pelo WhatsApp.", "Cerca quello che ti serve, guarda il prezzo e ordina su WhatsApp."],
+      "¿Para qué carro es? (opcional)": ["Which car is it for? (optional)", "Para qual carro é? (opcional)", "Per quale auto è? (facoltativo)"],
       "Elegir mi carro": ["Pick my car", "Escolher meu carro", "Scegli la mia auto"], "Compra por sección": ["Shop by section", "Compre por seção", "Acquista per sezione"], "Borrar": ["Clear", "Apagar", "Cancella"],
     };
     const PAT = [

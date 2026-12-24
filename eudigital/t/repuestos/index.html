@@ -342,6 +342,10 @@ footer{text-align:center;color:var(--gris);font-size:14px;padding-block:18px 8px
   .f-cod{font:750 16px/1.2 var(--f-tabla);font-variant-numeric:tabular-nums}
   .f-apl .apl{display:inline-flex}
   .f-apl .apl:not(.sirve){display:block}
+  /* «Buscar por carro» apagado: la tabla va sin la columna «Aplica a» */
+  .sin-aplica .cab-tabla,.sin-aplica .fila{grid-template-columns:76px minmax(0,1fr) 100px 120px 150px}
+  .sin-aplica .fila{grid-template-areas:"dib nom cod pre acc"}
+  .sin-aplica .cab-tabla span:nth-child(4),.sin-aplica .f-apl{display:none}
   .f-acc{align-self:center;min-width:0}
   .fila .f-pre{text-align:right;align-items:flex-end}
   .ac-pie .btn-naranja{min-width:260px}
@@ -349,6 +353,7 @@ footer{text-align:center;color:var(--gris);font-size:14px;padding-block:18px 8px
 @media (min-width:1000px) and (max-width:1180px){
   .cuerpo{grid-template-columns:280px minmax(0,1fr);column-gap:24px}
   .cab-tabla,.fila{grid-template-columns:68px minmax(0,1.4fr) 86px minmax(0,1fr) 104px 128px;gap:10px}
+  .sin-aplica .cab-tabla,.sin-aplica .fila{grid-template-columns:68px minmax(0,1fr) 86px 104px 128px}
   .f-dib{width:68px;height:68px}
 }
 
