@@ -197,11 +197,17 @@ html { scroll-behavior: smooth; }
 .ld-ventajas li > span { display: inline-grid; place-items: center; width: 42px; height: 42px; margin-bottom: 10px; border-radius: 12px; background: var(--papel-2); font-size: 22px; }
 .ld-ventajas h3 { font-size: 19px; margin-bottom: 4px; }
 .ld-ventajas p { color: var(--suave); }
-.ld-armamos { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 18px 28px; padding: 26px; border-radius: var(--radio); background: var(--papel); border: 1px solid var(--linea-2); box-shadow: var(--sombra); }
+.ld-armamos { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 20px 40px; padding: 26px; border-radius: var(--radio); background: var(--sol); color: var(--carbon); }
 .ld-armamos > div { flex: 1 1 320px; }
-.ld-armamos h2 { font-size: clamp(24px, 4vw, 34px); letter-spacing: -.015em; }
-.ld-armamos p { color: var(--suave); margin-top: 8px; max-width: 60ch; font-size: 17px; }
-.ld-armamos .ld-armamos-precio { color: var(--tinta); font-weight: 800; }
+.ld-armamos h2 { font-size: clamp(28px, 4.6vw, 40px); letter-spacing: -.015em; text-wrap: balance; }
+.ld-armamos p { margin-top: 10px; max-width: 60ch; font-size: 17px; }
+.ld-armamos .ld-armamos-wa { flex: 0 1 auto; display: grid; gap: 8px; justify-items: stretch; text-align: center; }
+.ld-armamos .btn { background: var(--carbon); border-color: var(--carbon); color: #fff; }
+.ld-armamos .btn:hover { background: #000; border-color: #000; }
+.ld-armamos-tel { display: block; padding: 6px 4px; color: var(--carbon); text-decoration: none; font-size: 15px; }
+.ld-armamos-tel b { display: block; font-size: 26px; line-height: 1.2; white-space: nowrap; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; }
+.ld-armamos a:focus-visible { outline: 3px solid var(--carbon); outline-offset: 3px; }
+@media (max-width: 560px) { .ld-armamos .ld-armamos-wa { flex-basis: 100%; } }
 .ld-flotante { position: fixed; right: max(16px, env(safe-area-inset-right, 0px)); bottom: max(16px, env(safe-area-inset-bottom, 0px)); z-index: 50; display: inline-flex; align-items: center; gap: 8px; padding: 12px 16px 12px 12px; border-radius: 999px; background: #1F7A4D; color: #fff; text-decoration: none; font-weight: 800; font-size: 15px; box-shadow: 0 8px 24px rgba(0, 0, 0, .22); }
 .ld-flotante:focus-visible { outline: 3px solid #1C252E; outline-offset: 3px; }
 .ld-faq { margin-top: 18px; display: grid; gap: 10px; max-width: 780px; }
@@ -298,6 +304,20 @@ html { scroll-behavior: smooth; }
   </div>
 
   <div class="ld">
+    <section class="ld-sec" id="armamos">
+      <div class="ld-armamos">
+        <div>
+          <h2>Te creamos tu página web gratis</h2>
+          <p>Mándanos por WhatsApp tu lista de precios (una foto basta), tu logo y algunas fotos. Nosotros cargamos todo y te la entregamos lista para compartir.</p>
+          <p>Crearla no cuesta nada y la pruebas gratis. Si te gusta, después eliges tu plan.</p>
+        </div>
+        <div class="ld-armamos-wa">
+          <a class="btn btn-grande" data-wa-texto="Hola, quiero que me creen gratis la página web de mi negocio en Tiendo." href="#" target="_blank" rel="noopener">Quiero mi página gratis</a>
+          <a class="ld-armamos-tel" data-wa-texto="Hola, quiero que me creen gratis la página web de mi negocio en Tiendo." href="#" target="_blank" rel="noopener"><span>Escríbenos al</span> <b data-wa-visible data-no-traducir>0414-642-8665</b></a>
+        </div>
+      </div>
+    </section>
+
     <section class="ld-sec ld-mira" id="mira" aria-labelledby="mira-titulo">
       <div class="mira-txt">
         <h2 id="mira-titulo">Mira cómo queda con tu negocio</h2>
@@ -417,17 +437,6 @@ html { scroll-behavior: smooth; }
         <li>Colores, letras y la mascota que baila</li>
         <li>Avisos del día y cintas de promoción</li>
       </ul>
-    </section>
-
-    <section class="ld-sec" id="armamos">
-      <div class="ld-armamos">
-        <div>
-          <h2>¿No tienes tiempo? Te la armamos</h2>
-          <p>Mándanos tu menú o tu lista de precios (una foto basta), tu logo y algunas fotos. Nosotros cargamos todo y te entregamos tu página lista para compartir.</p>
-          <p class="ld-armamos-precio" id="precio-armado" hidden></p>
-        </div>
-        <a class="btn btn-wa btn-grande" data-wa-texto="Hola, quiero que me armen la página de mi negocio en Tiendo." href="#" target="_blank" rel="noopener">Quiero que me la armen</a>
-      </div>
     </section>
 
     <section class="ld-sec">

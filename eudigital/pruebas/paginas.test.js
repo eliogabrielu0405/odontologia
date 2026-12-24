@@ -157,7 +157,7 @@ module.exports = [
     },
   },
   {
-    nombre: "Portada en español e inglés, con el botón de WhatsApp y la oferta «Te la armamos»",
+    nombre: "Portada en español e inglés, con el botón de WhatsApp y la oferta «Te creamos tu página web gratis»",
     async fn(base) {
       for (const [idioma, titulo] of [["es-VE", "Tu negocio en línea, con los pedidos y las citas directo a tu WhatsApp"], ["en-US", "Your business online, with orders and appointments straight to your WhatsApp"]]) {
         const ctx = await contexto({ idioma });
@@ -166,7 +166,10 @@ module.exports = [
         await p.goto(base + "/" + (idioma === "en-US" ? "?lang=en" : ""), { waitUntil: "networkidle" }); await p.waitForTimeout(600);
         igual(await p.locator("h1").innerText(), titulo, "título");
         afirmar((await p.locator(".ld-flotante").getAttribute("href")).startsWith("https://wa.me/"), "botón flotante de WhatsApp");
-        afirmar((await p.locator("[data-wa-texto]").getAttribute("href")).includes("armen"), "«Te la armamos» con mensaje");
+        const oferta = p.locator("#armamos");
+        igual(await oferta.locator("h2").innerText(), idioma === "en-US" ? "We'll create your website for free" : "Te creamos tu página web gratis", "la oferta");
+        igual(await oferta.locator("a").evaluateAll((l) => l.map((a) => a.href.startsWith("https://wa.me/584146428665?text=") && a.href.includes("gratis"))), [true, true], "el botón y el número abren WhatsApp con el mensaje");
+        igual((await oferta.locator("[data-wa-visible]").innerText()).trim(), "0414-642-8665", "se ve el número");
         afirmar(/≈ Bs/.test(await p.locator("#boletos").innerText()), "precios de los planes en bolívares");
         sinErrores(errs, "la portada " + idioma);
         await ctx.close();
