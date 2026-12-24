@@ -65,24 +65,45 @@
   /* Si el teléfono no alcanzó a bajar el código común (señal mala) o se quedó con una copia vieja de una parte,
      la página no arranca. En vez de dejarla en blanco, se recarga sola una vez por visita; si vuelve a fallar, se anota. */
   let recargando = false;
-  const recargarUnaVez = () => {
+  const recargarUnaVez = (parte) => {
+    const llave = "eu:recargada" + (parte ? ":" + parte : "");
     try {
-      if (sessionStorage.getItem("eu:recargada")) return false;
-      sessionStorage.setItem("eu:recargada", "1");
+      if (sessionStorage.getItem(llave)) return false;
+      sessionStorage.setItem(llave, "1");
     } catch (_) { return false; }
     recargando = true;
     location.reload();
     return true;
   };
   const INCOMPLETA = /EU\.alListo is not a function|EU is not defined|EU_(CONFIG|CATALOGOS)/;
-  // Un archivo de código de la página de un negocio que no bajó (la señal se cortó): se recarga una vez antes de que
-  // falle lo demás. Solo en las páginas de los negocios: la portada y el panel tienen sus propios reintentos.
+  // Un archivo de código que no bajó (la señal se cortó): se recarga una vez antes de que falle lo demás. En el registro,
+  // el panel y las otras páginas de Tiendo solo cuentan los archivos fijos, mientras la página abre: nunca se recarga con
+  // alguien ya escribiendo. Si tampoco baja, se dice y se anota una sola falla. La portada tiene sus propios reintentos.
+  const PARTE = (location.pathname.match(/^\/(registro|panel|afiliados|vendedores|admin)(\/|$)/) || [])[1];
+  let faltaCodigo = false;
+  function avisarQueNoBajo() {
+    const c = document.createElement("div");
+    c.setAttribute("role", "alert");
+    c.style.cssText = "position:fixed;left:16px;right:16px;bottom:16px;z-index:9999;max-width:420px;margin:0 auto;padding:18px;border-radius:14px;background:#1C252E;color:#fff;font:16px/1.45 system-ui,sans-serif;box-shadow:0 8px 24px rgba(0,0,0,.25)";
+    const t = document.createElement("b"), p = document.createElement("p"), b = document.createElement("button");
+    t.textContent = "No pudimos cargar la página"; p.textContent = "Revisa tu conexión a internet y vuelve a intentar."; b.textContent = "Intentar de nuevo";
+    p.style.cssText = "margin:4px 0 14px";
+    b.type = "button"; b.style.cssText = "min-height:48px;width:100%;border:0;border-radius:10px;background:#FFB806;color:#1C252E;font:700 16px system-ui,sans-serif;cursor:pointer";
+    b.onclick = () => location.reload();
+    c.append(t, p, b); document.body.append(c);
+  }
   addEventListener("error", (e) => {
     const t = e && e.target;
-    if (t && t.tagName === "SCRIPT" && document.documentElement.dataset.plantilla && t.src && t.src.startsWith(location.origin)) recargarUnaVez();
+    if (recargando || !t || t.tagName !== "SCRIPT" || !t.src || !t.src.startsWith(location.origin)) return;
+    if (document.documentElement.dataset.plantilla) { recargarUnaVez(); return; }
+    // medir.js lo cortan los bloqueadores de anuncios y no hace falta para usar la página
+    if (!PARTE || faltaCodigo || document.readyState !== "loading" || /\/core\/medir\.js/.test(t.src) || recargarUnaVez(PARTE)) return;
+    enviar("No bajó un archivo de la página, ni recargando", new URL(t.src).pathname);
+    faltaCodigo = (window.EU = window.EU || {}).faltaCodigo = true;
+    addEventListener("DOMContentLoaded", avisarQueNoBajo);
   }, true);
   addEventListener("error", (e) => {
-    if (recargando || (e && e.message && INCOMPLETA.test(e.message) && recargarUnaVez())) return;
+    if (recargando || faltaCodigo || (e && e.message && INCOMPLETA.test(e.message) && recargarUnaVez())) return;
     if (!e || !e.message) return; // una imagen o un archivo que no cargó: no es una falla del código
     if (e.filename && !e.filename.startsWith(location.origin)) return; // código de otros sitios (extensiones, anuncios)
     if (e.error && ajeno(e.error.stack)) return; // código que metió otra app

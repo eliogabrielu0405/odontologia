@@ -330,6 +330,44 @@ module.exports = [
     },
   },
   {
+    nombre: "Registro, panel, afiliados y vendedores: si la red corta un archivo común se recargan solos; si tampoco baja, lo dicen y anotan una sola falla",
+    async fn(base) {
+      const casos = [["registro", 1], ["registro", 99], ["panel", 1], ["panel", 99], ["afiliados", 1], ["vendedores", 1]];
+      await Promise.all(casos.map(async ([pag, cortes]) => {
+        const ctx = await contexto(), fallas = [], de = pag + " " + cortes;
+        await supabase(ctx, ({ url, cuerpo }) => {
+          if (url.includes("/rpc/eu_reportar_falla")) { fallas.push(cuerpo); return { body: null }; }
+          return { body: url.includes("/rpc/") ? null : [] };
+        });
+        let vez = 0, cargas = 0;
+        const archivo = pag === "vendedores" ? "util.js" : "catalogos.js";
+        await ctx.route("**/core/" + archivo + "*", (r) => (vez++ < cortes ? r.abort("connectionreset") : r.continue()));
+        const p = await ctx.newPage();
+        await p.addInitScript(() => { window.__euFallasLocal = true; });
+        p.on("framenavigated", (f) => { if (f === p.mainFrame()) cargas++; });
+        await p.goto(base + "/" + pag + "/", { waitUntil: "load" }).catch(() => { /* la recarga corta la primera visita */ });
+        await p.waitForTimeout(3000);
+        igual(cargas, 2, "se recargó una sola vez (" + de + ")");
+        const boton = p.getByRole("button", { name: "Intentar de nuevo" });
+        if (cortes === 1) {
+          igual([fallas.length, await boton.count()], [0, 0], "nada en Fallas y sin aviso (" + de + ")");
+          if (pag === "registro") igual(await p.locator("input[name=plantilla]").count(), 28, "las 28 plantillas para elegir");
+        } else {
+          igual(fallas.map((f) => [f.p_mensaje, f.p_detalle]), [["No bajó un archivo de la página, ni recargando", "/core/catalogos.js"]], "una sola falla, y clara (" + de + ")");
+          afirmar(await boton.isVisible(), "lo dice, con Intentar de nuevo (" + de + ")");
+        }
+        await ctx.close();
+      }));
+      // Un bloqueador de anuncios que corta medir.js no molesta a nadie
+      const ctx = await contexto(); await supabase(ctx, () => ({ body: null }));
+      await ctx.route("**/core/medir.js*", (r) => r.abort());
+      const p = await ctx.newPage(); let cargas = 0;
+      p.on("framenavigated", (f) => { if (f === p.mainFrame()) cargas++; });
+      await p.goto(base + "/registro/", { waitUntil: "load" }); await p.waitForTimeout(800);
+      igual([cargas, await p.locator("[role=alert]", { hasText: "No pudimos cargar" }).count()], [1, 0], "sin medir.js abre igual"); await ctx.close();
+    },
+  },
+  {
     nombre: "Registro: una falla técnica de la base sale en palabras claras y se anota en Fallas; los avisos normales se muestran tal cual",
     async fn(base) {
       const ctx = await contexto();
