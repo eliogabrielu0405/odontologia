@@ -16,7 +16,7 @@ window.EU_CONFIG = {
   dominioBase: "tiendo.store",
 
   marca: "Tiendo",
-  whatsappMarca: "584144741237",
+  whatsappMarca: "584146428665",
   // Correo que recibe los reportes de fallas y las recomendaciones del panel de los clientes
   correoSoporte: "eudigitalsolutions@gmail.com",
   // Medición de la publicidad (core/medir.js). Vacío = apagado. Ver LEEME, «Google Analytics y píxel de Meta».

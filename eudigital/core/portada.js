@@ -47,7 +47,7 @@
   const dinero = EU.planes.dinero;
   const waNumero = () => pl.whatsapp || String(C.whatsappMarca || "").replace(/\D+/g, "");
   const enlaceWa = (texto) => "https://wa.me/" + waNumero() + "?text=" + encodeURIComponent(texto);
-  // El WhatsApp de Tiendo: 0414-474-1237 en Venezuela; desde otro país, con el código (+58 414-474-1237)
+  // El WhatsApp de Tiendo: 0414-642-8665 en Venezuela; desde otro país, con el código (+58 414-642-8665)
   const telVisible = () => {
     const d = waNumero();
     if (/^58\d{10}$/.test(d)) { const n = d.slice(2); return (pais.bcv ? "0" + n.slice(0, 3) : "+58 " + n.slice(0, 3)) + "-" + n.slice(3, 6) + "-" + n.slice(6); }

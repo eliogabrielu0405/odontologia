@@ -1171,7 +1171,7 @@
         ed.campos([
           { tipo: "texto", ruta: "marca", etiqueta: "Nombre de tu marca", max: 60 },
           { tipo: "telefono", ruta: "whatsapp", etiqueta: "Tu WhatsApp", ayuda: "Ahí te escriben los clientes desde su panel." },
-          { tipo: "texto", ruta: "whatsappVisible", etiqueta: "Cómo se muestra tu número", max: 30, placeholder: "Ej: 0414-474-1237" },
+          { tipo: "texto", ruta: "whatsappVisible", etiqueta: "Cómo se muestra tu número", max: 30, placeholder: "Ej: 0414-642-8665" },
         ])),
       h("section", { class: "hoja" }, h("div", { class: "hoja-cab" }, h("h2", {}, "Planes y precios"), h("p", {}, "Lo que ven en la portada, en el registro y en el panel de cada cliente. Los precios nuevos valen para los próximos pagos.")),
         h("div", { class: "campos" },
