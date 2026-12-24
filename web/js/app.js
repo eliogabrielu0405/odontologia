@@ -41,6 +41,7 @@
     { section: COMPANY },
     { route: 'admin', label: 'Resumen', icon: 'dashboard' },
     { route: 'admin-clinicas', label: 'Clínicas', icon: 'building' },
+    { route: 'admin-actividad', label: 'Actividad', icon: 'activity' },
     { route: 'admin-pagos', label: 'Pagos recibidos', icon: 'upload' },
     { route: 'admin-referidos', label: 'Referidos', icon: 'gift' },
     { route: 'admin-sugerencias', label: 'Sugerencias', icon: 'bulb', count: true },
@@ -69,6 +70,7 @@
   const ADMIN_ROUTES = [
     { re: /^(?:admin)?$/, view: () => Admin.home, nav: 'admin' },
     { re: /^admin-clinicas$/, view: () => Admin.clinics, nav: 'admin-clinicas' },
+    { re: /^admin-actividad$/, view: () => Admin.activity, nav: 'admin-actividad' },
     { re: /^admin-pagos$/, view: () => Admin.payments, nav: 'admin-pagos' },
     { re: /^admin-sugerencias$/, view: () => Suggestions.adminView, nav: 'admin-sugerencias' },
     { re: /^admin-ajustes$/, view: () => Admin.settings, nav: 'admin-ajustes' },
@@ -562,6 +564,7 @@
       if (mode === 'clinic') await DB.init({ client: Session.client, context: ctx });
       // Tasa del dólar: se carga sin frenar la entrada y se revisa cada 15 minutos.
       if (mode === 'clinic' && window.Rates) Rates.start();
+      if (mode === 'clinic' || mode === 'locked') Presence.start(); else Presence.stop();
       if (mode === 'clinic' || mode === 'locked') {
         if (mode === 'locked') await DB.initLocked({ client: Session.client, context: ctx });
         try { await Session.loadMyReports(); } catch { /* el aviso de pago es opcional */ }
@@ -618,6 +621,7 @@
   const logout = async () => {
     DB.teardown();
     if (window.Rates) Rates.stop();
+    Presence.stop();
     if (window.Suggestions) Suggestions.reset();
     await Session.signOut();
     user = null;

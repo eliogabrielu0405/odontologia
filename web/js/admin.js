@@ -2,18 +2,19 @@
 (function () {
   const { icon, esc, money, fmtDate, fmtDateTime, toast, openModal, confirmDialog, waLink, isoDate, parseDate } = U;
 
-  let data = { clinics: [], profiles: [], reports: [], settings: {} };
+  let data = { clinics: [], profiles: [], reports: [], settings: {}, usage: [] };
 
   const load = async () => {
     const sb = Session.client;
-    const [clinics, profiles, reports, settings] = await Promise.all([
+    const [clinics, profiles, reports, settings, usage] = await Promise.all([
       sb.from('clinics').select('*').order('created_at', { ascending: false }),
       sb.from('profiles').select('id, clinic_id, role, first_name, last_name, email, phone, active, created_at').order('created_at'),
       sb.from('payment_reports').select('*').order('created_at', { ascending: false }).limit(1000),
       sb.from('platform_settings').select('*').eq('id', 1).single(),
+      sb.rpc('admin_usage'), // conexiones: si falla, el resto del panel carga igual
     ]);
     [clinics, profiles, reports, settings].forEach((r) => { if (r.error) throw new Error(Session.friendly(r.error)); });
-    data = { clinics: clinics.data || [], profiles: profiles.data || [], reports: reports.data || [], settings: settings.data || {} };
+    data = { clinics: clinics.data || [], profiles: profiles.data || [], reports: reports.data || [], settings: settings.data || {}, usage: usage.data || [] };
     return data;
   };
 
@@ -72,6 +73,113 @@
 
   const loadingCard = (el, title) => { el.innerHTML = `${pageHead(title)}<div class="card empty">Cargando…</div>`; };
   const failCard = (el, title, err) => { el.innerHTML = `${pageHead(title)}<div class="card empty">${esc(err.message)} <button class="link-btn" data-retry>Reintentar</button></div>`; el.querySelector('[data-retry]').addEventListener('click', () => App.render()); };
+
+  /* =====================================================================
+     Conexiones y cambios de los usuarios
+     ===================================================================== */
+  const usageOf = (userId) => data.usage.find((u) => u.user_id === userId) || null;
+  /** Lo más reciente entre todas las personas de una clínica. */
+  const clinicUsage = (clinicId) => {
+    const list = membersOf(clinicId).map((p) => usageOf(p.id)).filter(Boolean);
+    const latest = (k) => list.map((u) => u[k]).filter(Boolean).sort((a, b) => new Date(b) - new Date(a))[0] || null;
+    return { last_seen: latest('last_seen'), last_change: latest('last_change'), online: list.some((u) => u.online) };
+  };
+  const ago = (iso) => {
+    if (!iso) return 'Nunca';
+    const min = Math.floor((Date.now() - new Date(iso)) / 60000);
+    if (min < 1) return 'Hace un momento';
+    if (min < 60) return `Hace ${min} min`;
+    const days = U.daysBetween(isoDate(new Date(iso)), isoDate());
+    if (days <= 0) return `Hace ${U.plural(Math.floor(min / 60), 'hora', 'horas')}`;
+    return days === 1 ? 'Ayer' : `Hace ${days} días`;
+  };
+  const hour = (iso) => new Date(iso).toLocaleTimeString('es-VE', { hour: '2-digit', minute: '2-digit' });
+  const seenCell = (u) => (u && u.online ? '<span class="online"><i></i>En línea</span>'
+    : u && u.last_seen ? `${ago(u.last_seen)}<br><small class="muted nowrap">${fmtDateTime(u.last_seen)}</small>` : '<span class="muted">Nunca</span>');
+  const changeCell = (u) => (u && u.last_change ? `${ago(u.last_change)}<br><small class="muted nowrap">${fmtDateTime(u.last_change)}</small>` : '<span class="muted">Sin cambios</span>');
+
+  const ACTION = { crear: ['Creó en', 'b-ok', 'plus'], editar: ['Editó', 'b-info', 'edit'], eliminar: ['Eliminó en', 'b-danger', 'trash'], exportar: ['Exportó', 'b-warn', 'download'], restaurar: ['Restauró', 'b-warn', 'upload'] };
+  /** Junta los cambios seguidos de la misma persona en la misma sección (el odontograma guarda uno por diente). */
+  const groupFeed = (rows) => rows.reduce((out, r) => {
+    const prev = out[out.length - 1];
+    if (prev && r.kind === 'cambio' && prev.kind === 'cambio' && prev.user_id === r.user_id && prev.action === r.action && prev.module === r.module
+      && new Date(prev.from) - new Date(r.at) < 30 * 60000) { prev.n += 1; prev.from = r.at; } else out.push({ ...r, n: 1, from: r.at });
+    return out;
+  }, []);
+  const feedItem = (r, showClinic) => {
+    const p = data.profiles.find((x) => x.id === r.user_id);
+    const c = clinicById(r.clinic_id);
+    const who = `<strong>${p ? esc(personName(p)) : 'Usuario eliminado'}</strong>${showClinic && c ? ` <span class="muted">· ${esc(c.name)}</span>` : ''}`;
+    let what; let tone; let ic;
+    if (r.kind === 'conexion') {
+      const min = Math.round((new Date(r.until) - new Date(r.at)) / 60000);
+      [tone, ic] = ['b-muted', 'user'];
+      what = `Se conectó${{ telefono: ' desde el teléfono', computadora: ' desde la computadora' }[r.device] || ''}${min >= 1 ? ` · ${min < 60 ? `${min} min` : `${Math.floor(min / 60)} h ${min % 60} min`}` : ''}`;
+    } else {
+      const [verb, badge, name] = ACTION[r.action] || ['Cambió', 'b-info', 'edit'];
+      [tone, ic] = [badge, name];
+      what = `${verb} ${esc(r.module)}${r.n > 1 ? ` · ${r.n} cambios` : ''}`;
+    }
+    return `<div class="list-item feed-item"><span class="feed-ico ${tone}">${icon(ic)}</span><div class="grow">${who}<br><small>${what}</small></div><small class="nowrap">${hour(r.at)}</small></div>`;
+  };
+  const feedHtml = (rows, { showClinic = true, max = 120 } = {}) => {
+    let day = '';
+    return groupFeed(rows).slice(0, max).map((r) => {
+      const d = isoDate(new Date(r.at));
+      const diff = U.daysBetween(d, isoDate());
+      const head = d === day ? '' : `<div class="feed-day">${diff === 0 ? 'Hoy' : diff === 1 ? 'Ayer' : esc(U.fmtDateLong(new Date(r.at)))}</div>`;
+      day = d;
+      return head + feedItem(r, showClinic);
+    }).join('') || '<div class="empty">Todavía no hay actividad.</div>';
+  };
+  const loadFeed = (clinicId) => Session.rpc('admin_activity', { p_clinic: clinicId || null, p_limit: 400 }).then((rows) => rows || []);
+
+  const activityView = async (el) => {
+    loadingCard(el, 'Actividad');
+    let feed = [];
+    let clinicId = '';
+    let kind = '';
+    try { [, feed] = await Promise.all([load(), loadFeed()]); } catch (err) { failCard(el, 'Actividad', err); return; }
+    const paint = () => {
+      const people = data.profiles.filter((p) => clinicById(p.clinic_id) && (!clinicId || p.clinic_id === clinicId)).map((p) => ({ p, u: usageOf(p.id) }))
+        .sort((a, b) => new Date((b.u && b.u.last_seen) || 0) - new Date((a.u && a.u.last_seen) || 0));
+      const online = people.filter((x) => x.u && x.u.online).length;
+      el.querySelector('[data-online]').innerHTML = online ? `<span class="online"><i></i>${online} en línea</span>` : '<span class="muted">Nadie en línea ahora</span>';
+      el.querySelector('[data-people]').innerHTML = people.map(({ p, u }) => `<tr>
+          <td><button class="link-row" data-open="${p.clinic_id}"><strong>${esc(personName(p))}</strong><small>${esc(clinicById(p.clinic_id).name)} · ${ROLE_LABEL[p.role]}</small></button></td>
+          <td>${seenCell(u)}</td><td>${changeCell(u)}</td>
+          <td class="num">${u ? u.visits_30d : 0}</td><td class="num">${u ? u.changes_7d : 0}</td></tr>`).join('') || '<tr><td colspan="5" class="empty">Sin usuarios.</td></tr>';
+      el.querySelector('[data-feed]').innerHTML = feedHtml(feed.filter((r) => !kind || r.kind === kind), { showClinic: !clinicId });
+    };
+    const reload = async (quiet) => {
+      const asked = clinicId;
+      try {
+        const [, rows] = await Promise.all([load(), loadFeed(asked)]);
+        if (asked !== clinicId || !el.isConnected || !el.querySelector('[data-feed]')) return;
+        feed = rows; paint();
+      } catch (err) { if (!quiet) toast(err.message, 'err'); }
+    };
+    el.innerHTML = `
+      ${pageHead('Actividad', 'Cuándo se conectan tus usuarios y cuándo hacen cambios')}
+      <div class="card">
+        <div class="toolbar">
+          <select data-clinic aria-label="Clínica"><option value="">Todas las clínicas</option>${data.clinics.map((c) => `<option value="${c.id}">${esc(c.name)}</option>`).join('')}</select>
+          <span data-online aria-live="polite"></span>
+        </div>
+        <div class="table-wrap"><table><thead><tr><th>Usuario</th><th>Última conexión</th><th>Último cambio</th><th class="num">Conexiones (30 días)</th><th class="num">Cambios (7 días)</th></tr></thead><tbody data-people></tbody></table></div>
+      </div>
+      <div class="card mt">
+        <div class="card-head"><h3>Historial</h3><select data-kind aria-label="Qué mostrar"><option value="">Todo</option><option value="conexion">Conexiones</option><option value="cambio">Cambios</option></select></div>
+        <div class="card-body"><p class="muted small no-margin">Por privacidad no se muestran los datos de los pacientes, solo la sección que se cambió.</p><div data-feed></div></div>
+      </div>`;
+    paint();
+    el.querySelector('[data-clinic]').addEventListener('change', (e) => { clinicId = e.target.value; reload(); });
+    el.querySelector('[data-kind]').addEventListener('change', (e) => { kind = e.target.value; paint(); });
+    el.querySelector('[data-people]').addEventListener('click', (e) => { const b = e.target.closest('[data-open]'); if (b) openClinic(b.dataset.open, () => reload()); });
+    // Se actualiza sola cada minuto mientras está en pantalla.
+    const box = el.querySelector('[data-feed]');
+    const timer = setInterval(() => { if (!box.isConnected) clearInterval(timer); else if (document.visibilityState === 'visible') reload(true); }, 60000);
+  };
 
   /* ---------- Acciones ---------- */
   /** Avisa a Tiendo para que la página web de la clínica se pause o vuelva. Si falla, Tiendo lo revisa cada día. */
@@ -178,10 +286,11 @@
           <button type="button" class="btn btn-sm btn-danger" data-delete>${icon('trash')}Eliminar</button>
         </div>
         <div><h4 class="section-title">Equipo (${members.length})</h4>
-          <div class="table-wrap card flat"><table><thead><tr><th>Persona</th><th>Correo</th><th>Rol</th><th><span class="sr-only">Acciones</span></th></tr></thead><tbody>
-          ${members.map((p) => `<tr><td>${esc(personName(p))}${p.active ? '' : ' <span class="badge b-muted">Inactivo</span>'}<br><small class="muted">${esc(p.phone)}</small></td><td>${esc(p.email)}</td><td>${ROLE_LABEL[p.role]}</td>
-            <td><div class="act"><button type="button" data-pass="${p.id}" title="Contraseña temporal" aria-label="Generar contraseña temporal">${icon('key')}</button></div></td></tr>`).join('') || '<tr><td colspan="4" class="empty">Sin usuarios.</td></tr>'}
+          <div class="table-wrap card flat"><table><thead><tr><th>Persona</th><th>Correo</th><th>Rol</th><th>Última conexión</th><th><span class="sr-only">Acciones</span></th></tr></thead><tbody>
+          ${members.map((p) => `<tr><td>${esc(personName(p))}${p.active ? '' : ' <span class="badge b-muted">Inactivo</span>'}<br><small class="muted">${esc(p.phone)}</small></td><td>${esc(p.email)}</td><td>${ROLE_LABEL[p.role]}</td><td>${seenCell(usageOf(p.id))}</td>
+            <td><div class="act"><button type="button" data-pass="${p.id}" title="Contraseña temporal" aria-label="Generar contraseña temporal">${icon('key')}</button></div></td></tr>`).join('') || '<tr><td colspan="5" class="empty">Sin usuarios.</td></tr>'}
           </tbody></table></div></div>
+        <div><h4 class="section-title">Actividad reciente</h4><div class="feed-box" data-recent><p class="muted">Cargando…</p></div></div>
         <div><h4 class="section-title">Pagos (${reports.length})</h4>
           <div class="table-wrap card flat"><table><thead><tr><th>Enviado</th><th class="num">Monto</th><th>Meses</th><th>Estado</th><th><span class="sr-only">Ver</span></th></tr></thead><tbody>
           ${reports.map((r) => `<tr><td>${fmtDateTime(r.created_at)}</td><td class="num money">${money(r.amount, r.currency)}</td><td>${r.months}</td><td><span class="badge ${{ pendiente: 'b-warn', aprobado: 'b-ok', rechazado: 'b-danger' }[r.status]}">${{ pendiente: 'En revisión', aprobado: 'Aprobado', rechazado: 'Rechazado' }[r.status]}</span></td>
@@ -191,6 +300,9 @@
         <div class="doc-actions left"><button type="button" class="btn btn-sm" data-save-note>${icon('check')}Guardar nota</button></div>
       </div>`,
       onMount: (form) => {
+        const recent = form.querySelector('[data-recent]');
+        loadFeed(clinic.id).then((rows) => { recent.innerHTML = feedHtml(rows, { showClinic: false, max: 25 }); })
+          .catch((err) => { recent.innerHTML = `<p class="muted">${esc(err.message)}</p>`; });
         const done = (msg) => { if (msg) toast(msg); U.closeModal(); after(); };
         form.querySelectorAll('[data-status]').forEach((b) => b.addEventListener('click', () => {
           const status = b.dataset.status;
@@ -310,6 +422,7 @@
           <td>${esc(personName(owner))}<br><small class="muted">${esc(owner ? owner.email : '')}</small></td>
           <td>${owner && owner.phone ? `<a href="${esc(waLink(owner.phone))}" target="_blank" rel="noopener">${esc(owner.phone)}</a>` : '<span class="muted">—</span>'}</td>
           <td>${subBadge(sub)} ${proBadge(c)}</td>
+          <td>${seenCell(clinicUsage(c.id))}</td>
           <td>${dueText(sub)}</td>
           <td>${paid ? `${money(paid.amount, paid.currency)}<br><small class="muted">${fmtDate(String(paid.reviewed_at || paid.created_at).slice(0, 10))}</small>` : '<span class="muted">Sin pagos</span>'}</td>
           <td><div class="act">
@@ -317,7 +430,7 @@
             <button data-open="${c.id}" title="Ver y administrar" aria-label="Ver y administrar">${icon('eye')}</button>
             ${c.status === 'activa' ? `<button data-quick="suspendida" data-id="${c.id}" title="Suspender" aria-label="Suspender">${icon('pause')}</button>` : `<button data-quick="activa" data-id="${c.id}" title="Reactivar" aria-label="Reactivar">${icon('check')}</button>`}
           </div></td></tr>`;
-      }).join('') || `<tr><td colspan="7" class="empty">${data.clinics.length ? 'Ninguna clínica coincide con la búsqueda.' : 'Todavía no se registró ninguna clínica. Comparte el enlace de Sonrisas con tus clientes.'}</td></tr>`;
+      }).join('') || `<tr><td colspan="8" class="empty">${data.clinics.length ? 'Ninguna clínica coincide con la búsqueda.' : 'Todavía no se registró ninguna clínica. Comparte el enlace de Sonrisas con tus clientes.'}</td></tr>`;
     };
     el.innerHTML = `
       ${pageHead('Clínicas', 'Odontólogos que contrataron Sonrisas')}
@@ -327,7 +440,7 @@
           <select data-filter aria-label="Estado"><option value="">Todos los estados</option><option value="al_dia">Al día</option><option value="prueba">En prueba</option><option value="por_vencer">Por vencer</option><option value="vencidas">Vencidas</option><option value="suspendida">Suspendidas</option><option value="bloqueada">Bloqueadas</option></select>
           <span class="muted" data-count></span>
         </div>
-        <div class="table-wrap"><table><thead><tr><th>Clínica</th><th>Doctor titular</th><th>Teléfono</th><th>Estado</th><th>Vence</th><th>Último pago</th><th><span class="sr-only">Acciones</span></th></tr></thead><tbody data-body></tbody></table></div>
+        <div class="table-wrap"><table><thead><tr><th>Clínica</th><th>Doctor titular</th><th>Teléfono</th><th>Estado</th><th>Última conexión</th><th>Vence</th><th>Último pago</th><th><span class="sr-only">Acciones</span></th></tr></thead><tbody data-body></tbody></table></div>
       </div>`;
     paint();
     el.querySelector('[data-q]').addEventListener('input', (e) => { q = e.target.value; paint(); });
@@ -552,5 +665,5 @@
     });
   };
 
-  window.Admin = { home, clinics: clinicsView, payments: paymentsView, settings: settingsView, pendingCount: () => pendingReports().length };
+  window.Admin = { home, clinics: clinicsView, activity: activityView, payments: paymentsView, settings: settingsView, pendingCount: () => pendingReports().length };
 })();

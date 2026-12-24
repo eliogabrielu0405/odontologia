@@ -1587,3 +1587,14 @@ tr.odo-done td { background: rgba(29, 78, 216, .05); }
   .cashea-item .grow { flex-basis: calc(100% - 80px); }
   .cashea-item .btn { margin-left: auto; }
 }
+
+/* Actividad de los usuarios (panel de administración) */
+.online { display: inline-flex; align-items: center; gap: 7px; font-weight: 700; color: var(--ok-text); white-space: nowrap; }
+.online i { width: 9px; height: 9px; border-radius: 50%; background: #22c55e; box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.2); }
+.toolbar > [data-online] { align-self: center; }
+.card-head select { width: auto; }
+.feed-day { margin-top: 16px; padding-bottom: 4px; font-size: 12px; font-weight: 700; color: var(--muted); }
+.feed-item > small { font-variant-numeric: tabular-nums; }
+.feed-ico { display: grid; place-items: center; width: 32px; height: 32px; flex-shrink: 0; border-radius: 10px; }
+.feed-ico svg { width: 16px; height: 16px; }
+.feed-box { max-height: 300px; overflow-y: auto; }
