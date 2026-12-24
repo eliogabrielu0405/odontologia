@@ -605,6 +605,7 @@ function pagina(id, d) {
 <title>Plantilla ${esc(d.nombre)} | Tiendo</title>
 <meta name="description" content="${esc(d.descripcion)}">
 <link rel="canonical" href="${url}">
+<meta name="robots" content="max-image-preview:large">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Tiendo">
 <meta property="og:title" content="Plantilla ${esc(d.nombre)}: ${cit ? "citas por WhatsApp" : "pedidos directo a tu WhatsApp"}">
@@ -614,6 +615,7 @@ function pagina(id, d) {
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/img/icono-192.png" type="image/png" sizes="192x192">
 <link rel="icon" href="/img/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/img/icono-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">

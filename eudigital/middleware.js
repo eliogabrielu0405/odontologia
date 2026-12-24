@@ -9,6 +9,9 @@ export const config = { matcher: ["/", "/t/:plantilla", "/t/:plantilla/", "/regi
 // ni navegadores dentro de apps como Instagram o Facebook, que son personas.
 const ROBOTS = /WhatsApp|facebookexternalhit|Facebot|meta-externalagent|Twitterbot|TelegramBot|Slackbot|Discordbot|LinkedInBot|Pinterestbot|SkypeUriPreview|redditbot|Embedly|Iframely|Cardyb|vkShare/i;
 
+// Las que tienen página de presentación (para/<plantilla>/): van en el mapa para Google. Las revisa pruebas/mapa.test.js
+const PRESENTACIONES = ["agropecuaria", "arepera", "bodegon", "boutique", "burgers", "delicias", "detodito", "helados", "licoreria", "neon", "panaderia", "pizzeria", "restaurante", "sushi", "tecnologia", "unas"];
+
 const PLANTILLAS = {
   pizzeria: { nombre: "Pizzería", texto: "Página de pedidos para pizzerías: el cliente arma su pizza y te llega el pedido por WhatsApp." },
   arepera: { nombre: "Arepera", texto: "Página de pedidos para areperas: el cliente arma su arepa y te llega el pedido por WhatsApp." },
@@ -213,7 +216,7 @@ async function mapaDelSitio(request) {
   // indexa direcciones que redirigen.
   const base = C.dominioBase ? "https://www." + C.dominioBase : origen;
   const urls = [base + "/", base + "/registro/", base + "/afiliados/", base + "/terminos/", base + "/privacidad/"]
-    .concat(Object.keys(PLANTILLAS).map((p) => base + "/t/" + p + "/"));
+    .concat(PRESENTACIONES.map((p) => base + "/para/" + p + "/"), Object.keys(PLANTILLAS).map((p) => base + "/t/" + p + "/"));
   try {
     const r = await fetch(C.supabaseUrl.replace(/\/+$/, "") + "/rest/v1/eu_sitios?select=slug,dominio,actualizado&estado=eq.activo&order=actualizado.desc&limit=5000",
       { headers: { apikey: C.supabaseKey, Authorization: "Bearer " + C.supabaseKey } });

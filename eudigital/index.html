@@ -4,8 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#E9EDF3">
-<title>Tiendo: tu página de pedidos por WhatsApp</title>
-<meta name="description" content="Páginas de pedidos y citas para restaurantes, tiendas y negocios de Latinoamérica, España y Estados Unidos. Pruébala 15 días gratis: precios en tu moneda, pedidos directo a tu WhatsApp y un panel para cambiar todo desde el teléfono.">
+<title>Tiendo: catálogo y menú digital con pedidos por WhatsApp</title>
+<meta name="description" content="Crea el catálogo o menú digital de tu negocio y recibe los pedidos en tu WhatsApp. Precios en dólares y bolívares con la tasa del BCV. Pruébalo 15 días gratis, sin tarjeta.">
+<link rel="icon" href="/img/icono-192.png" type="image/png" sizes="192x192">
 <link rel="icon" href="/img/favicon.svg" type="image/svg+xml">
 <link rel="manifest" href="/panel/manifest.webmanifest">
 <!-- Guarda el permiso de instalar la app apenas el navegador lo da, antes de que carguen los demás scripts -->
@@ -203,7 +204,6 @@ html { scroll-behavior: smooth; }
 .ld-armamos .ld-armamos-precio { color: var(--tinta); font-weight: 800; }
 .ld-flotante { position: fixed; right: max(16px, env(safe-area-inset-right, 0px)); bottom: max(16px, env(safe-area-inset-bottom, 0px)); z-index: 50; display: inline-flex; align-items: center; gap: 8px; padding: 12px 16px 12px 12px; border-radius: 999px; background: #1F7A4D; color: #fff; text-decoration: none; font-weight: 800; font-size: 15px; box-shadow: 0 8px 24px rgba(0, 0, 0, .22); }
 .ld-flotante:focus-visible { outline: 3px solid #1C252E; outline-offset: 3px; }
-.ld-pie { padding-bottom: 84px; }
 .ld-faq { margin-top: 18px; display: grid; gap: 10px; max-width: 780px; }
 .ld-faq details { background: var(--papel); border: 1px solid var(--linea-2); border-radius: 12px; padding: 0 18px; }
 .ld-faq summary { cursor: pointer; list-style: none; display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 15px 0; font-weight: 700; font-size: 17px; }
@@ -217,7 +217,14 @@ html { scroll-behavior: smooth; }
 .ld-cierre p { color: #C9D1DE; margin-top: 4px; }
 .ld-cierre .btn-sec { background: transparent; color: #fff; border-color: #4A5566; }
 .ld-cierre .btn-sec:hover { background: rgba(255, 255, 255, .08); border-color: #C9D1DE; }
-.ld-pie { padding: 18px 0 30px; color: var(--suave); font-size: 14px; display: flex; flex-wrap: wrap; gap: 8px 18px; justify-content: space-between; }
+.ld-redes { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 10px; }
+.ld-redes > b { font-family: var(--titulos); font-size: 18px; margin-right: 6px; }
+.ld-redes a { display: inline-flex; align-items: center; gap: 10px; min-height: 48px; padding: 6px 16px 6px 13px; border-radius: 12px; background: var(--papel); border: 1px solid var(--linea); color: var(--tinta); text-decoration: none; font-size: 15px; line-height: 1.2; }
+.ld-redes a:hover { border-color: var(--tinta); }
+.ld-redes svg { flex: none; }
+.ld-redes a span span { color: var(--suave); }
+@media (max-width: 560px) { .ld-redes > b { flex-basis: 100%; } .ld-redes a { flex: 1 1 100%; } }
+.ld-pie { padding: 18px 0 84px; color: var(--suave); font-size: 14px; display: flex; flex-wrap: wrap; gap: 8px 18px; justify-content: space-between; }
 /* El botón principal lleva el amarillo del toldo del logo */
 .btn-wa { background: var(--sol); border-color: var(--sol); color: var(--carbon); box-shadow: inset 0 -3px 0 rgba(28, 37, 46, .16); }
 .btn-wa:hover { background: #FFC93D; border-color: #FFC93D; color: var(--carbon); }
@@ -451,6 +458,12 @@ html { scroll-behavior: smooth; }
       <span>¿Dudas?</span>
     </a>
 
+    <nav class="ld-redes" aria-labelledby="ld-redes-t">
+      <b id="ld-redes-t">Síguenos</b>
+      <a href="https://www.tiktok.com/@tiendo_store" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M16.6 2h-3.4v13.4a2.9 2.9 0 1 1-2-2.8V9.1a6.3 6.3 0 1 0 5.4 6.3V8.6a7.9 7.9 0 0 0 4.5 1.4V6.6A4.5 4.5 0 0 1 16.6 2Z"/></svg><span data-no-traducir><span>TikTok</span> <b>@tiendo_store</b></span></a>
+      <a href="https://www.instagram.com/tiendo_store/" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4.2"/><circle cx="17.2" cy="6.8" r="1.2" fill="currentColor" stroke="none"/></svg><span data-no-traducir><span>Instagram</span> <b>@tiendo_store</b></span></a>
+    </nav>
+
     <footer class="ld-pie">
       <span>Tiendo</span>
       <span>WhatsApp <a data-wa href="#" target="_blank" rel="noopener"><span data-wa-visible>0414-642-8665</span></a></span>
@@ -540,7 +553,24 @@ html { scroll-behavior: smooth; }
   /* Lo de la portada, en este orden: las traducciones de la plataforma (solo si no está en español), la
      medición de la publicidad (nunca en las páginas de los negocios), los catálogos, los datos de cada
      plantilla, los planes, instalar la app y la portada. Una plantilla nueva se suma a PLANTILLAS. */
+  /* Lo que lee Google de la portada: su dirección, la foto grande y el nombre y el logo de Tiendo. Se pone aquí y no
+     arriba en el <head> porque este archivo también lo abren los negocios en su subdominio: ahí diría que son Tiendo. */
+  function datosDeLaPortada() {
+    if (!C.dominioBase) return;
+    var base = "https://www." + C.dominioBase, foto = base + "/img/compartir.jpg", marca = C.marca || "Tiendo";
+    var poner = function (tag, datos) { var e = document.createElement(tag); Object.keys(datos).forEach(function (k) { e.setAttribute(k, datos[k]); }); document.head.appendChild(e); return e; };
+    poner("link", { rel: "canonical", href: base + "/" });
+    poner("meta", { name: "robots", content: "max-image-preview:large" });
+    poner("meta", { property: "og:site_name", content: marca });
+    poner("meta", { property: "og:image", content: foto });
+    poner("script", { type: "application/ld+json" }).textContent = JSON.stringify({ "@context": "https://schema.org", "@graph": [
+      { "@type": "Organization", "@id": base + "/#marca", name: marca, url: base + "/", logo: base + "/img/icono-512.png", sameAs: ["https://www.tiktok.com/@tiendo_store", "https://www.instagram.com/tiendo_store/"] },
+      { "@type": "WebSite", name: marca, alternateName: C.dominioBase, url: base + "/", inLanguage: "es", publisher: { "@id": base + "/#marca" } },
+      { "@type": "WebPage", url: base + "/", name: document.title, primaryImageOfPage: { "@type": "ImageObject", url: foto, width: 1200, height: 630 } },
+    ] });
+  }
   function mostrarPortada() {
+    datosDeLaPortada();
     var PLANTILLAS = ["sushi", "arepera", "pizzeria", "burgers", "delicias", "boutique", "licoreria", "consultorio", "barberia", "lavadoras", "bodegon", "farmacia", "panaderia", "restaurante", "maquillaje", "unas", "salon", "repuestos", "motos", "tecnologia", "detodito", "agropecuaria", "helados", "producto", "neon", "viajes", "lavanderia", "personalizados"];
     var datos = PLANTILLAS.map(function (p) { return "/t/" + p + "/datos.js"; });
     var otroIdioma = window.EU && EU.idioma && EU.idioma !== "es";

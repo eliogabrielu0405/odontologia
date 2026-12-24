@@ -61,7 +61,7 @@ module.exports = [
     nombre: "Inglés en la portada, el registro y el panel: catálogo de plantillas, planes y título de la pestaña",
     async fn(base) {
       let x = await abrir(base, "/?lang=en");
-      igual(await x.p.title(), "Tiendo: your WhatsApp ordering page", "título de la portada");
+      igual(await x.p.title(), "Tiendo: digital catalog and menu with WhatsApp orders", "título de la portada");
       let lista = await textos(x.p);
       afirmar(lista.some((t) => t.startsWith("Your signature dishes pass one by one over a round table")), "descripción de la plantilla de restaurante");
       afirmar(lista.includes("Ideal for bakeries, pastry shops and dessert shops."), "para quién es la panadería");

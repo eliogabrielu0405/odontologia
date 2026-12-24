@@ -39,6 +39,8 @@ module.exports = [
         const locs = [...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]);
         igual(locs.slice(0, 5), ["https://www.tiendo.store/", "https://www.tiendo.store/registro/", "https://www.tiendo.store/afiliados/", "https://www.tiendo.store/terminos/", "https://www.tiendo.store/privacidad/"], "las páginas de Tiendo");
         afirmar(locs.includes("https://www.tiendo.store/t/bodegon/"), "las demos van con www");
+        const para = fs.readdirSync(path.join(RAIZ, "para")).filter((x) => fs.existsSync(path.join(RAIZ, "para", x, "index.html")));
+        igual(locs.filter((u) => u.includes("/para/")).sort(), para.map((x) => "https://www.tiendo.store/para/" + x + "/").sort(), "todas las páginas de presentación");
         afirmar(!locs.some((u) => u.startsWith("https://tiendo.store/")), "ninguna dirección que redirige");
         afirmar(locs.includes("https://alele-makeup.tiendo.store/"), "un negocio en su subdominio");
         afirmar(locs.includes("https://minegocio.com/"), "un negocio con su dominio propio");
