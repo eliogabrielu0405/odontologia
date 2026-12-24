@@ -482,6 +482,7 @@
     [/^Agregar (.+)\. Llevas (\d+)$/, ["Add $1. You have $2", "Adicionar $1. Você tem $2", "Aggiungi $1. Ne hai $2"]],
     [/^(.+), agotad([oa])$/, (m) => m[1] + [", sold out", ", esgotad" + m[2], ", esaurit" + m[2]][COL[id]]],
     // Antes de los generales de «Agregar…» y «Quitar…», que dejarían «Remove uno de Arepa»
+    [/^Agregar (\d+) y cambiar (\d+)$/, ["Add $1 and change $2", "Adicionar $1 e mudar $2", "Aggiungi $1 e cambia $2"]],
     [/^Agregar otr[oa] (.+)$/, ["Add another $1", "Adicionar mais um $1", "Aggiungi un altro $1"]],
     [/^Quitar uno de (.+)$/, ["Remove one $1", "Remover um $1", "Togli un $1"]],
     [/^Quitar (.+) del pedido$/, ["Remove $1 from the order", "Remover $1 do pedido", "Togli $1 dall'ordine"]],

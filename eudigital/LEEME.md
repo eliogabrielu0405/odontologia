@@ -139,7 +139,7 @@ En el panel de cada negocio hay una sección **Fallas y sugerencias** (la últim
 
 ## Pedidos y estadísticas
 
-Cuando un cliente final toca **Enviar por WhatsApp** en una página, el pedido queda guardado: productos, total, tipo de entrega y forma de pago. No se guardan nombres, teléfonos ni direcciones (con los vendedores activados queda una huella del teléfono, ver «Vendedores»; con la tarjeta de sellos, el nombre y el número de quien quiso sumar, ver «Tarjeta de sellos»).
+Cuando un cliente final toca **Enviar por WhatsApp** en una página, el pedido queda guardado: productos, total, tipo de entrega y forma de pago. No se guardan nombres, teléfonos ni direcciones (con los vendedores activados queda una huella del teléfono, ver «Vendedores»; con la tarjeta de sellos, el nombre y el número de quien quiso sumar, ver «Tarjeta de sellos»; en Repuestos y Motos, los clientes que el dueño anota a mano, ver «Recordatorios»).
 
 - El dueño ve en su panel, en **Mis pedidos**, los pedidos de hoy, de la semana y del mes, un gráfico de los últimos 14 días, lo que más le piden y sus últimos pedidos. En **Hoy** le sale el resumen.
 - Tú lo ves en la ficha de cada cliente. Sirve para mostrarle lo que le trae la página cuando le toca renovar.
@@ -786,6 +786,17 @@ Para los negocios que venden con un equipo. Está solo en **Vitrina Neón, Bouti
 
 Ver `sql/2026-12-22b_vendedores.sql` (reglas, topes y permisos), `core/vendedores.js` (la página), `panel/vendedores.js`, `vendedores/` y `pruebas/vendedores.test.js`. Para agregarlo a otra plantilla: cargar `/core/vendedores.js` en su `index.html`, usar `EU.vendedores` en su `app.js` como en Vitrina Neón y poner `vendedores: true` en su `datos.js`; en la base hay que sumarla en `eu_priv.vendedores_permitido`.
 
+## Recordatorios (panel → Recordatorios)
+
+Para que el cliente vuelva a tiempo: el dueño anota el cambio de aceite (u otro servicio) que le hizo a un carro o una moto y cuándo le toca el próximo, y el panel le dice a quién avisarle. Está solo en **Repuestos** y **Motos** (lo dice `recordatorios: {…}` en su `datos.js`), con el **plan Pro o la prueba gratis**; con el Básico la sección explica que viene con Pro y lo anotado queda guardado. No cambia nada en la página: lo ve solo el dueño.
+
+- **Anotar un servicio:** WhatsApp del cliente, nombre, carro (propone los que ya cargó en «Carros»), qué se le hizo, la fecha y cuándo le toca el próximo (1, 3, 6 meses, 1 año u otra fecha). El kilometraje es opcional. Al guardar puede **mandarle la fecha** al cliente.
+- **Por avisar:** a quién le toca en los próximos 7 días o ya le tocaba. Sale también en **Hoy**. **Avisarle por WhatsApp** abre el chat con el mensaje escrito y lo marca como avisado; **No lo envié** lo devuelve. **Tiendo no envía nada solo**: cada mensaje lo manda el dueño.
+- **Ya vino:** anota el servicio de hoy con el mismo plazo de la vez pasada y guarda el anterior en su historial (se ve en **Más**). Si lo anota como nuevo con el mismo teléfono, carro y servicio, también sigue el historial y no queda repetido.
+- **Tus clientes:** buscar por nombre, carro, placa o teléfono, ver los ya avisados que no han vuelto, **corregir** y **borrar** (con todo su historial). Lo de quien no volvió en 2 años se borra solo.
+
+Ver `sql/2026-12-24_recordatorios.sql` (reglas, topes y permisos), `panel/recordatorios.js`, `pruebas/recordatorios-base.test.js` (la base de verdad) y `pruebas/recordatorios.test.js`. **Para otra plantilla:** poner `recordatorios: { vehiculo, ejemplo, servicios, conocidos }` (y si hace falta `meses`, el plazo de entrada, y `saltos`, los kilómetros) en su `datos.js` como en Repuestos (los textos nuevos, en `core/idiomas-plataforma.js`) y sumarla en `eu_priv.recordatorios_permitido`.
+
 ## Tarjeta de sellos (panel → Sellos)
 
 La tarjeta de cartón de «compra 10 y llévate uno», pero en la página: cada pedido da un sello y al llenarla el cliente gana lo que diga el dueño. Está en **todas las plantillas menos Farmacia y Consultorio** (`sellos: false` en su `datos.js`: en salud no se guarda quién viene), con el **plan Pro o la prueba gratis**. Viene **apagada**: mientras no se active, la página y los pedidos quedan igual que siempre.
@@ -923,3 +934,16 @@ La dueña las aprobó como lista. Estado:
 6. Portada con varias fotos que pasan solas: **listo**. Con un video: pendiente (ver arriba).
 7. Textura de fondo: **listo** (papel, madera, tela o liso; ver arriba).
 8. Modo oscuro automático según el teléfono de quien visita: **ya está** (Colores → «Claro u oscuro» → «Como el teléfono»).
+
+## Cargar varios productos y cambiar precios (panel)
+
+En las listas de productos del panel hay dos botones: **Cargar varios** y **Cambiar precios**.
+
+- `core/leer-listas.js` lee .xlsx, .docx, .csv, .txt y texto pegado en el propio navegador, sin librerías y sin gastar IA. Reconoce títulos de columna, secciones (categorías), bolívares y totales. Los .xls y .doc viejos, los PDF y los archivos dañados dan un mensaje que explica qué hacer.
+- `core/cargar.js` son las dos ventanas. `core/campos.js` las pone en cada lista con precio que no sea chiquita (sin máximo, o con máximo mayor de 20). Solo se cargan en el panel del dueño, no en el admin.
+- Cargar: el dueño revisa antes de aceptar. Lo nuevo se agrega (sin precio no se puede), lo que ya existe con el mismo nombre cambia de precio o descripción, y las categorías que faltan se crean. Un precio en bolívares no se copia: hay que escribirlo. Lee hasta 1.000 productos por vez.
+- «Baja tu lista en Excel» da un archivo que se puede corregir y volver a subir.
+- La foto usa la lectura de menú con IA que ya existía y gasta cupo del plan.
+- Cambiar precios: sube o baja un porcentaje a toda la lista o a una categoría, con redondeo. También cambia el precio de antes, el de al mayor y el de cada presentación.
+- Las dos se pueden deshacer y no salen en la página hasta tocar Guardar.
+- Pruebas: `pruebas/cargar.test.js`, con archivos de muestra en `pruebas/archivos/`.

@@ -562,6 +562,7 @@
       ir({ id: "pedidos-recibidos", titulo: TX.pedidos || "Ventas", intro: TX.pedidosIntro || "Tus ventas del día, la semana y el mes, el cierre por forma de pago y tus pedidos.", especial: "pedidos" }, "dia"),
       ...((P.stock || []).length ? [ir({ id: "stock", titulo: "Stock", intro: "Cuántas unidades tienes de cada producto. Cada pedido que te envían desde tu página las descuenta solo.", especial: "stock" }, "dia")] : []),
       ...(P.vendedores ? [ir({ id: "vendedores", titulo: "Vendedores", intro: "Quién vendió, cuánto le toca y qué falta por cobrar.", especial: "vendedores" }, "dia")] : []),
+      ...(P.recordatorios ? [ir({ id: "recordatorios", titulo: "Recordatorios", intro: "A quién le toca su próximo cambio de aceite o servicio, con el mensaje de WhatsApp listo.", especial: "recordatorios" }, "dia")] : []),
       ...(P.sellos === false ? [] : [ir({ id: "sellos", titulo: "Sellos", intro: P.agenda ? "Tu tarjeta de cliente frecuente: cada cita da un sello y al llenarla hay premio." : "Tu tarjeta de cliente frecuente: cada pedido da un sello y al llenarla hay premio.", especial: "sellos" }, "dia")]),
       ...propias.filter((s) => s.grupo === "vendo"),
       ...asistente.map((s) => ir(s, "vendo")),
@@ -614,7 +615,7 @@
      cada cosa: cada sección con lo que dice arriba, sus partes y los nombres de sus campos. */
   function guia() {
     const nombre = (c) => String(c.etiqueta || c.titulo || "").trim();
-    const lineas = [];
+    const lineas = ["- En la lista de productos, arriba: «Cargar varios» (sube un Excel o un Word, pega la lista o usa una foto; también baja la lista en Excel) y «Cambiar precios» (sube o baja un porcentaje a toda la lista o a una categoría). Las dos se pueden deshacer y no gastan IA, salvo la foto."];
     secciones().forEach((s) => {
       if (s.especial === "asistente") return;
       const partes = (s.hojas || []).map((hj) => {
@@ -808,7 +809,7 @@
           h("button", { class: "btn btn-plano btn-chico", type: "button", onclick: () => irA("suscripcion") }, "Ver los planes")));
       }
     }
-    if (s.id === "hoy") cont.push(EU.panelNovedades.franja(novedades()), ...primerosPasos(), resumenAgendaHoy(), resumenVencimientosHoy(), resumenStockHoy(), EU.panelVendedores.tarjetaHoy({ S, api, irA }), EU.panelSellos.tarjetaHoy({ S, api, irA }), invitarApp(), resumenHoy(), visitasHoy());
+    if (s.id === "hoy") cont.push(EU.panelNovedades.franja(novedades()), ...primerosPasos(), resumenAgendaHoy(), resumenVencimientosHoy(), resumenStockHoy(), EU.panelVendedores.tarjetaHoy({ S, api, irA }), EU.panelRecordatorios.tarjetaHoy({ S, api, irA }), EU.panelSellos.tarjetaHoy({ S, api, irA }), invitarApp(), resumenHoy(), visitasHoy());
     // Al entrar a la agenda (o a Hoy) se traen las citas nuevas si lo cargado tiene más de 30 segundos
     if (S.P.agenda && (s.id === "hoy" || s.especial === "agenda")) setTimeout(() => cargarCitas(false), 0);
     if ((S.P.stock || []).length && (s.id === "hoy" || s.especial === "stock")) setTimeout(() => cargarStock(false), 0);
@@ -820,6 +821,7 @@
     else if (s.especial === "agenda") cont.push(...pintarAgenda());
     else if (s.especial === "stock") cont.push(...pintarStock());
     else if (s.especial === "vendedores") cont.push(...EU.panelVendedores.pintar({ S, api, irA }));
+    else if (s.especial === "recordatorios") cont.push(...EU.panelRecordatorios.pintar({ S, api, irA }));
     else if (s.especial === "sellos") cont.push(...EU.panelSellos.pintar({ S, api, irA }));
     else if (s.especial === "asistente") cont.push(h("section", { class: "hoja asis-hoja" }, S.editor.campos([{ tipo: "iaAsistente" }])));
     else {

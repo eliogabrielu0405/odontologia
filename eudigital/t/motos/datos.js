@@ -73,6 +73,9 @@
       }
       return v;
     },
+    // panel → Recordatorios (panel/recordatorios.js). Una moto vuelve antes que un carro: el plazo y los kilómetros son más cortos
+    recordatorios: { vehiculo: "Moto", ejemplo: "Ej: Bera SBR 150, placa AB1C23D", servicios: ["Cambio de aceite", "Mantenimiento", "Frenos", "Kit de arrastre"], meses: 1, saltos: [1000, 2000],
+      conocidos: (c) => ((c.catalogo && c.catalogo.motos) || []).map((m) => String((m && m.nombre) || "").trim()) },
     agotados: [{ ruta: "catalogo.productos", titulo: "Repuestos" }],
     stock: [{ ruta: "catalogo.productos", titulo: "Repuestos" }],
     secciones: [

@@ -960,9 +960,16 @@
         const buscar = h("input", { class: "entrada lista-buscar", type: "search", placeholder: "Buscar por nombre", "aria-label": "Buscar en " + def.etiqueta, enterkeyhint: "search", hidden: true });
         const sinCoincidencias = h("p", { class: "lista-vacia", role: "status", hidden: true }, "No hay nada con ese nombre.");
         buscar.addEventListener("input", filtrar);
+        // «Cargar varios» y «Cambiar precios» (core/cargar.js, solo en el panel del dueño)
+        const herramientas = EU.herramientasLista ? EU.herramientasLista({
+          def, plantilla: op.plantilla, raiz, items, opcionesDe,
+          alCambiar: () => { pintar(); cambio(def); },
+          foto: () => (barraIA && barraIA._foto ? barraIA._foto() : null),
+        }) : null;
         const el = h("div", { class: "campo", "data-tipo": "lista" },
           h("div", { class: "hoja-fila" }, h("span", { class: "etq" }, def.etiqueta, " ", contador), btnNuevo),
           def.ayuda ? h("p", { class: "ayuda" }, def.ayuda) : null,
+          herramientas,
           barraIA,
           buscar,
           cont,
@@ -1020,6 +1027,8 @@
             if (menuOk) { saldoMenu.textContent = textoCupo(s, "menu"); filaIA.append(btnMenu, archivoMenu); saldo.after(saldoMenu); }
             barra._rotular();
           });
+          // Para «Cargar varios»: abre la foto si el plan tiene lecturas (si no, null y no se ofrece)
+          barra._foto = () => (btnMenu && menuOk ? () => { btnMenu.click(); barra.scrollIntoView({ block: "center" }); } : null);
           if (btnMenu) {
             btnMenu.addEventListener("click", () => {
               const s = op.ia.saldo();
@@ -1251,6 +1260,7 @@
           }
           if (!a.length && (!gs || gs.length)) cont.append(h("p", { class: "lista-vacia" }, "Todavía no hay nada aquí. Toca «Agregar " + (def.item || "uno") + "»."));
           if (barraIA) barraIA._rotular();
+          if (herramientas) herramientas._rotular();
           buscar.hidden = a.length <= 12;
           if (buscar.hidden) buscar.value = "";
           filtrar();

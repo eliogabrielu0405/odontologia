@@ -102,6 +102,9 @@
       }
       return v;
     },
+    // panel → Recordatorios (panel/recordatorios.js). «conocidos»: los carros que ya cargó, para elegirlos al anotar
+    recordatorios: { vehiculo: "Carro", ejemplo: "Ej: Corolla 2015, placa AB123CD", servicios: ["Cambio de aceite", "Entonación", "Frenos", "Batería"],
+      conocidos: (c) => ((c.catalogo && c.catalogo.vehiculos) || []).map((v) => [v.marca, v.modelo, v.motor].map((x) => String(x || "").trim()).filter(Boolean).join(" ")) },
     agotados: [{ ruta: "catalogo.productos", titulo: "Repuestos" }],
     // Con varias presentaciones (1 L, galón), el stock va por presentación
     stock: [{ ruta: "catalogo.productos", titulo: "Repuestos", variantes: (p) => (Array.isArray(p.presentaciones) ? p.presentaciones : []).filter((x) => Array.isArray(x) && String(x[0] || "").trim() && Number(String(x[1] || "").replace(/[^0-9.,]/g, "").replace(",", ".")) > 0).map((x) => x[0]) }],
