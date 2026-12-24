@@ -1,6 +1,6 @@
 /* Plantilla Repuestos y lubricantes: el catálogo de aplicaciones del mostrador en el teléfono.
-   El cliente elige su carro (marca, modelo, motor y años) y ve el aceite que lleva, cuántos litros,
-   y solo los repuestos que le sirven. Pide por WhatsApp con su carro escrito en el pedido.
+   El cliente busca por sección, nombre o código y pide por WhatsApp con su carro escrito. Si el dueño prende
+   «Buscar por carro», además elige su carro y ve el aceite que lleva y solo los repuestos que le sirven.
    Aquí están los datos de fábrica, los temas y lo que el dueño puede editar desde su panel.
    Las marcas de carros salen solo como aplicación (a qué carro le sirve cada repuesto). */
 (function () {
@@ -20,7 +20,7 @@
 
   // Los carros del dueño, para marcar a cuáles les sirve cada repuesto: «Toyota Corolla 1.8»
   // Con «Buscar por carro» apagado, el panel no pide nada de los carros
-  const CON_CARROS = { ruta: "menu.carros", distinto: false };
+  const CON_CARROS = { ruta: "menu.carros" };
   const opcionesCarros = (c) => ((c && c.catalogo && c.catalogo.vehiculos) || []).filter((v) => v && v.id)
     .map((v) => ({ id: v.id, nombre: [v.marca, v.modelo, v.motor].filter(Boolean).join(" ") || "Carro sin nombre" }));
 
@@ -48,9 +48,9 @@
     id: "repuestos",
     nombre: "Repuestos",
     rubro: "Repuestos y lubricantes",
-    descripcion: "El catálogo del mostrador en el teléfono: el cliente elige su carro, ve el aceite que lleva y cuántos litros, y solo los repuestos que le sirven, con código y precio. Arma su pedido y te lo envía por WhatsApp con su carro escrito.",
+    descripcion: "El catálogo de tu repuestera en el teléfono: aceites, filtros y repuestos por sección, con código, precio y buscador. El cliente arma su pedido y te lo envía por WhatsApp con su carro escrito.",
     ideal: "Repuesteras, autoperiquitos, lubricadoras y casas de lubricantes",
-    puntos: ["Busca por carro: marca, modelo, motor y años", "El aceite que lleva cada carro y cuántos litros", "Cambio de aceite completo en un toque (aceite + filtro)", "«¿No encuentras tu repuesto?» con su carro ya escrito"],
+    puntos: ["Aceites por litro y por galón", "Filtros, frenos y más, con código y precio", "Servicios del taller, como el cambio de aceite", "«¿No encuentras tu repuesto?»: te pregunta por WhatsApp"],
     mascotas: ["llanta", "estrella"], // las que salen primero en el panel
     mascota: "",
     encomienda: true, // ofrece «Envío por encomienda» si el dueño lo prende en Entregas y pagos
@@ -64,8 +64,8 @@
     dibujos: DIBUJOS,
     galeria: [],
     textosPanel: {
-      pasoCatalogo: "Pon tus carros, repuestos y precios",
-      boton: "Busca el repuesto de tu carro", escanea: "Escanea y busca tu repuesto", compartir: "Busca el repuesto de tu carro aquí:", frase: "Elige tu carro, mira lo que le sirve y pide por WhatsApp.",
+      pasoCatalogo: "Pon tus repuestos y precios",
+      boton: "Busca el repuesto de tu carro", escanea: "Escanea y busca tu repuesto", compartir: "Busca el repuesto de tu carro aquí:", frase: "Busca lo que necesitas, mira el precio y pide por WhatsApp.",
     },
     temas: [
       { id: "catalogo", nombre: "Galpón rojo", muestra: ["#D7261E", "#111214", "#F4F2EF"], modo: "dark" },
@@ -107,26 +107,7 @@
     stock: [{ ruta: "catalogo.productos", titulo: "Repuestos", variantes: (p) => (Array.isArray(p.presentaciones) ? p.presentaciones : []).filter((x) => Array.isArray(x) && String(x[0] || "").trim() && Number(String(x[1] || "").replace(/[^0-9.,]/g, "").replace(",", ".")) > 0).map((x) => x[0]) }],
     secciones: [
       {
-        id: "carros", titulo: "Carros", intro: "Los carros que atiendes. El cliente busca el suyo por marca y ve lo que le sirve y el aceite que lleva.",
-        campos: [
-          { tipo: "interruptor", ruta: "menu.carros", etiqueta: "Buscar por carro",
-            ayuda: "Prendido: sale «¿Qué carro tienes?» con tu lista de carros. Apagado: tu página muestra todos los repuestos sin lista de carros, y el cliente escribe el suyo en el pedido si quiere." },
-          { tipo: "lista", ruta: "catalogo.vehiculos", si: CON_CARROS, etiqueta: "Carros", item: "carro", titulo: "modelo", prefijoId: "v", maximo: 80,
-            agrupar: { clave: "marca" },
-            ayuda: "Cada marca sale como una pestaña. Si dos versiones llevan repuestos distintos, ponlas por separado (ej: Corolla 1.6 y Corolla 1.8).",
-            nuevo: { marca: "", modelo: "Modelo nuevo", motor: "", anos: "", aceite: "", litros: 0 },
-            campos: [
-              { tipo: "texto", clave: "marca", etiqueta: "Marca", max: 24, requerido: true, placeholder: "Ej: Toyota" },
-              { tipo: "texto", clave: "modelo", etiqueta: "Modelo", max: 30, requerido: true, placeholder: "Ej: Corolla" },
-              { tipo: "texto", clave: "motor", etiqueta: "Motor", max: 16, placeholder: "Ej: 1.8" },
-              { tipo: "texto", clave: "anos", etiqueta: "Años", max: 20, placeholder: "Ej: 2009-2014" },
-              { tipo: "texto", clave: "aceite", etiqueta: "Aceite que lleva", max: 12, placeholder: "Ej: 5W-30", ayuda: "La viscosidad. Si tienes un aceite con la misma, la página arma el cambio de aceite completo." },
-              { tipo: "numero", clave: "litros", etiqueta: "Litros de aceite (con filtro)", decimal: true, min: 0, max: 20, ayuda: "Ej: 4.2. Déjalo en 0 si no quieres mostrarlo." },
-            ] },
-        ],
-      },
-      {
-        id: "menu", titulo: "Repuestos", intro: "Tus secciones y repuestos. En cada repuesto marcas a qué carros les sirve, o si le sirve a cualquiera.",
+        id: "menu", titulo: "Repuestos", intro: "Tus secciones, repuestos y precios. En la descripción puedes decir a qué carros les sirve cada uno.",
         campos: [
           { tipo: "lista", ruta: "catalogo.categorias", etiqueta: "Secciones", item: "sección", titulo: "nombre", fotoDe: "foto", prefijoId: "cat", maximo: 16,
             ayuda: "Son los cuadros con foto de «Compra por sección» y los botones del índice.",
@@ -155,9 +136,28 @@
               { tipo: "texto", clave: "viscosidad", etiqueta: "Viscosidad", max: 12, placeholder: "Ej: 5W-30", si: { ruta: "rol", igual: "aceite" }, siPagina: CON_CARROS },
               { tipo: "selector", clave: "dibujo", etiqueta: "Dibujo", opciones: OPCIONES_DIBUJO, lista: true, ayuda: "Sale si no le pones foto." },
               { tipo: "foto", clave: "foto", etiqueta: "Foto (opcional)", max: 800, galeria: false, ayuda: "Mejor cuadrada y con fondo claro." },
-              { tipo: "area", clave: "desc", etiqueta: "Descripción", max: 160, placeholder: "Ej: Cerámicas, no hacen ruido" },
-              { tipo: "interruptor", clave: "destacado", etiqueta: "Sale en «Lo más pedido»", ayuda: "La tabla de arriba cuando el cliente todavía no elige su carro." },
+              { tipo: "area", clave: "desc", etiqueta: "Descripción", max: 160, placeholder: "Ej: Para Corolla y Yaris. No hacen ruido" },
+              { tipo: "interruptor", clave: "destacado", etiqueta: "Sale en «Lo más pedido»", ayuda: "Sale de primero, antes de las secciones." },
               { tipo: "interruptor", clave: "agotado", etiqueta: "Agotado hoy" },
+            ] },
+        ],
+      },
+      {
+        id: "carros", titulo: "Carros", intro: "Los carros que atiendes. El cliente busca el suyo por marca y ve lo que le sirve y el aceite que lleva.",
+        campos: [
+          { tipo: "interruptor", ruta: "menu.carros", etiqueta: "Buscar por carro",
+            ayuda: "Prendido: sale «¿Qué carro tienes?» con tu lista de carros. Apagado: tu página muestra todos los repuestos sin lista de carros, y el cliente escribe el suyo en el pedido si quiere." },
+          { tipo: "lista", ruta: "catalogo.vehiculos", si: CON_CARROS, etiqueta: "Carros", item: "carro", titulo: "modelo", prefijoId: "v", maximo: 80,
+            agrupar: { clave: "marca" },
+            ayuda: "Cada marca sale como una pestaña. Si dos versiones llevan repuestos distintos, ponlas por separado (ej: Corolla 1.6 y Corolla 1.8).",
+            nuevo: { marca: "", modelo: "Modelo nuevo", motor: "", anos: "", aceite: "", litros: 0 },
+            campos: [
+              { tipo: "texto", clave: "marca", etiqueta: "Marca", max: 24, requerido: true, placeholder: "Ej: Toyota" },
+              { tipo: "texto", clave: "modelo", etiqueta: "Modelo", max: 30, requerido: true, placeholder: "Ej: Corolla" },
+              { tipo: "texto", clave: "motor", etiqueta: "Motor", max: 16, placeholder: "Ej: 1.8" },
+              { tipo: "texto", clave: "anos", etiqueta: "Años", max: 20, placeholder: "Ej: 2009-2014" },
+              { tipo: "texto", clave: "aceite", etiqueta: "Aceite que lleva", max: 12, placeholder: "Ej: 5W-30", ayuda: "La viscosidad. Si tienes un aceite con la misma, la página arma el cambio de aceite completo." },
+              { tipo: "numero", clave: "litros", etiqueta: "Litros de aceite (con filtro)", decimal: true, min: 0, max: 20, ayuda: "Ej: 4.2. Déjalo en 0 si no quieres mostrarlo." },
             ] },
         ],
       },
@@ -180,14 +180,14 @@
   P.defaults = K.combinar(K.contenidoBase, {
     negocio: {
       eslogan: "Repuestos y lubricantes",
-      descripcion: "Repuestos, aceites y filtros para tu carro. Busca el tuyo, mira lo que le sirve y pide por WhatsApp.",
+      descripcion: "Repuestos, aceites y filtros para tu carro. Busca lo que necesitas y pide por WhatsApp.",
       direccion: "Av. Principal, al lado de la estación de servicio",
       horario: { 0: ["08:00", "13:00"], 1: ["07:30", "18:00"], 2: ["07:30", "18:00"], 3: ["07:30", "18:00"], 4: ["07:30", "18:00"], 5: ["07:30", "18:00"], 6: ["08:00", "16:00"] },
     },
     pedidos: { tipos: ["delivery", "llevar"], delivery: 2, gratisDesde: 0, notaDelivery: "El delivery tiene un costo según la zona." },
     animaciones: { productos: "ninguna", boton: "ninguna", mascota: false, personaje: "ninguna" },
     portada: { nota: "Cambio de aceite mientras esperas" },
-    menu: { buscador: true, carros: true, tituloOfertas: "Lo más pedido" },
+    menu: { buscador: true, carros: false, tituloOfertas: "Lo más pedido" },
     catalogo: {
       vehiculos: [
         { id: "v-corolla", marca: "Toyota", modelo: "Corolla", motor: "1.8", anos: "2009-2014", aceite: "5W-30", litros: 4.2 },
@@ -272,6 +272,15 @@
         prod("t3", "taller", "Escaneo del motor con computadora", "escaner", un(15), "*", { codigo: "SV-03", desc: "Te decimos qué falla tiene el carro." }),
       ],
     },
+  });
+
+  // Las muestras dicen en su descripción a qué carros les sirve cada repuesto: «Para Corolla y Yaris.»
+  const MODELO = new Map(P.defaults.catalogo.vehiculos.map((v) => [v.id, v.modelo]));
+  P.defaults.catalogo.productos.forEach((p) => {
+    const m = p.vehiculos.map((id) => MODELO.get(id)).filter(Boolean);
+    if (!m.length) return;
+    const para = m.length === 1 ? m[0] : m.length > 3 ? m.slice(0, 3).join(", ") + " y otros" : m.slice(0, -1).join(", ") + " y " + m[m.length - 1];
+    p.desc = (p.desc ? p.desc + " " : "") + "Para " + para + ".";
   });
 
   (window.EU_PLANTILLAS = window.EU_PLANTILLAS || {}).repuestos = P;

@@ -114,7 +114,7 @@ EU.alListo(function (sitio) {
   /* ───────── Carros, secciones y repuestos ───────── */
   const leerPrecio = (v) => { const n = typeof v === "number" ? v : EU.leerDinero(v); return isFinite(n) && n > 0 ? redondear(n) : 0; };
   // El dueño puede apagar «Buscar por carro» (panel → Carros): la página queda sin lista de carros ni «le sirve a…»
-  const CON_CARROS = (c.menu || {}).carros !== false;
+  const CON_CARROS = !!(c.menu || {}).carros;
   const VEHICULOS = (CON_CARROS ? (c.catalogo || {}).vehiculos || [] : []).filter((v) => v && v.id && limpiar(v.modelo, 30)).map((v) => ({
     id: String(v.id), marca: limpiar(v.marca, 24) || "Otras", modelo: limpiar(v.modelo, 30), motor: limpiar(v.motor, 16), anos: limpiar(v.anos, 20),
     aceite: limpiar(v.aceite, 12), litros: Math.max(0, Math.min(20, Number(v.litros) || 0)),
@@ -267,6 +267,7 @@ EU.alListo(function (sitio) {
   document.querySelector(".cuerpo").classList.toggle("sin-carros", !VEHICULOS.length);
   $("#tienda").classList.toggle("sin-aplica", !CON_CARROS);
   if (!VEHICULOS.length) $("#portada-p").textContent = tr("Busca lo que necesitas, mira el precio y pide por WhatsApp.");
+  $("#ver-catalogo").hidden = !!VEHICULOS.length;
   document.querySelectorAll(".banner [data-cambiar-carro]").forEach((b) => { b.hidden = !VEHICULOS.length; });
   $("#pestanas").hidden = MARCAS.length < 2;
   const conPromo = VEHICULOS.length > 0 && PRODUCTOS.some((p) => p.rol === "aceite" && !p.agotado);
@@ -953,9 +954,22 @@ EU.alListo(function (sitio) {
       "Elige tu carro: te armamos el aceite con sus litros y el filtro que le sirve.": ["Pick your car: we'll put together the oil, how many liters, and the filter that fits.", "Escolha seu carro: montamos o óleo com os litros e o filtro que serve.", "Scegli la tua auto: ti prepariamo l'olio con i litri e il filtro giusto."],
       "Busca lo que necesitas, mira el precio y pide por WhatsApp.": ["Find what you need, check the price and order on WhatsApp.", "Busque o que precisa, veja o preço e peça pelo WhatsApp.", "Cerca quello che ti serve, guarda il prezzo e ordina su WhatsApp."],
       "¿Para qué carro es? (opcional)": ["Which car is it for? (optional)", "Para qual carro é? (opcional)", "Per quale auto è? (facoltativo)"],
+      "Cerámicas, no hacen ruido.": ["Ceramic, no squealing.", "De cerâmica, não fazem barulho.", "In ceramica, non fanno rumore."],
+      "Para motores con muchos kilómetros.": ["For high-mileage engines.", "Para motores com muitos quilômetros.", "Per motori con molti chilometri."],
+      "El de la cabina: quita el polvo y el mal olor del aire.": ["The cabin one: removes dust and bad smells from the air.", "O da cabine: tira a poeira e o mau cheiro do ar.", "Quello dell'abitacolo: toglie polvere e cattivi odori dall'aria."],
+      "Con 12 meses de garantía.": ["12-month warranty.", "Com 12 meses de garantia.", "Con 12 mesi di garanzia."],
+      "Dinos el carro y te damos la medida exacta.": ["Tell us your car and we'll give you the exact size.", "Diga qual é o carro e damos a medida exata.", "Dicci l'auto e ti diamo la misura esatta."],
+      "El aceite y el filtro van aparte.": ["Oil and filter are charged separately.", "O óleo e o filtro são cobrados à parte.", "Olio e filtro si pagano a parte."],
+      "Te decimos qué falla tiene el carro.": ["We'll tell you what's wrong with your car.", "Dizemos qual é o defeito do carro.", "Ti diciamo che guasto ha l'auto."],
+      "Ver repuestos": ["See parts", "Ver peças", "Vedi i ricambi"],
       "Elegir mi carro": ["Pick my car", "Escolher meu carro", "Scegli la mia auto"], "Compra por sección": ["Shop by section", "Compre por seção", "Acquista per sezione"], "Borrar": ["Clear", "Apagar", "Cancella"],
     };
     const PAT = [
+      // «Cerámicas, no hacen ruido. Para Corolla, Yaris y otros.»
+      [/^(?:(.+\.) )?Para ([A-Z]\w*(?:, [A-Z]\w*)*)(?: y (otros|[A-Z]\w*))?\.$/, (m) => {
+        const col = EU.idiomaCol, y = [" and ", " e ", " e "][col], otros = ["others", "outros", "altre"][col];
+        return (m[1] ? EU.t(m[1]) + " " : "") + ["For ", "Para ", "Per "][col] + m[2] + (m[3] ? y + (m[3] === "otros" ? otros : m[3]) : "") + ".";
+      }],
       [/^Te faltan (\$[\d.,]+|[\d.,]+ €) para el delivery gratis$/, ["$1 more for free delivery", "Faltam $1 para a entrega grátis", "Ti mancano $1 per la consegna gratuita"]],
       [/^Delivery gratis en compras desde (\$[\d.,]+|[\d.,]+ €)$/, ["Free delivery on orders from $1", "Entrega grátis em compras a partir de $1", "Consegna gratuita per ordini da $1"]],
       [/^Código de tu pedido: (\w+)$/, ["Your order code: $1", "Código do seu pedido: $1", "Codice del tuo ordine: $1"]],

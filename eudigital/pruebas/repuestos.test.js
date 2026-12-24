@@ -33,12 +33,14 @@ async function enviar(p) {
   await p.click("#enviar"); await p.waitForTimeout(800);
 }
 
+const alternar = (p) => p.evaluate(() => { const c = [...document.querySelectorAll(".campo")].find((x) => /^Buscar por carro/.test(x.textContent.trim())); c.querySelector("input[type=checkbox]").click(); });
+
 module.exports = [
   {
     nombre: "Repuestos: elegir el Corolla arma el cambio de aceite, filtra las tablas y el carro sale en el pedido",
     async fn(base) {
       const pedidos = [];
-      const { ctx, p, errs, enviados } = await abrir(base, { negocio: { whatsapp: "584141234567" } }, (c) => pedidos.push(c));
+      const { ctx, p, errs, enviados } = await abrir(base, { negocio: { whatsapp: "584141234567" }, menu: { carros: true } }, (c) => pedidos.push(c));
       // Sin carro: todo el catálogo, las marcas como pestañas y los modelos de la primera
       afirmar(/^\d+ repuestos$/.test(await texto(p, ".pag-modelo")), "sin carro muestra el catálogo: " + await texto(p, ".pag-modelo"));
       afirmar(await hay(p, '#pestanas [data-marca="Chevrolet"]'), "pestaña de Chevrolet");
@@ -85,7 +87,7 @@ module.exports = [
   {
     nombre: "Repuestos: un carro que no está en la lista se escribe a mano y va en la pregunta y en el pedido",
     async fn(base) {
-      const { ctx, p, errs, enviados } = await abrir(base, { negocio: { whatsapp: "584141234567" } });
+      const { ctx, p, errs, enviados } = await abrir(base, { negocio: { whatsapp: "584141234567" }, menu: { carros: true } });
       await tocar(p, "#otro-btn"); await p.waitForTimeout(200);
       await p.fill("#otro-txt", "Toyota Terios 1.3 2005");
       await p.press("#otro-txt", "Enter"); await p.waitForTimeout(500);
@@ -116,6 +118,7 @@ module.exports = [
       await sesionPanel(p);
       await p.goto(base + "/panel/", { waitUntil: "networkidle" }); await p.waitForTimeout(1200);
       await seccion(p, /^Carros$/); await p.waitForTimeout(500);
+      await alternar(p); await p.waitForTimeout(400);
       afirmar(await p.getByText(/^Chevrolet \(3\)$/).first().isVisible(), "el grupo de Chevrolet con sus 3 carros");
       await p.getByText("Corolla", { exact: true }).first().click(); await p.waitForTimeout(400);
       afirmar(await p.getByText("Aceite que lleva").first().isVisible(), "el campo del aceite del carro");
@@ -157,13 +160,15 @@ module.exports = [
     },
   },
   {
-    nombre: "Repuestos: con «Buscar por carro» apagado no hay lista de carros y el cliente escribe el suyo en el pedido",
+    nombre: "Repuestos: de fábrica no hay lista de carros y el cliente escribe el suyo en el pedido",
     async fn(base) {
-      const { ctx, p, errs, enviados } = await abrir(base, { negocio: { whatsapp: "584141234567" }, menu: { carros: false } });
+      const { ctx, p, errs, enviados } = await abrir(base, { negocio: { whatsapp: "584141234567" } });
       for (const s of ["#busca", "#promo", ".banner [data-cambiar-carro]"]) afirmar(await p.isHidden(s), "no debe verse " + s);
       afirmar(!(await hay(p, "#secciones .apl")), "ningún repuesto dice a qué carros aplica");
       afirmar(!/elige tu carro/i.test(await p.evaluate(() => document.body.innerText)), "nada pide elegir el carro");
       afirmar(await hay(p, '#secciones [data-pid="f1"]') && await hay(p, '#secciones [data-pid="f2"]'), "sale todo el catálogo");
+      afirmar(await p.isVisible("#ver-catalogo"), "el banner lleva a los repuestos");
+      igual(await texto(p, '#secciones [data-pid="f1"] .desc'), "Para Corolla, Yaris y Hilux.", "la muestra dice a qué carros les sirve");
       afirmar(await hay(p, "#destacados"), "y lo más pedido");
       for (const w of [360, 720, 1100, 1300]) {
         await p.setViewportSize({ width: w, height: 800 }); await p.waitForTimeout(250);
@@ -189,11 +194,12 @@ module.exports = [
       const p = await ctx.newPage(), errs = errores(p);
       await sesionPanel(p);
       await p.goto(base + "/panel/", { waitUntil: "networkidle" }); await p.waitForTimeout(1200);
-      const alternar = () => p.evaluate(() => { const c = [...document.querySelectorAll(".campo")].find((x) => /^Buscar por carro/.test(x.textContent.trim())); c.querySelector("input[type=checkbox]").click(); });
       const grupo = () => p.getByText(/^Chevrolet \(3\)$/).first().isVisible();
       await seccion(p, /^Carros$/); await p.waitForTimeout(500);
-      afirmar(await grupo(), "prendido de fábrica");
-      await alternar(); await p.waitForTimeout(400);
+      afirmar(!(await grupo()), "apagado de fábrica");
+      await alternar(p); await p.waitForTimeout(400);
+      afirmar(await grupo(), "prenderlo muestra la lista");
+      await alternar(p); await p.waitForTimeout(400);
       afirmar(!(await grupo()), "apagado esconde la lista");
       afirmar(await p.evaluate(() => [...document.querySelectorAll(".hoja")].every((x) => !x.offsetParent || x.innerText.trim())), "no queda un cuadro vacío");
       await seccion(p, /^Repuestos$/); await p.waitForTimeout(500);
@@ -201,7 +207,7 @@ module.exports = [
       for (const t of ["A qué carros les sirve", "Le sirve a cualquier carro", "Para el cambio de aceite"]) afirmar(!(await p.getByText(t, { exact: true }).first().isVisible()), "no pide «" + t + "»");
       await p.getByRole("button", { name: "Listo", exact: true }).first().click(); await p.waitForTimeout(400);
       await seccion(p, /^Carros$/); await p.waitForTimeout(500);
-      await alternar(); await p.waitForTimeout(400);
+      await alternar(p); await p.waitForTimeout(400);
       afirmar(await grupo(), "prenderlo devuelve la lista completa");
       sinErrores(errs, "el panel de repuestos"); await ctx.close();
     },

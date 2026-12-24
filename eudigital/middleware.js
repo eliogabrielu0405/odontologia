@@ -22,7 +22,7 @@ const PLANTILLAS = {
   maquillaje: { nombre: "Maquillaje", texto: "Página para maquilladoras: looks con foto y precio, a domicilio con recargo por zona, hora del evento y citas que tu clienta aparta sola." },
   unas: { nombre: "Uñas", texto: "Página para salones de uñas: servicios con su color y precio, galería de diseños, foto de inspiración y citas que tu clienta aparta sola." },
   salon: { nombre: "Salón de belleza", texto: "Página para salones de belleza: peluquería, uñas y más, con tus estilistas, varios servicios en una cita y sus horas libres." },
-  repuestos: { nombre: "Repuestos y lubricantes", texto: "Página para repuesteras y lubricadoras: tu cliente elige su carro, ve el aceite que lleva con los litros y solo los repuestos que le sirven, con código y precio. Pedidos por WhatsApp." },
+  repuestos: { nombre: "Repuestos y lubricantes", texto: "Página para repuesteras y lubricadoras: aceites, filtros, repuestos y servicios por sección, con código, precio y buscador. Pedidos por WhatsApp." },
   tecnologia: { nombre: "Tecnología y celulares", texto: "Página para tiendas de celulares: tu cliente elige su marca y ve solo los teléfonos, forros y cargadores que le sirven, con colores, capacidades y precio en dólares y bolívares. Pedidos y servicio técnico por WhatsApp." },
   motos: { nombre: "Motos", texto: "Tienda de repuestos y accesorios para motos. El cliente elige su moto y ve solo lo que le sirve, con fotos, código y precio en dólares y bolívares. Pedidos por WhatsApp." },
   agropecuaria: { nombre: "Agropecuaria", texto: "Página para agropecuarias y ventas de alimento animal: la hora de cierre a la vista, lo más vendido y los productos con su presentación y precio en dólares y bolívares. Pedidos por WhatsApp." },
