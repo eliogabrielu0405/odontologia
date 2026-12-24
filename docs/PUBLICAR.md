@@ -30,6 +30,7 @@ Aplicar en orden las migraciones de `supabase/migrations/` (`20261108000000_sonr
 | `payment_reports` | Pagos reportados con foto del comprobante y su método (meses que cubren; 12 = plan anual). Los pagos de Google Play aparecen aquí ya aprobados |
 | `records_deleted` | Marcas de lo que se borró, para que los demás equipos lo quiten al instante y la app descargue solo lo que cambió |
 | `clinic_counters` | Último número de recibo, presupuesto e historia clínica de cada clínica (función `next_number`), para que no se repitan entre equipos |
+| `user_visits` | Conexiones de cada usuario (cuándo entró, hasta cuándo y desde qué equipo). La app avisa con `mark_visit()`; el administrador las ve con `admin_usage()` y `admin_activity()`, junto con los cambios pero sin su detalle (puede llevar nombres de pacientes). Se guardan 180 días |
 | `signup_attempts` | Intentos de registro y de recuperación de contraseña por conexión (hash) y correo, para limitar cuentas falsas, alias y correos repetidos |
 | `referrers` / `referral_commissions` | Programa de referidos: influencers y consultorios que recomiendan, y la comisión que genera cada pago aprobado de un consultorio referido |
 | `play_purchases` | Compras de Google Play verificadas por la función del servidor (a qué clínica pertenece cada una y hasta cuándo vale) |

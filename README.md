@@ -10,7 +10,7 @@ Hecho para Venezuela: cédula, RIF, teléfonos 04xx, montos en dólares o bolív
 
 | Persona | Qué puede hacer |
 |---------|-----------------|
-| **Administrador (EU Digital Solutions)** | Ver todas las clínicas con el correo y teléfono del doctor; revisar comprobantes y aprobar o rechazar pagos; suspender, bloquear, reactivar, extender o eliminar clínicas; enviar recordatorios de pago por WhatsApp; restablecer contraseñas; configurar precio, días de prueba y de gracia, los métodos de pago con sus datos, los ID de las suscripciones de Google Play y WhatsApp de soporte; leer y responder las **sugerencias** de las clínicas. |
+| **Administrador (EU Digital Solutions)** | Ver todas las clínicas con el correo y teléfono del doctor; revisar comprobantes y aprobar o rechazar pagos; suspender, bloquear, reactivar, extender o eliminar clínicas; ver cuándo se conecta y hace cambios cada usuario; enviar recordatorios de pago por WhatsApp; restablecer contraseñas; configurar precio, días de prueba y de gracia, los métodos de pago con sus datos, los ID de las suscripciones de Google Play y WhatsApp de soporte; leer y responder las **sugerencias** de las clínicas. |
 | **Odontólogo titular** | Se registra con su correo y contraseña (con días de prueba gratis). Usa todo el sistema, invita a su equipo con un código, ve **Mi suscripción** y sube el comprobante. Envía **sugerencias** para mejorar la app y ve las respuestas. |
 | **Recepción** | Se une con el código que le da el titular. Agenda, pacientes, presupuestos y cobros; también ve **Mi suscripción** y puede subir el comprobante. No edita la historia clínica ni el odontograma. |
 | **Otros odontólogos** | Se unen con código. Agenda, pacientes, historia clínica, odontograma, presupuestos y reportes. |
@@ -87,6 +87,7 @@ web/js/rates.js         Tasa del dólar (BCV automática o manual) y conversión
 web/referidos/          Página privada de cada referidor
 web/js/account.js       Sesión, registro, invitaciones, perfil, equipo, Mi suscripción y métodos de pago
 web/js/photos.js        Fotos de pacientes: subir, mostrar con enlaces temporales y borrar
+web/js/presence.js      Conexiones: avisa que la persona tiene la app abierta (para el panel)
 web/js/suggestions.js   Sugerencias de las clínicas y respuestas del administrador
 web/js/views.js         Pantallas de la clínica
 web/js/odontogram.js    Odontograma
