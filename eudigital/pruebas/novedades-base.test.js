@@ -29,6 +29,7 @@ async function base() {
   await db.query("insert into public.eu_admins values ($1)", [ADMIN]);
   await db.exec(leerSql("2026-12-23_novedades.sql"));
   await db.exec(leerSql("2026-12-23_novedades.sql")); // se puede correr dos veces
+  for (let i = 0; i < 2; i++) await db.exec(leerSql("2026-12-25_encuestas.sql"));
   return db;
 }
 const todas = async (sql, args) => (await (await base()).query(sql, args)).rows;
@@ -167,13 +168,39 @@ module.exports = [
         await falla(rpc("eu_novedad_publicar", { p_id: x.id, p_tipo: "premio", p_emoji: "", p_titulo: "Cambiado", p_texto: "", p_boton: "" }), "No autorizado");
       }
       igual(await corte(b), 7, "nadie se regaló días");
-      const permisos = await todas("select r.rolname as rol, p.proname as f, has_function_privilege(r.rolname, p.oid, 'execute') as si from pg_proc p join pg_namespace s on s.oid = p.pronamespace cross join pg_roles r where r.rolname in ('anon', 'authenticated') and p.proname like '%novedad%' and p.prokind = 'f'");
+      const permisos = await todas("select r.rolname as rol, p.proname as f, has_function_privilege(r.rolname, p.oid, 'execute') as si from pg_proc p join pg_namespace s on s.oid = p.pronamespace cross join pg_roles r where r.rolname in ('anon', 'authenticated') and (p.proname like '%novedad%' or p.proname like '%encuesta%') and p.prokind = 'f'");
       afirmar(permisos.length >= 18, "se miraron las funciones: " + permisos.length);
-      igual(permisos.filter((p) => p.si).map((p) => p.rol + " " + p.f).sort(), ["eu_novedad_borrar", "eu_novedad_publicar", "eu_novedades_admin", "eu_novedades_mias", "eu_novedades_vistas"].map((f) => "authenticated " + f), "sin sesión no se llama nada, y las ayudas de adentro nadie");
-      for (const t of ["eu_novedades", "eu_novedades_cuentas"]) for (const rol of ["anon", "authenticated"]) {
+      igual(permisos.filter((p) => p.si).map((p) => p.rol + " " + p.f).sort(), ["eu_encuesta_responder", "eu_novedad_borrar", "eu_novedad_publicar", "eu_novedades_admin", "eu_novedades_mias", "eu_novedades_vistas"].map((f) => "authenticated " + f), "sin sesión no se llama nada, y las ayudas de adentro nadie");
+      for (const t of ["eu_novedades", "eu_novedades_cuentas", "eu_encuestas"]) for (const rol of ["anon", "authenticated"]) {
         const r = await una("select has_table_privilege($1, $2, 'select') or has_table_privilege($1, $2, 'insert') or has_table_privilege($1, $2, 'update') or has_table_privilege($1, $2, 'delete') as si, (select relrowsecurity from pg_class where oid = $2::regclass) as rls", [rol, "public." + t]);
         igual([r.si, r.rls], [false, true], t + " cerrada para " + rol);
       }
+    },
+  },
+  {
+    nombre: "Base de encuestas: una respuesta por cuenta, que se puede cambiar; solo a quien le llegó, y Tiendo ve qué dijo cada quien",
+    async fn() {
+      await limpio();
+      const a = await negocio({}), b = await negocio({ plan: "basico" }), c = await negocio({ plan: "premium" });
+      const e = await publicar({ p_tipo: "encuesta", p_titulo: "¿Cómo te va?", p_boton: "sellos", p_planes: ["prueba", "basico"] }), nov = await publicar({});
+      const nuevo = await negocio({ hace: -1 });
+      const contesta = async (s, nivel, mensaje, id) => { await soy(s.dueno); return rpc("eu_encuesta_responder", { p_id: id || e.id, p_sitio: s.id, p_nivel: nivel, p_mensaje: mensaje || "" }); };
+      const suya = async (s) => (await mias(s)).find((x) => x.id === e.id);
+      igual([(await suya(a)).tipo, (await suya(a)).boton, (await suya(a)).respuesta], ["encuesta", "", null], "le sale, sin botón y sin contestar");
+      await contesta(a, "mal"); igual((await suya(a)).respuesta, { nivel: "mal", mensaje: "" }, "lo que toca se guarda aunque no escriba");
+      await una("update public.eu_encuestas set avisado = now()");
+      await contesta(a, "mal", "  No sé cambiar los precios  "); igual((await suya(a)).respuesta, { nivel: "mal", mensaje: "No sé cambiar los precios" }, "y luego en qué mejorar");
+      igual((await una("select avisado from public.eu_encuestas")).avisado, null, "al cambiarla se vuelve a avisar");
+      await contesta(b, "bien", "esto no se guarda");
+      await falla(contesta(c, "bien"), "ya no está abierta"); await falla(contesta(nuevo, "bien"), "ya no está abierta"); await falla(contesta(a, "bien", "", nov.id), "ya no está abierta");
+      await falla(contesta(a, "pésimo"), "Elige cómo te va");
+      await soy(b.dueno); await falla(rpc("eu_encuesta_responder", { p_id: e.id, p_sitio: a.id, p_nivel: "bien", p_mensaje: "" }), "No tienes permiso");
+      await soy(ADMIN); const x = (await rpc("eu_novedades_admin")).find((y) => y.id === e.id);
+      igual([x.alcance, x.respuestas.map((r) => [r.sitio_id, r.nivel, r.mensaje]).sort((p, q) => (p[1] < q[1] ? -1 : 1))], [2, [[b.id, "bien", ""], [a.id, "mal", "No sé cambiar los precios"]]], "lo que ve Tiendo");
+      await una("update public.eu_encuestas set cambios = 20"); await falla(contesta(a, "bien"), "muchas veces");
+      igual((await suya(a)).respuesta.nivel, "mal", "y queda la de antes");
+      await soy(ADMIN); await rpc("eu_novedad_borrar", { p_id: e.id });
+      igual((await todas("select 1 from public.eu_encuestas")).length, 0, "al borrar la encuesta se borran las respuestas");
     },
   },
 ];

@@ -7,6 +7,8 @@
 //   { accion: "prueba", para?, idioma? } con sesión: aviso de prueba a sus dispositivos (para: "dueno" en el panel)
 //   { accion: "pago", pago: id }         dueño de la página o admin: avisa al admin de ese pago (una sola vez)
 //   { accion: "registro" }               quien se acaba de registrar: avisa al admin de su cuenta nueva (una sola vez)
+//   { accion: "encuesta", encuesta: id, sitio: id }  el dueño que contestó la encuesta de la campanita: avisa al admin
+//                                        de su respuesta (una vez; otra si la cambia)
 //   { accion: "cita", cita: id }         sin sesión (la página del negocio): avisa al dueño de esa cita recién
 //                                        apartada desde la página (una sola vez, solo en los 30 minutos siguientes).
 //                                        De paso borra las fotos de inspiración (eu-ideas) de más de 60 días.
@@ -285,6 +287,23 @@ export async function atender(req) {
       const texto = [PLANTILLAS[s.plantilla] || s.plantilla, PAISES[String(s.pais || "VE").toUpperCase()] || "Venezuela", "Usuario " + s.slug, hasta ? "Prueba gratis hasta el " + hasta : "Prueba gratis"].join(" · ");
       const subs = await db("eu_avisos?select=id,endpoint,p256dh,auth&rol=eq.admin");
       return responder(await repartir(subs, { titulo: "Nuevo registro: " + s.nombre, texto, url: "/admin/#clientes", tag: "registro-" + s.id }));
+    }
+
+    if (b.accion === "encuesta") {
+      const id = String(b.encuesta || ""), sitio = String(b.sitio || "");
+      if (!UUID.test(id) || !UUID.test(sitio)) return responder({ error: "Falta la encuesta" }, 400);
+      const s = (await db("eu_sitios?select=id,principal,dueno&id=eq." + sitio))[0];
+      if (!s || s.dueno !== uid) return responder({ error: "No autorizado" }, 403);
+      const cuenta = s.principal || s.id, filtro = "novedad_id=eq." + id + "&sitio_id=eq." + cuenta;
+      const e = (await db("eu_encuestas?select=nivel,mensaje&" + filtro))[0];
+      if (!e) return responder({ error: "Esa respuesta no existe" }, 404);
+      const marcado = await db("eu_encuestas?" + filtro + "&avisado=is.null&select=sitio_id", { method: "PATCH", headers: { Prefer: "return=representation" }, body: JSON.stringify({ avisado: new Date().toISOString() }) });
+      if (!marcado.length) return responder({ enviados: 0, repetido: true });
+      const p = (await db("eu_sitios?select=nombre&id=eq." + cuenta))[0];
+      const nivel = { mal: "😞 Le va mal", regular: "😐 Le va regular", bien: "😊 Le va bien" }[e.nivel];
+      const m = [...String(e.mensaje || "")], texto = m.length > 160 ? m.slice(0, 160).join("") + "…" : m.join("");
+      const subs = await db("eu_avisos?select=id,endpoint,p256dh,auth&rol=eq.admin");
+      return responder(await repartir(subs, { titulo: "Encuesta: " + p.nombre, texto: nivel + (texto ? ": " + texto : ""), url: "/admin/#novedades", tag: "encuesta-" + cuenta }));
     }
 
     return responder({ error: "Acción desconocida" }, 400);

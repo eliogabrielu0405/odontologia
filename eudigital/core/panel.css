@@ -827,6 +827,24 @@ dialog.modal::backdrop { background: rgba(25, 32, 43, .5); }
 .nov-franja.nov-premio p span { color: #6B4508; }
 .nov-franja b { overflow-wrap: anywhere; }
 .nov-franja .btn { flex: none; min-height: 44px; }
+/* La encuesta: tres caras del mismo tamaño y, debajo, en qué mejorar */
+.enc { display: flex; flex-direction: column; gap: 12px; margin-top: 6px; }
+.enc-niveles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; max-width: 380px; }
+.enc-nivel { display: flex; flex-direction: column; align-items: center; gap: 4px; min-height: 76px; padding: 10px 4px; border: 1.5px solid var(--linea); border-radius: 14px; background: var(--papel); color: var(--tinta); font: inherit; line-height: 1.2; }
+.enc-nivel span { font-size: 28px; line-height: 1.1; }
+.enc-nivel:not(:disabled):hover { border-color: var(--suave); }
+.enc-nivel[aria-pressed="true"] { border-color: var(--carbon); box-shadow: 0 0 0 3px var(--carbon-suave); }
+.enc-mejorar { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
+.enc-mejorar label { font-weight: 700; }
+.enc-mejorar textarea { width: 100%; }
+.enc-gracias { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; overflow-wrap: anywhere; }
+.enc-res { display: flex; flex-direction: column; gap: 10px; padding-left: 56px; }
+.enc-cuentas { display: flex; flex-wrap: wrap; gap: 6px 16px; }
+.enc-res ul { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
+.enc-res li { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 10px 0; border-top: 1px solid var(--linea-2); overflow-wrap: anywhere; }
+.enc-res li > div { min-width: 0; }
+.enc-res li .btn { flex: none; }
+@media (max-width: 520px) { .enc-res { padding-left: 0; } }
 .nov-escribir .nov { padding: 16px; border: 1px solid var(--linea-2); border-radius: var(--radio); background: var(--papel); box-shadow: var(--sombra); }
 .nov-ia { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 12px; }
 .nov-publicados { display: flex; flex-direction: column; }

@@ -166,6 +166,7 @@
       if (D.nov) D.nov.t = 0; // «Actualizar» también vuelve a pedir quién leyó las novedades
       await revisarAvisos();
       if (location.hash === "#pagos") { D.seccion = "pagos"; history.replaceState(null, "", location.pathname + location.search); }
+      if (location.hash === "#novedades") { D.seccion = "novedades"; history.replaceState(null, "", location.pathname + location.search); }
       if (location.hash === "#clientes") { D.seccion = "clientes"; D.filtro = "prueba"; history.replaceState(null, "", location.pathname + location.search); }
       pintar();
       limpiarComprobantes();
@@ -1388,7 +1389,7 @@
       cargar();
     });
   }
-  addEventListener("hashchange", () => { if ((location.hash === "#pagos" || location.hash === "#clientes") && api.conectado) cargar(); });
+  addEventListener("hashchange", () => { if (["#pagos", "#clientes", "#novedades"].includes(location.hash) && api.conectado) cargar(); });
 
   /* ---------- Arranque ---------- */
   EU.reducido = matchMedia("(prefers-reduced-motion: reduce)").matches;

@@ -18,6 +18,7 @@
     ["Días gratis", { tipo: "premio", emoji: "🎁", titulo: "Te regalamos 7 días", texto: "Gracias por usar Tiendo. Te sumamos 7 días gratis para que le saques más provecho a tu página.", regalo: "dias", dias: 7, boton: "suscripcion" }],
     ["Créditos de IA", { tipo: "premio", emoji: "🤖", titulo: "Créditos de IA de regalo", texto: "Úsalos para escribir tus descripciones y hacerles fotos a tus productos.", regalo: "ia", ia: { texto: 20, menu: 0, colores: 0, foto: 3 }, boton: "asistente" }],
   ];
+  IDEAS.push(["Encuesta", { tipo: "encuesta", emoji: "💬", titulo: "¿Cómo te está yendo con Tiendo?", texto: "Cuéntanos cómo vas con tu página. Es un solo toque y nos ayuda a mejorar." }]);
   const nuevoBorrador = (x) => Object.assign({ id: crypto.randomUUID(), tipo: "novedad", emoji: "✨", titulo: "", texto: "", para: "todos", planes: [], plantillas: [], sitio: "",
     regalo: "nada", dias: 7, ia: { texto: 20, menu: 0, colores: 0, foto: 3 }, vale: "30", boton: "", enlace: "", hasta: "", corrige: false }, EU.clonar(x || {}));
   const cuentasTxt = (n) => n + (n === 1 ? " cuenta" : " cuentas");
@@ -45,7 +46,7 @@
   }
   function falta(ctx, d) {
     if (!d.titulo.trim()) return "Escribe el título.";
-    if (d.boton === "enlace" && !/^https:\/\/[^\s]+$/.test(d.enlace.trim())) return "El enlace del botón debe empezar por https://";
+    if (d.tipo !== "encuesta" && d.boton === "enlace" && !/^https:\/\/[^\s]+$/.test(d.enlace.trim())) return "El enlace del botón debe empezar por https://";
     if (d.hasta && d.hasta < EU.hoyISO()) return "La fecha hasta la que se muestra ya pasó.";
     if (d.corrige) return "";
     if (d.para === "cliente" && !d.sitio) return "Elige el cliente.";
@@ -62,16 +63,17 @@
     const V = ctx.D.nov, d = V.borrador;
     const muestra = h("div", {}), cuantos = h("p", { class: "ayuda nov-cuantos" }), error = h("p", { class: "error-campo", role: "alert", hidden: true });
     const publicar = h("button", { class: "btn", type: "button" }, d.corrige ? "Guardar cambios" : "Publicar");
-    let premio, dias, ia; // lo que se regala: solo si es un premio, y según qué
+    let premio, dias, ia, boton; const notaEnc = h("p", { class: "ayuda" }, "Contesta Mal, Regular o Bien. Con Mal o Regular se le pregunta en qué puedes mejorar. Cada respuesta te sale abajo, en Publicados, y te llega como aviso al teléfono si los tienes activados.");
+    // lo que se regala: solo si es un premio, y según qué
     const refrescar = () => {
-      premio.hidden = d.tipo !== "premio" || d.corrige; dias.hidden = d.regalo !== "dias"; ia.hidden = d.regalo !== "ia";
+      premio.hidden = d.tipo !== "premio" || d.corrige; boton.hidden = d.tipo === "encuesta"; notaEnc.hidden = d.tipo !== "encuesta" || d.corrige; dias.hidden = d.regalo !== "dias"; ia.hidden = d.regalo !== "ia";
       const g = regala(d), l = d.corrige ? [] : alcance(ctx, d);
       // La vista previa: la fecha nueva solo se puede decir cuando es un cliente
       const uno = d.para === "cliente" && l[0], vence = uno && ctx.cuentaDe(uno).vence, hoy = EU.hoyISO();
       const dado = d.corrige ? d.dado : g === "dias" ? { dias: d.dias, vence: vence ? ctx.sumarDias(vence > hoy ? vence : hoy, d.dias) : "" }
         : g === "ia" ? { ia: Object.assign({ hasta: ctx.sumarDias(hoy, Number(d.vale)) }, d.ia) } : null;
       muestra.replaceChildren(N.tarjeta({ tipo: d.tipo, emoji: d.emoji, titulo: d.titulo || "Aquí va el título", texto: d.texto, publicado: d.publicado || new Date().toISOString(), nueva: !d.corrige, premio: dado },
-        { boton: d.boton ? h("span", { class: "btn btn-chico", "aria-hidden": "true" }, d.boton === "enlace" ? "Ver más" : "Ir a verlo") : null }));
+        { encuesta: null, boton: d.boton && d.tipo !== "encuesta" ? h("span", { class: "btn btn-chico", "aria-hidden": "true" }, d.boton === "enlace" ? "Ver más" : "Ir a verlo") : null }));
       cuantos.textContent = d.corrige ? "" : (d.para === "plan" && !d.planes.length) || (d.para === "plantilla" && !d.plantillas.length) || (d.para === "cliente" && !d.sitio) ? ""
         : g === "nada" ? "Le llega a " + cuentasTxt(l.length) + "." : "Se le da a " + cuentasTxt(l.length) + (d.para === "cliente" ? "." : ": las activas" + (g === "dias" ? " con fecha de corte." : "."));
       cuantos.hidden = !cuantos.textContent;
@@ -93,7 +95,8 @@
     const campos = h("div", { class: "campos" },
       d.corrige ? null : h("div", {}, h("p", { class: "ayuda" }, "Empieza con una idea o escribe la tuya:"), h("div", { class: "sel-ideas" }, IDEAS.map(([t, x]) =>
         h("button", { class: "chip-filtro", type: "button", onclick: () => { V.borrador = nuevoBorrador(Object.assign({ para: d.para, planes: d.planes, plantillas: d.plantillas, sitio: d.sitio }, x)); ctx.repintar(); } }, t)))),
-      d.corrige ? null : ed.campo({ tipo: "selector", ruta: "tipo", etiqueta: "Qué vas a avisar", opciones: [{ id: "novedad", nombre: "Función nueva" }, { id: "premio", nombre: "Premio" }] }),
+      d.corrige ? null : ed.campo({ tipo: "selector", ruta: "tipo", etiqueta: "Qué vas a avisar", opciones: [{ id: "novedad", nombre: "Función nueva" }, { id: "premio", nombre: "Premio" }, { id: "encuesta", nombre: "Encuesta" }] }),
+      notaEnc,
       ed.campo({ tipo: "texto", ruta: "titulo", etiqueta: "Título", max: 80, placeholder: "Ej: Ya puedes cobrar con tarjeta" }),
       ed.campo({ tipo: "area", ruta: "texto", etiqueta: "Mensaje", max: 800, filas: 5, placeholder: "Qué es, para qué le sirve y dónde lo encuentra." }),
       h("div", { class: "campo" }, h("p", { class: "sel-et" }, "Dibujo"), emojis),
@@ -102,8 +105,8 @@
       d.corrige ? null : ed.campo({ tipo: "multi", ruta: "planes", etiqueta: "Qué planes", opciones: PLANES, si: { ruta: "para", igual: "plan" } }),
       d.corrige ? null : ed.campo({ tipo: "multi", ruta: "plantillas", etiqueta: "Qué plantillas", opciones: ctx.plantillas().map((P) => ({ id: P.id, nombre: P.nombre })), si: { ruta: "para", igual: "plantilla" } }),
       d.corrige ? null : ed.campo({ tipo: "selector", ruta: "sitio", etiqueta: "Qué cliente", lista: true, opciones: clientes, si: { ruta: "para", igual: "cliente" } }),
-      ed.campo({ tipo: "selector", ruta: "boton", etiqueta: "Botón que lo lleva a", lista: true, opciones: BOTONES, ayuda: "Si su plantilla no tiene esa parte, el botón no le sale." }),
-      ed.campo({ tipo: "texto", ruta: "enlace", etiqueta: "Enlace", max: 300, placeholder: "https://", si: { ruta: "boton", igual: "enlace" } }),
+      boton = h("div", { class: "campos" }, ed.campo({ tipo: "selector", ruta: "boton", etiqueta: "Botón que lo lleva a", lista: true, opciones: BOTONES, ayuda: "Si su plantilla no tiene esa parte, el botón no le sale." }),
+      ed.campo({ tipo: "texto", ruta: "enlace", etiqueta: "Enlace", max: 300, placeholder: "https://", si: { ruta: "boton", igual: "enlace" } })),
       ed.campo({ tipo: "fecha", ruta: "hasta", etiqueta: "Mostrar hasta (opcional)", ayuda: "Después de ese día ya no le sale a nadie. Vacío: se queda en la campanita." }));
     refrescar();
 
@@ -114,7 +117,7 @@
       if (g !== "nada" && !d.corrige && !confirm("¿Regalar " + loQueRegala(d) + " a " + cuentasTxt(n) + "? Se suman ya mismo y no se quitan aunque después borres el aviso.")) return;
       publicar.disabled = true; publicar.textContent = d.corrige ? "Guardando" : "Publicando";
       try {
-        const r = await ctx.api.rpc("eu_novedad_publicar", { p_id: d.id, p_tipo: d.tipo, p_emoji: d.emoji, p_titulo: d.titulo.trim(), p_texto: d.texto.trim(), p_boton: d.boton === "enlace" ? d.enlace.trim() : d.boton, p_hasta: d.hasta || null,
+        const r = await ctx.api.rpc("eu_novedad_publicar", { p_id: d.id, p_tipo: d.tipo, p_emoji: d.emoji, p_titulo: d.titulo.trim(), p_texto: d.texto.trim(), p_boton: d.tipo === "encuesta" ? "" : d.boton === "enlace" ? d.enlace.trim() : d.boton, p_hasta: d.hasta || null,
           p_sitio: d.para === "cliente" ? d.sitio : null, p_planes: d.para === "plan" ? d.planes : null, p_plantillas: d.para === "plantilla" ? d.plantillas : null,
           p_dias: g === "dias" ? d.dias : 0, p_ia: g === "ia" ? Object.assign({ vale: Number(d.vale) }, d.ia) : null });
         EU.aviso(d.corrige ? "Aviso corregido." : g === "nada" ? "Publicado. Le llega a " + cuentasTxt(n) + "." : "Publicado. Se le dio a " + cuentasTxt(r && r.dados ? r.dados : n) + ".");
@@ -142,7 +145,22 @@
   // El mismo aviso para mandarlo por WhatsApp: la campanita solo la ve quien entra a su panel
   function textoWhatsApp(ctx, n, s) {
     const dado = N.regalos(n.premio && n.premio.ia ? Object.assign({}, n.premio, { ia: Object.assign({ hasta: ctx.sumarDias(String(n.publicado).slice(0, 10), Number(n.premio.ia.vale) || 30) }, n.premio.ia) }) : n.premio);
-    return [N.emojiDe(n) + " *" + n.titulo + "*", n.texto, dado.join("\n"), "Míralo en tu panel:\n" + (s ? ctx.enlacePanel(s) : location.origin + "/panel/")].filter(Boolean).join("\n\n");
+    return [N.emojiDe(n) + " *" + n.titulo + "*", n.texto, dado.join("\n"), (n.tipo === "encuesta" ? "Contéstala en tu panel, en la campanita:" : "Míralo en tu panel:") + "\n" + (s ? ctx.enlacePanel(s) : location.origin + "/panel/")].filter(Boolean).join("\n\n");
+  }
+  // Lo que contestaron: cuántos de cada uno y, primero, los que dicen en qué mejorar
+  function respuestas(ctx, n) {
+    const l = n.respuestas || [];
+    if (!l.length) return h("p", { class: "suave chico" }, "Todavía nadie ha contestado.");
+    const pesa = { mal: 0, regular: 1, bien: 2 }, nivel = (id) => N.NIVELES.find((x) => x.id === id) || { emoji: "", nombre: id };
+    return h("div", { class: "enc-res" },
+      h("p", { class: "enc-cuentas" }, N.NIVELES.map((x) => h("span", { class: "enc-" + x.id }, x.emoji + " " + x.nombre + ": ", h("b", {}, String(l.filter((r) => r.nivel === x.id).length))))),
+      h("ul", {}, l.slice().sort((a, b) => pesa[a.nivel] - pesa[b.nivel]).map((r) => {
+        const s = ctx.D.sitios.find((x) => x.id === r.sitio_id), tel = s && ctx.cuentaDe(s).telefono, x = nivel(r.nivel);
+        const hola = "Hola, soy de Tiendo 👋 Vi tu respuesta a la encuesta" + (r.nivel === "bien" ? ". ¡Me alegra que te esté yendo bien!" : r.mensaje ? ": «" + r.mensaje + "». Quiero ayudarte con eso." : " y quiero ayudarte. ¿En qué podemos mejorar?");
+        return h("li", {}, h("div", {}, h("b", {}, x.emoji + " " + (r.nombre || (s && s.nombre) || "Un cliente")), h("span", { class: "suave chico" }, " · " + x.nombre + " · " + N.dia(r.respondida)),
+          r.mensaje ? h("p", { class: "nov-texto" }, r.mensaje) : r.nivel === "bien" ? null : h("p", { class: "suave chico" }, "No escribió en qué mejorar.")),
+          tel ? h("a", { class: "btn btn-sec btn-chico", href: ctx.wa(tel, hola), target: "_blank", rel: "noopener", "aria-label": "Escribirle a " + r.nombre + " por WhatsApp" }, "Escribirle") : null);
+      })));
   }
   function publicado(ctx, n) {
     const V = ctx.D.nov, s = n.sitio_id && ctx.D.sitios.find((x) => x.id === n.sitio_id), telefono = s && ctx.cuentaDe(s).telefono;
@@ -153,6 +171,7 @@
     return h("div", { class: "nov-publicado" }, N.tarjeta(Object.assign({}, n, { nueva: false })),
       h("p", { class: "suave chico" }, h("b", {}, paraQuien(ctx, n)), " · " + (n.sitio_id ? (vistas ? "Ya lo leyó" : "Todavía no lo lee") : "Lo leyeron " + vistas + " de " + alcanza) +
         (paso ? " · Ya no se muestra" : n.hasta ? " · Se ve hasta el " + EU.fecha(n.hasta) : "")),
+      n.tipo === "encuesta" ? respuestas(ctx, n) : null,
       h("div", { class: "acciones" }, telefono ? h("a", { class: "btn btn-sec btn-chico", href: ctx.wa(telefono, textoWhatsApp(ctx, n, s)), target: "_blank", rel: "noopener" }, "Mandárselo por WhatsApp") : copiar,
         h("button", { class: "btn btn-sec btn-chico", type: "button", onclick: () => {
           V.borrador = nuevoBorrador(Object.assign({ id: n.id, corrige: true, tipo: n.tipo, emoji: N.emojiDe(n), titulo: n.titulo, texto: n.texto, hasta: n.hasta || "", publicado: n.publicado, dado: n.premio }, botonDe));
@@ -160,7 +179,7 @@
         } }, "Corregir"),
         h("button", { class: "btn btn-peligro btn-chico", type: "button", onclick: async (e) => {
           const b = e.currentTarget;
-          if (!confirm("¿Borrar «" + n.titulo + "»? Deja de salirle a tus clientes." + (n.premio ? " Lo que ya se regaló no se quita." : ""))) return;
+          if (!confirm("¿Borrar «" + n.titulo + "»? Deja de salirle a tus clientes." + (n.tipo === "encuesta" && (n.respuestas || []).length ? " También se borran las respuestas." : "") + (n.premio ? " Lo que ya se regaló no se quita." : ""))) return;
           b.disabled = true;
           try {
             await ctx.api.rpc("eu_novedad_borrar", { p_id: n.id });

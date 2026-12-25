@@ -1,16 +1,14 @@
-# Pruebas automáticas: cada vez que se sube un cambio a main (o se abre un pull request), GitHub abre
-# todas las plantillas, el panel, el admin, el registro y la portada en un Chrome de verdad y revisa que
+# Pruebas a mano: en Actions → Pruebas → «Run workflow», GitHub abre todas las plantillas, el panel, el admin, el registro y la portada en un Chrome de verdad y revisa que
 # todo funcione: pedidos, stock, citas, reportes con sus descargas, avisos, tasa del BCV, etc.
 # No tocan la base real: Supabase y la tasa del BCV se simulan dentro de cada prueba.
 # Si algo se rompe, la ejecución sale en rojo en la pestaña Actions y GitHub te avisa por correo.
 # Para correrlas en tu computadora:  node pruebas/correr.js   (o una sola: node pruebas/correr.js stock)
+# No corren solas con cada cambio: gastaban los minutos gratis de GitHub (repositorio privado), y sin minutos
+# tampoco corre el respaldo diario. Antes de publicar se corren completas en la computadora.
 name: Pruebas
 
 on:
-  push:
-    branches: [main]
-  pull_request: {}
-  workflow_dispatch: {}
+  workflow_dispatch: {}     # botón «Run workflow»
 
 permissions:
   contents: read
@@ -22,7 +20,7 @@ concurrency:
 jobs:
   pruebas:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
 

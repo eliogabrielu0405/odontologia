@@ -59,11 +59,18 @@
     const pintar = (m) => {
       const todas = lista(S);
       m.cuerpo.replaceChildren(todas.length
-        ? h("div", { class: "nov-lista" }, todas.map((n) => N.tarjeta(n, { boton: accion(ctx, n, m.cerrar) })))
+        ? h("div", { class: "nov-lista" }, todas.map((n) => N.tarjeta(n, { boton: accion(ctx, n, m.cerrar), encuesta: (nivel, mensaje, fin) => contestar(ctx, n, nivel, mensaje, fin) })))
         : h("div", { class: "nov-vacia" }, h("b", {}, "Todavía no hay novedades"), h("p", { class: "suave" }, "Aquí te avisamos de las funciones nuevas y de los premios que te damos.")));
     };
     EU.modal({ titulo: "Novedades de Tiendo", construir: (m) => { pintar(m); if (!S.nov) cargar(ctx).then(() => { if (m.d.open) { pintar(m); leidas(ctx); } }); } });
     leidas(ctx);
+  }
+  // La encuesta: se guarda y, cuando terminó de contestar, a Tiendo le llega un aviso al teléfono
+  async function contestar(ctx, n, nivel, mensaje, fin) {
+    const S = ctx.S, sitio = S.sitio.id;
+    await ctx.api.rpc("eu_encuesta_responder", { p_id: n.id, p_sitio: sitio, p_nivel: nivel, p_mensaje: mensaje });
+    if (S.nov) S.nov.lista = S.nov.lista.map((x) => (x.id === n.id ? Object.assign({}, x, { respuesta: { nivel, mensaje } }) : x));
+    if (fin && window.EU_CONFIG.avisos) ctx.api.funcion("eu-avisos", { accion: "encuesta", encuesta: n.id, sitio }).catch(() => { /* sin aviso: igual sale en el administrador */ });
   }
   // Las marca leídas; en la lista abierta siguen con su «Nuevo» para que se vea cuáles eran
   function leidas(ctx) {
@@ -85,7 +92,7 @@
       const n = l.find((x) => x.tipo === "premio") || l[0], premios = l.filter((x) => x.tipo === "premio").length;
       caja.classList.toggle("nov-premio", n.tipo === "premio");
       caja.replaceChildren(h("span", { class: "nov-emoji", "aria-hidden": "true", "data-no-traducir": "" }, N.emojiDe(n)),
-        h("p", {}, h("span", {}, l.length === 1 ? (premios ? "Tienes un premio de Tiendo" : "Hay algo nuevo en Tiendo")
+        h("p", {}, h("span", {}, l.length === 1 ? (premios ? "Tienes un premio de Tiendo" : n.tipo === "encuesta" ? "Tiendo quiere saber de ti" : "Hay algo nuevo en Tiendo")
           : f(premios ? "Tienes {n} avisos de Tiendo, con premio" : "Hay {n} novedades en Tiendo", { n: l.length })), h("b", { "data-no-traducir": "" }, n.titulo)),
         h("button", { class: "btn btn-chico", type: "button", onclick: () => abrir(ctx) }, "Ver"));
     };

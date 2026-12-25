@@ -214,4 +214,51 @@ module.exports = [
       sinErrores(A.errs, "el admin"); await A.ctx.close();
     },
   },
+  {
+    nombre: "Encuesta en la campanita: con Bien termina; con Mal pregunta en qué mejorar, lo manda y le avisa a Tiendo; en un teléfono de 360 px y en 4 idiomas",
+    async fn(base) {
+      const ESPERADO = { es: ["Mal", "¿En qué podemos mejorar?", "Enviar", "¡Gracias por contestar!", "Cambiar mi respuesta"], en: ["Badly", "What can we improve?", "Send", "Thanks for answering!", "Change my answer"],
+        pt: ["Mal", "Em que podemos melhorar?", "Enviar", "Obrigado por responder!", "Mudar minha resposta"], it: ["Male", "In cosa possiamo migliorare?", "Invia", "Grazie per aver risposto!", "Cambia la mia risposta"] };
+      await Promise.all(Object.entries(ESPERADO).map(async ([l, t]) => {
+        const ctx = await contexto({ extra: { viewport: { width: 360, height: 740 } } }), guardadas = [], avisos = []; let falla = l === "es";
+        await supabase(ctx, (q) => {
+          if (q.url.includes("/rpc/eu_novedades_mias")) return { body: [{ id: "e1", tipo: "encuesta", emoji: "💬", titulo: "¿Cómo te está yendo con Tiendo?", texto: "Es un solo toque.", boton: "", publicado: iso(0), nueva: true, premio: null, respuesta: null }] };
+          if (q.url.includes("/rpc/eu_encuesta_responder")) { if (falla) { falla = false; return { status: 500, body: { message: "Se cayó la conexión" } }; } guardadas.push([q.cuerpo.p_nivel, q.cuerpo.p_mensaje]); return { body: null }; }
+          if (q.url.includes("/functions/v1/eu-avisos")) { avisos.push(q.cuerpo); return { body: { enviados: 1 } }; }
+          return basePanel(q, "burgers");
+        });
+        const p = await ctx.newPage(), errs = errores(p); await sesionPanel(p);
+        await p.goto(base + "/panel/?lang=" + l, { waitUntil: "networkidle" }); await p.locator(".nov-franja .btn").click(); await p.waitForTimeout(400);
+        const enc = p.locator("dialog .enc"), mal = enc.locator(".enc-mal");
+        if (l === "es") { await mal.click(); await p.waitForTimeout(300); igual([await enc.locator(".error-campo").innerText(), await mal.getAttribute("aria-pressed")], ["Se cayó la conexión", "false"], "si no se guarda, lo dice"); }
+        igual(await mal.locator("b").innerText(), t[0], l + ": la cara"); await sinCortes(p, "la encuesta en " + l);
+        await mal.click(); await p.waitForTimeout(300);
+        igual([await enc.locator("label").innerText(), await enc.locator("form .btn").innerText()], [t[1], t[2]], l + ": pregunta en qué mejorar"); await sinCortes(p, "la pregunta en " + l);
+        await enc.locator("form .btn").click(); await p.waitForTimeout(200);
+        igual([await enc.locator(".error-campo").isVisible(), guardadas.length, avisos.length], [true, 1, 0], l + ": vacío no se manda; la cara ya quedó guardada");
+        await enc.locator("textarea").fill("No sé <b>cambiar</b> precios"); await enc.locator("form .btn").click(); await p.waitForTimeout(300);
+        igual([await enc.locator(".enc-gracias b").innerText(), await enc.locator(".btn").innerText()], [t[3], t[4]], l + ": gracias"); await sinCortes(p, "gracias en " + l);
+        igual(guardadas, [["mal", ""], ["mal", "No sé <b>cambiar</b> precios"]], l + ": lo guardado"); igual(avisos, [{ accion: "encuesta", encuesta: "e1", sitio: "s1" }], l + ": un solo aviso, al terminar");
+        await enc.locator(".btn").click(); await enc.locator(".enc-bien").click(); await p.waitForTimeout(300);
+        igual([guardadas[2], await enc.locator("textarea").count(), avisos.length], [["bien", ""], 0, 2], l + ": con Bien no pregunta más");
+        sinErrores(errs.filter((x) => !/500/.test(x)), "la encuesta en " + l); await ctx.close();
+      }));
+    },
+  },
+  {
+    nombre: "Admin, encuesta: se publica con la idea ya escrita, sin botón, y las respuestas salen con las malas primero y «Escribirle»",
+    async fn(base) {
+      const A = await admin(base, { lista: [{ id: "e1", tipo: "encuesta", emoji: "💬", titulo: "¿Cómo vas?", texto: "", boton: "", publicado: iso(-1), alcance: 3, vistas: 2, respuestas: [
+        { sitio_id: "s2", nombre: "Farmacia Luz", nivel: "bien", mensaje: "", respondida: iso(0) }, { sitio_id: "s1", nombre: "Burger Sol", nivel: "mal", mensaje: "No sé <img src=x onerror=window.malo=1> cambiar precios", respondida: iso(-0.5) }] }] });
+      await A.ir("Novedades"); const p = A.p, res = p.locator(".enc-res");
+      igual((await res.locator(".enc-cuentas span").allInnerTexts()).map((x) => x.replace(/^\S+ /, "")), ["Mal: 1", "Regular: 0", "Bien: 1"], "cuántos de cada uno");
+      igual(await res.locator("li > div > b").allInnerTexts(), ["😞 Burger Sol", "😊 Farmacia Luz"], "las malas primero");
+      const href = decodeURIComponent(await res.locator("li a").first().getAttribute("href"));
+      afirmar(/wa\.me\/584141234567/.test(href) && href.includes("cambiar precios"), "abre su WhatsApp con lo que dijo: " + href); igual(await p.evaluate(() => window.malo), undefined, "lo escrito no se ejecuta");
+      await p.locator(".nov-escribir").getByRole("button", { name: "Encuesta", exact: true }).first().click(); await p.waitForTimeout(300);
+      igual([await p.locator(".sel-ver .enc-nivel").count(), await p.locator(".sel-ver .enc-nivel:disabled").count(), await p.getByText("Botón que lo lleva a").isVisible()], [3, 3, false], "la muestra, y sin elegir botón");
+      await A.publicar(); igual([A.pub[0].p_tipo, A.pub[0].p_titulo, A.pub[0].p_boton, A.pub[0].p_dias], ["encuesta", "¿Cómo te está yendo con Tiendo?", "", 0], "lo publicado");
+      sinErrores(A.errs, "el admin"); await A.ctx.close();
+    },
+  },
 ];

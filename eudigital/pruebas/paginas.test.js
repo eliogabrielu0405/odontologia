@@ -333,6 +333,51 @@ module.exports = [
     },
   },
   {
+    nombre: "Página de un negocio y registro: con una copia vieja guardada en el teléfono baja la nueva sola; si sigue vieja, lo dice en vez de quedar en blanco",
+    async fn(base) {
+      const http = require("http");
+      await Promise.all([["/t/neon/", "guardada"], ["/registro/", "guardada"], ["/t/neon/", "siempre"]].map(async ([ruta, como]) => {
+        // Un servidor de paso que entrega la primera vez un catalogos.js viejo que el navegador guarda por un día (sin
+        // interceptar la red: Playwright apaga la copia guardada del navegador cuando intercepta)
+        let vez = 0;
+        const paso = http.createServer(async (q, s) => {
+          if (q.url.includes("/rest/v1/")) { s.writeHead(200, { "content-type": "application/json" }); return s.end("null"); }
+          const x = await fetch(base + q.url), tipo = { "content-type": x.headers.get("content-type") || "text/plain" };
+          if (q.url.startsWith("/core/catalogos.js") && (como === "siempre" || vez++ === 0)) {
+            s.writeHead(200, { ...tipo, "cache-control": "public, max-age=86400" });
+            return s.end((await x.text()) + "\nwindow.EU_CATALOGOS.texturas = undefined; window.EU_CATALOGOS.pais = undefined;");
+          }
+          // La base de datos también es este servidor: aquí no hay Supabase simulado y nada debe llegar a la de verdad
+          if (q.url.startsWith("/core/config.js")) {
+            const texto = (await x.text()).replace(/https:\/\/[a-z0-9]+\.supabase\.co/g, "http://" + q.headers.host);
+            s.writeHead(200, { ...tipo, "cache-control": "no-store" }); return s.end(texto);
+          }
+          s.writeHead(x.status, { ...tipo, "cache-control": "public, max-age=0, must-revalidate" }); s.end(Buffer.from(await x.arrayBuffer()));
+        });
+        await new Promise((ok) => paso.listen(0, "127.0.0.1", ok));
+        const aqui = "http://127.0.0.1:" + paso.address().port, ctx = await contexto(), de = ruta + " " + como;
+        await ctx.unrouteAll();
+        const p = await ctx.newPage(); let cargas = 0; const fallas = [], deVerdad = [];
+        p.on("framenavigated", (f) => { if (f === p.mainFrame()) cargas++; });
+        p.on("request", (q) => { if (q.url().includes("supabase.co")) deVerdad.push(q.url()); if (q.url().includes("eu_reportar_falla")) fallas.push(JSON.parse(q.postData())); });
+        await p.goto(aqui + ruta, { waitUntil: "load" }).catch(() => { /* la recarga corta la primera visita */ });
+        await p.waitForTimeout(3500);
+        igual(deVerdad, [], "nada llega a la base de verdad");
+        igual(cargas, 2, "se recargó una vez (" + de + ")");
+        const aviso = await p.getByRole("button", { name: "Intentar de nuevo" }).count();
+        if (como === "guardada") {
+          afirmar(await p.evaluate(() => !!EU_CATALOGOS.texturas && typeof EU_CATALOGOS.pais === "function"), "bajó la copia nueva (" + de + ")");
+          igual([aviso, fallas.length], [0, 0], "sin aviso y sin fallas (" + de + ")");
+        } else {
+          igual([aviso, fallas.map((f) => f.p_detalle)], [1, ["catalogos viejo"]], "lo dice y anota una (" + de + ")");
+          await p.getByRole("button", { name: "Intentar de nuevo" }).click({ timeout: 3000 }); await p.waitForTimeout(1500);
+          igual(cargas, 3, "el botón vuelve a intentar");
+        }
+        await ctx.close(); paso.close();
+      }));
+    },
+  },
+  {
     nombre: "Registro, panel, afiliados y vendedores: si la red corta un archivo común se recargan solos; si tampoco baja, lo dicen y anotan una sola falla",
     async fn(base) {
       const casos = [["registro", 1], ["registro", 99], ["panel", 1], ["panel", 99], ["afiliados", 1], ["vendedores", 1]];

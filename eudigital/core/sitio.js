@@ -7,9 +7,12 @@
   const K = window.EU_CATALOGOS;
   const EU = (window.EU = window.EU || {});
   // Si falta una parte del código común o quedó una copia vieja (sin las texturas, lo último que se le sumó),
-  // la página se recarga sola una vez (core/fallas.js) en vez de quedarse en blanco.
+  // la página baja todo de nuevo y se recarga sola una vez (core/fallas.js) en vez de quedarse en blanco.
   if (!C || !K || !K.texturas) {
-    if (!(EU.recargarUnaVez && EU.recargarUnaVez()) && EU.reportarFalla) EU.reportarFalla("Código común incompleto", (!C ? "sin config " : "") + (!K ? "sin catalogos" : !K.texturas ? "catalogos viejo" : ""));
+    if (!(EU.recargarUnaVez && EU.recargarUnaVez("", true)) && EU.reportarFalla) {
+      if (EU.avisarQueNoBajo) EU.avisarQueNoBajo(); // se lo dice al cliente, con «Intentar de nuevo»
+      EU.reportarFalla("Código común incompleto", (!C ? "sin config " : "") + (!K ? "sin catalogos" : !K.texturas ? "catalogos viejo" : ""));
+    }
     EU.alListo = () => {}; // la plantilla no arranca a medias ni anota otra falla
     return;
   }

@@ -7,8 +7,9 @@
      se recarga la página una sola vez para bajar los archivos completos, en vez de quedar rota (si no bajó
      del todo, de eso ya se encargó core/fallas.js). */
   if (!K || typeof K.pais !== "function") {
+    if (!EU.faltaCodigo && EU.recargarUnaVez && EU.recargarUnaVez("catalogos", true)) return;
     let recargar = false;
-    try { recargar = !EU.faltaCodigo && !sessionStorage.getItem("eu-recarga-cat"); if (recargar) sessionStorage.setItem("eu-recarga-cat", "1"); } catch (_) {}
+    try { recargar = !EU.faltaCodigo && !EU.recargarUnaVez && !sessionStorage.getItem("eu-recarga-cat"); if (recargar) sessionStorage.setItem("eu-recarga-cat", "1"); } catch (_) {}
     if (recargar) { location.reload(); return; }
   }
 
